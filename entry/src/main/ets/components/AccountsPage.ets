@@ -1,5 +1,6 @@
 import { currencyUnit } from '../core/money/Currencies';
 import { ComponentContent, SegmentButton, SegmentButtonOptions } from '@kit.ArkUI';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { AccountOverview, AccountProfile } from '../domain/model/AccountProfile';
 import { AccountAvatar } from './AccountAvatar';
@@ -63,7 +64,9 @@ export struct AccountsPage {
     this.menuContent = content;
     const options: MenuOptions = { placement: Placement.BottomRight, borderRadius: 20,
       onDidDisappear: () => { if (this.menuContent === content) { this.menuContent = undefined; content.dispose(); } } };
-    if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
+    }
     try { await this.getUIContext().getPromptAction().openMenu(content, { id: 'accounts-more' }, options); }
     catch (_) {
       if (this.menuContent === content) { this.menuContent = undefined; content.dispose(); }
@@ -84,7 +87,12 @@ export struct AccountsPage {
 
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' : '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   @Builder

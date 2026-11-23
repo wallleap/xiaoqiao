@@ -2,6 +2,7 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TransactionColorsPage } from './TransactionColorsPage';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { AppearanceMode, AppearanceSettings } from '../data/settings/AppearanceSettings';
+import { deviceInfo } from '@kit.BasicServicesKit';
 
 // Settings subpage opened from the profile title bar. Only the appearance module is
 // implemented; other settings stay out until they have a decided behaviour.
@@ -44,7 +45,9 @@ export struct SettingsPage {
 
   private appearanceMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomRight, borderRadius: 20 };
-    if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
+    }
     return options;
   }
 
@@ -65,7 +68,12 @@ export struct SettingsPage {
 
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' : '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   @Builder

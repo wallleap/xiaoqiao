@@ -11,6 +11,7 @@ import { ExpenseRecovery, RecoveryCommand, RecoveryKind, recoveryError } from '.
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
+import { Diag } from '../data/Diag';
 
 export type RecoveryMenuAction = RecoveryKind | 'togglePending';
 
@@ -119,9 +120,14 @@ export struct ExpenseRecoveryPanel {
     this.noteText = item?.note || ''; this.formError = ''; this.amountError = ''; this.showForm = true;
   }
 
+  private toast(message: string): void {
+    try { this.getUIContext().getPromptAction().showToast({ message: message }); }
+    catch (error) { Diag.error('ExpenseRecoveryPanel.toast', error); }
+  }
+
   private async refresh(): Promise<void> {
     try { await this.onChanged(); }
-    catch (_) { this.getUIContext().getPromptAction().showToast({ message: '回款已更新，页面刷新失败，请返回后重新读取' }); }
+    catch (_) { this.toast('回款已更新，页面刷新失败，请返回后重新读取'); }
   }
 
   private accountLabel(): string {
@@ -256,7 +262,7 @@ export struct ExpenseRecoveryPanel {
       await workspace.deleteRecovery(item.id, item.revision);
       this.stopInputs(); this.showForm = false;
       await this.refresh();
-    } catch (error) { this.getUIContext().getPromptAction().showToast({ message: recoveryError(error as Error) }); }
+    } catch (error) { this.toast(recoveryError(error as Error)); }
     finally { this.working = false; }
   }
 
@@ -271,7 +277,7 @@ export struct ExpenseRecoveryPanel {
     try {
       await this.workspace.setReimbursementPending(this.entry.id, this.entry.revision, !this.entry.reimbursementPending);
       await this.refresh();
-    } catch (error) { this.getUIContext().getPromptAction().showToast({ message: recoveryError(error as Error) }); }
+    } catch (error) { this.toast(recoveryError(error as Error)); }
     finally { this.working = false; }
   }
 

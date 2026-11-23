@@ -26,11 +26,17 @@ export struct TransactionColorsPage {
   private selected(kind: TransactionColorKind, id: string): boolean { return TransactionColors.selected(kind,this.selection) === id; }
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' : '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8,'0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
   @Builder
   private previewRow(kind: TransactionColorKind, label: string, amount: string) {
     Row({ space: 12 }) {
+      // @SuppressWarnings compatibility
       Circle().width(8).height(8).fill(TransactionColors.color(kind,this.selection))
       Text(label).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
       Text(amount).fontSize('20fp').fontFamily('XiaoQiaoDINMedium').fontColor(TransactionColors.color(kind,this.selection))
@@ -41,8 +47,10 @@ export struct TransactionColorsPage {
     Button({ type: ButtonType.Normal }) {
       Column({ space: 8 }) {
         Stack() {
+          // @SuppressWarnings compatibility
           Circle().width(28).height(28).fill(TransactionColors.swatch(option.id))
           if (this.selected(kind,option.id)) {
+            // @SuppressWarnings compatibility
             Circle().width(36).height(36).fill(Color.Transparent).stroke($r('app.color.xq_font_emphasize')).strokeWidth(2)
           }
           if (TransactionColors.disabled(kind,option.id,this.selection)) {

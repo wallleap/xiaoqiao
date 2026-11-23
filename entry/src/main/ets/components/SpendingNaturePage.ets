@@ -6,6 +6,8 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { SPENDING_NATURE_COLORS, SpendingNatureProfile, isCustomNatureColor } from '../domain/model/SpendingNature';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 
+const CUSTOM_COLOR_ID = 'spending-nature-custom-color';
+
 @Component
 export struct SpendingNaturePage {
   workspace: LedgerWorkspace | undefined = undefined;
@@ -49,7 +51,9 @@ export struct SpendingNaturePage {
       fontColor: $r('sys.color.font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
-    if (this.segmentMaterial !== undefined) { options.backgroundSystemMaterial = this.segmentMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.segmentMaterial !== undefined) { options.backgroundSystemMaterial = this.segmentMaterial; }
+    }
     this.archiveOptions = options;
   }
 
@@ -68,7 +72,12 @@ export struct SpendingNaturePage {
 
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' : '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   private async load(): Promise<void> {
@@ -134,14 +143,20 @@ export struct SpendingNaturePage {
 
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 540, showClose: true };
-    if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
-    else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_card');
+    }
     return options;
   }
 
   private moreMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomRight };
-    if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    }
     return options;
   }
 
@@ -234,24 +249,34 @@ export struct SpendingNaturePage {
             .id('spending-nature-name').onChange((value: string) => { this.name = value; this.error = ''; })
           Text('颜色').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
           Flex({ wrap: FlexWrap.Wrap }) {
-            if (this.nativeColorPickerAvailable()) {
-              Stack({ alignContent: Alignment.Center }) {
-                HdsColorPicker({ initialColor: isCustomNatureColor(this.colorKey) ? this.colorKey : this.customColor,
-                  onColorSelected: (color: string) => { this.acceptPickedColor(color); } })
-                  .width(24).height(24)
-                  .accessibilityText('自定义颜色').id('spending-nature-custom-color')
-              }.width(44).height(44).margin({ right: 8, bottom: 8 })
+            if (deviceInfo.apiAvailable('26.0.0')) {
+              if (this.nativeColorPickerAvailable()) {
+                Stack({ alignContent: Alignment.Center }) {
+                  HdsColorPicker({ initialColor: isCustomNatureColor(this.colorKey) ? this.colorKey : this.customColor,
+                    onColorSelected: (color: string) => { this.acceptPickedColor(color); } })
+                    .width(24).height(24)
+                    .accessibilityText('自定义颜色').id(CUSTOM_COLOR_ID)
+                }.width(44).height(44).margin({ right: 8, bottom: 8 })
+              } else {
+                Button('+', { type: ButtonType.Circle }).width(44).height(44).padding(0)
+                  .fontSize('20fp').fontColor($r('app.color.xq_font_primary'))
+                  .margin({ right: 8, bottom: 8 }).backgroundColor($r('app.color.xq_app_surface_page'))
+                  .border({ width: 1, color: $r('app.color.xq_comp_divider') })
+                  .accessibilityText('自定义颜色').id(CUSTOM_COLOR_ID)
+                  .onClick(() => { if (this.showColorPicker) { this.showColorPicker = false; } else { this.openCustomColor(); } })
+              }
             } else {
               Button('+', { type: ButtonType.Circle }).width(44).height(44).padding(0)
                 .fontSize('20fp').fontColor($r('app.color.xq_font_primary'))
                 .margin({ right: 8, bottom: 8 }).backgroundColor($r('app.color.xq_app_surface_page'))
                 .border({ width: 1, color: $r('app.color.xq_comp_divider') })
-                .accessibilityText('自定义颜色').id('spending-nature-custom-color')
+                .accessibilityText('自定义颜色').id(CUSTOM_COLOR_ID)
                 .onClick(() => { if (this.showColorPicker) { this.showColorPicker = false; } else { this.openCustomColor(); } })
             }
             ForEach(SPENDING_NATURE_COLORS, (color: string) => {
               Button({ type: ButtonType.Circle }) {
                 Stack() {
+                  // @SuppressWarnings compatibility
                   Circle().width(30).height(30).fill(spendingNatureText(color))
                   if (this.colorKey === color) {
                     Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_font_primary'))
@@ -316,7 +341,7 @@ export struct SpendingNaturePage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '预算分类' }, stackBuilder: this.archiveAction.bind(this), divider: { showType: DividerShowType.OFF },
+        content: { title: { mainTitle: '预算分类' }, stackBuilder: (): void => { this.archiveAction(); }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'spending-nature-close', action: () => { if (!this.busy) { this.onClose(); } } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },

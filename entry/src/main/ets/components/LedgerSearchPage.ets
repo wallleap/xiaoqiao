@@ -7,6 +7,10 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerEntry, presentEntry, displayAmount } from '../presentation/ledger/LedgerOverview';
 import { Money } from '../core/money/Money';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
+import { deviceInfo } from '@kit.BasicServicesKit';
+
+const SEARCH_INPUT_ID = 'ledger-search-input';
+const ACCOUNT_FILTER_ID = 'search-account-filter';
 
 @Component
 export struct LedgerSearchPage {
@@ -107,17 +111,31 @@ export struct LedgerSearchPage {
   @Builder
   private titleSearch() {
     Row() {
-      Search({ value: this.keyword, placeholder: '搜索备注、收支分类、账户或标签', controller: this.controller })
-          .id('ledger-search-input').width('100%').height(44).borderRadius(22)
-          .backgroundColor(this.chipMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
-          .systemMaterial(this.chipMaterial).textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
-          .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-          .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
-          .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
-          .enableKeyboardOnFocus(true)
-          .onAppear(() => { this.focusSearch(); })
-          .maxLength(200).onChange((value: string) => { this.keyword = value; this.queueSearch(); })
-          .onSubmit(() => { this.controller.stopEditing(); this.reload(); })
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        Search({ value: this.keyword, placeholder: '搜索备注、收支分类、账户或标签', controller: this.controller })
+            .id(SEARCH_INPUT_ID).width('100%').height(44).borderRadius(22)
+            .backgroundColor(this.chipMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
+            .systemMaterial(this.chipMaterial).textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
+            .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
+            .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
+            .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
+            .enableKeyboardOnFocus(true)
+            .onAppear(() => { this.focusSearch(); })
+            .maxLength(200).onChange((value: string) => { this.keyword = value; this.queueSearch(); })
+            .onSubmit(() => { this.controller.stopEditing(); this.reload(); })
+      } else {
+        Search({ value: this.keyword, placeholder: '搜索备注、收支分类、账户或标签', controller: this.controller })
+            .id(SEARCH_INPUT_ID).width('100%').height(44).borderRadius(22)
+            .backgroundColor($r('app.color.xq_app_surface_card'))
+            .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
+            .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
+            .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
+            .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
+            .enableKeyboardOnFocus(true)
+            .onAppear(() => { this.focusSearch(); })
+            .maxLength(200).onChange((value: string) => { this.keyword = value; this.queueSearch(); })
+            .onSubmit(() => { this.controller.stopEditing(); this.reload(); })
+      }
     }.width('100%').height(56).alignItems(VerticalAlign.Center)
       .padding({ left: 64, right: 16 }).hitTestBehavior(HitTestMode.Transparent)
   }
@@ -128,7 +146,9 @@ export struct LedgerSearchPage {
   }
   private accountMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomLeft };
-    if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
+    }
     return options;
   }
   @Builder
@@ -147,18 +167,33 @@ export struct LedgerSearchPage {
   @Builder
   private accountFilter() {
     Row() {
-      Button({ type: ButtonType.Capsule }) {
-        Row({ space: 6 }) {
-          Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || '已选账户' : '全部账户')
-            .fontSize('13fp').fontColor(this.accountId ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
-            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-          Image($r('app.media.lucide_chevron_down1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary'))
-        }
-      }.height(32).padding({ left: 12, right: 12 }).constraintSize({ maxWidth: '80%' })
-        .backgroundColor(this.chipMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
-        .systemMaterial(this.chipMaterial).id('search-account-filter')
-        .onClick(() => { this.controller.stopEditing(); })
-        .bindMenu(this.accountMenu, this.accountMenuOptions())
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        Button({ type: ButtonType.Capsule }) {
+          Row({ space: 6 }) {
+            Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || '已选账户' : '全部账户')
+              .fontSize('13fp').fontColor(this.accountId ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+              .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+            Image($r('app.media.lucide_chevron_down1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary'))
+          }
+        }.height(32).padding({ left: 12, right: 12 }).constraintSize({ maxWidth: '80%' })
+          .backgroundColor(this.chipMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
+          .systemMaterial(this.chipMaterial).id(ACCOUNT_FILTER_ID)
+          .onClick(() => { this.controller.stopEditing(); })
+          .bindMenu(this.accountMenu, this.accountMenuOptions())
+      } else {
+        Button({ type: ButtonType.Capsule }) {
+          Row({ space: 6 }) {
+            Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || '已选账户' : '全部账户')
+              .fontSize('13fp').fontColor(this.accountId ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+              .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+            Image($r('app.media.lucide_chevron_down1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary'))
+          }
+        }.height(32).padding({ left: 12, right: 12 }).constraintSize({ maxWidth: '80%' })
+          .backgroundColor($r('app.color.xq_app_surface_card'))
+          .id(ACCOUNT_FILTER_ID)
+          .onClick(() => { this.controller.stopEditing(); })
+          .bindMenu(this.accountMenu, this.accountMenuOptions())
+      }
       Blank()
     }.width('100%').height(48).padding({ left: 16, right: 16 }).alignItems(VerticalAlign.Center)
   }
@@ -191,8 +226,8 @@ export struct LedgerSearchPage {
         .onReachEnd(() => { if (!this.error) { this.fetchPage(true); } })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
-      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: '' }, stackBuilder: this.titleSearch.bind(this),
-        bottomBuilder: { builder: this.accountFilter.bind(this), height: 48, showType: BottomBuilderShowType.DIRECTLY_SHOW }, divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.close(); } } },
+      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: '' }, stackBuilder: (): void => { this.titleSearch(); },
+        bottomBuilder: { builder: (): void => { this.accountFilter(); }, height: 48, showType: BottomBuilderShowType.DIRECTLY_SHOW }, divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.close(); } } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
           systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },

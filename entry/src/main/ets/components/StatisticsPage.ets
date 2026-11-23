@@ -3,6 +3,7 @@ import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { DividerShowType, HdsNavigation, HdsNavigationTitleMode, hdsMaterial, ScrollEffectType } from '@kit.UIDesignKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerStatistics, StatisticsBucket, StatisticsBudgetCategory, StatisticsCategory,
   StatisticsEntry, StatisticsKind, StatisticsTagCategory } from '../domain/model/LedgerStatistics';
@@ -12,6 +13,7 @@ import { spendingNatureBackground, spendingNatureText } from '../presentation/le
 import { tagTextColor } from '../presentation/ledger/TagStyles';
 import { currentRange, localDate, parseLocalDate, rangeTitle, shiftedRange,
   StatisticsDateRange, StatisticsRange } from '../presentation/statistics/StatisticsPeriod';
+import { Diag } from '../data/Diag';
 
 interface CategoryRingSlice {
   key: string;
@@ -110,7 +112,9 @@ export struct StatisticsPage {
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
     // Material instances are supplied only by the existing API 26 capability-gated factory.
-    if (this.rangeMaterial !== undefined) { options.backgroundSystemMaterial = this.rangeMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.rangeMaterial !== undefined) { options.backgroundSystemMaterial = this.rangeMaterial; }
+    }
     this.rangeOptions = options;
   }
 
@@ -152,8 +156,12 @@ export struct StatisticsPage {
 
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' :
-      '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   private async load(): Promise<void> {
@@ -346,13 +354,22 @@ export struct StatisticsPage {
 
   @Builder
   private periodButton(direction: number) {
-    if (this.rangeMaterial !== undefined) {
-      Button({ type: ButtonType.Circle }) {
-        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
-          .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
-      }.width(40).height(40).padding(0).backgroundColor(Color.Transparent).systemMaterial(this.rangeMaterial)
-        .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
-        .accessibilityText(direction < 0 ? '上一周期' : '下一周期').onClick(() => { this.shiftPeriod(direction); })
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.rangeMaterial !== undefined) {
+        Button({ type: ButtonType.Circle }) {
+          Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
+            .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
+        }.width(40).height(40).padding(0).backgroundColor(Color.Transparent).systemMaterial(this.rangeMaterial)
+          .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
+          .accessibilityText(direction < 0 ? '上一周期' : '下一周期').onClick(() => { this.shiftPeriod(direction); })
+      } else {
+        Button({ type: ButtonType.Circle }) {
+          Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
+            .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
+        }.width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
+          .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
+          .accessibilityText(direction < 0 ? '上一周期' : '下一周期').onClick(() => { this.shiftPeriod(direction); })
+      }
     } else {
       Button({ type: ButtonType.Circle }) {
         Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
@@ -442,8 +459,10 @@ export struct StatisticsPage {
           .constraintSize({ maxWidth: '35%' })
       }.width('100%')
       Row({ space: 6 }) {
+        // @SuppressWarnings compatibility
         Circle().width(6).height(6).fill(this.transactionColor('expense'))
         Text('支出').fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).margin({ right: 8 })
+        // @SuppressWarnings compatibility
         Circle().width(6).height(6).fill(this.transactionColor('income'))
         Text('收入').fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
       }.width('100%')
@@ -543,7 +562,9 @@ export struct StatisticsPage {
     if (points.length === 0) { return; }
     const host = this.getUIContext().getHostContext();
     if (host === undefined) { return; }
-    const color = host.resourceManager.getColorSync(this.transactionColor(income ? 'income' : 'expense').id);
+    let color = 0;
+    try { color = host.resourceManager.getColorSync(this.transactionColor(income ? 'income' : 'expense').id); }
+    catch (error) { Diag.error('StatisticsPage.drawLineChart', error); return; }
     const rgb = ((color >>> 16) & 255) + ',' + ((color >>> 8) & 255) + ',' + (color & 255);
     const baseline = this.lineBaseline();
     const zeroStop = Math.max(0, Math.min(1, (baseline - 36) / 104));
@@ -613,10 +634,12 @@ export struct StatisticsPage {
               this.drawLineChart(income);
             }).hitTestBehavior(HitTestMode.None)
           if (this.lineBuckets(income).length === 1 && this.selectedTrendBucket(income) === undefined) {
+            // @SuppressWarnings compatibility
             Circle().width(8).height(8).fill(this.transactionColor(income ? 'income' : 'expense'))
               .position({ x: this.linePoints(income)[0].x - 4, y: this.linePoints(income)[0].y - 4 }).hitTestBehavior(HitTestMode.None)
           }
           if (this.selectedTrendBucket(income) !== undefined) {
+            // @SuppressWarnings compatibility
             Circle().width(8).height(8).fill(this.transactionColor(income ? 'income' : 'expense'))
               .stroke($r('app.color.xq_app_surface_card')).strokeWidth(2)
               .position({ x: this.selectedTrendPoint(income).x - 4, y: this.selectedTrendPoint(income).y - 4 }).hitTestBehavior(HitTestMode.None)
@@ -693,8 +716,13 @@ export struct StatisticsPage {
   private ringColor(index: number, income: boolean): string {
     const host = this.getUIContext().getHostContext();
     if (host === undefined) { return '#939BA8'; }
-    return TransactionColors.shade(host.resourceManager.getColorSync(this.transactionColor(income ? 'income' : 'expense').id),
-      host.resourceManager.getColorSync($r('app.color.xq_app_surface_card').id),index);
+    try {
+      return TransactionColors.shade(host.resourceManager.getColorSync(this.transactionColor(income ? 'income' : 'expense').id),
+        host.resourceManager.getColorSync($r('app.color.xq_app_surface_card').id), index);
+    } catch (error) {
+      Diag.error('StatisticsPage.ringColor', error);
+      return '#939BA8';
+    }
   }
 
   private ringSlices(income: boolean): CategoryRingSlice[] {
@@ -720,7 +748,7 @@ export struct StatisticsPage {
 
   private ringPoint(radius: number, angle: number): TrendPoint {
     const radians = angle * Math.PI / 180;
-    return { x: vp2px(72 + radius * Math.cos(radians)), y: vp2px(72 + radius * Math.sin(radians)) };
+    return { x: this.getUIContext().vp2px(72 + radius * Math.cos(radians)), y: this.getUIContext().vp2px(72 + radius * Math.sin(radians)) };
   }
 
   private ringPath(slice: CategoryRingSlice, income: boolean): string {
@@ -731,7 +759,7 @@ export struct StatisticsPage {
     const innerEnd = this.ringPoint(42, slice.startAngle + slice.sweepAngle);
     const innerMiddle = this.ringPoint(42, slice.startAngle + slice.sweepAngle / 2);
     const innerStart = this.ringPoint(42, slice.startAngle);
-    const outer = vp2px(radius); const inner = vp2px(42);
+    const outer = this.getUIContext().vp2px(radius); const inner = this.getUIContext().vp2px(42);
     return 'M ' + start.x + ' ' + start.y + ' A ' + outer + ' ' + outer + ' 0 0 1 ' + middle.x + ' ' + middle.y +
       ' A ' + outer + ' ' + outer + ' 0 0 1 ' + end.x + ' ' + end.y + ' L ' + innerEnd.x + ' ' + innerEnd.y +
       ' A ' + inner + ' ' + inner + ' 0 0 0 ' + innerMiddle.x + ' ' + innerMiddle.y +
@@ -773,6 +801,7 @@ export struct StatisticsPage {
     Column({ space: 10 }) {
       Row({ space: 12 }) {
         Stack() {
+          // @SuppressWarnings compatibility
           Circle().width(102).height(102).fill(Color.Transparent)
             .stroke($r('app.color.xq_comp_background_tertiary')).strokeWidth(18).hitTestBehavior(HitTestMode.None)
           ForEach(this.ringSlices(income), (slice: CategoryRingSlice) => {
@@ -794,6 +823,7 @@ export struct StatisticsPage {
         Column({ space: 10 }) {
           ForEach(this.ringSlices(income), (slice: CategoryRingSlice) => {
             Row({ space: 6 }) {
+              // @SuppressWarnings compatibility
               Circle().width(7).height(7).fill(slice.color).flexShrink(0)
               Text(slice.name).fontSize('12fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
                 .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -811,6 +841,7 @@ export struct StatisticsPage {
       }.width('100%')
       if (this.selectedRingSlice(income) !== undefined) {
         Row({ space: 8 }) {
+          // @SuppressWarnings compatibility
           Circle().width(8).height(8).fill(this.selectedRingSlice(income)?.color || '#939BA8')
           Column({ space: 4 }) {
             Text(this.amount(this.selectedRingSlice(income)?.amountMinor || '0')).fontSize('18fp')
@@ -911,6 +942,7 @@ export struct StatisticsPage {
   @Builder
   private tagRow(tag: StatisticsTagCategory, kind: StatisticsKind) {
     Row({ space: 12 }) {
+      // @SuppressWarnings compatibility
       Circle().width(8).height(8).fill(tagTextColor(tag.colorKey)).flexShrink(0)
       Column({ space: 4 }) {
         Text('#' + tag.name).fontSize('16fp')
@@ -1058,8 +1090,12 @@ export struct StatisticsPage {
       onDisappear: () => {
         if (this.rangeSelection[0] !== this.range) { this.rangeSelection = [this.range]; }
       } };
-    if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
-    else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_card');
+    }
     return options;
   }
 
@@ -1099,8 +1135,8 @@ export struct StatisticsPage {
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI).hideBackButton(true)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true, avoidLayoutSafeArea: true,
-        content: { title: { mainTitle: '统计' }, stackBuilder: this.rangeAction.bind(this),
-          bottomBuilder: { builder: this.fixedPeriodNavigator.bind(this), height: 56 },
+        content: { title: { mainTitle: '统计' }, stackBuilder: (): void => { this.rangeAction(); },
+          bottomBuilder: { builder: (): void => { this.fixedPeriodNavigator(); }, height: 56 },
           divider: { showType: DividerShowType.OFF } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') } } },

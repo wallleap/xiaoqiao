@@ -17,6 +17,7 @@ import { PrepaidMigration } from './PrepaidMigration';
 import { MulticurrencyMigration } from './MulticurrencyMigration';
 import { NatureColorMigration } from './NatureColorMigration';
 import { BudgetNatureMigration } from './BudgetNatureMigration';
+import { Diag } from '../Diag';
 
 const MAX_BACKUP_BYTES: number = 128 * 1024 * 1024;
 
@@ -61,112 +62,147 @@ export class LocalLedgerBackup {
   }
 
   private static async syncFile(path: string): Promise<void> {
-    const file = await fs.open(path, fs.OpenMode.READ_WRITE);
-    try { await fs.fsync(file.fd); } finally { await fs.close(file); }
+    try {
+      const file = await fs.open(path, fs.OpenMode.READ_WRITE);
+      try { await fs.fsync(file.fd); } finally { await fs.close(file); }
+    } catch (error) {
+      Diag.error('LocalLedgerBackup.syncFile', error);
+      throw error as Error;
+    }
   }
 
   private static async copy(source: string, target: string): Promise<void> {
-    const input = await fs.open(source, fs.OpenMode.READ_ONLY);
     try {
-      const stat = await fs.stat(input.fd);
-      if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_BACKUP_BYTES) { throw new Error('BACKUP_SIZE_UNSUPPORTED'); }
-      const output = await fs.open(target, fs.OpenMode.WRITE_ONLY | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+      const input = await fs.open(source, fs.OpenMode.READ_ONLY);
       try {
-        await fs.copyFile(input.fd, output.fd);
-        if ((await fs.stat(output.fd)).size !== stat.size) { throw new Error('BACKUP_COPY_INCOMPLETE'); }
-        await fs.fsync(output.fd);
-      } finally { await fs.close(output); }
-    } finally { await fs.close(input); }
+        const stat = await fs.stat(input.fd);
+        if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_BACKUP_BYTES) { throw new Error('BACKUP_SIZE_UNSUPPORTED'); }
+        const output = await fs.open(target, fs.OpenMode.WRITE_ONLY | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+        try {
+          await fs.copyFile(input.fd, output.fd);
+          if ((await fs.stat(output.fd)).size !== stat.size) { throw new Error('BACKUP_COPY_INCOMPLETE'); }
+          await fs.fsync(output.fd);
+        } finally { await fs.close(output); }
+      } finally { await fs.close(input); }
+    } catch (error) {
+      Diag.error('LocalLedgerBackup.copy', error);
+      throw error as Error;
+    }
   }
 
   private static async schema(db: relationalStore.RdbStore): Promise<string> {
-    const rows = await db.querySql("SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name");
-    const objects: string[][] = [];
     try {
-      while (rows.goToNextRow()) { objects.push([rows.getString(0), rows.getString(1), rows.isColumnNull(2) ? '' : rows.getString(2)]); }
-    } finally { rows.close(); }
-    return JSON.stringify(objects);
+      const rows = await db.querySql("SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name");
+      const objects: string[][] = [];
+      try {
+        while (rows.goToNextRow()) { objects.push([rows.getString(0), rows.getString(1), rows.isColumnNull(2) ? '' : rows.getString(2)]); }
+      } finally { rows.close(); }
+      return JSON.stringify(objects);
+    } catch (error) {
+      Diag.error('LocalLedgerBackup.schema', error);
+      throw error as Error;
+    }
   }
 
   private static async check(db: relationalStore.RdbStore, allowLegacy: boolean = false): Promise<void> {
-    const version = await PrepaidCleanupMigration.status(db);
-    if (version !== 14 && (!allowLegacy || ![2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(version))) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
-    if (version >= 7) { await RdbCurrencySettings.read(db); }
-    await RdbTransactionColors.read(db);
-    const integrity = await db.querySql('PRAGMA integrity_check(1)');
     try {
-      if (integrity.rowCount !== 1 || !integrity.goToFirstRow() || integrity.getString(0) !== 'ok') {
-        throw new Error('BACKUP_INTEGRITY_FAILED');
-      }
-    } finally { integrity.close(); }
-    const references = await db.querySql('PRAGMA foreign_key_check');
-    try { if (references.rowCount !== 0) { throw new Error('BACKUP_FOREIGN_KEY_FAILED'); } } finally { references.close(); }
+      const version = await PrepaidCleanupMigration.status(db);
+      if (version !== 14 && (!allowLegacy || ![2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(version))) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
+      if (version >= 7) { await RdbCurrencySettings.read(db); }
+      await RdbTransactionColors.read(db);
+      const integrity = await db.querySql('PRAGMA integrity_check(1)');
+      try {
+        if (integrity.rowCount !== 1 || !integrity.goToFirstRow() || integrity.getString(0) !== 'ok') {
+          throw new Error('BACKUP_INTEGRITY_FAILED');
+        }
+      } finally { integrity.close(); }
+      const references = await db.querySql('PRAGMA foreign_key_check');
+      try { if (references.rowCount !== 0) { throw new Error('BACKUP_FOREIGN_KEY_FAILED'); } } finally { references.close(); }
+    } catch (error) {
+      Diag.error('LocalLedgerBackup.check', error);
+      throw error as Error;
+    }
   }
 
   private static async preview(db: relationalStore.RdbStore, bytes: number): Promise<LocalBackupPreview> {
-    const counts = await db.querySql('SELECT (SELECT COUNT(*) FROM books WHERE deleted_at_ms IS NULL),' +
-      '((SELECT COUNT(*) FROM v_posted_transactions)+(SELECT COUNT(*) FROM v_expense_recoveries)),(SELECT COUNT(*) FROM accounts WHERE deleted_at_ms IS NULL),' +
-      '(SELECT COUNT(*) FROM attachments)');
     try {
-      if (!counts.goToFirstRow()) { throw new Error('BACKUP_PREVIEW_FAILED'); }
+      const counts = await db.querySql('SELECT (SELECT COUNT(*) FROM books WHERE deleted_at_ms IS NULL),' +
+        '((SELECT COUNT(*) FROM v_posted_transactions)+(SELECT COUNT(*) FROM v_expense_recoveries)),(SELECT COUNT(*) FROM accounts WHERE deleted_at_ms IS NULL),' +
+        '(SELECT COUNT(*) FROM attachments)');
+      try {
+        if (!counts.goToFirstRow()) { throw new Error('BACKUP_PREVIEW_FAILED'); }
 
-      return { books: counts.getLong(0), entries: counts.getLong(1), accounts: counts.getLong(2), bytes: bytes };
-    } finally { counts.close(); }
+        return { books: counts.getLong(0), entries: counts.getLong(1), accounts: counts.getLong(2), bytes: bytes };
+      } finally { counts.close(); }
+    } catch (error) {
+      Diag.error('LocalLedgerBackup.preview', error);
+      throw error as Error;
+    }
   }
 
   private async inspectCandidate(schema: string): Promise<LocalBackupPreview> {
-    const candidate = await relationalStore.getRdbStore(this.context, { name: this.candidateName,
-      securityLevel: relationalStore.SecurityLevel.S1 });
     try {
-      let version = await PrepaidCleanupMigration.status(candidate);
-      if (version === 2) {
-        await SpendingNatureMigration.upgradeCandidate(candidate);
-        version = 3;
-      }
-      if (version === 3) {
-        await BudgetNatureMigration.upgradeCandidate(candidate);
-        version = 4;
-      }
-      if (version === 4) {
-        await RecoveryMigration.upgradeCandidate(candidate);
-        version = 5;
-      }
-      if (version === 5) {
-        await NatureColorMigration.upgradeCandidate(candidate);
-        version = 6;
-      }
-      if (version === 6) { await MulticurrencyMigration.upgradeCandidate(candidate); version = 7; }
-      if (version === 7) { await PrepaidMigration.upgradeCandidate(candidate); version = 8; }
-      if (version === 8) { await AccountDetailsMigration.upgradeCandidate(candidate); version = 9; }
-      if (version === 9) { await BookCoverMigration.upgradeCandidate(candidate); version = 10; }
-      if (version === 10) { await BookSettingsMigration.upgradeCandidate(candidate); version = 11; }
-      if (version === 11) { await BookDeletionMigration.upgradeCandidate(candidate); version = 12; }
-      if (version === 12) { await CategoryDeletionMigration.upgradeCandidate(candidate); version = 13; }
-      if (version === 13) { await PrepaidCleanupMigration.upgradeCandidate(candidate); version = 14; }
-      if (version !== 14) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
-      if (await LocalLedgerBackup.schema(candidate) !== schema) { throw new Error('BACKUP_SCHEMA_MISMATCH'); }
-      await LocalLedgerBackup.check(candidate);
-      return await LocalLedgerBackup.preview(candidate, (await fs.stat(this.candidate)).size);
-    } finally { await candidate.close(); }
+      const candidate = await relationalStore.getRdbStore(this.context, { name: this.candidateName,
+        securityLevel: relationalStore.SecurityLevel.S1 });
+      try {
+        let version = await PrepaidCleanupMigration.status(candidate);
+        if (version === 2) {
+          await SpendingNatureMigration.upgradeCandidate(candidate);
+          version = 3;
+        }
+        if (version === 3) {
+          await BudgetNatureMigration.upgradeCandidate(candidate);
+          version = 4;
+        }
+        if (version === 4) {
+          await RecoveryMigration.upgradeCandidate(candidate);
+          version = 5;
+        }
+        if (version === 5) {
+          await NatureColorMigration.upgradeCandidate(candidate);
+          version = 6;
+        }
+        if (version === 6) { await MulticurrencyMigration.upgradeCandidate(candidate); version = 7; }
+        if (version === 7) { await PrepaidMigration.upgradeCandidate(candidate); version = 8; }
+        if (version === 8) { await AccountDetailsMigration.upgradeCandidate(candidate); version = 9; }
+        if (version === 9) { await BookCoverMigration.upgradeCandidate(candidate); version = 10; }
+        if (version === 10) { await BookSettingsMigration.upgradeCandidate(candidate); version = 11; }
+        if (version === 11) { await BookDeletionMigration.upgradeCandidate(candidate); version = 12; }
+        if (version === 12) { await CategoryDeletionMigration.upgradeCandidate(candidate); version = 13; }
+        if (version === 13) { await PrepaidCleanupMigration.upgradeCandidate(candidate); version = 14; }
+        if (version !== 14) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
+        if (await LocalLedgerBackup.schema(candidate) !== schema) { throw new Error('BACKUP_SCHEMA_MISMATCH'); }
+        await LocalLedgerBackup.check(candidate);
+        return await LocalLedgerBackup.preview(candidate, (await fs.stat(this.candidate)).size);
+      } finally { await candidate.close(); }
+    } catch (error) {
+      Diag.error('LocalLedgerBackup.inspectCandidate', error);
+      throw error as Error;
+    }
   }
 
   static async resources(db: relationalStore.RdbStore): Promise<BackupResourceRef[]> {
-    const result: BackupResourceRef[] = [];
-    const rows = await db.querySql('SELECT relative_path,content_sha256,byte_size,state FROM attachments');
     try {
-      while (rows.goToNextRow()) {
-        if (rows.getString(3) !== 'ready') { throw new Error('BACKUP_RESOURCE_NOT_READY'); }
-        result.push({ path: rows.getString(0), sha256: rows.getString(1), bytes: rows.getLong(2) });
-      }
-    } finally { rows.close(); }
-    const icons = await db.querySql("SELECT icon_key FROM categories WHERE icon_key LIKE 'resource:%' UNION SELECT icon_key FROM accounts WHERE icon_key LIKE 'resource:%' UNION SELECT icon_key FROM category_history_nodes WHERE icon_key LIKE 'resource:%'");
-    try {
-      while (icons.goToNextRow()) {
-        const path = icons.getString(0).slice(9);
-        result.push({ path: path, sha256: path.split('/').pop()?.split('.')[0] || '', bytes: 0 });
-      }
-    } finally { icons.close(); }
-    return result;
+      const result: BackupResourceRef[] = [];
+      const rows = await db.querySql('SELECT relative_path,content_sha256,byte_size,state FROM attachments');
+      try {
+        while (rows.goToNextRow()) {
+          if (rows.getString(3) !== 'ready') { throw new Error('BACKUP_RESOURCE_NOT_READY'); }
+          result.push({ path: rows.getString(0), sha256: rows.getString(1), bytes: rows.getLong(2) });
+        }
+      } finally { rows.close(); }
+      const icons = await db.querySql("SELECT icon_key FROM categories WHERE icon_key LIKE 'resource:%' UNION SELECT icon_key FROM accounts WHERE icon_key LIKE 'resource:%' UNION SELECT icon_key FROM category_history_nodes WHERE icon_key LIKE 'resource:%'");
+      try {
+        while (icons.goToNextRow()) {
+          const path = icons.getString(0).slice(9);
+          result.push({ path: path, sha256: path.split('/').pop()?.split('.')[0] || '', bytes: 0 });
+        }
+      } finally { icons.close(); }
+      return result;
+    } catch (error) {
+      Diag.error('LocalLedgerBackup.resources', error);
+      throw error as Error;
+    }
   }
 
   async exportTo(uri: string, previous: boolean = false): Promise<BackupResourceRef[]> {
@@ -181,7 +217,14 @@ export class LocalLedgerBackup {
     });
   }
 
-  async hasPrevious(): Promise<boolean> { return fs.access(this.previous); }
+  async hasPrevious(): Promise<boolean> {
+    try {
+      return fs.access(this.previous);
+    } catch (error) {
+      Diag.error('LocalLedgerBackup.hasPrevious', error);
+      throw error as Error;
+    }
+  }
 
   async prepare(uri: string, checkResources?: (references: BackupResourceRef[]) => Promise<void>): Promise<LocalBackupPreview> {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<LocalBackupPreview> => {
@@ -250,11 +293,16 @@ export class LocalLedgerBackup {
 
   /** Called before exposing a newly opened store, or inside the live session's exclusive restore task. */
   async recover(db: relationalStore.RdbStore): Promise<void> {
-    if (!await fs.access(this.pending)) { return; }
     try {
-      await db.restore(this.pending);
-      await LocalLedgerBackup.check(db, true);
-      await fs.rename(this.pending, this.previous);
-    } catch (_) { throw new Error('BACKUP_RECOVERY_REQUIRED'); }
+      if (!await fs.access(this.pending)) { return; }
+      try {
+        await db.restore(this.pending);
+        await LocalLedgerBackup.check(db, true);
+        await fs.rename(this.pending, this.previous);
+      } catch (_) { throw new Error('BACKUP_RECOVERY_REQUIRED'); }
+    } catch (error) {
+      Diag.error('LocalLedgerBackup.recover', error);
+      throw error as Error;
+    }
   }
 }

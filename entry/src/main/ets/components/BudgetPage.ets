@@ -1,6 +1,7 @@
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { LedgerSnapshot } from '../domain/model/LedgerSnapshot';
 import { BudgetNatureLine } from '../domain/model/SpendingNature';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
@@ -39,7 +40,12 @@ export struct BudgetPage {
 
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' : '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   private async load(): Promise<void> {
@@ -104,8 +110,12 @@ export struct BudgetPage {
 
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 360, showClose: true };
-    if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
-    else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_card');
+    }
     return options;
   }
 

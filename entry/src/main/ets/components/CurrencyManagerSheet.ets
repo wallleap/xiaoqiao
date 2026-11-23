@@ -6,6 +6,7 @@ import { REGION_FLAGS, RegionFlag, regionFlag, CURRENCY_FLAGS, CurrencyFlagAsset
 import { adaptiveColumns, gridColumnsTemplate } from '../presentation/layout/AdaptiveGrid';
 import { CurrencyFlagBadge } from './CurrencyFlagBadge';
 import { ExchangeRateField } from './ExchangeRateField';
+import { Diag } from '../data/Diag';
 
 @Component
 export struct CurrencyManagerSheet {
@@ -152,9 +153,11 @@ export struct CurrencyManagerSheet {
   }
   private async remove(): Promise<void> {
     if (this.working || this.workspace === undefined || !this.original?.custom) { return; }
-    const result = await this.getUIContext().getPromptAction().showDialog({ title: '删除币种', message: '仅未被账户或历史数据使用的自定义币种可以删除。',
-      buttons: [{ text: '取消', color: '#808080' }, { text: '删除', color: '#D94838' }] });
-    if (!this.alive || result.index !== 1) { return; }
+    try {
+      const result = await this.getUIContext().getPromptAction().showDialog({ title: '删除币种', message: '仅未被账户或历史数据使用的自定义币种可以删除。',
+        buttons: [{ text: '取消', color: '#808080' }, { text: '删除', color: '#D94838' }] });
+      if (!this.alive || result.index !== 1) { return; }
+    } catch (error) { Diag.error('CurrencyManagerSheet.remove', error); return; }
     const settings = currencySettings();
     settings.rates = settings.rates.filter((item: ManualCurrencyRate) => item.from !== this.code && item.to !== this.code);
     settings.flags = settings.flags.filter((item: CurrencyFlagChoice) => item.code !== this.code);
@@ -220,6 +223,7 @@ export struct CurrencyManagerSheet {
             Row({ space: 8 }) {
               // Passive content; the outer card owns selection, including gaps and edge padding.
               Stack({ alignContent: Alignment.Center }) {
+                // @SuppressWarnings compatibility
                 Circle().width(20).height(20)
                   .fill(this.isSelected(profile.code) ? $r('app.color.xq_brand') : Color.Transparent)
                   .stroke(this.isSelected(profile.code) ? Color.Transparent : $r('app.color.xq_icon_secondary')).strokeWidth(1)

@@ -257,8 +257,10 @@ export struct EntryDetailPage {
           Row().width('100%').height(1).border({ width: { top: 1 }, style: BorderStyle.Dashed,
             color: $r('app.color.xq_comp_divider') })
           Row() {
+            // @SuppressWarnings compatibility
             Circle().width(16).height(16).fill($r('app.color.xq_app_surface_page'))
             Blank()
+            // @SuppressWarnings compatibility
             Circle().width(16).height(16).fill($r('app.color.xq_app_surface_page'))
           }.width('100%').padding({ left: 0, right: 0 })
         }.width('calc(100% + 64vp)').height(16).margin({ top: 20, bottom: 8 })
@@ -330,6 +332,7 @@ export struct EntryDetailPage {
         // Page-colored cuts form the perforated paper edge without a bitmap asset.
         Row() {
           ForEach(Array.from({ length: 24 }, (_: number, index: number) => index), (index: number) => {
+            // @SuppressWarnings compatibility
             Circle().width(12).height(12).fill($r('app.color.xq_app_surface_page'))
           }, (index: number) => index.toString())
         }.width('calc(100% + 32vp)').justifyContent(FlexAlign.SpaceBetween).height(12)
@@ -369,7 +372,7 @@ export struct EntryDetailPage {
       }.width('100%').height('100%').constraintSize({ maxWidth: 720 }).align(Alignment.Top)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '账目详情' }, stackBuilder: this.moreAction.bind(this), divider: { showType: DividerShowType.OFF },
+        content: { title: { mainTitle: '账目详情' }, stackBuilder: (): void => { this.moreAction(); }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'entry-detail-close', label: '返回账目', action: () => { if (!this.busy) { this.onClose(); } } } },
         style: { systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR },

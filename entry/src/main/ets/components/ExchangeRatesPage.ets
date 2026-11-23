@@ -7,6 +7,10 @@ import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, Sc
 import { CURRENCIES, CurrencyDefinition, currencyDefinition } from '../core/money/Currencies';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { ExchangeRateRow, queryExchangeRates, filterExchangeRates, exchangeRateRowKey } from '../presentation/exchange/ExchangeRateQuery';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { Diag } from '../data/Diag';
+
+const BASE_SELECTOR_ID = 'exchange-base-selector';
 
 @Component
 export struct ExchangeRatesPage {
@@ -55,11 +59,17 @@ export struct ExchangeRatesPage {
   }
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' : '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
   private visibleRows(): ExchangeRateRow[] { return filterExchangeRates(this.rows, this.keyword); }
   private showFeedback(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
+    try { this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 }); }
+    catch (error) { Diag.error('ExchangeRatesPage.showFeedback', error); }
   }
   private async reload(manual: boolean = false): Promise<void> {
     const version = ++this.request;
@@ -131,8 +141,12 @@ export struct ExchangeRatesPage {
     const height: SheetSize | Length = this.showManager && this.managerMode === 'rate' ? '55%' : SheetSize.LARGE;
     const options: SheetOptions = { height: height, detents: [height], dragBar: false, showClose: true, onDisappear: () => { this.sheetClosed(); },
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
-    if (this.quietSheetMaterial !== undefined) { options.systemMaterial = this.quietSheetMaterial; }
-    else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.quietSheetMaterial !== undefined) { options.systemMaterial = this.quietSheetMaterial; }
+      else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_page');
+    }
     return options;
   }
   private converted(row: ExchangeRateRow): string { return row.rate || row.error; }
@@ -228,16 +242,29 @@ export struct ExchangeRatesPage {
     Row({ space: 12 }) {
       Text('基准币种').fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
       Blank()
-      Button({ type: ButtonType.Capsule, stateEffect: false }) {
-        Row({ space: 6 }) {
-          CurrencyFlagBadge({ currencyCode: this.baseCode, flagWidth: 24, refreshToken: this.configVersion })
-          Text(this.baseCode + ' · ' + currencyDefinition(this.baseCode).name).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-          Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_primary'))
-        }
-      }.height(36).padding({ left: 12, right: 12 })
-        .backgroundColor(this.actionMaterial === undefined ? $r('app.color.xq_app_surface_card') : Color.Transparent)
-        .systemMaterial(this.actionMaterial).onClick(() => { this.chooseBase(); })
-        .accessibilityText('选择基准币种，当前' + currencyDefinition(this.baseCode).name).id('exchange-base-selector')
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        Button({ type: ButtonType.Capsule, stateEffect: false }) {
+          Row({ space: 6 }) {
+            CurrencyFlagBadge({ currencyCode: this.baseCode, flagWidth: 24, refreshToken: this.configVersion })
+            Text(this.baseCode + ' · ' + currencyDefinition(this.baseCode).name).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+            Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_primary'))
+          }
+        }.height(36).padding({ left: 12, right: 12 })
+          .backgroundColor(this.actionMaterial === undefined ? $r('app.color.xq_app_surface_card') : Color.Transparent)
+          .systemMaterial(this.actionMaterial).onClick(() => { this.chooseBase(); })
+          .accessibilityText('选择基准币种，当前' + currencyDefinition(this.baseCode).name).id(BASE_SELECTOR_ID)
+      } else {
+        Button({ type: ButtonType.Capsule, stateEffect: false }) {
+          Row({ space: 6 }) {
+            CurrencyFlagBadge({ currencyCode: this.baseCode, flagWidth: 24, refreshToken: this.configVersion })
+            Text(this.baseCode + ' · ' + currencyDefinition(this.baseCode).name).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+            Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_primary'))
+          }
+        }.height(36).padding({ left: 12, right: 12 })
+          .backgroundColor($r('app.color.xq_app_surface_card'))
+          .onClick(() => { this.chooseBase(); })
+          .accessibilityText('选择基准币种，当前' + currencyDefinition(this.baseCode).name).id(BASE_SELECTOR_ID)
+      }
     }.width('100%').height(52)
   }
   @Builder

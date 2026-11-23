@@ -11,6 +11,7 @@ import { IncomeRepository } from '../../domain/ports/IncomeRepository';
 import { RdbSession } from './RdbSession';
 import { RdbAttachmentLinks } from './RdbAttachmentLinks';
 import { RdbMerchantFields } from './RdbMerchantFields';
+import { Diag } from '../Diag';
 
 export class RdbLedgerRepository implements LedgerRepository, ExpenseUpdateRepository, IncomeRepository {
   private readonly session: RdbSession;
@@ -24,22 +25,27 @@ export class RdbLedgerRepository implements LedgerRepository, ExpenseUpdateRepos
 
   private async replaceTags(store: relationalStore.RdbStore, transactionId: string, bookId: string,
     tagIds: string[] | undefined): Promise<void> {
-    if (tagIds === undefined) { return; }
-    const values = Array.from(new Set(tagIds));
-    if (values.length > 0) {
-      const placeholders = Array.from({ length: values.length }, (_value: number, _index: number) => '?').join(',');
-      const args: relationalStore.ValueType[] = [bookId];
-      values.forEach((id: string) => { args.push(id); });
-      const rows = await store.querySql(`SELECT id FROM tags WHERE book_id=? AND id IN (${placeholders}) AND ` +
-        '(deleted_at_ms IS NULL OR EXISTS(SELECT 1 FROM transaction_tags linked WHERE linked.transaction_id=? AND linked.tag_id=tags.id))',
-        [...args, transactionId]);
-      let found = 0;
-      try { while (rows.goToNextRow()) { found++; } } finally { rows.close(); }
-      if (found !== values.length) { throw new Error('TAG_UNAVAILABLE'); }
-    }
-    await store.delete(new relationalStore.RdbPredicates('transaction_tags').equalTo('transaction_id', transactionId));
-    for (const tagId of values) {
-      await store.insert('transaction_tags', { transaction_id: transactionId, tag_id: tagId, book_id: bookId });
+    try {
+      if (tagIds === undefined) { return; }
+      const values = Array.from(new Set(tagIds));
+      if (values.length > 0) {
+        const placeholders = Array.from({ length: values.length }, (_value: number, _index: number) => '?').join(',');
+        const args: relationalStore.ValueType[] = [bookId];
+        values.forEach((id: string) => { args.push(id); });
+        const rows = await store.querySql(`SELECT id FROM tags WHERE book_id=? AND id IN (${placeholders}) AND ` +
+          '(deleted_at_ms IS NULL OR EXISTS(SELECT 1 FROM transaction_tags linked WHERE linked.transaction_id=? AND linked.tag_id=tags.id))',
+          [...args, transactionId]);
+        let found = 0;
+        try { while (rows.goToNextRow()) { found++; } } finally { rows.close(); }
+        if (found !== values.length) { throw new Error('TAG_UNAVAILABLE'); }
+      }
+      await store.delete(new relationalStore.RdbPredicates('transaction_tags').equalTo('transaction_id', transactionId));
+      for (const tagId of values) {
+        await store.insert('transaction_tags', { transaction_id: transactionId, tag_id: tagId, book_id: bookId });
+      }
+    } catch (error) {
+      Diag.error('RdbLedgerRepository.replaceTags', error);
+      throw error as Error;
     }
   }
 

@@ -1,6 +1,7 @@
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { BackupFiles, BackupFileInfo, PACKAGE_MAX_BYTES } from './BackupFiles';
+import { Diag } from '../Diag';
 
 export interface ZipFile { path: string; data: ArrayBuffer; }
 /** Version 1 uses standard ZIP STORE entries. Photos and icons are already compressed.
@@ -61,36 +62,41 @@ export class BackupZip {
     await BackupZip.encodeInternal(directory, target, files, true);
   }
   private static async encodeInternal(directory: string, target: string, files: BackupFileInfo[], office: boolean): Promise<void> {
-    const output = await fs.open(target, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
-    const offsets: number[] = []; let offset = 0;
     try {
-      for (const file of files) {
-        if (!(office ? BackupZip.validOfficePath(file.path) : BackupZip.validPath(file.path))) { throw new Error('PACKAGE_PATH'); }
-        const name = new util.TextEncoder().encodeInto(file.path);
-        const header = new ArrayBuffer(30 + name.length); const view = new DataView(header);
-        view.setUint32(0, 0x04034b50, true); view.setUint16(4, 20, true); view.setUint16(6, 0x800, true); view.setUint16(12, 33, true);
-        view.setUint32(14, file.crc32, true); view.setUint32(18, file.bytes, true); view.setUint32(22, file.bytes, true); view.setUint16(26, name.length, true);
-        new Uint8Array(header, 30).set(name); offsets.push(offset);
-        await BackupFiles.writeAll(output.fd, header);
-        const data = await BackupFiles.read(directory + '/' + file.path);
-        if (data.byteLength !== file.bytes || BackupFiles.crc32(new Uint8Array(data)) !== file.crc32) { throw new Error('PACKAGE_CHANGED'); }
-        await BackupFiles.writeAll(output.fd, data); offset += header.byteLength + data.byteLength;
-        if (offset > PACKAGE_MAX_BYTES) { throw new Error('PACKAGE_SIZE'); }
-      }
-      const centralStart = offset;
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i], name = new util.TextEncoder().encodeInto(file.path);
-        const header = new ArrayBuffer(46 + name.length); const view = new DataView(header);
-        view.setUint32(0, 0x02014b50, true); view.setUint16(4, 0x314, true); view.setUint16(6, 20, true); view.setUint16(8, 0x800, true); view.setUint16(14, 33, true);
-        view.setUint32(16, file.crc32, true); view.setUint32(20, file.bytes, true); view.setUint32(24, file.bytes, true);
-        view.setUint16(28, name.length, true); view.setUint32(38, 0x81a40000, true); view.setUint32(42, offsets[i], true);
-        new Uint8Array(header, 46).set(name); await BackupFiles.writeAll(output.fd, header); offset += header.byteLength;
-      }
-      const end = new ArrayBuffer(22); const view = new DataView(end);
-      view.setUint32(0, 0x06054b50, true); view.setUint16(8, files.length, true); view.setUint16(10, files.length, true);
-      view.setUint32(12, offset - centralStart, true); view.setUint32(16, centralStart, true);
-      if (offset + 22 > PACKAGE_MAX_BYTES || files.length > 2048) { throw new Error('PACKAGE_SIZE'); }
-      await BackupFiles.writeAll(output.fd, end); await fs.fsync(output.fd);
-    } finally { await fs.close(output); }
+      const output = await fs.open(target, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
+      const offsets: number[] = []; let offset = 0;
+      try {
+        for (const file of files) {
+          if (!(office ? BackupZip.validOfficePath(file.path) : BackupZip.validPath(file.path))) { throw new Error('PACKAGE_PATH'); }
+          const name = new util.TextEncoder().encodeInto(file.path);
+          const header = new ArrayBuffer(30 + name.length); const view = new DataView(header);
+          view.setUint32(0, 0x04034b50, true); view.setUint16(4, 20, true); view.setUint16(6, 0x800, true); view.setUint16(12, 33, true);
+          view.setUint32(14, file.crc32, true); view.setUint32(18, file.bytes, true); view.setUint32(22, file.bytes, true); view.setUint16(26, name.length, true);
+          new Uint8Array(header, 30).set(name); offsets.push(offset);
+          await BackupFiles.writeAll(output.fd, header);
+          const data = await BackupFiles.read(directory + '/' + file.path);
+          if (data.byteLength !== file.bytes || BackupFiles.crc32(new Uint8Array(data)) !== file.crc32) { throw new Error('PACKAGE_CHANGED'); }
+          await BackupFiles.writeAll(output.fd, data); offset += header.byteLength + data.byteLength;
+          if (offset > PACKAGE_MAX_BYTES) { throw new Error('PACKAGE_SIZE'); }
+        }
+        const centralStart = offset;
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i], name = new util.TextEncoder().encodeInto(file.path);
+          const header = new ArrayBuffer(46 + name.length); const view = new DataView(header);
+          view.setUint32(0, 0x02014b50, true); view.setUint16(4, 0x314, true); view.setUint16(6, 20, true); view.setUint16(8, 0x800, true); view.setUint16(14, 33, true);
+          view.setUint32(16, file.crc32, true); view.setUint32(20, file.bytes, true); view.setUint32(24, file.bytes, true);
+          view.setUint16(28, name.length, true); view.setUint32(38, 0x81a40000, true); view.setUint32(42, offsets[i], true);
+          new Uint8Array(header, 46).set(name); await BackupFiles.writeAll(output.fd, header); offset += header.byteLength;
+        }
+        const end = new ArrayBuffer(22); const view = new DataView(end);
+        view.setUint32(0, 0x06054b50, true); view.setUint16(8, files.length, true); view.setUint16(10, files.length, true);
+        view.setUint32(12, offset - centralStart, true); view.setUint32(16, centralStart, true);
+        if (offset + 22 > PACKAGE_MAX_BYTES || files.length > 2048) { throw new Error('PACKAGE_SIZE'); }
+        await BackupFiles.writeAll(output.fd, end); await fs.fsync(output.fd);
+      } finally { await fs.close(output); }
+    } catch (error) {
+      Diag.error('BackupZip.encodeInternal', error);
+      throw error as Error;
+    }
   }
 }

@@ -4,6 +4,7 @@ import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { MoneyAmountField } from './MoneyAmountField';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { util } from '@kit.ArkTS';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { PrepaidProject, PrepaidEvent, PrepaidDetail, PrepaidProjectCommand, PrepaidEventCommand, PrepaidEventKind,
@@ -289,13 +290,22 @@ export struct PrepaidPage {
   private sheetOptions(): SheetOptions {
     const options:SheetOptions={height:SheetSize.LARGE,showClose:true,shouldDismiss:(action:SheetDismiss)=>{if (!this.working) {action.dismiss();}},
       onDisappear:()=>{if (!this.working) {this.discardImages();}}};
-    if (this.sheetMaterial!==undefined) {options.systemMaterial=this.sheetMaterial;}
-    else {options.backgroundColor=$r('app.color.xq_app_surface_card');}
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial!==undefined) {options.systemMaterial=this.sheetMaterial;}
+      else {options.backgroundColor=$r('app.color.xq_app_surface_card');}
+    } else {
+      options.backgroundColor=$r('app.color.xq_app_surface_card');
+    }
     return options;
   }
   private statusBarColor(): string {
-    const host=this.getUIContext().getHostContext();
-    return host===undefined ? '#E5000000' : '#'+(host.resourceManager.getColorSync($r('app.color.xq_font_primary').id)>>>0).toString(16).padStart(8,'0');
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   @Builder

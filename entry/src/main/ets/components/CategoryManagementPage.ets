@@ -2,10 +2,13 @@ import { CategoryIconBadge } from './CategoryIconBadge';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ChipGroup, ChipSize, ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { CategoryCommand, CategoryOrderItem, CategoryProfile, CategoryPrepaidReference } from '../domain/model/CategoryProfile';
 import { categoryIcon, categoryIconKey } from '../presentation/ledger/CategoryIcons';
 import { COLORFUL_CATEGORY_ICONS, ColorfulCategoryIcon } from '../presentation/ledger/ColorfulCategoryIcons';
+
+const CATEGORY_PARENT_ID = 'category-parent';
 
 interface CategorySelectOption {
   value: string;
@@ -109,7 +112,9 @@ export struct CategoryManagementPage {
       fontColor: $r('sys.color.font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
-    if (this.segmentMaterial !== undefined) { options.backgroundSystemMaterial = this.segmentMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.segmentMaterial !== undefined) { options.backgroundSystemMaterial = this.segmentMaterial; }
+    }
     this.kindOptions = options;
   }
 
@@ -126,7 +131,12 @@ export struct CategoryManagementPage {
 
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' : '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   private async load(): Promise<void> {
@@ -347,23 +357,38 @@ export struct CategoryManagementPage {
 
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 620, showClose: true };
-    if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
-    else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_card');
+    }
     return options;
   }
 
   @Builder
   private parentSelect() {
-    if (this.sheetMaterial !== undefined) {
-        Select(this.parentSelectOptions())
-          .selected(this.parentId.length === 0 ? 0 : Math.max(0, this.parentChoices().findIndex((item: CategoryProfile) => item.id === this.parentId) + 1))
-          .value(this.selectedParentLabel()).font({ size: '14fp' }).height(44)
-          .constraintSize({ maxWidth: '100%' }).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-          .fontColor($r('app.color.xq_font_primary')).optionFontColor($r('app.color.xq_font_primary'))
-          .selectedOptionFontColor($r('app.color.xq_font_emphasize')).selectedOptionFont({ size: '14fp', weight: FontWeight.Medium })
-          .menuAlign(MenuAlignType.START).selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary')).id('category-parent')
-          .menuSystemMaterial(this.sheetMaterial)
-          .onSelect((index: number) => { this.parentId = index === 0 ? '' : this.parentChoices()[index - 1]?.id || ''; })
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) {
+          Select(this.parentSelectOptions())
+            .selected(this.parentId.length === 0 ? 0 : Math.max(0, this.parentChoices().findIndex((item: CategoryProfile) => item.id === this.parentId) + 1))
+            .value(this.selectedParentLabel()).font({ size: '14fp' }).height(44)
+            .constraintSize({ maxWidth: '100%' }).backgroundColor($r('app.color.xq_app_surface_keyboard'))
+            .fontColor($r('app.color.xq_font_primary')).optionFontColor($r('app.color.xq_font_primary'))
+            .selectedOptionFontColor($r('app.color.xq_font_emphasize')).selectedOptionFont({ size: '14fp', weight: FontWeight.Medium })
+            .menuAlign(MenuAlignType.START).selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary')).id(CATEGORY_PARENT_ID)
+            .menuSystemMaterial(this.sheetMaterial)
+            .onSelect((index: number) => { this.parentId = index === 0 ? '' : this.parentChoices()[index - 1]?.id || ''; })
+      } else {
+          Select(this.parentSelectOptions())
+            .selected(this.parentId.length === 0 ? 0 : Math.max(0, this.parentChoices().findIndex((item: CategoryProfile) => item.id === this.parentId) + 1))
+            .value(this.selectedParentLabel()).font({ size: '14fp' }).height(44)
+            .constraintSize({ maxWidth: '100%' }).backgroundColor($r('app.color.xq_app_surface_keyboard'))
+            .fontColor($r('app.color.xq_font_primary')).optionFontColor($r('app.color.xq_font_primary'))
+            .selectedOptionFontColor($r('app.color.xq_font_emphasize')).selectedOptionFont({ size: '14fp', weight: FontWeight.Medium })
+            .menuAlign(MenuAlignType.START).selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary')).id(CATEGORY_PARENT_ID)
+            .onSelect((index: number) => { this.parentId = index === 0 ? '' : this.parentChoices()[index - 1]?.id || ''; })
+      }
     } else {
         Select(this.parentSelectOptions())
           .selected(this.parentId.length === 0 ? 0 : Math.max(0, this.parentChoices().findIndex((item: CategoryProfile) => item.id === this.parentId) + 1))
@@ -371,7 +396,7 @@ export struct CategoryManagementPage {
           .constraintSize({ maxWidth: '100%' }).backgroundColor($r('app.color.xq_app_surface_keyboard'))
           .fontColor($r('app.color.xq_font_primary')).optionFontColor($r('app.color.xq_font_primary'))
           .selectedOptionFontColor($r('app.color.xq_font_emphasize')).selectedOptionFont({ size: '14fp', weight: FontWeight.Medium })
-          .menuAlign(MenuAlignType.START).selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary')).id('category-parent')
+          .menuAlign(MenuAlignType.START).selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary')).id(CATEGORY_PARENT_ID)
           .onSelect((index: number) => { this.parentId = index === 0 ? '' : this.parentChoices()[index - 1]?.id || ''; })
     }
   }
@@ -525,7 +550,7 @@ export struct CategoryManagementPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: this.browsingTitle() }, stackBuilder: this.kindAction.bind(this), divider: { showType: DividerShowType.OFF },
+        content: { title: { mainTitle: this.browsingTitle() }, stackBuilder: (): void => { this.kindAction(); }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'category-close', action: () => { if (!this.navigateBack()) { this.onClose(); } } } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
           backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },

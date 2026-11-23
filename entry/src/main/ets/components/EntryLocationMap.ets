@@ -2,6 +2,7 @@ import { MapComponent, map, mapCommon, sceneMap } from '@kit.MapKit';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { LedgerLocation } from '../domain/model/LedgerLocation';
+import { Diag } from '../data/Diag';
 
 /** A non-interactive preview; the original Map Kit detail sheet provides full exploration. */
 @Component
@@ -76,7 +77,8 @@ export struct EntryLocationMap {
       });
     } catch (_) {
       if (this.active) {
-        this.getUIContext().getPromptAction().showToast({ message: '暂时无法打开地图，地址已保留' });
+        try { this.getUIContext().getPromptAction().showToast({ message: '暂时无法打开地图，地址已保留' }); }
+        catch (error) { Diag.error('EntryLocationMap.openDetails', error); }
       }
     } finally { if (this.active) { this.opening = false; } }
   }

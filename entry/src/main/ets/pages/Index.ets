@@ -52,6 +52,13 @@ import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { LedgerEntry, LedgerKind, displayAmount, filterEntries, previewEntries, presentEntry, dailyTotals, isToday, navigationHandoff } from '../presentation/ledger/LedgerOverview';
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
 
+const SEARCH_ACTION_ID = '搜索账目';
+const FILTER_ACTION_ID = 'ledger-filter-action';
+const FILTER_CHIPS_ID = 'ledger-filters';
+const MONTH_SELECTOR_ID = 'ledger-month-selector';
+const PREPAID_NOTICE_ID = 'prepaid-notice';
+const PREPAID_NOTICE_GO_ID = 'prepaid-notice-go';
+
 interface EntryDeleteTarget { id: string; category: string; minor: string; }
 
 @Entry
@@ -869,10 +876,13 @@ struct Index {
   }
 
   private primaryStatusBarColor(): string {
-    const context = this.getUIContext().getHostContext();
-    if (context === undefined) { return '#E5000000'; }
-    const color = context.resourceManager.getColorSync($r('app.color.xq_font_primary').id);
-    return '#' + (color >>> 0).toString(16).padStart(8, '0');
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   private async restoreStatusBar(): Promise<void> {
@@ -880,9 +890,11 @@ struct Index {
       const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
       const mainWindow = await window.getLastWindow(host);
       // A freshly recreated navigation can briefly retain the previous page's status-bar style.
-      await mainWindow.setWindowSystemBarProperties({
-        statusBarContentColor: this.selectedTab === 0 && this.headerScrolled ? '#FFFFFFFF' : this.primaryStatusBarColor()
-      });
+      if (canIUse('SystemCapability.WindowManager.WindowManager.Core')) {
+        await mainWindow.setWindowSystemBarProperties({
+          statusBarContentColor: this.selectedTab === 0 && this.headerScrolled ? '#FFFFFFFF' : this.primaryStatusBarColor()
+        });
+      }
     } catch (_) { /* HdsNavigation still owns subsequent native scroll-style updates. */ }
   }
 
@@ -978,29 +990,54 @@ struct Index {
 
   @Builder
   private prepaidNotice() {
-    Stack({ alignContent: Alignment.Start }) {
-      Row() {}.width('100%').height('100%').backgroundColor('#D9141414').hitTestBehavior(HitTestMode.None)
-      Row() {}.width(this.prepaidNoticeProgress.toString() + '%').height('100%')
-        .backgroundColor($r('app.color.xq_brand')).opacity(0.9)
-        .animation({ duration: 50, curve: Curve.Linear }).hitTestBehavior(HitTestMode.None)
-      Row({ space: 8 }) {
-        Text('请在预付款项目中撤销对应流水').fontSize('14fp')
-          .fontColor(Color.White).layoutWeight(1).maxLines(2)
-        Button('前往', { type: ButtonType.Capsule }).fontSize('14fp').height(36)
-          .fontColor(Color.White).backgroundColor('#26FFFFFF').padding({ left: 10, right: 10 })
-          .onClick(() => {
-            const projectId = this.prepaidNoticeId;
-            this.dismissPrepaidNotice(); this.prepaidProjectId = projectId; this.showPrepaid = true;
-          }).id('prepaid-notice-go')
-        Button({ type: ButtonType.Circle }) {
-          Image($r('app.media.lucide_x1')).width(18).height(18).fillColor(Color.White)
-        }.width(32).height(32).padding(0).backgroundColor(Color.Transparent)
-          .accessibilityText('关闭提示').onClick(() => { this.dismissPrepaidNotice(); })
-      }.width('100%').padding({ left: 16, right: 12, top: 10, bottom: 10 })
-    }.width('100%').height(72).borderRadius(20).clip(true)
-      .systemMaterial(this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined)
-      .shadow({ radius: 16, color: '#18000000', offsetY: 4 }).id('prepaid-notice')
-      .accessibilityDescription('橙色背景表示剩余停留时间，五秒后自动关闭')
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      Stack({ alignContent: Alignment.Start }) {
+        Row() {}.width('100%').height('100%').backgroundColor('#D9141414').hitTestBehavior(HitTestMode.None)
+        Row() {}.width(this.prepaidNoticeProgress.toString() + '%').height('100%')
+          .backgroundColor($r('app.color.xq_brand')).opacity(0.9)
+          .animation({ duration: 50, curve: Curve.Linear }).hitTestBehavior(HitTestMode.None)
+        Row({ space: 8 }) {
+          Text('请在预付款项目中撤销对应流水').fontSize('14fp')
+            .fontColor(Color.White).layoutWeight(1).maxLines(2)
+          Button('前往', { type: ButtonType.Capsule }).fontSize('14fp').height(36)
+            .fontColor(Color.White).backgroundColor('#26FFFFFF').padding({ left: 10, right: 10 })
+            .onClick(() => {
+              const projectId = this.prepaidNoticeId;
+              this.dismissPrepaidNotice(); this.prepaidProjectId = projectId; this.showPrepaid = true;
+            }).id(PREPAID_NOTICE_GO_ID)
+          Button({ type: ButtonType.Circle }) {
+            Image($r('app.media.lucide_x1')).width(18).height(18).fillColor(Color.White)
+          }.width(32).height(32).padding(0).backgroundColor(Color.Transparent)
+            .accessibilityText('关闭提示').onClick(() => { this.dismissPrepaidNotice(); })
+        }.width('100%').padding({ left: 16, right: 12, top: 10, bottom: 10 })
+      }.width('100%').height(72).borderRadius(20).clip(true)
+        .systemMaterial(this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined)
+        .shadow({ radius: 16, color: '#18000000', offsetY: 4 }).id(PREPAID_NOTICE_ID)
+        .accessibilityDescription('橙色背景表示剩余停留时间，五秒后自动关闭')
+    } else {
+      Stack({ alignContent: Alignment.Start }) {
+        Row() {}.width('100%').height('100%').backgroundColor('#D9141414').hitTestBehavior(HitTestMode.None)
+        Row() {}.width(this.prepaidNoticeProgress.toString() + '%').height('100%')
+          .backgroundColor($r('app.color.xq_brand')).opacity(0.9)
+          .animation({ duration: 50, curve: Curve.Linear }).hitTestBehavior(HitTestMode.None)
+        Row({ space: 8 }) {
+          Text('请在预付款项目中撤销对应流水').fontSize('14fp')
+            .fontColor(Color.White).layoutWeight(1).maxLines(2)
+          Button('前往', { type: ButtonType.Capsule }).fontSize('14fp').height(36)
+            .fontColor(Color.White).backgroundColor('#26FFFFFF').padding({ left: 10, right: 10 })
+            .onClick(() => {
+              const projectId = this.prepaidNoticeId;
+              this.dismissPrepaidNotice(); this.prepaidProjectId = projectId; this.showPrepaid = true;
+            }).id(PREPAID_NOTICE_GO_ID)
+          Button({ type: ButtonType.Circle }) {
+            Image($r('app.media.lucide_x1')).width(18).height(18).fillColor(Color.White)
+          }.width(32).height(32).padding(0).backgroundColor(Color.Transparent)
+            .accessibilityText('关闭提示').onClick(() => { this.dismissPrepaidNotice(); })
+        }.width('100%').padding({ left: 16, right: 12, top: 10, bottom: 10 })
+      }.width('100%').height(72).borderRadius(20).clip(true)
+        .shadow({ radius: 16, color: '#18000000', offsetY: 4 }).id(PREPAID_NOTICE_ID)
+        .accessibilityDescription('橙色背景表示剩余停留时间，五秒后自动关闭')
+    }
   }
 
   private notify(message: string): void {
@@ -1027,15 +1064,21 @@ struct Index {
 
   @Builder
   private searchAction() {
-    if (this.materialReady && !this.forceLegacyMaterials) {
-      Button({ type: ButtonType.Circle }) { this.searchGlyph() }
-        .width(40).height(40).padding(0).backgroundColor(Color.Transparent)
-        .systemMaterial(this.filterMaterials?.action)
-        .id('搜索账目').accessibilityText('搜索账目').onClick(() => { this.openLedgerSearch(); })
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.materialReady && !this.forceLegacyMaterials) {
+        Button({ type: ButtonType.Circle }) { this.searchGlyph() }
+          .width(40).height(40).padding(0).backgroundColor(Color.Transparent)
+          .systemMaterial(this.filterMaterials?.action)
+          .id(SEARCH_ACTION_ID).accessibilityText('搜索账目').onClick(() => { this.openLedgerSearch(); })
+      } else {
+        Button({ type: ButtonType.Circle }) { this.searchGlyph() }
+          .width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
+          .id(SEARCH_ACTION_ID).accessibilityText('搜索账目').onClick(() => { this.openLedgerSearch(); })
+      }
     } else {
       Button({ type: ButtonType.Circle }) { this.searchGlyph() }
         .width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
-        .id('搜索账目').accessibilityText('搜索账目').onClick(() => { this.openLedgerSearch(); })
+        .id(SEARCH_ACTION_ID).accessibilityText('搜索账目').onClick(() => { this.openLedgerSearch(); })
     }
   }
 
@@ -1114,20 +1157,36 @@ struct Index {
 
   @Builder
   private navigationMonth() {
-    Button({ type: ButtonType.Capsule }) {
-      Row({ space: 4 }) {
-        Text(this.navigationMonthLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
-          .fontColor(this.headerScrolled ? $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_primary'))
-          .maxLines(1)
-        Image($r('app.media.lucide_chevron_down1')).width(12).height(12)
-          .fillColor(this.headerScrolled ? $r('app.color.xq_icon_on_primary') : $r('app.color.xq_icon_primary'))
-      }
-    }.padding({ left: 10, right: 10 }).height(36)
-      .backgroundColor(this.materialReady && !this.forceLegacyMaterials ? Color.Transparent : $r('app.color.xq_app_surface_card'))
-      .systemMaterial(this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.action : undefined)
-      .enabled(!this.loading && !this.bookBusy && !this.backupBusy)
-      .accessibilityText('选择账单月份，当前' + this.month()).id('ledger-month-selector')
-      .onClick(() => { this.chooseLedgerMonth(); })
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      Button({ type: ButtonType.Capsule }) {
+        Row({ space: 4 }) {
+          Text(this.navigationMonthLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
+            .fontColor(this.headerScrolled ? $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_primary'))
+            .maxLines(1)
+          Image($r('app.media.lucide_chevron_down1')).width(12).height(12)
+            .fillColor(this.headerScrolled ? $r('app.color.xq_icon_on_primary') : $r('app.color.xq_icon_primary'))
+        }
+      }.padding({ left: 10, right: 10 }).height(36)
+        .backgroundColor(this.materialReady && !this.forceLegacyMaterials ? Color.Transparent : $r('app.color.xq_app_surface_card'))
+        .systemMaterial(this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.action : undefined)
+        .enabled(!this.loading && !this.bookBusy && !this.backupBusy)
+        .accessibilityText('选择账单月份，当前' + this.month()).id(MONTH_SELECTOR_ID)
+        .onClick(() => { this.chooseLedgerMonth(); })
+    } else {
+      Button({ type: ButtonType.Capsule }) {
+        Row({ space: 4 }) {
+          Text(this.navigationMonthLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
+            .fontColor(this.headerScrolled ? $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_primary'))
+            .maxLines(1)
+          Image($r('app.media.lucide_chevron_down1')).width(12).height(12)
+            .fillColor(this.headerScrolled ? $r('app.color.xq_icon_on_primary') : $r('app.color.xq_icon_primary'))
+        }
+      }.padding({ left: 10, right: 10 }).height(36)
+        .backgroundColor($r('app.color.xq_app_surface_card'))
+        .enabled(!this.loading && !this.bookBusy && !this.backupBusy)
+        .accessibilityText('选择账单月份，当前' + this.month()).id(MONTH_SELECTOR_ID)
+        .onClick(() => { this.chooseLedgerMonth(); })
+    }
   }
 
   @Builder
@@ -1431,16 +1490,24 @@ struct Index {
 
   @Builder
   private filterSuffix() {
-    if (this.materialReady && !this.forceLegacyMaterials) {
-      Button({ type: ButtonType.Circle }) { this.filterGlyph() }
-        .width(40).height(40).padding(0).backgroundColor(Color.Transparent)
-        .systemMaterial(this.filterMaterials?.action).id('ledger-filter-action')
-        .accessibilityText(this.account.length > 0 || this.selectedTagIds.length > 0 ? '筛选账目，已生效' : '筛选账目')
-        .onClick(() => { this.openAccountFilter(); })
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.materialReady && !this.forceLegacyMaterials) {
+        Button({ type: ButtonType.Circle }) { this.filterGlyph() }
+          .width(40).height(40).padding(0).backgroundColor(Color.Transparent)
+          .systemMaterial(this.filterMaterials?.action).id(FILTER_ACTION_ID)
+          .accessibilityText(this.account.length > 0 || this.selectedTagIds.length > 0 ? '筛选账目，已生效' : '筛选账目')
+          .onClick(() => { this.openAccountFilter(); })
+      } else {
+        Button({ type: ButtonType.Circle }) { this.filterGlyph() }
+          .width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
+          .id(FILTER_ACTION_ID)
+          .accessibilityText(this.account.length > 0 || this.selectedTagIds.length > 0 ? '筛选账目，已生效' : '筛选账目')
+          .onClick(() => { this.openAccountFilter(); })
+      }
     } else {
       Button({ type: ButtonType.Circle }) { this.filterGlyph() }
         .width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
-        .id('ledger-filter-action')
+        .id(FILTER_ACTION_ID)
         .accessibilityText(this.account.length > 0 || this.selectedTagIds.length > 0 ? '筛选账目，已生效' : '筛选账目')
         .onClick(() => { this.openAccountFilter(); })
     }
@@ -1504,7 +1571,7 @@ struct Index {
         chipGroupSpace: { startSpace: 0, endSpace: 0, itemSpace: 8 },
         chipGroupPadding: { top: 4, bottom: 4 },
         onChange: (selected: number[]) => { this.selectKind(selected); }
-      }).id('ledger-filters').width('100%')
+      }).id(FILTER_CHIPS_ID).width('100%')
     } else {
       ChipGroup({
         items: [
@@ -1526,7 +1593,7 @@ struct Index {
         onChange: (selected: number[]) => {
           this.selectKind(selected);
         }
-      }).id('ledger-filters').width('100%')
+      }).id(FILTER_CHIPS_ID).width('100%')
     }
   }
 
@@ -1765,10 +1832,18 @@ struct Index {
       keyboardAvoidMode: this.selectionKind === 2 ? SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE : SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
     };
     if (this.selectionKind === 0) {
-      if (this.materialReady && !this.forceLegacyMaterials && this.bookSelectionMaterial !== undefined) { options.systemMaterial = this.bookSelectionMaterial; }
-      else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
-    } else if (this.materialReady && !this.forceLegacyMaterials && this.filterMaterials !== undefined) {
-      options.systemMaterial = this.filterMaterials.menu;
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        if (this.materialReady && !this.forceLegacyMaterials && this.bookSelectionMaterial !== undefined) { options.systemMaterial = this.bookSelectionMaterial; }
+        else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
+      } else {
+        options.backgroundColor = $r('app.color.xq_app_surface_page');
+      }
+    } else if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.materialReady && !this.forceLegacyMaterials && this.filterMaterials !== undefined) {
+        options.systemMaterial = this.filterMaterials.menu;
+      } else {
+        options.backgroundColor = $r('app.color.xq_app_surface_card');
+      }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
     }
@@ -2081,7 +2156,7 @@ struct Index {
       content: {
         title: { mainTitle: '' },
         divider: { showType: DividerShowType.OFF },
-        stackBuilder: this.navigationTitle.bind(this)
+        stackBuilder: (): void => { this.navigationTitle(); }
       },
       style: {
         systemMaterialEffect: {

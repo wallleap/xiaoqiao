@@ -2,20 +2,26 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { asset } from '@kit.AssetStoreKit';
 import { util } from '@kit.ArkTS';
 import { DavConfig, normalizedDav } from './WebDavClient';
+import { Diag } from '../Diag';
 
 /** Endpoint and credentials are updated together in one device-local protected asset. */
 export class DavCredentials {
   private readonly alias: Uint8Array;
   constructor(alias: string = 'xiaoqiao.webdav.v1') { this.alias = new util.TextEncoder().encodeInto(alias); }
   async save(config: DavConfig): Promise<void> {
-    const value = normalizedDav(config);
-    const attributes: asset.AssetMap = new Map();
-    attributes.set(asset.Tag.ALIAS, this.alias);
-    attributes.set(asset.Tag.SECRET, new util.TextEncoder().encodeInto(JSON.stringify(value)));
-    attributes.set(asset.Tag.SYNC_TYPE, asset.SyncType.NEVER);
-    attributes.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_UNLOCKED);
-    attributes.set(asset.Tag.CONFLICT_RESOLUTION, asset.ConflictResolution.OVERWRITE);
-    await asset.add(attributes);
+    try {
+      const value = normalizedDav(config);
+      const attributes: asset.AssetMap = new Map();
+      attributes.set(asset.Tag.ALIAS, this.alias);
+      attributes.set(asset.Tag.SECRET, new util.TextEncoder().encodeInto(JSON.stringify(value)));
+      attributes.set(asset.Tag.SYNC_TYPE, asset.SyncType.NEVER);
+      attributes.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_UNLOCKED);
+      attributes.set(asset.Tag.CONFLICT_RESOLUTION, asset.ConflictResolution.OVERWRITE);
+      await asset.add(attributes);
+    } catch (error) {
+      Diag.error('DavCredentials.save', error);
+      throw error as Error;
+    }
   }
   async load(): Promise<DavConfig | undefined> {
     const query: asset.AssetMap = new Map();
@@ -31,7 +37,12 @@ export class DavCredentials {
     }
   }
   async remove(): Promise<void> {
-    const query: asset.AssetMap = new Map(); query.set(asset.Tag.ALIAS, this.alias);
-    await asset.remove(query);
+    try {
+      const query: asset.AssetMap = new Map(); query.set(asset.Tag.ALIAS, this.alias);
+      await asset.remove(query);
+    } catch (error) {
+      Diag.error('DavCredentials.remove', error);
+      throw error as Error;
+    }
   }
 }

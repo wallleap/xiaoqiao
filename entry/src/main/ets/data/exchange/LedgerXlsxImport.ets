@@ -4,6 +4,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { BackupFiles } from '../backup/BackupFiles';
 import { ZipFile } from '../backup/BackupZip';
 import { CsvTable, tableFromRows } from './LedgerCsvImport';
+import { Diag } from '../Diag';
 
 export interface XlsxSheetInfo {
   name: string;
@@ -15,28 +16,33 @@ function decode(data: ArrayBuffer): string {
 }
 
 async function extractXlsx(uri: string, cacheDir: string): Promise<ZipFile[]> {
-  const directory = cacheDir + '/xiaoqiao-xlsx-import-' + util.generateRandomUUID();
-  const zipFile = directory + '.zip';
   try {
-    await fs.mkdir(directory);
-    await BackupFiles.copy(uri, zipFile);
-    await zlib.decompressFile(zipFile, directory);
-    const paths: string[] = ['[Content_Types].xml', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels',
-      'xl/sharedStrings.xml', 'xl/styles.xml'];
-    const worksheets = await fs.listFile(directory + '/xl/worksheets');
-    for (const name of worksheets) {
-      if (name.endsWith('.xml')) { paths.push('xl/worksheets/' + name); }
-    }
-    const files: ZipFile[] = [];
-    for (const path of paths) {
-      if (await fs.access(directory + '/' + path)) {
-        files.push({ path: path, data: await BackupFiles.read(directory + '/' + path) });
+    const directory = cacheDir + '/xiaoqiao-xlsx-import-' + util.generateRandomUUID();
+    const zipFile = directory + '.zip';
+    try {
+      await fs.mkdir(directory);
+      await BackupFiles.copy(uri, zipFile);
+      await zlib.decompressFile(zipFile, directory);
+      const paths: string[] = ['[Content_Types].xml', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels',
+        'xl/sharedStrings.xml', 'xl/styles.xml'];
+      const worksheets = await fs.listFile(directory + '/xl/worksheets');
+      for (const name of worksheets) {
+        if (name.endsWith('.xml')) { paths.push('xl/worksheets/' + name); }
       }
+      const files: ZipFile[] = [];
+      for (const path of paths) {
+        if (await fs.access(directory + '/' + path)) {
+          files.push({ path: path, data: await BackupFiles.read(directory + '/' + path) });
+        }
+      }
+      return files;
+    } finally {
+      try { await BackupFiles.remove(zipFile); } catch (_) { /* Temporary copy cleanup is best effort. */ }
+      try { await BackupFiles.remove(directory); } catch (_) { /* Cache cleanup is best effort. */ }
     }
-    return files;
-  } finally {
-    try { await BackupFiles.remove(zipFile); } catch (_) { /* Temporary copy cleanup is best effort. */ }
-    try { await BackupFiles.remove(directory); } catch (_) { /* Cache cleanup is best effort. */ }
+  } catch (error) {
+    Diag.error('LedgerXlsxImport.extractXlsx', error);
+    throw error as Error;
   }
 }
 

@@ -9,6 +9,7 @@ import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { LedgerUsageSummary } from '../domain/model/LedgerSnapshot';
 import { HuaweiAccountConnection } from '../data/cloud/HuaweiCloudBackup';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { Diag } from '../data/Diag';
 
 @Component
 export struct LocalBackupPage {
@@ -107,7 +108,8 @@ export struct LocalBackupPage {
         if (code === 1001502012 || code === 1005300001) { message = '已取消登录'; }
         else if (code === 1001500001 || code === 1001502003) { message = '应用身份校验未通过，暂时无法登录华为账号'; }
         else if (code === 1001502005) { message = '网络不可用，请连接网络后重试'; }
-        this.getUIContext().getPromptAction().showToast({ message: message });
+        try { this.getUIContext().getPromptAction().showToast({ message: message }); }
+        catch (toastError) { Diag.error('LocalBackupPage.login', toastError); }
       }
     } finally { this.loginBusy = false; }
   }
@@ -328,7 +330,12 @@ export struct LocalBackupPage {
 
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' : '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   @Builder

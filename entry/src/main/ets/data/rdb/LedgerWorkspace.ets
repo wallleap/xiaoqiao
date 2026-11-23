@@ -56,6 +56,7 @@ import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportProf
 import { LedgerAttachment, LedgerAttachmentDraft } from '../../domain/model/LedgerAttachment';
 import { RdbAttachmentLinks } from './RdbAttachmentLinks';
 import { BackupFiles } from '../backup/BackupFiles';
+import { Diag } from '../Diag';
 
 interface StoredImportParseOptions {
   headerRow: number;
@@ -90,11 +91,16 @@ export class LedgerWorkspace {
   monthStartDay: number = 1;
 
   private async readBookSettings(db: relationalStore.RdbStore, id: string): Promise<void> {
-    const rows = await db.querySql('SELECT base_currency_id,month_start_day FROM books WHERE id=? AND deleted_at_ms IS NULL', [id]);
     try {
-      if (!rows.goToFirstRow()) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
-      this.bookCurrency = currencyUnit(rows.getString(0)); this.monthStartDay = rows.getLong(1);
-    } finally { rows.close(); }
+      const rows = await db.querySql('SELECT base_currency_id,month_start_day FROM books WHERE id=? AND deleted_at_ms IS NULL', [id]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
+        this.bookCurrency = currencyUnit(rows.getString(0)); this.monthStartDay = rows.getLong(1);
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('LedgerWorkspace.readBookSettings', error);
+      throw error as Error;
+    }
   }
 
   private constructor(context: common.Context, name: string, store: relationalStore.RdbStore) {
@@ -151,20 +157,30 @@ export class LedgerWorkspace {
   bookId(): string { return this.activeBookId; }
 
   private async activeBookFromMeta(db: relationalStore.RdbStore): Promise<string> {
-    const selected = await db.querySql("SELECT b.id FROM db_meta m JOIN books b ON b.id=m.value WHERE m.key=? AND b.deleted_at_ms IS NULL AND b.archived_at_ms IS NULL",
-      [LedgerWorkspace.ACTIVE_BOOK_KEY]);
     try {
-      if (selected.goToFirstRow()) { return selected.getString(0); }
-    } finally { selected.close(); }
-    const fallback = await db.querySql('SELECT id FROM books WHERE deleted_at_ms IS NULL AND archived_at_ms IS NULL ORDER BY sort_order,created_at_ms,id LIMIT 1');
-    try {
-      if (!fallback.goToFirstRow()) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
-      return fallback.getString(0);
-    } finally { fallback.close(); }
+      const selected = await db.querySql("SELECT b.id FROM db_meta m JOIN books b ON b.id=m.value WHERE m.key=? AND b.deleted_at_ms IS NULL AND b.archived_at_ms IS NULL",
+        [LedgerWorkspace.ACTIVE_BOOK_KEY]);
+      try {
+        if (selected.goToFirstRow()) { return selected.getString(0); }
+      } finally { selected.close(); }
+      const fallback = await db.querySql('SELECT id FROM books WHERE deleted_at_ms IS NULL AND archived_at_ms IS NULL ORDER BY sort_order,created_at_ms,id LIMIT 1');
+      try {
+        if (!fallback.goToFirstRow()) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
+        return fallback.getString(0);
+      } finally { fallback.close(); }
+    } catch (error) {
+      Diag.error('LedgerWorkspace.activeBookFromMeta', error);
+      throw error as Error;
+    }
   }
 
   private async saveActiveBook(db: relationalStore.RdbStore, id: string): Promise<void> {
-    await db.executeSql('INSERT OR REPLACE INTO db_meta(key,value) VALUES(?,?)', [LedgerWorkspace.ACTIVE_BOOK_KEY, id]);
+    try {
+      await db.executeSql('INSERT OR REPLACE INTO db_meta(key,value) VALUES(?,?)', [LedgerWorkspace.ACTIVE_BOOK_KEY, id]);
+    } catch (error) {
+      Diag.error('LedgerWorkspace.saveActiveBook', error);
+      throw error as Error;
+    }
   }
 
   private async initializeActiveBook(): Promise<void> {
@@ -810,17 +826,59 @@ export class LedgerWorkspace {
 
   private async ensureCsvCategory(db: relationalStore.RdbStore, bookId: string, kind: string,
     path: string): Promise<string> {
-    const parts = path.split(/\s*[\/>]\s*/).map((part: string) => part.trim())
-      .filter((part: string) => part.length > 0);
-    const names = parts.length > 0 ? parts : ['未分类'];
-    let parentId: string | null = null;
-    for (const name of names) {
+    try {
+      const parts = path.split(/\s*[\/>]\s*/).map((part: string) => part.trim())
+        .filter((part: string) => part.length > 0);
+      const names = parts.length > 0 ? parts : ['未分类'];
+      let parentId: string | null = null;
+      for (const name of names) {
+        let id = '';
+        let revision = 0;
+        let archived = false;
+        const existing = await db.querySql('SELECT id,revision,archived_at_ms FROM categories ' +
+          'WHERE book_id=? AND kind=? AND COALESCE(parent_id,\'\')=? AND name_key=? AND deleted_at_ms IS NULL LIMIT 1',
+          [bookId, kind, parentId || '', name]);
+        try {
+          if (existing.goToFirstRow()) {
+            id = existing.getString(0); revision = existing.getLong(1); archived = !existing.isColumnNull(2);
+          }
+        } finally { existing.close(); }
+        if (id.length > 0) {
+          if (archived) {
+            await db.update({ archived_at_ms: null, revision: revision + 1, updated_at_ms: Date.now() },
+              new relationalStore.RdbPredicates('categories').equalTo('id', id).equalTo('revision', revision));
+          }
+          parentId = id;
+          continue;
+        }
+        const order = await db.querySql('SELECT COALESCE(MAX(sort_order),-1)+1 FROM categories ' +
+          'WHERE book_id=? AND kind=? AND COALESCE(parent_id,\'\')=? AND deleted_at_ms IS NULL',
+          [bookId, kind, parentId || '']);
+        let sortOrder = 0;
+        try { if (order.goToFirstRow()) { sortOrder = order.getLong(0); } } finally { order.close(); }
+        const now = Date.now();
+        id = util.generateRandomUUID();
+        await db.insert('categories', { id: id, book_id: bookId, kind: kind, parent_id: parentId,
+          name: name, name_key: name, icon_key: kind === 'income' ? 'icon00373' : 'other', sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
+        parentId = id;
+      }
+      return parentId || '';
+    } catch (error) {
+      Diag.error('LedgerWorkspace.ensureCsvCategory', error);
+      throw error as Error;
+    }
+  }
+
+  private async ensureCsvAccount(db: relationalStore.RdbStore, name: string, currency: string,
+    insertedAccountTypes: Map<string, string>): Promise<string> {
+    try {
+      const accountName = name.trim();
+      if (accountName.length === 0) { return ''; }
       let id = '';
       let revision = 0;
       let archived = false;
-      const existing = await db.querySql('SELECT id,revision,archived_at_ms FROM categories ' +
-        'WHERE book_id=? AND kind=? AND COALESCE(parent_id,\'\')=? AND name_key=? AND deleted_at_ms IS NULL LIMIT 1',
-        [bookId, kind, parentId || '', name]);
+      const existing = await db.querySql("SELECT id,revision,archived_at_ms FROM accounts WHERE name=? AND currency_id=? " +
+        'AND deleted_at_ms IS NULL LIMIT 1', [accountName, currency]);
       try {
         if (existing.goToFirstRow()) {
           id = existing.getString(0); revision = existing.getLong(1); archived = !existing.isColumnNull(2);
@@ -829,113 +887,91 @@ export class LedgerWorkspace {
       if (id.length > 0) {
         if (archived) {
           await db.update({ archived_at_ms: null, revision: revision + 1, updated_at_ms: Date.now() },
-            new relationalStore.RdbPredicates('categories').equalTo('id', id).equalTo('revision', revision));
+            new relationalStore.RdbPredicates('accounts').equalTo('id', id).equalTo('revision', revision));
         }
-        parentId = id;
-        continue;
+        return id;
       }
-      const order = await db.querySql('SELECT COALESCE(MAX(sort_order),-1)+1 FROM categories ' +
-        'WHERE book_id=? AND kind=? AND COALESCE(parent_id,\'\')=? AND deleted_at_ms IS NULL',
-        [bookId, kind, parentId || '']);
+      const matched = matchImportedAccount(accountName);
+      const order = await db.querySql('SELECT COALESCE(MAX(sort_order),-1)+1 FROM accounts WHERE deleted_at_ms IS NULL');
       let sortOrder = 0;
       try { if (order.goToFirstRow()) { sortOrder = order.getLong(0); } } finally { order.close(); }
       const now = Date.now();
       id = util.generateRandomUUID();
-      await db.insert('categories', { id: id, book_id: bookId, kind: kind, parent_id: parentId,
-        name: name, name_key: name, icon_key: kind === 'income' ? 'icon00373' : 'other', sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
-      parentId = id;
-    }
-    return parentId || '';
-  }
-
-  private async ensureCsvAccount(db: relationalStore.RdbStore, name: string, currency: string,
-    insertedAccountTypes: Map<string, string>): Promise<string> {
-    const accountName = name.trim();
-    if (accountName.length === 0) { return ''; }
-    let id = '';
-    let revision = 0;
-    let archived = false;
-    const existing = await db.querySql("SELECT id,revision,archived_at_ms FROM accounts WHERE name=? AND currency_id=? " +
-      'AND deleted_at_ms IS NULL LIMIT 1', [accountName, currency]);
-    try {
-      if (existing.goToFirstRow()) {
-        id = existing.getString(0); revision = existing.getLong(1); archived = !existing.isColumnNull(2);
-      }
-    } finally { existing.close(); }
-    if (id.length > 0) {
-      if (archived) {
-        await db.update({ archived_at_ms: null, revision: revision + 1, updated_at_ms: Date.now() },
-          new relationalStore.RdbPredicates('accounts').equalTo('id', id).equalTo('revision', revision));
-      }
+      await db.insert('accounts', { id: id, name: accountName, kind: matched.kind,
+        currency_id: currency, brand: matched.style.brand, icon_key: matched.style.key, icon_variant: matched.style.variant || 'monochrome',
+        account_type: matched.accountType, issuer_key: matched.issuerKey, card_tail: matched.cardTail, note: '',
+        brand_color: matched.style.color, include_in_net_assets: 1, sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
+      insertedAccountTypes.set(id, currency + ':' + matched.kind);
       return id;
+    } catch (error) {
+      Diag.error('LedgerWorkspace.ensureCsvAccount', error);
+      throw error as Error;
     }
-    const matched = matchImportedAccount(accountName);
-    const order = await db.querySql('SELECT COALESCE(MAX(sort_order),-1)+1 FROM accounts WHERE deleted_at_ms IS NULL');
-    let sortOrder = 0;
-    try { if (order.goToFirstRow()) { sortOrder = order.getLong(0); } } finally { order.close(); }
-    const now = Date.now();
-    id = util.generateRandomUUID();
-    await db.insert('accounts', { id: id, name: accountName, kind: matched.kind,
-      currency_id: currency, brand: matched.style.brand, icon_key: matched.style.key, icon_variant: matched.style.variant || 'monochrome',
-      account_type: matched.accountType, issuer_key: matched.issuerKey, card_tail: matched.cardTail, note: '',
-      brand_color: matched.style.color, include_in_net_assets: 1, sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
-    insertedAccountTypes.set(id, currency + ':' + matched.kind);
-    return id;
   }
 
   private async validateCsvAccount(db: relationalStore.RdbStore, id: string, requireLiability: boolean,
     required: boolean, currency: string, insertedAccountTypes: Map<string, string>): Promise<void> {
-    if (id.length === 0) {
-      if (required) { throw new Error('CSV_ACCOUNT_INVALID'); }
-      return;
-    }
-    // Only successful inserts in this transaction enter the cache. Separate readers may
-    // not see those rows until commit, so validate against their exact inserted metadata.
-    const inserted = insertedAccountTypes.get(id);
-    if (inserted !== undefined) {
-      if (inserted !== currency + ':asset' && inserted !== currency + ':liability') {
-        throw new Error('CSV_ACCOUNT_INVALID');
-      }
-      if (requireLiability && inserted !== currency + ':liability') {
-        throw new Error('CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID');
-      }
-      return;
-    }
-    const account = await db.querySql('SELECT kind FROM accounts WHERE id=? AND currency_id=? AND deleted_at_ms IS NULL', [id, currency]);
     try {
-      if (!account.goToFirstRow() || (requireLiability && account.getString(0) !== 'liability')) {
-        throw new Error(requireLiability ? 'CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID' : 'CSV_ACCOUNT_INVALID');
+      if (id.length === 0) {
+        if (required) { throw new Error('CSV_ACCOUNT_INVALID'); }
+        return;
       }
-    } finally { account.close(); }
+      // Only successful inserts in this transaction enter the cache. Separate readers may
+      // not see those rows until commit, so validate against their exact inserted metadata.
+      const inserted = insertedAccountTypes.get(id);
+      if (inserted !== undefined) {
+        if (inserted !== currency + ':asset' && inserted !== currency + ':liability') {
+          throw new Error('CSV_ACCOUNT_INVALID');
+        }
+        if (requireLiability && inserted !== currency + ':liability') {
+          throw new Error('CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID');
+        }
+        return;
+      }
+      const account = await db.querySql('SELECT kind FROM accounts WHERE id=? AND currency_id=? AND deleted_at_ms IS NULL', [id, currency]);
+      try {
+        if (!account.goToFirstRow() || (requireLiability && account.getString(0) !== 'liability')) {
+          throw new Error(requireLiability ? 'CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID' : 'CSV_ACCOUNT_INVALID');
+        }
+      } finally { account.close(); }
+    } catch (error) {
+      Diag.error('LedgerWorkspace.validateCsvAccount', error);
+      throw error as Error;
+    }
   }
 
   private async ensureCsvMerchant(db: relationalStore.RdbStore, name: string, address: string): Promise<string> {
-    const merchantName = name.trim();
-    const normalized = merchantName.toLowerCase().replace(/\s+/g, '');
-    if (normalized.length === 0) { return ''; }
-    let id = '';
-    let revision = 0;
-    let existingAddress = '';
-    const existing = await db.querySql("SELECT id,revision,COALESCE(default_address,'') FROM merchants " +
-      'WHERE normalized_name=? AND deleted_at_ms IS NULL LIMIT 1', [normalized]);
     try {
-      if (existing.goToFirstRow()) {
-        id = existing.getString(0); revision = existing.getLong(1); existingAddress = existing.getString(2);
+      const merchantName = name.trim();
+      const normalized = merchantName.toLowerCase().replace(/\s+/g, '');
+      if (normalized.length === 0) { return ''; }
+      let id = '';
+      let revision = 0;
+      let existingAddress = '';
+      const existing = await db.querySql("SELECT id,revision,COALESCE(default_address,'') FROM merchants " +
+        'WHERE normalized_name=? AND deleted_at_ms IS NULL LIMIT 1', [normalized]);
+      try {
+        if (existing.goToFirstRow()) {
+          id = existing.getString(0); revision = existing.getLong(1); existingAddress = existing.getString(2);
+        }
+      } finally { existing.close(); }
+      const now = Date.now();
+      if (id.length > 0) {
+        if (existingAddress.length === 0 && address.trim().length > 0) {
+          await db.update({ default_address: address.trim(), updated_at_ms: now, revision: revision + 1 },
+            new relationalStore.RdbPredicates('merchants').equalTo('id', id).equalTo('revision', revision));
+        }
+        return id;
       }
-    } finally { existing.close(); }
-    const now = Date.now();
-    if (id.length > 0) {
-      if (existingAddress.length === 0 && address.trim().length > 0) {
-        await db.update({ default_address: address.trim(), updated_at_ms: now, revision: revision + 1 },
-          new relationalStore.RdbPredicates('merchants').equalTo('id', id).equalTo('revision', revision));
-      }
+      id = util.generateRandomUUID();
+      await db.insert('merchants', { id: id, name: merchantName, normalized_name: normalized,
+        default_address: address.trim().length > 0 ? address.trim() : null,
+        created_at_ms: now, updated_at_ms: now });
       return id;
+    } catch (error) {
+      Diag.error('LedgerWorkspace.ensureCsvMerchant', error);
+      throw error as Error;
     }
-    id = util.generateRandomUUID();
-    await db.insert('merchants', { id: id, name: merchantName, normalized_name: normalized,
-      default_address: address.trim().length > 0 ? address.trim() : null,
-      created_at_ms: now, updated_at_ms: now });
-    return id;
   }
 
   async usageSummary(): Promise<LedgerUsageSummary> {

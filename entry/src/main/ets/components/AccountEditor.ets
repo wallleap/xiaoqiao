@@ -14,6 +14,7 @@ import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { AccountAvatar } from './AccountAvatar';
 import { MoneyAmountField } from './MoneyAmountField';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
+import { Diag } from '../data/Diag';
 
 interface AccountTypeSelectionSnapshot {
   typeKey: string;
@@ -140,7 +141,20 @@ export struct AccountEditor {
   private pageTitle(): string { return this.step === 0 ? '选择账户类型' : (this.step === 1 ? '选择发卡行' : (this.original === undefined ? '添加' + this.typeName() : '编辑账户')); }
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' : '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
+  }
+  private toast(message: string): void {
+    try { this.getUIContext().getPromptAction().showToast({ message: message }); }
+    catch (error) { Diag.error('AccountEditor.toast', error); }
+  }
+  private focusInput(id: string): void {
+    try { this.getUIContext().getFocusController().requestFocus(id); }
+    catch (error) { Diag.error('AccountEditor.focusInput', error); }
   }
   private style(): AccountStyle | undefined { return ACCOUNT_STYLES.find((item: AccountStyle) => item.key === this.styleKey); }
   private async save(): Promise<void> {
@@ -149,13 +163,13 @@ export struct AccountEditor {
     if (this.step !== 2) { return; }
     if (this.name.trim().length === 0) {
       this.error = '请填写账户名称';
-      this.getUIContext().getPromptAction().showToast({ message: this.error });
-      this.getUIContext().getFocusController().requestFocus('account-name');
+      this.toast(this.error);
+      this.focusInput('account-name');
       return;
     }
     if ((this.cardTail.length > 0 && !/^[0-9]{4}$/.test(this.cardTail)) || (isBankAccountType(this.typeKey) && !this.issuerKey && this.original === undefined)) {
       this.error = this.issuerKey ? '卡号尾号请填写 4 位数字，或留空' : '请选择发卡行';
-      this.getUIContext().getPromptAction().showToast({ message: this.error }); return;
+      this.toast(this.error); return;
     }
     let command: AccountCommand;
     try {
@@ -167,9 +181,9 @@ export struct AccountEditor {
       new AccountDraft(command);
     } catch (_) {
       this.error = '请检查期初金额：须为完整的非负金额，' + this.currencyCode + ' 最多支持 ' + this.amountCurrency().scale.toString() + ' 位小数，且不能超出金额上限';
-      this.getUIContext().getPromptAction().showToast({ message: this.error });
+      this.toast(this.error);
       if (this.original === undefined) {
-        this.getUIContext().getFocusController().requestFocus('account-opening');
+        this.focusInput('account-opening');
       }
       return;
     }
@@ -187,7 +201,7 @@ export struct AccountEditor {
       if ((error as Error).message === 'ACCOUNT_CHANGED') {
         this.conflict = true; this.error = '账户已变更，请返回刷新后再编辑';
       } else { this.error = '保存未确认，请返回检查账户，避免重复添加'; }
-      this.getUIContext().getPromptAction().showToast({ message: this.error });
+      this.toast(this.error);
     } finally { this.busy = false; this.onBusy(false); }
   }
 

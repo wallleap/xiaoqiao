@@ -3,6 +3,7 @@ import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { http } from '@kit.NetworkKit';
 import { crossRate, currencyUnit } from '../../core/money/Currencies';
+import { Diag } from '../Diag';
 
 export interface OfficialRate { from: string; to: string; rate: string; date: string; source: string; }
 interface EcbCurrencyRate { code: string; rate: string; }
@@ -17,15 +18,20 @@ export class OfficialExchangeRates {
   private static pending: Promise<void> | undefined = undefined;
 
   static initialize(context: common.Context): void {
-    if (OfficialExchangeRates.store !== undefined) { return; }
-    OfficialExchangeRates.store = preferences.getPreferencesSync(context, { name: 'ecb_reference_rates' });
     try {
-      const cache = JSON.parse(OfficialExchangeRates.store.getSync('cache', '{}') as string) as EcbCache;
-      if (!Array.isArray(cache.days) || !Number.isSafeInteger(cache.fetchedAt)) { return; }
-      const days = cache.days.filter((day: EcbDay) => OfficialExchangeRates.validDay(day));
-      OfficialExchangeRates.days = days.sort((a: EcbDay, b: EcbDay) => b.date.localeCompare(a.date));
-      OfficialExchangeRates.fetchedAt = cache.fetchedAt;
-    } catch (_) { /* A missing or corrupt quote cache is replaced by a new public-data download. */ }
+      if (OfficialExchangeRates.store !== undefined) { return; }
+      OfficialExchangeRates.store = preferences.getPreferencesSync(context, { name: 'ecb_reference_rates' });
+      try {
+        const cache = JSON.parse(OfficialExchangeRates.store.getSync('cache', '{}') as string) as EcbCache;
+        if (!Array.isArray(cache.days) || !Number.isSafeInteger(cache.fetchedAt)) { return; }
+        const days = cache.days.filter((day: EcbDay) => OfficialExchangeRates.validDay(day));
+        OfficialExchangeRates.days = days.sort((a: EcbDay, b: EcbDay) => b.date.localeCompare(a.date));
+        OfficialExchangeRates.fetchedAt = cache.fetchedAt;
+      } catch (_) { /* A missing or corrupt quote cache is replaced by a new public-data download. */ }
+    } catch (error) {
+      Diag.error('OfficialExchangeRates.initialize', error);
+      throw error as Error;
+    }
   }
 
   private static validDay(day: EcbDay): boolean {
@@ -54,26 +60,31 @@ export class OfficialExchangeRates {
   }
 
   private static async download(history: boolean): Promise<void> {
-    const request = http.createHttp();
     try {
-      const response = await request.request('https://www.ecb.europa.eu/stats/eurofxref/' +
-        (history ? 'eurofxref-hist.xml' : 'eurofxref-hist-90d.xml'), {
-        method: http.RequestMethod.GET, expectDataType: http.HttpDataType.STRING,
-        connectTimeout: 10000, readTimeout: 15000, usingCache: false,
-        header: { 'Accept': 'application/xml, text/xml' }
-      });
-      if (response.responseCode !== 200 || typeof response.result !== 'string') { throw new Error('FX_DOWNLOAD_FAILED'); }
-      const days = OfficialExchangeRates.parse(response.result);
-      // Merge with earlier cached history; a short feed must not erase old recorded-date quotes.
-      const merged = new Map<string, EcbDay>();
-      for (const day of OfficialExchangeRates.days) { merged.set(day.date, day); }
-      for (const day of days) { merged.set(day.date, day); }
-      OfficialExchangeRates.days = Array.from(merged.values()).sort((a: EcbDay, b: EcbDay) => b.date.localeCompare(a.date));
-      OfficialExchangeRates.fetchedAt = Date.now();
-      const cache: EcbCache = { fetchedAt: OfficialExchangeRates.fetchedAt, days: OfficialExchangeRates.days };
-      OfficialExchangeRates.store?.putSync('cache', JSON.stringify(cache));
-      OfficialExchangeRates.store?.flushSync();
-    } finally { request.destroy(); }
+      const request = http.createHttp();
+      try {
+        const response = await request.request('https://www.ecb.europa.eu/stats/eurofxref/' +
+          (history ? 'eurofxref-hist.xml' : 'eurofxref-hist-90d.xml'), {
+          method: http.RequestMethod.GET, expectDataType: http.HttpDataType.STRING,
+          connectTimeout: 10000, readTimeout: 15000, usingCache: false,
+          header: { 'Accept': 'application/xml, text/xml' }
+        });
+        if (response.responseCode !== 200 || typeof response.result !== 'string') { throw new Error('FX_DOWNLOAD_FAILED'); }
+        const days = OfficialExchangeRates.parse(response.result);
+        // Merge with earlier cached history; a short feed must not erase old recorded-date quotes.
+        const merged = new Map<string, EcbDay>();
+        for (const day of OfficialExchangeRates.days) { merged.set(day.date, day); }
+        for (const day of days) { merged.set(day.date, day); }
+        OfficialExchangeRates.days = Array.from(merged.values()).sort((a: EcbDay, b: EcbDay) => b.date.localeCompare(a.date));
+        OfficialExchangeRates.fetchedAt = Date.now();
+        const cache: EcbCache = { fetchedAt: OfficialExchangeRates.fetchedAt, days: OfficialExchangeRates.days };
+        OfficialExchangeRates.store?.putSync('cache', JSON.stringify(cache));
+        OfficialExchangeRates.store?.flushSync();
+      } finally { request.destroy(); }
+    } catch (error) {
+      Diag.error('OfficialExchangeRates.download', error);
+      throw error as Error;
+    }
   }
 
   static async quote(from: string, to: string, date: string): Promise<OfficialRate> {

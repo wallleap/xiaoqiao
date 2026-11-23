@@ -1,5 +1,6 @@
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
+import { Diag } from '../Diag';
 
 export enum AppearanceMode {
   SYSTEM = 0,
@@ -39,7 +40,12 @@ export class AppearanceSettings {
   }
 
   static applyColorMode(context: common.Context, mode: AppearanceMode = AppearanceSettings.current): void {
-    context.getApplicationContext().setColorMode(AppearanceSettings.colorMode(mode));
+    try {
+      context.getApplicationContext().setColorMode(AppearanceSettings.colorMode(mode));
+    } catch (error) {
+      Diag.error('AppearanceSettings.applyColorMode', error);
+      throw error as Error;
+    }
   }
 
   private static parse(value: string): AppearanceMode {

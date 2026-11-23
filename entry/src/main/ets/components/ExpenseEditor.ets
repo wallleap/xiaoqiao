@@ -13,7 +13,7 @@ import { LedgerLocation, locationFromDegrees } from '../domain/model/LedgerLocat
 import { HdsNavigation, HdsNavigationTitleMode, DividerShowType, hdsMaterial } from '@kit.UIDesignKit';
 import { sceneMap } from '@kit.MapKit';
 import { common } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { FrameCallback, KeyboardAvoidMode, ChipGroup, ChipSize, curves, window } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
@@ -32,6 +32,14 @@ import { AmountKeyboard } from './AmountKeyboard';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 import { LedgerAttachment, LedgerAttachmentDraft } from '../domain/model/LedgerAttachment';
+import { Diag } from '../data/Diag';
+
+const EXPENSE_OPTION_MANAGE_ID = 'expense-option-manage';
+const EXPENSE_RESUME_AMOUNT_ID = 'expense-resume-amount';
+const EXPENSE_RESUME_SURFACE_IMMERSIVE_ID = 'expense-resume-surface-immersive';
+const EXPENSE_RESUME_SURFACE_BLUR_ID = 'expense-resume-surface-blur';
+const EXPENSE_HIDE_KEYBOARD_ID = 'expense-hide-keyboard';
+const EXPENSE_KIND_SELECTOR_ID = 'expense-kind-selector';
 
 class AmountFocusFrame extends FrameCallback {
   private readonly action: () => void;
@@ -212,7 +220,8 @@ export struct ExpenseEditor {
   private focusAmount(): void {
     if (!this.active || this.saved || this.managementVisible || this.managementOpening || this.showCurrencyPicker || this.openingCurrencyPicker) { return; }
     this.editingDiscount = false; this.transferTarget = 0;
-    this.getUIContext().getFocusController().requestFocus('expense-amount');
+    try { this.getUIContext().getFocusController().requestFocus('expense-amount'); }
+    catch (error) { Diag.error('ExpenseEditor.focusAmount', error); }
   }
 
   private categoryChoicesChanged(): void {
@@ -336,9 +345,13 @@ export struct ExpenseEditor {
   }
 
   private statusBarColor(): string {
-    const context = this.getUIContext().getHostContext();
-    if (context === undefined) { return '#E5000000'; }
-    return '#' + (context.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   private activeCategories(): ExpenseCategory[] { return this.isIncome ? this.incomeCategories : this.categories; }
@@ -588,8 +601,10 @@ export struct ExpenseEditor {
   }
 
   private inform(message: string): void {
-    this.getUIContext().getPromptAction().showDialog({ title: '说明', message: message,
-      buttons: [{ text: '知道了', color: $r('app.color.xq_font_emphasize') }] });
+    try {
+      this.getUIContext().getPromptAction().showDialog({ title: '说明', message: message,
+        buttons: [{ text: '知道了', color: $r('app.color.xq_font_emphasize') }] });
+    } catch (error) { Diag.error('ExpenseEditor.inform', error); }
   }
 
   private showError(field: ExpenseErrorField, message: string): void {
@@ -750,8 +765,12 @@ export struct ExpenseEditor {
   private currencySheetOptions(): SheetOptions {
     const options: SheetOptions = { height: '75%', detents: ['75%'], dragBar: false, showClose: true,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
-    if (this.currencySheetMaterial !== undefined) { options.systemMaterial = this.currencySheetMaterial; }
-    else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.currencySheetMaterial !== undefined) { options.systemMaterial = this.currencySheetMaterial; }
+      else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_page');
+    }
     return options;
   }
   @Builder
@@ -870,7 +889,8 @@ export struct ExpenseEditor {
     await workspace.createPrepaid({ id: command.id, bookId: command.bookId,
       name: this.prepaidName.trim() || this.merchantName.trim() || this.selected()?.name || '预付款', merchant: this.merchantName.trim(),
       currencyId: this.currencyCode, expiryDate: '', note: this.note.trim(), includeInNetAssets: this.includeAssets },payment);
-    this.getUIContext().getPromptAction().showToast({ message: '已保存预付款，核销时计支出；可在账目页“预付款与核销”入口管理' });
+    try { this.getUIContext().getPromptAction().showToast({ message: '已保存预付款，核销时计支出；可在账目页“预付款与核销”入口管理' }); }
+    catch (error) { Diag.error('ExpenseEditor.savePrepaid', error); }
   }
 
   @Builder
@@ -1160,8 +1180,12 @@ export struct ExpenseEditor {
     const options: SheetOptions = { height: 480, showClose: true,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
       onAppear: () => { this.measureCurrencyBottomInset(); } };
-    if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
-    else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_card');
+    }
     return options;
   }
 
@@ -1235,18 +1259,31 @@ export struct ExpenseEditor {
 
   @Builder
   private ruleSelect(budget: boolean) {
-    if (this.sheetMaterial !== undefined) {
-      Select([{ value: '计入' }, { value: '不计入' }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
-        .value((budget ? this.includeBudget : this.includeAssets) ? '计入' : '不计入')
-        .font({ size: '14fp' }).fontColor($r('app.color.xq_font_primary')).height(32).width(88)
-        .optionFontColor($r('app.color.xq_font_primary'))
-        .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
-        .selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary'))
-        .backgroundColor(Color.Transparent).id(budget ? 'expense-budget-rule' : 'expense-assets-rule')
-        .menuSystemMaterial(this.sheetMaterial)
-        .onSelect((index: number) => {
-          if (budget) { this.includeBudget = index === 0; } else { this.includeAssets = index === 0; }
-        })
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) {
+        Select([{ value: '计入' }, { value: '不计入' }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
+          .value((budget ? this.includeBudget : this.includeAssets) ? '计入' : '不计入')
+          .font({ size: '14fp' }).fontColor($r('app.color.xq_font_primary')).height(32).width(88)
+          .optionFontColor($r('app.color.xq_font_primary'))
+          .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
+          .selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary'))
+          .backgroundColor(Color.Transparent).id(budget ? 'expense-budget-rule' : 'expense-assets-rule')
+          .menuSystemMaterial(this.sheetMaterial)
+          .onSelect((index: number) => {
+            if (budget) { this.includeBudget = index === 0; } else { this.includeAssets = index === 0; }
+          })
+      } else {
+        Select([{ value: '计入' }, { value: '不计入' }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
+          .value((budget ? this.includeBudget : this.includeAssets) ? '计入' : '不计入')
+          .font({ size: '14fp' }).fontColor($r('app.color.xq_font_primary')).height(32).width(88)
+          .optionFontColor($r('app.color.xq_font_primary'))
+          .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
+          .selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary'))
+          .backgroundColor(Color.Transparent).id(budget ? 'expense-budget-rule' : 'expense-assets-rule')
+          .onSelect((index: number) => {
+            if (budget) { this.includeBudget = index === 0; } else { this.includeAssets = index === 0; }
+          })
+      }
     } else {
       Select([{ value: '计入' }, { value: '不计入' }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
         .value((budget ? this.includeBudget : this.includeAssets) ? '计入' : '不计入')
@@ -1657,8 +1694,12 @@ export struct ExpenseEditor {
     const options: SheetOptions = { height: this.optionKind === 0 ? 340 : 440, showClose: true,
       onAppear: () => { if (this.optionKind !== 0) { this.measureCurrencyBottomInset(); } },
       onDisappear: () => { this.focusAmountAfterFrame(); } };
-    if (this.sheetMaterial !== undefined) {
-      options.systemMaterial = this.sheetMaterial;
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) {
+        options.systemMaterial = this.sheetMaterial;
+      } else {
+        options.backgroundColor = $r('app.color.xq_app_surface_card');
+      }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
     }
@@ -1681,7 +1722,7 @@ export struct ExpenseEditor {
             }
           }.height(36).padding({ left: 8, right: 8 })
             .backgroundColor(Color.Transparent).enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)
-            .id('expense-option-manage').onClick(() => { this.openManagement('accounts'); })
+            .id(EXPENSE_OPTION_MANAGE_ID).onClick(() => { this.openManagement('accounts'); })
         }
       }.width('100%').constraintSize({ minHeight: this.optionKind !== 0 ? 40 : 0 })
         .alignItems(VerticalAlign.Center)
@@ -1743,7 +1784,7 @@ export struct ExpenseEditor {
             .height(44).layoutWeight(1).fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)
-            .id('expense-option-manage').onClick(() => { this.openManagement('categories'); })
+            .id(EXPENSE_OPTION_MANAGE_ID).onClick(() => { this.openManagement('categories'); })
           Button('关闭').layoutWeight(1).height(44).fontSize('14fp')
             .backgroundColor($r('app.color.xq_app_surface_page'))
             .fontColor($r('app.color.xq_font_primary')).onClick(() => { this.showOptions = false; })
@@ -1759,26 +1800,38 @@ export struct ExpenseEditor {
 
   @Builder
   private resumeAmountButton() {
-    if (this.sheetMaterial !== undefined) {
-      Row() {
-        Button('继续输入金额', { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
-          .backgroundColor(Color.Transparent)
-          .systemMaterial(this.sheetMaterial)
-          .fontColor($r('app.color.xq_font_emphasize')).id('expense-resume-amount')
-          .onClick(() => { this.focusAmount(); })
-      }.width('100%').height(40).borderRadius(20)
-        .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
-        .id('expense-resume-surface-immersive')
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) {
+        Row() {
+          Button('继续输入金额', { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+            .backgroundColor(Color.Transparent)
+            .systemMaterial(this.sheetMaterial)
+            .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
+            .onClick(() => { this.focusAmount(); })
+        }.width('100%').height(40).borderRadius(20)
+          .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
+          .id(EXPENSE_RESUME_SURFACE_IMMERSIVE_ID)
+      } else {
+        Row() {
+          Button('继续输入金额', { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+            .backgroundColor(Color.Transparent)
+            .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
+            .onClick(() => { this.focusAmount(); })
+        }.width('100%').height(40).borderRadius(20)
+          .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
+          .border({ width: 1, color: '#66FFFFFF' })
+          .shadow({ radius: 16, color: '#14000000', offsetY: 4 }).id(EXPENSE_RESUME_SURFACE_BLUR_ID)
+      }
     } else {
       Row() {
         Button('继续输入金额', { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
           .backgroundColor(Color.Transparent)
-          .fontColor($r('app.color.xq_font_emphasize')).id('expense-resume-amount')
+          .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
           .onClick(() => { this.focusAmount(); })
       }.width('100%').height(40).borderRadius(20)
         .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
         .border({ width: 1, color: '#66FFFFFF' })
-        .shadow({ radius: 16, color: '#14000000', offsetY: 4 }).id('expense-resume-surface-blur')
+        .shadow({ radius: 16, color: '#14000000', offsetY: 4 }).id(EXPENSE_RESUME_SURFACE_BLUR_ID)
     }
   }
 
@@ -1790,15 +1843,22 @@ export struct ExpenseEditor {
 
   @Builder
   private keyboardHide() {
-    if (this.actionMaterial !== undefined) {
-      Button({ type: ButtonType.Circle }) { this.keyboardHideIcon() }
-        .width(32).height(32).padding(0).backgroundColor(Color.Transparent)
-        .systemMaterial(this.actionMaterial).id('expense-hide-keyboard').accessibilityText('收起键盘')
-        .onClick(() => { this.amountController.stopEditing(); })
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.actionMaterial !== undefined) {
+        Button({ type: ButtonType.Circle }) { this.keyboardHideIcon() }
+          .width(32).height(32).padding(0).backgroundColor(Color.Transparent)
+          .systemMaterial(this.actionMaterial).id(EXPENSE_HIDE_KEYBOARD_ID).accessibilityText('收起键盘')
+          .onClick(() => { this.amountController.stopEditing(); })
+      } else {
+        Button({ type: ButtonType.Circle }) { this.keyboardHideIcon() }
+          .width(32).height(32).padding(0).backgroundColor(Color.Transparent)
+          .id(EXPENSE_HIDE_KEYBOARD_ID).accessibilityText('收起键盘')
+          .onClick(() => { this.amountController.stopEditing(); })
+      }
     } else {
       Button({ type: ButtonType.Circle }) { this.keyboardHideIcon() }
         .width(32).height(32).padding(0).backgroundColor(Color.Transparent)
-        .id('expense-hide-keyboard').accessibilityText('收起键盘')
+        .id(EXPENSE_HIDE_KEYBOARD_ID).accessibilityText('收起键盘')
         .onClick(() => { this.amountController.stopEditing(); })
     }
   }
@@ -1884,7 +1944,7 @@ export struct ExpenseEditor {
           chipGroupSpace: { startSpace: 0, endSpace: 0, itemSpace: 8 },
           chipGroupPadding: { top: 4, bottom: 4 },
           onChange: (selected: number[]) => { this.selectKind(selected); }
-        }).width(224).id('expense-kind-selector')
+        }).width(224).id(EXPENSE_KIND_SELECTOR_ID)
       } else {
         ChipGroup({
           items: [{ label: { text: '支出' }, allowClose: false }, { label: { text: '收入' }, allowClose: false },
@@ -1896,7 +1956,7 @@ export struct ExpenseEditor {
           chipGroupSpace: { startSpace: 0, endSpace: 0, itemSpace: 8 },
           chipGroupPadding: { top: 4, bottom: 4 },
           onChange: (selected: number[]) => { this.selectKind(selected); }
-        }).width(224).id('expense-kind-selector')
+        }).width(224).id(EXPENSE_KIND_SELECTOR_ID)
       }
     }.width('100%').justifyContent(FlexAlign.Center)
   }
@@ -1985,7 +2045,7 @@ export struct ExpenseEditor {
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI).hideBackButton(false)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '' }, stackBuilder: this.title.bind(this),
+        content: { title: { mainTitle: '' }, stackBuilder: (): void => { this.title(); },
         divider: { showType: DividerShowType.OFF }, backIcon: { componentId: 'expense-close', label: '关闭记一笔', action: () => { if (!this.saving) { this.onClose(); } } } },
         style: { systemMaterialEffect: {
           materialType: hdsMaterial.MaterialType.IMMERSIVE,

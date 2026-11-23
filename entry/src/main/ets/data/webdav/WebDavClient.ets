@@ -1,5 +1,6 @@
 import { http } from '@kit.NetworkKit';
 import { url, util, xml } from '@kit.ArkTS';
+import { Diag } from '../Diag';
 
 export const DAV_MAX_BYTES: number = 32 * 1024 * 1024;
 export interface DavConfig { endpoint: string; username: string; password: string; }
@@ -14,21 +15,26 @@ interface DavHeaders { Authorization: string; Depth: string; 'Content-Type': str
 
 export class NativeDavTransport implements DavTransport {
   async send(target: string, method: string, authorization: string, body: ArrayBuffer | string, limit: number): Promise<DavResponse> {
-    const request = http.createHttp();
     try {
-      const headers: DavHeaders = method === 'PUT' ?
-        { Authorization: authorization, Depth: '1', 'Content-Type': 'application/octet-stream', 'If-None-Match': '*' } :
-        { Authorization: authorization, Depth: '1', 'Content-Type': method === 'PROPFIND' ? 'application/xml; charset=utf-8' : 'application/octet-stream' };
-      const options: http.HttpRequestOptions = {
-        method: method === 'PUT' ? http.RequestMethod.PUT : method === 'PROPFIND' ? http.RequestMethod.POST : http.RequestMethod.GET, customMethod: method,
-        header: headers, expectDataType: http.HttpDataType.ARRAY_BUFFER, usingCache: false,
-        connectTimeout: 15000, readTimeout: 60000, maxRedirects: 0, maxLimit: limit };
-      if (body instanceof ArrayBuffer || body.length > 0) { options.extraData = body; }
-      const response = await request.request(target, options);
-      const result = response.result === '' || response.result === undefined || response.result === null ? new ArrayBuffer(0) : response.result as ArrayBuffer;
-      if (!(result instanceof ArrayBuffer) || result.byteLength > limit) { throw new Error('DAV_SIZE'); }
-      return { status: response.responseCode, body: result };
-    } finally { request.destroy(); }
+      const request = http.createHttp();
+      try {
+        const headers: DavHeaders = method === 'PUT' ?
+          { Authorization: authorization, Depth: '1', 'Content-Type': 'application/octet-stream', 'If-None-Match': '*' } :
+          { Authorization: authorization, Depth: '1', 'Content-Type': method === 'PROPFIND' ? 'application/xml; charset=utf-8' : 'application/octet-stream' };
+        const options: http.HttpRequestOptions = {
+          method: method === 'PUT' ? http.RequestMethod.PUT : method === 'PROPFIND' ? http.RequestMethod.POST : http.RequestMethod.GET, customMethod: method,
+          header: headers, expectDataType: http.HttpDataType.ARRAY_BUFFER, usingCache: false,
+          connectTimeout: 15000, readTimeout: 60000, maxRedirects: 0, maxLimit: limit };
+        if (body instanceof ArrayBuffer || body.length > 0) { options.extraData = body; }
+        const response = await request.request(target, options);
+        const result = response.result === '' || response.result === undefined || response.result === null ? new ArrayBuffer(0) : response.result as ArrayBuffer;
+        if (!(result instanceof ArrayBuffer) || result.byteLength > limit) { throw new Error('DAV_SIZE'); }
+        return { status: response.responseCode, body: result };
+      } finally { request.destroy(); }
+    } catch (error) {
+      Diag.error('NativeDavTransport.send', error);
+      throw error as Error;
+    }
   }
 }
 

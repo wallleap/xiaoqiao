@@ -5,6 +5,8 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TAG_COLORS, TagProfile, isCustomTagColor } from '../domain/model/TagProfile';
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
 
+const TAG_CREATE_ID = 'tag-create';
+
 @Component
 export struct TagManagementPage {
   workspace: LedgerWorkspace | undefined = undefined;
@@ -26,8 +28,12 @@ export struct TagManagementPage {
 
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
-    return host === undefined ? '#E5000000' :
-      '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
   }
 
   private async load(): Promise<void> {
@@ -100,8 +106,12 @@ export struct TagManagementPage {
 
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 440, showClose: true };
-    if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
-    else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_card');
+    }
     return options;
   }
 
@@ -131,16 +141,19 @@ export struct TagManagementPage {
         .id('tag-name').onChange((value: string) => { this.name = value; this.error = ''; })
       Text('颜色').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
-        if (this.nativeColorPickerAvailable()) {
-          Stack({ alignContent: Alignment.Center }) {
-            HdsColorPicker({ initialColor: isCustomTagColor(this.colorKey) ? this.colorKey : '#FF5425',
-              onColorSelected: (color: string) => { this.acceptPickedColor(color); } })
-              .width(24).height(24).accessibilityText('自定义标签颜色').id('tag-custom-color')
-          }.width(44).height(44).margin({ right: 8, bottom: 8 })
+        if (deviceInfo.apiAvailable('26.0.0')) {
+          if (this.nativeColorPickerAvailable()) {
+            Stack({ alignContent: Alignment.Center }) {
+              HdsColorPicker({ initialColor: isCustomTagColor(this.colorKey) ? this.colorKey : '#FF5425',
+                onColorSelected: (color: string) => { this.acceptPickedColor(color); } })
+                .width(24).height(24).accessibilityText('自定义标签颜色').id('tag-custom-color')
+            }.width(44).height(44).margin({ right: 8, bottom: 8 })
+          }
         }
         ForEach(TAG_COLORS, (color: string) => {
           Button({ type: ButtonType.Circle }) {
             Stack() {
+              // @SuppressWarnings compatibility
               Circle().width(24).height(24).fill(tagTextColor(color))
               if (this.colorKey === color) {
                 Image($r('app.media.lucide_check1')).width(16).height(16).fillColor($r('app.color.xq_font_primary'))
@@ -188,7 +201,7 @@ export struct TagManagementPage {
             if (this.values.length > 0) {
               Button('＋ 新增标签').height(40).padding({ left: 8, right: 0 }).fontSize('14fp')
                 .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent).enabled(!this.busy)
-                .id('tag-create').onClick(() => { this.beginCreate(); })
+                .id(TAG_CREATE_ID).onClick(() => { this.beginCreate(); })
             }
           }.width('100%')
           if (this.loading) {
@@ -203,12 +216,13 @@ export struct TagManagementPage {
               Text('新增后可在记账时多选。').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
               Button('新增标签', { type: ButtonType.Capsule }).height(44).fontSize('14fp').margin({ top: 12 })
                 .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
-                .id('tag-create').onClick(() => { this.beginCreate(); })
+                .id(TAG_CREATE_ID).onClick(() => { this.beginCreate(); })
             }.width('100%').padding(32)
           } else {
             Column() {
               ForEach(this.values, (item: TagProfile, index: number) => {
                 Row({ space: 10 }) {
+                  // @SuppressWarnings compatibility
                   Circle().width(8).height(8).fill(tagTextColor(item.colorKey)).flexShrink(0)
                   Text('#' + item.name).fontSize('16fp').fontColor($r('app.color.xq_font_primary')).maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)

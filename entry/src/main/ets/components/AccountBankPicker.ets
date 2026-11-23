@@ -1,4 +1,5 @@
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, BottomBuilderShowType } from '@kit.UIDesignKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { BANK_ACCOUNT_STYLES, BankAccountStyle } from '../domain/model/BankAccountStyles';
 import { ACCOUNT_STYLES, AccountStyle } from '../domain/model/AccountProfile';
 import { AccountAvatar } from './AccountAvatar';
@@ -67,14 +68,25 @@ export struct AccountBankPicker {
   @Builder
   private bankSearch() {
     Row() {
-      Search({ value: this.query, placeholder: '搜索银行名称或简称' })
-        .height(44).width('100%').borderRadius(22)
-        .backgroundColor(this.searchMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
-        .systemMaterial(this.searchMaterial).textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
-        .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-        .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
-        .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
-        .onChange((value: string) => { this.query = value; })
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        Search({ value: this.query, placeholder: '搜索银行名称或简称' })
+          .height(44).width('100%').borderRadius(22)
+          .backgroundColor(this.searchMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
+          .systemMaterial(this.searchMaterial).textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
+          .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
+          .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
+          .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
+          .onChange((value: string) => { this.query = value; })
+      } else {
+        Search({ value: this.query, placeholder: '搜索银行名称或简称' })
+          .height(44).width('100%').borderRadius(22)
+          .backgroundColor($r('app.color.xq_app_surface_card'))
+          .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
+          .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
+          .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
+          .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
+          .onChange((value: string) => { this.query = value; })
+      }
     }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
   }
 
@@ -140,7 +152,7 @@ export struct AccountBankPicker {
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true, avoidLayoutSafeArea: true,
         content: { title: { mainTitle: '选择发卡行' },
-          bottomBuilder: { builder: this.bankSearch.bind(this), height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
+          bottomBuilder: { builder: (): void => { this.bankSearch(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
           divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.onBack(); } } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
           backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },

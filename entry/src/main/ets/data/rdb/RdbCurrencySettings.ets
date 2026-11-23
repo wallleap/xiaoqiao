@@ -1,5 +1,6 @@
 import { relationalStore } from '@kit.ArkData';
 import { RdbSession } from './RdbSession';
+import { Diag } from '../Diag';
 import { CurrencyProfile, CurrencySettings, BUILTIN_CURRENCY_CODES, currencySettings,
   installCurrencySettings, validateCurrencySettings } from '../../core/money/CurrencySettings';
 
@@ -11,18 +12,23 @@ export class RdbCurrencySettings {
   private readonly session: RdbSession;
   constructor(session: RdbSession) { this.session = session; }
   static async read(db: relationalStore.RdbStore): Promise<StoredCurrencySettings> {
-    const rows = await db.querySql('SELECT code,name,symbol,minor_unit,is_enabled FROM currencies ORDER BY rowid');
-    const values: CurrencyProfile[] = [];
-    try { while (rows.goToNextRow()) {
-      const code = rows.getString(0);
-      values.push({ code: code, name: rows.getString(1), symbol: rows.getString(2), scale: rows.getLong(3),
-        enabled: rows.getLong(4) === 1, custom: !BUILTIN_CURRENCY_CODES.includes(code) });
-    } } finally { rows.close(); }
-    const meta = await db.querySql('SELECT value FROM db_meta WHERE key=?', [SETTINGS_KEY]);
-    let settings: CurrencySettings = { version: 1, flags: [], rates: [] };
-    try { if (meta.goToFirstRow()) { settings = JSON.parse(meta.getString(0)) as CurrencySettings; } } finally { meta.close(); }
-    validateCurrencySettings(values, settings);
-    return { currencies: values, settings: settings };
+    try {
+      const rows = await db.querySql('SELECT code,name,symbol,minor_unit,is_enabled FROM currencies ORDER BY rowid');
+      const values: CurrencyProfile[] = [];
+      try { while (rows.goToNextRow()) {
+        const code = rows.getString(0);
+        values.push({ code: code, name: rows.getString(1), symbol: rows.getString(2), scale: rows.getLong(3),
+          enabled: rows.getLong(4) === 1, custom: !BUILTIN_CURRENCY_CODES.includes(code) });
+      } } finally { rows.close(); }
+      const meta = await db.querySql('SELECT value FROM db_meta WHERE key=?', [SETTINGS_KEY]);
+      let settings: CurrencySettings = { version: 1, flags: [], rates: [] };
+      try { if (meta.goToFirstRow()) { settings = JSON.parse(meta.getString(0)) as CurrencySettings; } } finally { meta.close(); }
+      validateCurrencySettings(values, settings);
+      return { currencies: values, settings: settings };
+    } catch (error) {
+      Diag.error('RdbCurrencySettings.read', error);
+      throw error as Error;
+    }
   }
   async load(): Promise<void> {
     const value = await this.session.read((db: relationalStore.RdbStore) => RdbCurrencySettings.read(db));

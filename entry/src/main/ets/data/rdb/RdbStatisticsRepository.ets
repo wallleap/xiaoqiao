@@ -1,5 +1,6 @@
 import { MonthlyBudget } from '../../domain/model/MonthlyBudget';
 import { relationalStore } from '@kit.ArkData';
+import { Diag } from '../Diag';
 import { LedgerStatistics, StatisticsBucket, StatisticsBucketUnit, StatisticsBudgetCategory,
   StatisticsCategory, StatisticsEntry, StatisticsKind, StatisticsTagCategory } from '../../domain/model/LedgerStatistics';
 
@@ -119,82 +120,102 @@ export class RdbStatisticsRepository {
   }
 
   private async categories(bookId: string): Promise<Map<string, CategoryMeta>> {
-    const values: Map<string, CategoryMeta> = new Map();
-    const rows = await this.store.querySql(
-      "SELECT id,COALESCE(parent_id,''),name,COALESCE(icon_key,'other'),COALESCE(frozen_root_id,''),COALESCE(frozen_root_name,''),COALESCE(frozen_root_icon,'') FROM v_historical_categories WHERE book_id=?",
-      [bookId]);
     try {
-      while (rows.goToNextRow()) {
-        values.set(rows.getString(0), { id: rows.getString(0), parentId: rows.getString(1),
-          name: rows.getString(2), iconKey: rows.getString(3), frozenRootId: rows.getString(4), frozenRootName: rows.getString(5), frozenRootIcon: rows.getString(6) });
-      }
-    } finally { rows.close(); }
-    return values;
+      const values: Map<string, CategoryMeta> = new Map();
+      const rows = await this.store.querySql(
+        "SELECT id,COALESCE(parent_id,''),name,COALESCE(icon_key,'other'),COALESCE(frozen_root_id,''),COALESCE(frozen_root_name,''),COALESCE(frozen_root_icon,'') FROM v_historical_categories WHERE book_id=?",
+        [bookId]);
+      try {
+        while (rows.goToNextRow()) {
+          values.set(rows.getString(0), { id: rows.getString(0), parentId: rows.getString(1),
+            name: rows.getString(2), iconKey: rows.getString(3), frozenRootId: rows.getString(4), frozenRootName: rows.getString(5), frozenRootIcon: rows.getString(6) });
+        }
+      } finally { rows.close(); }
+      return values;
+    } catch (error) {
+      Diag.error('RdbStatisticsRepository.categories', error);
+      throw error as Error;
+    }
   }
 
   private async natures(): Promise<Map<string, NatureMeta>> {
-    const values: Map<string, NatureMeta> = new Map();
-    const rows = await this.store.querySql(
-      "SELECT id,name,COALESCE(custom_color,color_token,'neutral') FROM spending_natures WHERE deleted_at_ms IS NULL");
     try {
-      while (rows.goToNextRow()) {
-        values.set(rows.getString(0), { id: rows.getString(0), name: rows.getString(1), colorKey: rows.getString(2) });
-      }
-    } finally { rows.close(); }
-    return values;
+      const values: Map<string, NatureMeta> = new Map();
+      const rows = await this.store.querySql(
+        "SELECT id,name,COALESCE(custom_color,color_token,'neutral') FROM spending_natures WHERE deleted_at_ms IS NULL");
+      try {
+        while (rows.goToNextRow()) {
+          values.set(rows.getString(0), { id: rows.getString(0), name: rows.getString(1), colorKey: rows.getString(2) });
+        }
+      } finally { rows.close(); }
+      return values;
+    } catch (error) {
+      Diag.error('RdbStatisticsRepository.natures', error);
+      throw error as Error;
+    }
   }
 
   private async tagLinks(bookId: string, startDate: string, endDateExclusive: string): Promise<Map<string, TagMeta[]>> {
-    const links: Map<string, TagMeta[]> = new Map();
-    const rows = await this.store.querySql('SELECT tt.transaction_id,g.id,g.name,COALESCE(g.color_token,\'neutral\') ' +
-      'FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id JOIN v_posted_transactions tx ON tx.id=tt.transaction_id ' +
-      'WHERE tt.book_id=? AND ((tx.occurred_local_date>=? AND tx.occurred_local_date<?) OR EXISTS(SELECT 1 FROM v_expense_recoveries r WHERE r.transaction_id=tx.id AND r.local_date>=? AND r.local_date<?)) ' +
-      'ORDER BY g.sort_order,g.created_at_ms,g.id',
-      [bookId, startDate, endDateExclusive, startDate, endDateExclusive]);
     try {
-      while (rows.goToNextRow()) {
-        const transactionId = rows.getString(0);
-        const values = links.get(transactionId) || [];
-        values.push({ id: rows.getString(1), name: rows.getString(2), colorKey: rows.getString(3) });
-        links.set(transactionId, values);
-      }
-    } finally { rows.close(); }
-    return links;
+      const links: Map<string, TagMeta[]> = new Map();
+      const rows = await this.store.querySql('SELECT tt.transaction_id,g.id,g.name,COALESCE(g.color_token,\'neutral\') ' +
+        'FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id JOIN v_posted_transactions tx ON tx.id=tt.transaction_id ' +
+        'WHERE tt.book_id=? AND ((tx.occurred_local_date>=? AND tx.occurred_local_date<?) OR EXISTS(SELECT 1 FROM v_expense_recoveries r WHERE r.transaction_id=tx.id AND r.local_date>=? AND r.local_date<?)) ' +
+        'ORDER BY g.sort_order,g.created_at_ms,g.id',
+        [bookId, startDate, endDateExclusive, startDate, endDateExclusive]);
+      try {
+        while (rows.goToNextRow()) {
+          const transactionId = rows.getString(0);
+          const values = links.get(transactionId) || [];
+          values.push({ id: rows.getString(1), name: rows.getString(2), colorKey: rows.getString(3) });
+          links.set(transactionId, values);
+        }
+      } finally { rows.close(); }
+      return links;
+    } catch (error) {
+      Diag.error('RdbStatisticsRepository.tagLinks', error);
+      throw error as Error;
+    }
   }
 
   private async rawEntries(bookId: string, startDate: string, endDateExclusive: string): Promise<StatisticsRawEntry[]> {
-    const values: StatisticsRawEntry[] = [];
-    const rows = await this.store.querySql(
-      "SELECT t.id,t.kind,COALESCE(t.note,''),COALESCE(t.category_id,''),COALESCE(raw.spending_nature_id,'')," +
-      "t.include_in_budget,CAST(COALESCE(t.book_minor,0) AS TEXT),CAST(COALESCE(t.paid_minor,0) AS TEXT)," +
-      "t.occurred_local_date,CAST(COALESCE(d.book_fee_minor,0) AS TEXT),COALESCE(d.fee_in_expense,1)," +
-      "COALESCE(d.fee_in_budget,1),t.occurred_at_ms " +
-      "FROM v_posted_transactions t JOIN transactions raw ON raw.id=t.id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id " +
-      "WHERE t.book_id=? AND t.occurred_local_date>=? AND t.occurred_local_date<? " +
-      "ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC",
-      [bookId, startDate, endDateExclusive]);
     try {
-      while (rows.goToNextRow()) {
-        values.push({ id: rows.getString(0), kind: rows.getString(1), note: rows.getString(2),
-          categoryId: rows.getString(3), natureId: rows.getString(4), includeInBudget: rows.getLong(5) === 1,
-          bookMinor: rows.getString(6), paidMinor: rows.getString(7), date: rows.getString(8),
-          feeMinor: rows.getString(9), feeInExpense: rows.getLong(10) === 1, feeInBudget: rows.getLong(11) === 1,
-          occurredAtMs: rows.getLong(12) });
-      }
-    } finally { rows.close(); }
-    const receipts = await this.store.querySql("SELECT id,transaction_id,kind,note,category_id,COALESCE(spending_nature_id,''),include_in_budget,CAST(book_minor AS TEXT),local_date,occurred_at_ms FROM v_expense_recoveries WHERE book_id=? AND local_date>=? AND local_date<?", [bookId, startDate, endDateExclusive]);
-    try {
-      while (receipts.goToNextRow()) {
-        const minor = '-' + receipts.getString(7);
-        values.push({ id: receipts.getString(0), tagSourceId: receipts.getString(1), kind: 'expense',
-          note: (receipts.getString(2) === 'refund' ? '退款' : '报销到账') + (receipts.getString(3) ? ' · ' + receipts.getString(3) : ''),
-          categoryId: receipts.getString(4), natureId: receipts.getString(5), includeInBudget: receipts.getLong(6) === 1,
-          bookMinor: minor, paidMinor: minor, date: receipts.getString(8), occurredAtMs: receipts.getLong(9),
-          feeMinor: '0', feeInExpense: false, feeInBudget: false });
-      }
-    } finally { receipts.close(); }
-    values.sort((a: StatisticsRawEntry, b: StatisticsRawEntry) => b.occurredAtMs - a.occurredAtMs || a.id.localeCompare(b.id));
-    return values;
+      const values: StatisticsRawEntry[] = [];
+      const rows = await this.store.querySql(
+        "SELECT t.id,t.kind,COALESCE(t.note,''),COALESCE(t.category_id,''),COALESCE(raw.spending_nature_id,'')," +
+        "t.include_in_budget,CAST(COALESCE(t.book_minor,0) AS TEXT),CAST(COALESCE(t.paid_minor,0) AS TEXT)," +
+        "t.occurred_local_date,CAST(COALESCE(d.book_fee_minor,0) AS TEXT),COALESCE(d.fee_in_expense,1)," +
+        "COALESCE(d.fee_in_budget,1),t.occurred_at_ms " +
+        "FROM v_posted_transactions t JOIN transactions raw ON raw.id=t.id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id " +
+        "WHERE t.book_id=? AND t.occurred_local_date>=? AND t.occurred_local_date<? " +
+        "ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC",
+        [bookId, startDate, endDateExclusive]);
+      try {
+        while (rows.goToNextRow()) {
+          values.push({ id: rows.getString(0), kind: rows.getString(1), note: rows.getString(2),
+            categoryId: rows.getString(3), natureId: rows.getString(4), includeInBudget: rows.getLong(5) === 1,
+            bookMinor: rows.getString(6), paidMinor: rows.getString(7), date: rows.getString(8),
+            feeMinor: rows.getString(9), feeInExpense: rows.getLong(10) === 1, feeInBudget: rows.getLong(11) === 1,
+            occurredAtMs: rows.getLong(12) });
+        }
+      } finally { rows.close(); }
+      const receipts = await this.store.querySql("SELECT id,transaction_id,kind,note,category_id,COALESCE(spending_nature_id,''),include_in_budget,CAST(book_minor AS TEXT),local_date,occurred_at_ms FROM v_expense_recoveries WHERE book_id=? AND local_date>=? AND local_date<?", [bookId, startDate, endDateExclusive]);
+      try {
+        while (receipts.goToNextRow()) {
+          const minor = '-' + receipts.getString(7);
+          values.push({ id: receipts.getString(0), tagSourceId: receipts.getString(1), kind: 'expense',
+            note: (receipts.getString(2) === 'refund' ? '退款' : '报销到账') + (receipts.getString(3) ? ' · ' + receipts.getString(3) : ''),
+            categoryId: receipts.getString(4), natureId: receipts.getString(5), includeInBudget: receipts.getLong(6) === 1,
+            bookMinor: minor, paidMinor: minor, date: receipts.getString(8), occurredAtMs: receipts.getLong(9),
+            feeMinor: '0', feeInExpense: false, feeInBudget: false });
+        }
+      } finally { receipts.close(); }
+      values.sort((a: StatisticsRawEntry, b: StatisticsRawEntry) => b.occurredAtMs - a.occurredAtMs || a.id.localeCompare(b.id));
+      return values;
+    } catch (error) {
+      Diag.error('RdbStatisticsRepository.rawEntries', error);
+      throw error as Error;
+    }
   }
 
   private rootCategory(id: string, categories: Map<string, CategoryMeta>): CategoryMeta | undefined {

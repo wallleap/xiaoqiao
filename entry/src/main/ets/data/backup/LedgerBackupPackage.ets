@@ -6,6 +6,7 @@ import { BackupResourceRef, BackupResourceSwap, LocalBackupPreview, LocalLedgerB
 import { BackupFiles, BackupFileInfo } from './BackupFiles';
 import { BackupZip } from './BackupZip';
 import { LedgerResources } from './LedgerResources';
+import { Diag } from '../Diag';
 
 interface BackupManifest { format: string; version: number; schema: number; createdAt: string; files: BackupFileInfo[]; }
 interface ResourceJournal { version: number; hadAssets: boolean; databaseSha256: string; assets: BackupFileInfo[]; }
@@ -61,7 +62,14 @@ export class LedgerBackupPackage implements BackupResourceSwap {
       await BackupFiles.copy(archive, uri);
     } finally { await BackupFiles.remove(directory); await BackupFiles.remove(archive); }
   }
-  async hasPrevious(): Promise<boolean> { return fs.access(this.previous + '/ledger.db'); }
+  async hasPrevious(): Promise<boolean> {
+    try {
+      return fs.access(this.previous + '/ledger.db');
+    } catch (error) {
+      Diag.error('LedgerBackupPackage.hasPrevious', error);
+      throw error as Error;
+    }
+  }
   private async inspect(): Promise<BackupFileInfo[]> {
     const manifest = JSON.parse(await BackupFiles.text(this.stage + '/manifest.json')) as BackupManifest;
     if (manifest.format !== 'xiaoqiao' || manifest.version !== 1 || (manifest.schema !== 2 && manifest.schema !== 3 && manifest.schema !== 4 && manifest.schema !== 5 && manifest.schema !== 6 && manifest.schema !== 7 && manifest.schema !== 8 && manifest.schema !== 9 && manifest.schema !== 10 && manifest.schema !== 11 && manifest.schema !== 12 && manifest.schema !== 13 && manifest.schema !== 14) || !Array.isArray(manifest.files) ||
@@ -103,25 +111,35 @@ export class LedgerBackupPackage implements BackupResourceSwap {
   }
   /** Runs inside LocalLedgerBackup's exclusive database queue after its rollback snapshot is durable. */
   async begin(db: relationalStore.RdbStore, rollback: string): Promise<void> {
-    if (await fs.access(this.work + '/journal.json')) { throw new Error('BACKUP_RECOVERY_REQUIRED'); }
-    await BackupFiles.remove(this.work); await BackupFiles.mkdir(this.work);
-    await BackupFiles.copy(rollback, this.work + '/ledger.db');
-    await BackupFiles.writeText(this.work + '/references.json', JSON.stringify(await LocalLedgerBackup.resources(db)));
-    const assets = await LedgerResources.catalog(this.resources.root);
-    LedgerBackupPackage.references(await LocalLedgerBackup.resources(db), assets);
-    const journal: ResourceJournal = { version: 1, hadAssets: await fs.access(this.resources.root),
-      databaseSha256: (await BackupFiles.info(this.work + '/ledger.db', 'ledger.db')).sha256, assets: assets };
-    await BackupFiles.writeText(this.work + '/journal.pending', JSON.stringify(journal));
-    await fs.rename(this.work + '/journal.pending', this.work + '/journal.json');
-    if (journal.hadAssets) { await fs.rename(this.resources.root, this.work + '/assets'); }
-    else { await BackupFiles.mkdir(this.work + '/assets'); }
-    await BackupFiles.mkdir(this.context.filesDir + '/ledger_assets');
-    await fs.rename(this.stage + '/assets', this.resources.root);
+    try {
+      if (await fs.access(this.work + '/journal.json')) { throw new Error('BACKUP_RECOVERY_REQUIRED'); }
+      await BackupFiles.remove(this.work); await BackupFiles.mkdir(this.work);
+      await BackupFiles.copy(rollback, this.work + '/ledger.db');
+      await BackupFiles.writeText(this.work + '/references.json', JSON.stringify(await LocalLedgerBackup.resources(db)));
+      const assets = await LedgerResources.catalog(this.resources.root);
+      LedgerBackupPackage.references(await LocalLedgerBackup.resources(db), assets);
+      const journal: ResourceJournal = { version: 1, hadAssets: await fs.access(this.resources.root),
+        databaseSha256: (await BackupFiles.info(this.work + '/ledger.db', 'ledger.db')).sha256, assets: assets };
+      await BackupFiles.writeText(this.work + '/journal.pending', JSON.stringify(journal));
+      await fs.rename(this.work + '/journal.pending', this.work + '/journal.json');
+      if (journal.hadAssets) { await fs.rename(this.resources.root, this.work + '/assets'); }
+      else { await BackupFiles.mkdir(this.work + '/assets'); }
+      await BackupFiles.mkdir(this.context.filesDir + '/ledger_assets');
+      await fs.rename(this.stage + '/assets', this.resources.root);
+    } catch (error) {
+      Diag.error('LedgerBackupPackage.begin', error);
+      throw error as Error;
+    }
   }
   async finish(): Promise<void> {
-    await BackupFiles.remove(this.previous);
-    // Atomic directory rename commits DB + resources, and retains the previous complete snapshot.
-    await fs.rename(this.work, this.previous);
+    try {
+      await BackupFiles.remove(this.previous);
+      // Atomic directory rename commits DB + resources, and retains the previous complete snapshot.
+      await fs.rename(this.work, this.previous);
+    } catch (error) {
+      Diag.error('LedgerBackupPackage.finish', error);
+      throw error as Error;
+    }
   }
   private async verifyRollback(directory: string, assetsRoot: string, journal: ResourceJournal): Promise<void> {
     if (journal.version !== 1 || typeof journal.hadAssets !== 'boolean' || !Array.isArray(journal.assets) ||
@@ -131,18 +149,23 @@ export class LedgerBackupPackage implements BackupResourceSwap {
       old.path === file.path && old.sha256 === file.sha256 && old.bytes === file.bytes))) { throw new Error('BACKUP_RECOVERY_REQUIRED'); }
   }
   async recover(db: relationalStore.RdbStore): Promise<void> {
-    if (!await fs.access(this.work + '/journal.json')) { return; }
     try {
-    const journal = JSON.parse(await BackupFiles.text(this.work + '/journal.json')) as ResourceJournal;
-    await this.verifyRollback(this.work, await fs.access(this.work + '/assets') ? this.work + '/assets' : journal.hadAssets ? this.resources.root : this.work + '/assets', journal);
-    await db.restore(this.work + '/ledger.db');
-    if (await fs.access(this.work + '/assets')) {
-      await BackupFiles.remove(this.resources.root);
-      if (journal.hadAssets) { await fs.rename(this.work + '/assets', this.resources.root); }
-    } else if (!journal.hadAssets) { await BackupFiles.remove(this.resources.root); }
-    // Remove only the marker first. Recovery can be safely repeated until this point.
-    await fs.unlink(this.work + '/journal.json');
-    try { await BackupFiles.remove(this.work); } catch (_) { /* Unreferenced recovery debris can be cleaned on the next restore. */ }
-    } catch (_) { throw new Error('BACKUP_RECOVERY_REQUIRED'); }
+      if (!await fs.access(this.work + '/journal.json')) { return; }
+      try {
+      const journal = JSON.parse(await BackupFiles.text(this.work + '/journal.json')) as ResourceJournal;
+      await this.verifyRollback(this.work, await fs.access(this.work + '/assets') ? this.work + '/assets' : journal.hadAssets ? this.resources.root : this.work + '/assets', journal);
+      await db.restore(this.work + '/ledger.db');
+      if (await fs.access(this.work + '/assets')) {
+        await BackupFiles.remove(this.resources.root);
+        if (journal.hadAssets) { await fs.rename(this.work + '/assets', this.resources.root); }
+      } else if (!journal.hadAssets) { await BackupFiles.remove(this.resources.root); }
+      // Remove only the marker first. Recovery can be safely repeated until this point.
+      await fs.unlink(this.work + '/journal.json');
+      try { await BackupFiles.remove(this.work); } catch (_) { /* Unreferenced recovery debris can be cleaned on the next restore. */ }
+      } catch (_) { throw new Error('BACKUP_RECOVERY_REQUIRED'); }
+    } catch (error) {
+      Diag.error('LedgerBackupPackage.recover', error);
+      throw error as Error;
+    }
   }
 }
