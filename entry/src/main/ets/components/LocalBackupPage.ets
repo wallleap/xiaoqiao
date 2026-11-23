@@ -58,6 +58,11 @@ export struct LocalBackupPage {
   @State private shortcutColumns: number = 4;
   @State private shortcutFontScale: number = 1;
   @State private headerOffset: number = 0;
+  @State private headerCollapsed: boolean = false;
+  @State private compactBadgeWidth: number = 96;
+  @State private compactBadgeHeight: number = 20;
+  private avatarRestBottomGlobal: number = Number.POSITIVE_INFINITY;
+  private scrollViewportTop: number = 0;
   @State private memberBadgeWidth: number = 118;
   @State private memberBadgeHeight: number = 22;
   @State private memberActionWidth: number = 60;
@@ -210,6 +215,77 @@ export struct LocalBackupPage {
       .accessibilityText(this.paidEdition ? 'VIP，会员中心' : 'VIP，开通会员')
   }
 
+  // The avatar row's rest position and the scroll viewport top are both window-global vp values,
+  // so their difference is the scroll offset at which the avatar row bottom crosses the bar bottom.
+  private refreshHeaderCollapse(): void {
+    const offset = this.scroller.currentOffset().yOffset;
+    const collapsed = offset >= this.avatarRestBottomGlobal - this.scrollViewportTop;
+    if (collapsed !== this.headerCollapsed) { this.headerCollapsed = collapsed; }
+  }
+
+  @Builder
+  private compactAvatar() {
+    Stack() {
+      if (this.connected && this.avatarUri.length > 0 && !this.avatarFailed) {
+        Image(this.avatarUri).width(28).height(28).objectFit(ImageFit.Cover)
+          .onError(() => { this.avatarFailed = true; })
+      } else {
+        Image($r('app.media.startIcon')).width(28).height(28).objectFit(ImageFit.Contain)
+      }
+    }.width(28).height(28)
+      .borderRadius(this.connected && this.avatarUri.length > 0 && !this.avatarFailed ? 14 : 0)
+      .clip(this.connected && this.avatarUri.length > 0 && !this.avatarFailed)
+  }
+
+  @Builder
+  private compactMemberBadge() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      Path().commands(this.memberBadgeContour(this.compactBadgeWidth, this.compactBadgeHeight))
+        .width(this.compactBadgeWidth).height(this.compactBadgeHeight)
+        .fill(this.paidEdition ? '#402716' : '#34383F').strokeWidth(0)
+        .hitTestBehavior(HitTestMode.None)
+      Row({ space: 2 }) {
+        Image($r('app.media.vip_wordmark')).width(24).height(10.7).objectFit(ImageFit.Contain).flexShrink(0)
+          .fillColor(this.paidEdition ? '#FFD18F' : '#D6D9DF')
+        Text(this.paidEdition ? '会员中心' : '开通会员').fontSize('10fp').fontFamily('YouSheBiaoTiHei')
+          .lineHeight('15fp').fontWeight(FontWeight.Regular).fontColor(this.paidEdition ? '#372211' : '#292D34')
+          .padding({ left: 6, right: 4 }).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+      }.constraintSize({ minHeight: 20, maxWidth: '100%' }).padding({ left: 16, right: 3, top: 2, bottom: 2 })
+        .alignItems(VerticalAlign.Center)
+        .onAreaChange((_oldArea: Area, area: Area) => {
+          const width = Number(area.width); const height = Number(area.height);
+          if (width > 0 && Math.abs(width - this.compactBadgeWidth) > 0.25) { this.compactBadgeWidth = width; }
+          if (height > 0 && Math.abs(height - this.compactBadgeHeight) > 0.25) { this.compactBadgeHeight = height; }
+        })
+      Image(this.paidEdition ? $r('app.media.vip_emblem') : $r('app.media.vip_emblem_silver'))
+        .width(18).height(18).objectFit(ImageFit.Contain).position({ x: -4, y: -4 })
+        .hitTestBehavior(HitTestMode.None)
+    }.constraintSize({ maxWidth: '100%' }).clip(false)
+      .accessibilityText(this.paidEdition ? 'VIP，会员中心' : 'VIP，开通会员')
+  }
+
+  @Builder
+  private compactProfileBar() {
+    if (this.headerCollapsed) {
+      Row() {
+        Row({ space: 8 }) {
+          this.compactAvatar()
+          Text(this.connected ? this.nickName || '华为账号用户' : '未登录').fontSize('16fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+            .constraintSize({ maxWidth: 150 })
+          if (this.connected) {
+            this.compactMemberBadge()
+          }
+        }.margin({ left: 16, right: 64 }).alignItems(VerticalAlign.Center)
+          .enabled(!this.busy && !this.loginBusy)
+          .onClick(() => { if (this.connected) { this.onOpenHuaweiCloud(); } else { this.login(); } })
+          .accessibilityText(this.connected ? '查看华为账号与云备份' : '登录华为账号')
+          .id('my-compact-profile')
+      }.width('100%')
+        .transition(TransitionEffect.OPACITY.animation({ duration: 180, curve: Curve.Friction }))
+    }
+  }
+
   @Builder
   private personalHeader() {
     Column({ space: 24 }) {
@@ -241,6 +317,12 @@ export struct LocalBackupPage {
           .fillColor($r('app.color.xq_icon_tertiary'))
       }.width('100%').alignItems(VerticalAlign.Center).enabled(!this.busy && !this.loginBusy)
         .onClick(() => { if (this.connected) { this.onOpenHuaweiCloud(); } else { this.login(); } }).id('my-account-header')
+        .onAreaChange((_oldArea: Area, area: Area) => {
+          // Rest-position capture: globalPosition plus the live offset reconstructs the unscrolled bottom.
+          this.avatarRestBottomGlobal = Number(area.globalPosition.y) + Number(area.height) +
+            this.scroller.currentOffset().yOffset;
+          this.refreshHeaderCollapse();
+        })
         .accessibilityText(this.connected ? '查看华为账号与云备份' : '登录华为账号')
       Row() {
         this.personalStat(0)
@@ -382,9 +464,13 @@ export struct LocalBackupPage {
         }.id('settings-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .onAreaChange((_old: Area, area: Area) => {
+            this.scrollViewportTop = Number(area.globalPosition.y);
             if (!this.supportScrollRestored && Number(area.height) > 0) {
               this.supportScrollRestored = true;
-              if (this.supportReturnOffset > 0) { this.scroller.scrollTo({ xOffset: 0, yOffset: this.supportReturnOffset }); }
+              if (this.supportReturnOffset > 0) {
+                this.scroller.scrollTo({ xOffset: 0, yOffset: this.supportReturnOffset });
+                this.refreshHeaderCollapse();
+              }
               this.onSupportScrollRestored();
             }
           })
@@ -392,10 +478,12 @@ export struct LocalBackupPage {
             const offset = this.scroller.currentOffset().yOffset;
             const next = Math.min(Math.max(offset, 0), this.headerHeight);
             if (next !== this.headerOffset) { this.headerOffset = next; }
+            this.refreshHeaderCollapse();
           })
       }.width('100%').height('100%').mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI).hideBackButton(true)
         .titleBar({ enableComponentSafeArea: true, avoidLayoutSafeArea: true,
-          content: { title: { mainTitle: '' }, divider: { showType: DividerShowType.OFF },
+          content: { title: { mainTitle: '' }, stackBuilder: (): void => { this.compactProfileBar(); },
+            divider: { showType: DividerShowType.OFF },
             menu: { maxCount: 1, value: [{ content: { icon: $r('app.media.lucide_settings1'), label: '设置',
               action: () => { this.onOpenSettings(); } } }] } },
           style: {
