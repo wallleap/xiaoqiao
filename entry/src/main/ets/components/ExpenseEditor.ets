@@ -40,7 +40,6 @@ const EXPENSE_OPTION_MANAGE_ID = 'expense-option-manage';
 const EXPENSE_RESUME_AMOUNT_ID = 'expense-resume-amount';
 const EXPENSE_RESUME_SURFACE_IMMERSIVE_ID = 'expense-resume-surface-immersive';
 const EXPENSE_RESUME_SURFACE_BLUR_ID = 'expense-resume-surface-blur';
-const EXPENSE_HIDE_KEYBOARD_ID = 'expense-hide-keyboard';
 const EXPENSE_KIND_SELECTOR_ID = 'expense-kind-selector';
 
 class AmountFocusFrame extends FrameCallback {
@@ -62,7 +61,6 @@ export struct ExpenseEditor {
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
   @Prop chipMaterial: SystemUiMaterial | undefined = undefined;
-  @Prop actionMaterial: SystemUiMaterial | undefined = undefined;
   // The material is an immutable native instance supplied when the editor opens.
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   workspace: LedgerWorkspace | undefined = undefined;
@@ -1838,34 +1836,6 @@ export struct ExpenseEditor {
   }
 
   @Builder
-  private keyboardHideIcon() {
-    Image($r('app.media.lucide_chevron_down1')).width(20).height(20)
-      .fillColor($r('app.color.xq_icon_secondary'))
-  }
-
-  @Builder
-  private keyboardHide() {
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.actionMaterial !== undefined) {
-        Button({ type: ButtonType.Circle }) { this.keyboardHideIcon() }
-          .width(32).height(32).padding(0).backgroundColor(Color.Transparent)
-          .systemMaterial(this.actionMaterial).id(EXPENSE_HIDE_KEYBOARD_ID).accessibilityText('收起键盘')
-          .onClick(() => { this.amountController.stopEditing(); })
-      } else {
-        Button({ type: ButtonType.Circle }) { this.keyboardHideIcon() }
-          .width(32).height(32).padding(0).backgroundColor(Color.Transparent)
-          .id(EXPENSE_HIDE_KEYBOARD_ID).accessibilityText('收起键盘')
-          .onClick(() => { this.amountController.stopEditing(); })
-      }
-    } else {
-      Button({ type: ButtonType.Circle }) { this.keyboardHideIcon() }
-        .width(32).height(32).padding(0).backgroundColor(Color.Transparent)
-        .id(EXPENSE_HIDE_KEYBOARD_ID).accessibilityText('收起键盘')
-        .onClick(() => { this.amountController.stopEditing(); })
-    }
-  }
-
-  @Builder
   private transferExtraChip(target: number) {
     Row({ space: 6 }) {
       Text(target === 1 ? '手续费' : '还款优惠').fontSize('12fp')
@@ -1896,14 +1866,12 @@ export struct ExpenseEditor {
         this.transferExtraChip(1)
         if (this.isRepayment()) { this.transferExtraChip(2) }
       }
-      Blank()
-      this.keyboardHide()
     }.width('100%').height(36)
   }
 
   @Builder
   private keyboardToolbar() {
-    this.settlement()
+    if (!this.isIncome) { this.settlement() }
     if (this.errorText.length > 0 && (this.errorField === ExpenseErrorField.Discount ||
       this.errorField === ExpenseErrorField.Fee || this.errorField === ExpenseErrorField.Coupon)) {
       this.errorMessage()
@@ -1924,6 +1892,7 @@ export struct ExpenseEditor {
       submitLabel: this.saving ? '保存中' : this.prepaidMode() ? '保存预付' : '保存',
       accessory: () => { this.keyboardToolbar() },
       footer: () => { this.keyboardFooter() },
+      onDismiss: () => { this.amountController.stopEditing(); },
       onKey: (key: string) => { this.press(key); }
     })
   }

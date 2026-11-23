@@ -45,22 +45,10 @@ export struct MoneyAmountField {
   }
 
   @Builder
-  private keyboardAccessory() {
-    Row() {
-      Blank()
-      Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.lucide_chevron_down1')).width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
-      }.width(32).height(32).padding(0).backgroundColor(Color.Transparent)
-        .accessibilityText('收起键盘').id(this.fieldId + '-hide-keyboard')
-        .onClick(() => { this.controller.stopEditing(); })
-    }.width('100%').height(36)
-  }
-
-  @Builder
   private keypad() {
     AmountKeyboard({ prefix: this.fieldId, disabled: this.disabled,
       canSubmit: this.canSubmit && this.complete(), submitLabel: this.submitLabel,
-      accessory: () => { this.keyboardAccessory() }, onKey: (key: string) => { this.press(key); } })
+      onDismiss: () => { this.controller.stopEditing(); }, onKey: (key: string) => { this.press(key); } })
   }
 
   build() {

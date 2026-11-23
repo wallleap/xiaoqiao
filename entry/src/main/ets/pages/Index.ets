@@ -941,7 +941,6 @@ struct Index {
     if (this.workspace !== undefined && this.ledger !== undefined) {
       ExpenseEditor({ workspace: this.workspace, bookId: this.ledger.bookId, bookCurrencyId: this.bookCode(), initialPrepaid: this.expenseFromPrepaid,
         chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.chip : undefined,
-        actionMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.action : undefined,
         sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
         editingEntry: this.editingEntry, categories: this.editCategories(), incomeCategories: this.editCategories(true), accounts: this.editAccounts(),
         spendingNatures: this.editSpendingNatures(),

@@ -239,12 +239,17 @@ export default function expenseFlowTest() {
       const keyHeight = firstKeyBounds.bottom - firstKeyBounds.top;
       const lastKeyBounds = await (await driver.findComponent(ON.id('expense-key-保存'))).getBounds();
       const panelBounds = await (await driver.findComponent(ON.id('expense-keyboard-panel'))).getBounds();
+      const hideBounds = await (await driver.findComponent(ON.id('expense-hide-keyboard'))).getBounds();
       expect(firstKeyBounds.top - initialDiscountBounds.bottom < keyHeight * 0.25).assertTrue();
       const pixelsPerVp = keyHeight / 48;
       const sideInset = firstKeyBounds.left - panelBounds.left;
       expect(Math.abs(sideInset - 16 * pixelsPerVp) <= 2).assertTrue();
-      // The 32vp chip is centered in the 36vp toolbar below the 20vp top inset.
-      expect(Math.abs(initialDiscountBounds.top - panelBounds.top - 22 * pixelsPerVp) <= 2).assertTrue();
+      expect(Math.abs(hideBounds.top - panelBounds.top) <= 2).assertTrue();
+      expect(Math.abs(hideBounds.left - firstKeyBounds.left) <= 2).assertTrue();
+      expect(Math.abs(hideBounds.right - lastKeyBounds.right) <= 2).assertTrue();
+      expect(Math.abs(hideBounds.bottom - hideBounds.top - 40 * pixelsPerVp) <= 2).assertTrue();
+      // The 32vp chip is centered in the 36vp toolbar, 6vp below the dismiss row.
+      expect(Math.abs(initialDiscountBounds.top - hideBounds.bottom - 8 * pixelsPerVp) <= 2).assertTrue();
       expect(Math.abs(panelBounds.bottom - lastKeyBounds.bottom - 32 * pixelsPerVp) <= 2).assertTrue();
       await driver.waitForComponent(ON.id('expense-kind-selector'), 5000);
       const amountBeforeCollapse = await (await driver.findComponent(ON.id('expense-amount'))).getBounds();
@@ -294,7 +299,9 @@ export default function expenseFlowTest() {
       expect(await driver.findComponent(ON.id('expense-discount-control')) !== null).assertTrue();
       await (await driver.findComponent(ON.id('expense-amount'))).click();
       await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
-      await (await driver.findComponent(ON.id('expense-hide-keyboard'))).click();
+      const dismissRow = await (await driver.findComponent(ON.id('expense-hide-keyboard'))).getBounds();
+      await driver.click(Math.round(dismissRow.left + (dismissRow.right - dismissRow.left) / 4),
+        Math.round((dismissRow.top + dismissRow.bottom) / 2));
       await driver.delayMs(600);
       expect(await driver.findComponent(ON.id('expense-native-keyboard'))).assertNull();
       expect(await driver.findComponent(ON.id('expense-amount')) !== null).assertTrue();
@@ -368,7 +375,7 @@ export default function expenseFlowTest() {
       const discountLong = await discountControl.getBounds();
       expect(discountLong.right - discountLong.left > discountBefore.right - discountBefore.left).assertTrue();
       const settlementHideBounds = await (await driver.findComponent(ON.id('expense-hide-keyboard'))).getBounds();
-      expect(discountLong.right < settlementHideBounds.left).assertTrue();
+      expect(discountLong.top > settlementHideBounds.bottom).assertTrue();
       const paidInCard = await (await driver.findComponent(ON.id('expense-paid'))).getBounds();
       const originalAmount = await (await driver.findComponent(ON.id('expense-amount'))).getBounds();
       expect(paidInCard.top >= originalAmount.bottom).assertTrue();

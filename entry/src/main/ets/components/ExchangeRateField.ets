@@ -20,7 +20,8 @@ export struct ExchangeRateField {
   @Builder
   private keypad() {
     AmountKeyboard({ prefix: 'exchange-manual-rate', disabled: this.disabled, canSubmit: validManualRate(this.value),
-      submitLabel: '完成', onKey: (key: string) => { this.press(key); } })
+      submitLabel: '完成', onDismiss: () => { this.controller.stopEditing(); },
+      onKey: (key: string) => { this.press(key); } })
   }
   build() {
     TextInput({ text: this.value, placeholder: '点击输入汇率', controller: this.controller })

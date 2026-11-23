@@ -9,8 +9,28 @@ export struct AmountKeyboard {
   @Prop submitLabel: string = '保存';
   @BuilderParam accessory: () => void = emptyKeyboardSlot;
   @BuilderParam footer: () => void = emptyKeyboardSlot;
+  onDismiss: () => void = () => {};
   onKey: (key: string) => void = () => {};
   private readonly keys: string[][] = [['1', '2', '3', '⌫'], ['4', '5', '6', '−'], ['7', '8', '9', '+'], ['清空', '0', '.', '保存']];
+
+  private dismissArrowPath(): string {
+    // Path coordinates are in pixels, while the drawing area is measured in vp.
+    const scale = this.getUIContext().vp2px(1);
+    return `M ${3 * scale} ${4 * scale} C ${8 * scale} ${5.1 * scale} ${12 * scale} ${7.5 * scale} ${16 * scale} ${7.5 * scale} ` +
+      `C ${20 * scale} ${7.5 * scale} ${24 * scale} ${5.1 * scale} ${29 * scale} ${4 * scale}`;
+  }
+
+  @Builder
+  private dismissButton() {
+    Button({ type: ButtonType.Capsule }) {
+      Path().commands(this.dismissArrowPath()).width(32).height(12)
+        .fill(Color.Transparent).stroke($r('app.color.xq_icon_primary')).strokeWidth(4)
+        .strokeLineCap(LineCapStyle.Round)
+        .opacity(0.82)
+    }.width('100%').height(40).padding(0).backgroundColor(Color.Transparent)
+      .id(this.prefix + '-hide-keyboard').accessibilityText('收起键盘')
+      .onClick(() => { this.onDismiss(); })
+  }
 
   @Builder
   private keyboard() {
@@ -45,10 +65,11 @@ export struct AmountKeyboard {
   build() {
     Column() {
       Column({ space: 6 }) {
+        this.dismissButton()
         this.accessory()
         this.keyboard()
         this.footer()
-      }.width('100%').padding({ top: 20, left: 16, right: 16, bottom: 32 })
+      }.width('100%').padding({ left: 16, right: 16, bottom: 32 })
         .backgroundColor($r('app.color.xq_app_surface_card'))
         .borderRadius({ topLeft: 24, topRight: 24 }).clip(true)
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM]).id(this.prefix + '-keyboard-panel')
