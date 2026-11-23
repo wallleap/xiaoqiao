@@ -148,9 +148,9 @@ export default function attachmentsTest() {
           offsetMinutes: -now.getTimezoneOffset() });
         await (await driver.waitForComponent(ON.id('ledger-tab-4'), 5000)).click();
         const settings = await driver.waitForComponent(ON.id('settings-scroll'), 5000);
-        await (await settings.scrollSearch(ON.id('settings-data-exchange'))).click();
-        await driver.waitForComponent(ON.id('data-exchange-page'), 5000);
-        await (await driver.findComponent(ON.id('data-exchange-close'))).click();
+        await (await settings.scrollSearch(ON.id('settings-ledger-export'))).click();
+        await driver.waitForComponent(ON.id('ledger-export-page'), 5000);
+        await (await driver.findComponent(ON.id('ledger-export-close'))).click();
         await (await driver.waitForComponent(ON.id('ledger-tab-0'), 5000)).click();
         await (await driver.waitForComponent(ON.id('attachment-ui-entry'), 5000)).click();
         await driver.waitForComponent(ON.id('entry-detail-attachments'), 5000);

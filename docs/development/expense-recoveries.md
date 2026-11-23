@@ -71,7 +71,7 @@ SQL 源文件为 `docs/database/schema-v5-expense-recoveries.sql`，通过 `pyth
 | components/ExpenseRecoveryPanel.ets | 回款表单、全部剩余、状态、明细、修改与删除。 |
 | components/EntryDetailPage.ets | 支出详情嵌入回款操作区域。 |
 | components/ExpenseEditor.ets | 待报销开关及实付低于已回款的错误提示。 |
-| components/DataExchangePage.ets | 映射、预览、选中状态保留及关联失败说明。 |
+| components/LedgerImportPage.ets | 映射、预览、选中状态保留及关联失败说明。 |
 | components/StatisticsPage.ets | 零线、负净支出趋势及比例进度边界。 |
 | components/BudgetPage.ets | 分类预算进度限制在合法范围。 |
 | presentation/ledger/LedgerOverview.ets | 回款标题和已全额收回后的待报销提示。 |

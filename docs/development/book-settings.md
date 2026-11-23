@@ -57,7 +57,7 @@ V11 SQL 增加 `books.month_start_day INTEGER NOT NULL DEFAULT 1`（整数 1～3
 | entry/src/main/ets/components/StatisticsPage.ets | 月／年周期、范围说明及账本金额格式 |
 | entry/src/main/ets/components/BillDetailsPage.ets | 自定义周期月历、流水范围和金额精度 |
 | entry/src/main/ets/components/LedgerSearchPage.ets | 无原币快照时按账本币种格式化 |
-| entry/src/main/ets/components/DataExchangePage.ets | 精确快照币种不符时的明确提示 |
+| entry/src/main/ets/components/LedgerImportPage.ets | 精确快照币种不符时的明确提示 |
 | entry/src/main/ets/presentation/statistics/StatisticsPeriod.ets | 当前及前后月／年周期 |
 | entry/src/main/ets/presentation/ledger/BillCalendar.ets | 周期日历及不同小数位的紧凑金额 |
 | entry/src/main/ets/presentation/ledger/LedgerOverview.ets | 金额格式化支持传入币种，默认兼容 CNY |

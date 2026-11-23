@@ -52,7 +52,7 @@
 - `LedgerXlsxImport.ets`：读取工作簿首个工作表并转换为统一表格模型。
 - `LedgerCsvImport.ets`：CSV 解析、表头自动识别、字段映射预览和分类/账户匹配。
 - `ImportProfile.ets`：导入模板、批次历史、批次行和预览统计的只读模型。
-- `DataExchangePage.ets`：系统文件选择/保存、导出与导入字段映射界面。
+- `LedgerImportPage.ets`、`LedgerExportPage.ets`：系统文件选择/保存、导入字段映射与导出界面（原 `DataExchangePage.ets` 于 2026-11 拆分为账目导入、账目导出两个页面）。
 - `LocalBackupPage.ets`、`Index.ets`：设置页入口和页面切换。
 - `CsvExport.test.ets`：验证 BOM、CRLF、引号转义、金额、标签和转账字段。
 - `XlsxExport.test.ets`：验证 ZIP 结构、工作表、XML 转义、数值金额和标签。

@@ -37,9 +37,9 @@ export default function locationMapTest() {
       const driver = Driver.create();
       await (await driver.waitForComponent(ON.id('ledger-tab-4'), 10000)).click();
       const settings = await driver.waitForComponent(ON.id('settings-scroll'), 5000);
-      await (await settings.scrollSearch(ON.id('settings-data-exchange'))).click();
-      await driver.waitForComponent(ON.id('data-exchange-page'), 5000);
-      await (await driver.findComponent(ON.id('data-exchange-close'))).click();
+      await (await settings.scrollSearch(ON.id('settings-ledger-export'))).click();
+      await driver.waitForComponent(ON.id('ledger-export-page'), 5000);
+      await (await driver.findComponent(ON.id('ledger-export-close'))).click();
       await (await driver.waitForComponent(ON.id('ledger-tab-0'), 5000)).click();
       await (await driver.waitForComponent(ON.id('map-text-only-fixture'), 5000)).click();
       await driver.waitForComponent(ON.id('entry-detail-edit'), 5000);

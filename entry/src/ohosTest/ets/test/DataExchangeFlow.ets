@@ -50,8 +50,8 @@ export default function dataExchangeFlowTest() {
       await driver.waitForComponent(ON.id('ledger-tab-4'), 10000);
       await (await driver.findComponent(ON.id('ledger-tab-4'))).click();
       const settingsScroll = await driver.waitForComponent(ON.id('settings-scroll'), 5000);
-      await (await settingsScroll.scrollSearch(ON.id('settings-data-exchange'))).click();
-      await driver.waitForComponent(ON.id('data-exchange-page'), 5000);
+      await (await settingsScroll.scrollSearch(ON.id('settings-ledger-export'))).click();
+      await driver.waitForComponent(ON.id('ledger-export-page'), 5000);
       await driver.waitForComponent(ON.id('data-export-start'), 5000);
       await driver.waitForComponent(ON.id('data-export-end'), 5000);
       await driver.waitForComponent(ON.id('data-export-kind-all'), 5000);
@@ -65,7 +65,11 @@ export default function dataExchangeFlowTest() {
       await (await driver.findComponent(ON.id('data-export-kind-all'))).click();
       await driver.waitForComponent(ON.text('共 1 笔账目'), 5000);
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-csv-export.png')).assertTrue();
-      const pageScroll = await driver.waitForComponent(ON.id('data-exchange-scroll'), 5000);
+      await (await driver.findComponent(ON.id('ledger-export-close'))).click();
+      await driver.waitForComponent(ON.id('settings-ledger-export'), 5000);
+      await (await settingsScroll.scrollSearch(ON.id('settings-ledger-import'))).click();
+      await driver.waitForComponent(ON.id('ledger-import-page'), 5000);
+      const pageScroll = await driver.waitForComponent(ON.id('ledger-import-scroll'), 5000);
       const importButton = await pageScroll.scrollSearch(ON.id('data-import-csv'));
       expect(importButton !== null).assertTrue();
       const history = await pageScroll.scrollSearch(ON.id('data-import-history'));
@@ -80,8 +84,8 @@ export default function dataExchangeFlowTest() {
         selected: true, merchant: '', address: '', sourceStatus: '交易成功',
         note: 'CSV 新导入', valid: true, issues: [] };
       await workspace.importCsvBatch('ui.csv', 'ui-sha', [importedRow], ',');
-      await (await driver.findComponent(ON.id('data-exchange-close'))).click();
-      await driver.waitForComponent(ON.id('settings-data-exchange'), 5000);
+      await (await driver.findComponent(ON.id('ledger-import-close'))).click();
+      await driver.waitForComponent(ON.id('settings-ledger-import'), 5000);
       await (await driver.findComponent(ON.id('ledger-tab-0'))).click();
       await driver.waitForComponent(ON.text('CSV 新导入'), 5000);
     });

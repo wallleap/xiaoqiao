@@ -30,7 +30,8 @@ import { BudgetPage } from '../components/BudgetPage';
 import { CategoryManagementPage } from '../components/CategoryManagementPage';
 import { StatisticsPage } from '../components/StatisticsPage';
 import { TagManagementPage } from '../components/TagManagementPage';
-import { DataExchangePage } from '../components/DataExchangePage';
+import { LedgerImportPage } from '../components/LedgerImportPage';
+import { LedgerExportPage } from '../components/LedgerExportPage';
 import { MoneyAmountField } from '../components/MoneyAmountField';
 import { AccountEditor } from '../components/AccountEditor';
 import { AccountProfile, AccountOverview } from '../domain/model/AccountProfile';
@@ -77,7 +78,8 @@ struct Index {
   @State private showCategories: boolean = false;
   private categoryBackHandler: () => boolean = () => false;
   @State private showTags: boolean = false;
-  @State private showDataExchange: boolean = false;
+  @State private showLedgerImport: boolean = false;
+  @State private showLedgerExport: boolean = false;
   @State private showHuaweiCloud: boolean = false;
   @State private prepaidProjectId: string = '';
   private prepaidInitialAction: string = '';
@@ -648,12 +650,21 @@ struct Index {
   }
 
   @Builder
-  private dataExchangePage() {
-    DataExchangePage({
+  private ledgerImportPage() {
+    LedgerImportPage({
       workspace: this.workspace,
       monthKey: this.selectedMonth,
       onImported: async () => { await this.loadLedger(); },
-      onClose: () => { this.showDataExchange = false; this.loadLedger(); }
+      onClose: () => { this.showLedgerImport = false; this.loadLedger(); }
+    })
+  }
+
+  @Builder
+  private ledgerExportPage() {
+    LedgerExportPage({
+      workspace: this.workspace,
+      monthKey: this.selectedMonth,
+      onClose: () => { this.showLedgerExport = false; }
     })
   }
 
@@ -957,7 +968,8 @@ struct Index {
       this.showCategories = false; this.loadLedger(); return true;
     }
     if (this.showTags) { this.showTags = false; this.loadLedger(); return true; }
-    if (this.showDataExchange) { this.showDataExchange = false; return true; }
+    if (this.showLedgerImport) { this.showLedgerImport = false; this.loadLedger(); return true; }
+    if (this.showLedgerExport) { this.showLedgerExport = false; return true; }
     if (this.showSpendingNatures) { this.showSpendingNatures = false; this.loadLedger(); return true; }
     if (this.showAccountEditor) { if (!this.accountSaving) { this.showAccountEditor = false; this.editingAccount = undefined; } return true; }
     if (this.showExpense) { if (!this.savingExpense) { this.closeEditor(); } return true; }
@@ -2219,7 +2231,8 @@ struct Index {
           onOpenSpendingNatures: () => { this.showSpendingNatures = true; },
           onOpenCategories: () => { this.showCategories = true; },
           onOpenTags: () => { this.showTags = true; },
-          onOpenDataExchange: () => { this.showDataExchange = true; },
+          onOpenImport: () => { this.showLedgerImport = true; },
+          onOpenExport: () => { this.showLedgerExport = true; },
           onOpenBackupRestore: () => { this.showBackupRestore = true; },
           onOpenHuaweiCloud: () => { this.showHuaweiCloud = true; },
           onOpenSettings: () => { this.showSettings = true; },
@@ -2278,7 +2291,8 @@ struct Index {
     else if (this.showBudgetPage) { this.budgetPage() }
     else if (this.showCategories) { this.categoryManagementPage() }
     else if (this.showTags) { this.tagManagementPage() }
-    else if (this.showDataExchange) { this.dataExchangePage() }
+    else if (this.showLedgerImport) { this.ledgerImportPage() }
+    else if (this.showLedgerExport) { this.ledgerExportPage() }
     else if (this.showHuaweiCloud) { this.huaweiCloudPage() }
     else if (this.showPrepaid) { this.prepaidPage() }
     else if (this.showExchangeRates) {

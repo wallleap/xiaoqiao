@@ -40,7 +40,8 @@ export struct LocalBackupPage {
   onOpenSpendingNatures: () => void = () => {};
   onOpenCategories: () => void = () => {};
   onOpenTags: () => void = () => {};
-  onOpenDataExchange: () => void = () => {};
+  onOpenImport: () => void = () => {};
+  onOpenExport: () => void = () => {};
   onOpenHuaweiCloud: () => void = () => {};
   onOpenSettings: () => void = () => {};
   onOpenSupport: (kind: SupportPageKind, offset: number) => void = () => {};
@@ -309,7 +310,9 @@ export struct LocalBackupPage {
   @Builder
   private navigationCells() {
     Column() {
-      this.navigationCell($r('app.media.lucide_arrow_down_up1'), '导入与导出', 'settings-data-exchange', this.onOpenDataExchange)
+      this.navigationCell($r('app.media.lucide_file_input1'), '账目导入', 'settings-ledger-import', this.onOpenImport)
+      Divider().color($r('app.color.xq_app_divider_subtle')).margin({ left: 48, right: 16 })
+      this.navigationCell($r('app.media.lucide_file_output1'), '账目导出', 'settings-ledger-export', this.onOpenExport)
       Divider().color($r('app.color.xq_app_divider_subtle')).margin({ left: 48, right: 16 })
       this.navigationCell($r('app.media.lucide_database_backup1'), '备份与恢复', 'my-backup-restore', this.onOpenBackupRestore)
     }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)

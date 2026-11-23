@@ -39,7 +39,7 @@ Account Kit 的 profile 授权只用于展示资料；使用 state 和 OpenID �
 
 ## 分组 Cell 与备份子页面
 
-八个快捷入口下方仅展示“导入与导出”“备份与恢复”两行 Cell。使用现有 HdsListItemCard 原生 PrefixIcon、textItem.primaryText 与 SuffixArrow 槽位，系统规格图标与单行主标题采用标准 Cell 排列；每行 60vp，合并为一个 20vp 圆角卡片，分割线从标题处缩进。
+八个快捷入口下方展示“账目导入”“账目导出”“备份与恢复”三行 Cell（2026-11 原“导入与导出”拆分为账目导入、账目导出两个独立页面）。使用现有 HdsListItemCard 原生 PrefixIcon、textItem.primaryText 与 SuffixArrow 槽位，系统规格图标与单行主标题采用标准 Cell 排列；每行 60vp，合并为一个 20vp 圆角卡片，分割线从标题处缩进。
 
 “我的”页不再展开本地备份操作、WebDAV 面板、云备份按钮或恢复预览。“备份与恢复”进入 BackupRestorePage，集中保留本地导出／导入、恢复前副本、WebDAV、华为账号与云备份入口、预览确认及反馈；账户头部仍可进入账号页。云备份页关闭后返回备份子页，从子页返回我的页。备份忙碌时继续阻止返回和其它操作，校验、确认、恢复与回滚逻辑沿用原实现；离开备份页丢弃未执行的恢复预览。
 
