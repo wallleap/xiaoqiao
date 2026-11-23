@@ -1055,9 +1055,13 @@ export struct ExpenseEditor {
       Stack({ alignContent: Alignment.TopEnd }) {
         CategoryIconBadge({ icon: categoryIcon(item.iconKey, this.isIncome), badgeSize: compact ? 36 : 44, glyphSize: compact ? 26 : 30 })
         if (this.activeCategories().some((child: ExpenseCategory) => child.parentId === item.id)) {
-          Image($r('app.media.lucide_ellipsis1')).width(20).height(14).padding({ left: 3, right: 3 })
-            .fillColor($r('app.color.xq_icon_emphasize')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-            .borderRadius(7).offset({ x: 0, y: -4 }).hitTestBehavior(HitTestMode.None)
+          Stack({ alignContent: Alignment.Center }) {
+            Image($r('app.media.lucide_ellipsis1')).width(14).height(14)
+              .fillColor($r('app.color.xq_icon_emphasize'))
+          }.width(20).height(14).borderRadius(7)
+            .backgroundColor($r('app.color.xq_app_surface_keyboard'))
+            .border({ width: 1, color: $r('app.color.xq_expense_category_hint_border') })
+            .offset({ x: 3, y: -2 }).hitTestBehavior(HitTestMode.None)
         }
       }
       if (!compact) {

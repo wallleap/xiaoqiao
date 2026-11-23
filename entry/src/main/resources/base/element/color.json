@@ -257,6 +257,10 @@
       "value": "#FFF1F3F5"
     },
     {
+      "name": "xq_expense_category_hint_border",
+      "value": "#FFEBDDD6"
+    },
+    {
       "name": "xq_app_surface_summary",
       "value": "#FF000000"
     },
