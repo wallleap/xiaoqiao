@@ -8,6 +8,7 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerAccount } from '../domain/model/LedgerSnapshot';
 import { EntryLocationMap } from './EntryLocationMap';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { EntryDetail } from '../domain/model/EntryDetail';
 import { TagChoice } from '../domain/model/LedgerSnapshot';
@@ -374,10 +375,10 @@ export struct EntryDetailPage {
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: '账目详情' }, stackBuilder: (): void => { this.moreAction(); }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'entry-detail-close', label: '返回账目', action: () => { if (!this.busy) { this.onClose(); } } } },
-        style: { systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+        style: { systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR },
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } } } })
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } } } })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
       .bindSheet($$this.showAttachmentPreview, this.attachmentPreview(),
         { height: '88%', showClose: false, backgroundColor: $r('app.color.xq_app_surface_card') })

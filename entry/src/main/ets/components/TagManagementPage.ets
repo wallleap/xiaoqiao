@@ -1,6 +1,7 @@
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, HdsColorPicker } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { util } from '@kit.ArkTS';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TAG_COLORS, TagProfile, isCustomTagColor } from '../domain/model/TagProfile';
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
@@ -106,7 +107,7 @@ export struct TagManagementPage {
 
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 440, showClose: true };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
@@ -116,7 +117,7 @@ export struct TagManagementPage {
   }
 
   private nativeColorPickerAvailable(): boolean {
-    return deviceInfo.sdkApiVersion >= 26 && canIUse('SystemCapability.UIDesign.HDSPattern.Standard');
+    return ApiInfo.isHdsPatternStandardAvailable();
   }
 
   private acceptPickedColor(value: string): void {
@@ -141,7 +142,7 @@ export struct TagManagementPage {
         .id('tag-name').onChange((value: string) => { this.name = value; this.error = ''; })
       Text('颜色').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
-        if (deviceInfo.apiAvailable('26.0.0')) {
+        if (ApiInfo.isLightSenseApiAvailable()) {
           if (this.nativeColorPickerAvailable()) {
             Stack({ alignContent: Alignment.Center }) {
               HdsColorPicker({ initialColor: isCustomTagColor(this.colorKey) ? this.colorKey : '#FF5425',
@@ -249,10 +250,10 @@ export struct TagManagementPage {
           backIcon: { componentId: 'tag-close', action: () => { if (!this.busy) { this.onClose(); } } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE,
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(),
             materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() },

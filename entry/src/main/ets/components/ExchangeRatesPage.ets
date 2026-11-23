@@ -4,10 +4,11 @@ import { CurrencyManagerSheet } from './CurrencyManagerSheet';
 import { adaptiveColumns, gridColumnsTemplate } from '../presentation/layout/AdaptiveGrid';
 import { CurrencyFlagBadge } from './CurrencyFlagBadge';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { CURRENCIES, CurrencyDefinition, currencyDefinition } from '../core/money/Currencies';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { ExchangeRateRow, queryExchangeRates, filterExchangeRates, exchangeRateRowKey } from '../presentation/exchange/ExchangeRateQuery';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 import { Diag } from '../data/Diag';
 
 const BASE_SELECTOR_ID = 'exchange-base-selector';
@@ -141,7 +142,7 @@ export struct ExchangeRatesPage {
     const height: SheetSize | Length = this.showManager && this.managerMode === 'rate' ? '55%' : SheetSize.LARGE;
     const options: SheetOptions = { height: height, detents: [height], dragBar: false, showClose: true, onDisappear: () => { this.sheetClosed(); },
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.quietSheetMaterial !== undefined) { options.systemMaterial = this.quietSheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
     } else {
@@ -242,7 +243,7 @@ export struct ExchangeRatesPage {
     Row({ space: 12 }) {
       Text('基准币种').fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
       Blank()
-      if (deviceInfo.apiAvailable('26.0.0')) {
+      if (ApiInfo.isLightSenseApiAvailable()) {
         Button({ type: ButtonType.Capsule, stateEffect: false }) {
           Row({ space: 6 }) {
             CurrencyFlagBadge({ currencyCode: this.baseCode, flagWidth: 24, refreshToken: this.configVersion })
@@ -328,10 +329,10 @@ export struct ExchangeRatesPage {
           menu: { maxCount: 1, value: [{ content: { icon: $r('app.media.lucide_plus1'), label: '管理币种', isEnabled: this.workspace !== undefined, action: () => { this.manage(); } } }] },
           divider: { showType: DividerShowType.OFF } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-          backIconStyle: { iconColor: $r('app.color.xq_icon_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            backIconStyle: { iconColor: $r('app.color.xq_icon_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .bindToScrollable([this.scroller]).systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .width('100%').height(LayoutPolicy.matchParent).backgroundColor($r('app.color.xq_app_surface_page'))

@@ -11,9 +11,11 @@ import { FxConversion } from '../core/money/FxConversion';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { LedgerLocation, locationFromDegrees } from '../domain/model/LedgerLocation';
 import { HdsNavigation, HdsNavigationTitleMode, DividerShowType, hdsMaterial } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { sceneMap } from '@kit.MapKit';
 import { common } from '@kit.AbilityKit';
-import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { FrameCallback, KeyboardAvoidMode, ChipGroup, ChipSize, curves, window } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
@@ -765,7 +767,7 @@ export struct ExpenseEditor {
   private currencySheetOptions(): SheetOptions {
     const options: SheetOptions = { height: '75%', detents: ['75%'], dragBar: false, showClose: true,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.currencySheetMaterial !== undefined) { options.systemMaterial = this.currencySheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
     } else {
@@ -1180,7 +1182,7 @@ export struct ExpenseEditor {
     const options: SheetOptions = { height: 480, showClose: true,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
       onAppear: () => { this.measureCurrencyBottomInset(); } };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
@@ -1259,7 +1261,7 @@ export struct ExpenseEditor {
 
   @Builder
   private ruleSelect(budget: boolean) {
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) {
         Select([{ value: '计入' }, { value: '不计入' }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
           .value((budget ? this.includeBudget : this.includeAssets) ? '计入' : '不计入')
@@ -1694,7 +1696,7 @@ export struct ExpenseEditor {
     const options: SheetOptions = { height: this.optionKind === 0 ? 340 : 440, showClose: true,
       onAppear: () => { if (this.optionKind !== 0) { this.measureCurrencyBottomInset(); } },
       onDisappear: () => { this.focusAmountAfterFrame(); } };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) {
         options.systemMaterial = this.sheetMaterial;
       } else {
@@ -1800,7 +1802,7 @@ export struct ExpenseEditor {
 
   @Builder
   private resumeAmountButton() {
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) {
         Row() {
           Button('继续输入金额', { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
@@ -1843,7 +1845,7 @@ export struct ExpenseEditor {
 
   @Builder
   private keyboardHide() {
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.actionMaterial !== undefined) {
         Button({ type: ButtonType.Circle }) { this.keyboardHideIcon() }
           .width(32).height(32).padding(0).backgroundColor(Color.Transparent)
@@ -2048,12 +2050,12 @@ export struct ExpenseEditor {
         content: { title: { mainTitle: '' }, stackBuilder: (): void => { this.title(); },
         divider: { showType: DividerShowType.OFF }, backIcon: { componentId: 'expense-close', label: '关闭记一笔', action: () => { if (!this.saving) { this.onClose(); } } } },
         style: { systemMaterialEffect: {
-          materialType: hdsMaterial.MaterialType.IMMERSIVE,
+          materialType: ImmersiveUtil.materialType(),
           materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
         },
           scrollEffectOpts: { enableScrollEffect: false },
           originalStyle: { backgroundStyle: { backgroundColor: Color.Transparent },
-            contentStyle: { backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } } } })
+            contentStyle: { backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .backgroundColor($r('app.color.xq_app_surface_page'))
       .height(LayoutPolicy.matchParent)

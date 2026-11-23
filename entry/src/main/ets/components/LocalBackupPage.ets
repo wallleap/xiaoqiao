@@ -9,6 +9,7 @@ import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { LedgerUsageSummary } from '../domain/model/LedgerSnapshot';
 import { HuaweiAccountConnection } from '../data/cloud/HuaweiCloudBackup';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { Diag } from '../data/Diag';
 
 @Component
@@ -396,10 +397,10 @@ export struct LocalBackupPage {
               action: () => { this.onOpenSettings(); } } }] } },
           style: {
             originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-              menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+              menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
             scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-              menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-            systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+              menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+            systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
             scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
         .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
         .bindToScrollable([this.scroller]).backgroundColor(Color.Transparent)

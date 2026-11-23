@@ -1,7 +1,8 @@
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, HdsColorPicker } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { util } from '@kit.ArkTS';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { SPENDING_NATURE_COLORS, SpendingNatureProfile, isCustomNatureColor } from '../domain/model/SpendingNature';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
@@ -51,7 +52,7 @@ export struct SpendingNaturePage {
       fontColor: $r('sys.color.font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.segmentMaterial !== undefined) { options.backgroundSystemMaterial = this.segmentMaterial; }
     }
     this.archiveOptions = options;
@@ -143,7 +144,7 @@ export struct SpendingNaturePage {
 
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 540, showClose: true };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
@@ -154,7 +155,7 @@ export struct SpendingNaturePage {
 
   private moreMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomRight };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
     }
     return options;
@@ -192,7 +193,7 @@ export struct SpendingNaturePage {
   }
 
   private nativeColorPickerAvailable(): boolean {
-    return deviceInfo.sdkApiVersion >= 26 && canIUse('SystemCapability.UIDesign.HDSPattern.Standard');
+    return ApiInfo.isHdsPatternStandardAvailable();
   }
 
   private openCustomColor(): void {
@@ -249,7 +250,7 @@ export struct SpendingNaturePage {
             .id('spending-nature-name').onChange((value: string) => { this.name = value; this.error = ''; })
           Text('颜色').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
           Flex({ wrap: FlexWrap.Wrap }) {
-            if (deviceInfo.apiAvailable('26.0.0')) {
+            if (ApiInfo.isLightSenseApiAvailable()) {
               if (this.nativeColorPickerAvailable()) {
                 Stack({ alignContent: Alignment.Center }) {
                   HdsColorPicker({ initialColor: isCustomNatureColor(this.colorKey) ? this.colorKey : this.customColor,
@@ -345,10 +346,10 @@ export struct SpendingNaturePage {
           backIcon: { componentId: 'spending-nature-close', action: () => { if (!this.busy) { this.onClose(); } } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))

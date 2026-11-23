@@ -1,8 +1,9 @@
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TransactionColorsPage } from './TransactionColorsPage';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AppearanceMode, AppearanceSettings } from '../data/settings/AppearanceSettings';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 
 // Settings subpage opened from the profile title bar. Only the appearance module is
 // implemented; other settings stay out until they have a decided behaviour.
@@ -45,7 +46,7 @@ export struct SettingsPage {
 
   private appearanceMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomRight, borderRadius: 20 };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
     }
     return options;
@@ -128,10 +129,10 @@ export struct SettingsPage {
           backIcon: { action: () => { this.onClose(); } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))

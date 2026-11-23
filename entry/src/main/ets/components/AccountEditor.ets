@@ -3,6 +3,7 @@ import { CurrencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { AccountCalibrationPage } from './AccountCalibrationPage';
 import { AccountAdjustmentHistoryPage } from './AccountAdjustmentHistoryPage';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountBankPicker } from './AccountBankPicker';
 import { preferredBankStyle } from '../domain/model/BankAccountStyles';
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_GROUPS, ACCOUNT_TYPE_GROUP_NAMES, AccountTypeDefinition, accountType, isBankAccountType } from '../domain/model/AccountTypes';
@@ -354,9 +355,9 @@ export struct AccountEditor {
           divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'account-close', action: () => { this.back(); } } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-          backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.step === 0 ? this.typeScroller : this.scroller])

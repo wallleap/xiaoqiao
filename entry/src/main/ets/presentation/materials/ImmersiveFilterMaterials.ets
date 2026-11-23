@@ -1,10 +1,10 @@
 import { uiMaterial } from '@kit.ArkUI';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../../utils/ApiInfo';
 import { FilterMaterials } from './FilterMaterials';
 
 /** Dynamically imported only on API 26+. Do not statically import from older-compatible page modules. */
 export function createFilterMaterials(): FilterMaterials | undefined {
-  if (deviceInfo.apiAvailable('26.0.0')) {
+  if (ApiInfo.isLightSenseApiAvailable()) {
     if (!uiMaterial.isImmersiveMaterialSupported()) { return undefined; }
     return {
       // Search title controls use an untinted light material, like the native back control.

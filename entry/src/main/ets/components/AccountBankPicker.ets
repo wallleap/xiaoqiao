@@ -1,5 +1,6 @@
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, BottomBuilderShowType } from '@kit.UIDesignKit';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
+import { ApiInfo } from '../utils/ApiInfo';
 import { BANK_ACCOUNT_STYLES, BankAccountStyle } from '../domain/model/BankAccountStyles';
 import { ACCOUNT_STYLES, AccountStyle } from '../domain/model/AccountProfile';
 import { AccountAvatar } from './AccountAvatar';
@@ -68,7 +69,7 @@ export struct AccountBankPicker {
   @Builder
   private bankSearch() {
     Row() {
-      if (deviceInfo.apiAvailable('26.0.0')) {
+      if (ApiInfo.isLightSenseApiAvailable()) {
         Search({ value: this.query, placeholder: '搜索银行名称或简称' })
           .height(44).width('100%').borderRadius(22)
           .backgroundColor(this.searchMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
@@ -155,10 +156,10 @@ export struct AccountBankPicker {
           bottomBuilder: { builder: (): void => { this.bankSearch(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
           divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.onBack(); } } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-          backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .bindToScrollable([this.scroller])
       .systemBarStyle({ statusBarContentColor: this.statusBarContentColor }, { statusBarContentColor: this.statusBarContentColor })

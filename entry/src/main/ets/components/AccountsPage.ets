@@ -1,7 +1,8 @@
 import { currencyUnit } from '../core/money/Currencies';
 import { ComponentContent, SegmentButton, SegmentButtonOptions } from '@kit.ArkUI';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountOverview, AccountProfile } from '../domain/model/AccountProfile';
 import { AccountAvatar } from './AccountAvatar';
 import { Money } from '../core/money/Money';
@@ -64,7 +65,7 @@ export struct AccountsPage {
     this.menuContent = content;
     const options: MenuOptions = { placement: Placement.BottomRight, borderRadius: 20,
       onDidDisappear: () => { if (this.menuContent === content) { this.menuContent = undefined; content.dispose(); } } };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
     }
     try { await this.getUIContext().getPromptAction().openMenu(content, { id: 'accounts-more' }, options); }
@@ -186,10 +187,10 @@ export struct AccountsPage {
             { content: { icon: $r('app.media.lucide_ellipsis1'), label: '更多', componentId: 'accounts-more',
               isEnabled: !this.loading && this.overview !== undefined && this.error.length === 0, action: () => { this.openMore(); } } }] } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-          menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+            menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))

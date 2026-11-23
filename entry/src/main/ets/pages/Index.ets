@@ -19,6 +19,7 @@ import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { ChipGroup, ChipSize, curves, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
   HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountsPage } from '../components/AccountsPage';
 import { LocalBackupPage } from '../components/LocalBackupPage';
 import { BackupRestorePage } from '../components/BackupRestorePage';
@@ -38,7 +39,7 @@ import { ExpenseEditor } from '../components/ExpenseEditor';
 import { EntryDetailPage } from '../components/EntryDetailPage';
 import { LedgerSwipeActions } from '../components/LedgerSwipeActions';
 import { common } from '@kit.AbilityKit';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 import { util } from '@kit.ArkTS';
 import { FilterMaterials } from '../presentation/materials/FilterMaterials';
 import { LedgerDatabase } from '../data/rdb/LedgerDatabase';
@@ -224,7 +225,7 @@ struct Index {
 
   private async loadFilterMaterials(): Promise<void> {
     // The native uiMaterial module itself is new in API 26, so guard the module import, not just its constructor.
-    if (deviceInfo.sdkApiVersion < 26 || this.forceLegacyMaterials) { return; }
+    if (!ApiInfo.isLightSenseApiAvailable() || this.forceLegacyMaterials) { return; }
     try {
       const factory = await import('../presentation/materials/ImmersiveFilterMaterials');
       this.filterMaterials = factory.createFilterMaterials();
@@ -990,7 +991,7 @@ struct Index {
 
   @Builder
   private prepaidNotice() {
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       Stack({ alignContent: Alignment.Start }) {
         Row() {}.width('100%').height('100%').backgroundColor('#D9141414').hitTestBehavior(HitTestMode.None)
         Row() {}.width(this.prepaidNoticeProgress.toString() + '%').height('100%')
@@ -1064,7 +1065,7 @@ struct Index {
 
   @Builder
   private searchAction() {
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.materialReady && !this.forceLegacyMaterials) {
         Button({ type: ButtonType.Circle }) { this.searchGlyph() }
           .width(40).height(40).padding(0).backgroundColor(Color.Transparent)
@@ -1157,7 +1158,7 @@ struct Index {
 
   @Builder
   private navigationMonth() {
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       Button({ type: ButtonType.Capsule }) {
         Row({ space: 4 }) {
           Text(this.navigationMonthLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
@@ -1490,7 +1491,7 @@ struct Index {
 
   @Builder
   private filterSuffix() {
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.materialReady && !this.forceLegacyMaterials) {
         Button({ type: ButtonType.Circle }) { this.filterGlyph() }
           .width(40).height(40).padding(0).backgroundColor(Color.Transparent)
@@ -1832,13 +1833,13 @@ struct Index {
       keyboardAvoidMode: this.selectionKind === 2 ? SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE : SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
     };
     if (this.selectionKind === 0) {
-      if (deviceInfo.apiAvailable('26.0.0')) {
+      if (ApiInfo.isLightSenseApiAvailable()) {
         if (this.materialReady && !this.forceLegacyMaterials && this.bookSelectionMaterial !== undefined) { options.systemMaterial = this.bookSelectionMaterial; }
         else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
       } else {
         options.backgroundColor = $r('app.color.xq_app_surface_page');
       }
-    } else if (deviceInfo.apiAvailable('26.0.0')) {
+    } else if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.materialReady && !this.forceLegacyMaterials && this.filterMaterials !== undefined) {
         options.systemMaterial = this.filterMaterials.menu;
       } else {
@@ -2027,9 +2028,9 @@ struct Index {
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: this.bookEditing ? (this.editingBook === undefined ? '新建账本' : '编辑账本') : '账本管理' },
           backIcon: { action: () => { this.backFromBookManagement(); } }, divider: { showType: DividerShowType.OFF } },
-        style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+        style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .bindToScrollable([this.bookScroller]).systemBarStyle({ statusBarContentColor: this.primaryStatusBarColor() }, { statusBarContentColor: this.primaryStatusBarColor() })
       .backgroundColor($r('app.color.xq_app_surface_page'))
@@ -2160,7 +2161,7 @@ struct Index {
       },
       style: {
         systemMaterialEffect: {
-          materialType: hdsMaterial.MaterialType.IMMERSIVE,
+          materialType: ImmersiveUtil.materialType(),
           materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
         },
         scrollEffectOpts: {
@@ -2170,7 +2171,7 @@ struct Index {
         originalStyle: {
           contentStyle: {
             titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
-            menuStyle: { iconColor: $r('app.color.xq_icon_primary') }
+            menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') }
           }
         },
         scrollEffectStyle: {
@@ -2178,7 +2179,7 @@ struct Index {
           backgroundStyle: { backgroundColor: '#1A000000' },
           contentStyle: {
             titleStyle: { mainTitleColor: $r('app.color.xq_font_on_primary') },
-            menuStyle: { iconColor: $r('app.color.xq_icon_on_primary') }
+            menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_on_primary') }
           }
         }
       }
@@ -2239,7 +2240,7 @@ struct Index {
       .barOverlap(true).vertical(false)
       .barFloatingStyle({ barSideMargin: 16, barBottomMargin: 28,
         systemMaterialEffect: {
-          materialType: hdsMaterial.MaterialType.IMMERSIVE,
+          materialType: ImmersiveUtil.materialType(),
           materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
         } })
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])

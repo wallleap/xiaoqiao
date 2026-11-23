@@ -3,6 +3,7 @@ import { MonthlyBudget } from '../domain/model/MonthlyBudget';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { BillCalendarDay, billCalendarDays, billDateKey, trimBillDecimal, compactBillAmount } from '../presentation/ledger/BillCalendar';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerEntry, LedgerKind, DailyTotals, presentEntry, filterEntries, dailyTotals, displayAmount } from '../presentation/ledger/LedgerOverview';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
@@ -10,7 +11,7 @@ import { LedgerFlowQuery, LedgerFlowDay, LedgerSearchCursor } from '../domain/mo
 import { currentRange, shiftedRange, rangeTitle, StatisticsDateRange, StatisticsRange, localDate, parseLocalDate } from '../presentation/statistics/StatisticsPeriod';
 import { Money } from '../core/money/Money';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 
 const TITLE_SEARCH_ID = 'bill-details-title-search';
 
@@ -67,7 +68,7 @@ export struct BillDetailsPage {
 
   aboutToAppear(): void {
     this.active = true;
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.rangeMaterial !== undefined) { this.viewOptions.backgroundSystemMaterial = this.rangeMaterial; }
     }
     const now = new Date();
@@ -308,7 +309,7 @@ export struct BillDetailsPage {
   private viewAction() {
     Row() {
       if (this.showTitleSearch) {
-        if (deviceInfo.apiAvailable('26.0.0')) {
+        if (ApiInfo.isLightSenseApiAvailable()) {
           Button({ type: ButtonType.Circle }) {
             Image($r('app.media.lucide_search1')).width(20).height(20).fillColor($r('app.color.xq_icon_primary'))
           }.width(40).height(40).padding(0)
@@ -332,7 +333,7 @@ export struct BillDetailsPage {
   }
   @Builder
   private monthButton(direction: number) {
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       Button({ type: ButtonType.Circle }) {
         Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
           .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
@@ -383,7 +384,7 @@ export struct BillDetailsPage {
             .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
             .onClick(() => { this.selectFlowRange(index); })
         } else {
-          if (deviceInfo.apiAvailable('26.0.0')) {
+          if (ApiInfo.isLightSenseApiAvailable()) {
             Button(label, { type: ButtonType.Capsule }).layoutWeight(1).height(32).fontSize('12fp').padding({ left: 4, right: 4 })
               .backgroundColor(this.rangeMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
               .systemMaterial(this.rangeMaterial)
@@ -473,9 +474,9 @@ export struct BillDetailsPage {
         stackBuilder: (): void => { this.viewAction(); },
         bottomBuilder: { builder: (): void => { this.fixedPeriodControls(); }, height: this.isFlow() ? 104 : 56 },
         divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.onClose(); } } },
-        style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+        style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])

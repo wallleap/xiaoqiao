@@ -3,8 +3,9 @@ import { enabledCurrencies } from '../core/money/CurrencySettings';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { MoneyAmountField } from './MoneyAmountField';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { util } from '@kit.ArkTS';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { PrepaidProject, PrepaidEvent, PrepaidDetail, PrepaidProjectCommand, PrepaidEventCommand, PrepaidEventKind,
@@ -290,7 +291,7 @@ export struct PrepaidPage {
   private sheetOptions(): SheetOptions {
     const options:SheetOptions={height:SheetSize.LARGE,showClose:true,shouldDismiss:(action:SheetDismiss)=>{if (!this.working) {action.dismiss();}},
       onDisappear:()=>{if (!this.working) {this.discardImages();}}};
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial!==undefined) {options.systemMaterial=this.sheetMaterial;}
       else {options.backgroundColor=$r('app.color.xq_app_surface_card');}
     } else {
@@ -474,9 +475,9 @@ export struct PrepaidPage {
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({enableComponentSafeArea:true,content:{title:{mainTitle:this.detail===undefined ? '预付款与核销' : this.detail.project.name},divider:{showType:DividerShowType.OFF},backIcon:{action:()=>{this.closePage();}}},style:{
-        originalStyle:{contentStyle:{titleStyle:{mainTitleColor:$r('app.color.xq_font_primary')},backIconStyle:{iconColor:$r('app.color.xq_icon_primary')}}},
-        scrollEffectStyle:{contentStyle:{titleStyle:{mainTitleColor:$r('app.color.xq_font_primary')},backIconStyle:{iconColor:$r('app.color.xq_icon_primary')}}},
-        systemMaterialEffect:{materialType:hdsMaterial.MaterialType.IMMERSIVE,materialLevel:hdsMaterial.MaterialLevel.ADAPTIVE},
+        originalStyle:{contentStyle:{titleStyle:{mainTitleColor:$r('app.color.xq_font_primary')},backIconStyle:{ backgroundColor: ImmersiveUtil.iconBackground(),iconColor:$r('app.color.xq_icon_primary')}}},
+        scrollEffectStyle:{contentStyle:{titleStyle:{mainTitleColor:$r('app.color.xq_font_primary')},backIconStyle:{ backgroundColor: ImmersiveUtil.iconBackground(),iconColor:$r('app.color.xq_icon_primary')}}},
+        systemMaterialEffect:{materialType:ImmersiveUtil.materialType(),materialLevel:hdsMaterial.MaterialLevel.ADAPTIVE},
         scrollEffectOpts:{enableScrollEffect:true,scrollEffectType:ScrollEffectType.IMMERSIVE_GRADIENT_BLUR}}})
       .systemBarStyle({statusBarContentColor:this.statusBarColor()},{statusBarContentColor:this.statusBarColor()})
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))

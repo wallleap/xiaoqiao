@@ -3,11 +3,12 @@ import { CategoryIconBadge } from './CategoryIconBadge';
 import { AccountProfile } from '../domain/model/AccountProfile';
 import { LedgerSearchCursor } from '../domain/model/LedgerSearch';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, BottomBuilderShowType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerEntry, presentEntry, displayAmount } from '../presentation/ledger/LedgerOverview';
 import { Money } from '../core/money/Money';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ApiInfo } from '../utils/ApiInfo';
 
 const SEARCH_INPUT_ID = 'ledger-search-input';
 const ACCOUNT_FILTER_ID = 'search-account-filter';
@@ -111,7 +112,7 @@ export struct LedgerSearchPage {
   @Builder
   private titleSearch() {
     Row() {
-      if (deviceInfo.apiAvailable('26.0.0')) {
+      if (ApiInfo.isLightSenseApiAvailable()) {
         Search({ value: this.keyword, placeholder: '搜索备注、收支分类、账户或标签', controller: this.controller })
             .id(SEARCH_INPUT_ID).width('100%').height(44).borderRadius(22)
             .backgroundColor(this.chipMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
@@ -146,7 +147,7 @@ export struct LedgerSearchPage {
   }
   private accountMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomLeft };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
     }
     return options;
@@ -167,7 +168,7 @@ export struct LedgerSearchPage {
   @Builder
   private accountFilter() {
     Row() {
-      if (deviceInfo.apiAvailable('26.0.0')) {
+      if (ApiInfo.isLightSenseApiAvailable()) {
         Button({ type: ButtonType.Capsule }) {
           Row({ space: 6 }) {
             Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || '已选账户' : '全部账户')
@@ -228,9 +229,9 @@ export struct LedgerSearchPage {
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: '' }, stackBuilder: (): void => { this.titleSearch(); },
         bottomBuilder: { builder: (): void => { this.accountFilter(); }, height: 48, showType: BottomBuilderShowType.DIRECTLY_SHOW }, divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.close(); } } },
-        style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+        style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
   }

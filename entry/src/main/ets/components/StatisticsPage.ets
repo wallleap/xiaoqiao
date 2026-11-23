@@ -3,7 +3,8 @@ import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { DividerShowType, HdsNavigation, HdsNavigationTitleMode, hdsMaterial, ScrollEffectType } from '@kit.UIDesignKit';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
+import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerStatistics, StatisticsBucket, StatisticsBudgetCategory, StatisticsCategory,
   StatisticsEntry, StatisticsKind, StatisticsTagCategory } from '../domain/model/LedgerStatistics';
@@ -112,7 +113,7 @@ export struct StatisticsPage {
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
     // Material instances are supplied only by the existing API 26 capability-gated factory.
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.rangeMaterial !== undefined) { options.backgroundSystemMaterial = this.rangeMaterial; }
     }
     this.rangeOptions = options;
@@ -354,7 +355,7 @@ export struct StatisticsPage {
 
   @Builder
   private periodButton(direction: number) {
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.rangeMaterial !== undefined) {
         Button({ type: ButtonType.Circle }) {
           Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
@@ -1090,7 +1091,7 @@ export struct StatisticsPage {
       onDisappear: () => {
         if (this.rangeSelection[0] !== this.range) { this.rangeSelection = [this.range]; }
       } };
-    if (deviceInfo.apiAvailable('26.0.0')) {
+    if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
@@ -1140,7 +1141,7 @@ export struct StatisticsPage {
           divider: { showType: DividerShowType.OFF } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') } } },
-          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.IMMERSIVE,
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(),
             materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() },
