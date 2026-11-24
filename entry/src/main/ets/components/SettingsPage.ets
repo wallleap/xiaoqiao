@@ -125,23 +125,34 @@ export struct SettingsPage {
   }
 
   @Builder
+  private cellFeedbackEdge() {
+    Row()
+      .width('100%').height('100%').borderRadius(20)
+      .border({ width: 4, color: $r('app.color.xq_app_surface_card') })
+      .hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
+  }
+
+  @Builder
   private languageSection() {
     Column({ space: 8 }) {
       Text($r('app.string.settings_section_language')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
         .width('100%').padding({ left: 8, right: 8 })
       Column() {
         Button({ type: ButtonType.Normal }) {
-          Row() {
-            Text($r('app.string.settings_app_language')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-            Row({ space: 4 }) {
-              Text(this.languageLabel()).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
-                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Image($r('app.media.lucide_chevron_down1')).width(12).height(12).draggable(false)
-                .fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
-            }.flexShrink(0)
+          Stack() {
+            this.cellFeedbackEdge()
+            Row() {
+              Text($r('app.string.settings_app_language')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Row({ space: 4 }) {
+                Text(this.languageLabel()).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
+                  .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Image($r('app.media.lucide_chevron_down1')).width(12).height(12).draggable(false)
+                  .fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
+              }.flexShrink(0)
+            }.width('100%').height('100%').padding({ left: 16, right: 16 })
           }.width('100%').height('100%')
-        }.width('100%').height(52).padding({ left: 16, right: 16 }).borderRadius(0)
+        }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
           .id('settings-app-language')
           .accessibilityText($r('app.string.settings_app_language_acc', this.resString(this.languageLabel())))
@@ -167,17 +178,20 @@ export struct SettingsPage {
         .width('100%').padding({ left: 8, right: 8 })
       Column() {
         Button({ type: ButtonType.Normal }) {
-          Row() {
-            Text($r('app.string.settings_dark_mode')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-            Row({ space: 4 }) {
-              Text(this.appearanceLabel()).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
-                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Image($r('app.media.lucide_chevron_down1')).width(12).height(12).draggable(false)
-                .fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
-            }.flexShrink(0)
+          Stack() {
+            this.cellFeedbackEdge()
+            Row() {
+              Text($r('app.string.settings_dark_mode')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Row({ space: 4 }) {
+                Text(this.appearanceLabel()).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
+                  .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Image($r('app.media.lucide_chevron_down1')).width(12).height(12).draggable(false)
+                  .fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
+              }.flexShrink(0)
+            }.width('100%').height('100%').padding({ left: 16, right: 16 })
           }.width('100%').height('100%')
-        }.width('100%').height(52).padding({ left: 16, right: 16 }).borderRadius(0)
+        }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
           .id('settings-appearance-mode')
           .accessibilityText($r('app.string.settings_dark_mode_acc', this.resString(this.appearanceLabel())))
@@ -186,11 +200,14 @@ export struct SettingsPage {
           Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
         }.width('100%').padding({ left: 16, right: 16 })
         Button({ type: ButtonType.Normal }) {
-          Row({ space: 12 }) {
-            Text($r('app.string.settings_transaction_colors')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-            Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
-          }.width('100%')
-        }.width('100%').height(52).padding({ left: 16, right: 16 }).borderRadius(0)
+          Stack() {
+            this.cellFeedbackEdge()
+            Row({ space: 12 }) {
+              Text($r('app.string.settings_transaction_colors')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+              Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
+            }.width('100%').padding({ left: 16, right: 16 })
+          }.width('100%').height('100%')
+        }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
           .enabled(this.workspace !== undefined).onClick(() => { this.showColors = true; }).id('settings-transaction-colors')
       }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)

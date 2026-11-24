@@ -61,12 +61,14 @@ export struct LocalBackupPage {
   @State private headerCollapsed: boolean = false;
   @State private compactBadgeWidth: number = 96;
   @State private compactBadgeHeight: number = 20;
+  @State private compactActionWidth: number = 50;
+  @State private compactActionHeight: number = 15;
   private avatarRestBottomGlobal: number = Number.POSITIVE_INFINITY;
   private scrollViewportTop: number = 0;
-  @State private memberBadgeWidth: number = 118;
-  @State private memberBadgeHeight: number = 22;
-  @State private memberActionWidth: number = 60;
-  @State private memberActionHeight: number = 18;
+  @State private memberBadgeWidth: number = 103;
+  @State private memberBadgeHeight: number = 19;
+  @State private memberActionWidth: number = 52;
+  @State private memberActionHeight: number = 16;
 
   private readonly headerHeight: number = 340;
   private readonly scroller: Scroller = new Scroller();
@@ -180,16 +182,24 @@ export struct LocalBackupPage {
   }
 
   @Builder
-  private memberActionLabel() {
+  private memberActionLabel(compact: boolean = false) {
     Stack({ alignContent: Alignment.Start }) {
-      Path().commands(this.memberBadgeContour(this.memberActionWidth,this.memberActionHeight))
-        .width(this.memberActionWidth).height(this.memberActionHeight).fill(this.paidEdition ? '#FFD18F' : '#D6D9DF').strokeWidth(0)
+      Path().commands(this.memberBadgeContour(compact ? this.compactActionWidth : this.memberActionWidth,
+        compact ? this.compactActionHeight : this.memberActionHeight))
+        .width(compact ? this.compactActionWidth : this.memberActionWidth)
+        .height(compact ? this.compactActionHeight : this.memberActionHeight)
+        .fill(this.paidEdition ? '#FFD18F' : '#D6D9DF').strokeWidth(0)
         .hitTestBehavior(HitTestMode.None)
-      Text(this.paidEdition ? $r('app.string.my_member_center') : $r('app.string.my_open_membership')).fontSize('11fp').fontFamily('YouSheBiaoTiHei')
-        .lineHeight('18fp').fontWeight(FontWeight.Regular).fontColor(this.paidEdition ? '#372211' : '#292D34')
-        .padding({ left: 8, right: 8 }).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+      Text(this.paidEdition ? $r('app.string.my_member_center') : $r('app.string.my_open_membership')).fontSize('10fp').fontFamily('YouSheBiaoTiHei')
+        .lineHeight(compact ? '15fp' : '16fp').fontWeight(FontWeight.Regular).fontColor(this.paidEdition ? '#372211' : '#292D34')
+        .padding({ left: compact ? 6 : 7, right: compact ? 4 : 7 }).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         .onAreaChange((_old: Area, area: Area) => {
           const width = Number(area.width); const height = Number(area.height);
+          if (compact) {
+            if (width > 0 && Math.abs(width - this.compactActionWidth) > 0.25) { this.compactActionWidth = width; }
+            if (height > 0 && Math.abs(height - this.compactActionHeight) > 0.25) { this.compactActionHeight = height; }
+            return;
+          }
           if (width > 0 && Math.abs(width - this.memberActionWidth) > 0.25) { this.memberActionWidth = width; }
           if (height > 0 && Math.abs(height - this.memberActionHeight) > 0.25) { this.memberActionHeight = height; }
         })
@@ -202,11 +212,11 @@ export struct LocalBackupPage {
       Path().commands(this.memberBadgeContour(this.memberBadgeWidth,this.memberBadgeHeight))
         .width(this.memberBadgeWidth).height(this.memberBadgeHeight).fill(this.paidEdition ? '#402716' : '#34383F').strokeWidth(0)
         .hitTestBehavior(HitTestMode.None)
-      Row({ space: 3 }) {
-        Image($r('app.media.vip_wordmark')).width(30).height(13.4).objectFit(ImageFit.Contain).flexShrink(0).draggable(false)
+      Row({ space: 2.5 }) {
+        Image($r('app.media.vip_wordmark')).width(26).height(11.6).objectFit(ImageFit.Contain).flexShrink(0).draggable(false)
           .fillColor(this.paidEdition ? '#FFD18F' : '#D6D9DF')
         this.memberActionLabel()
-      }.constraintSize({ minHeight: 22, maxWidth: '100%' }).padding({ left: 20, right: 5, top: 2, bottom: 2 })
+      }.constraintSize({ minHeight: 19, maxWidth: '100%' }).padding({ left: 17, right: 4, top: 1.5, bottom: 1.5 })
         .alignItems(VerticalAlign.Center)
         .onAreaChange((_old: Area, area: Area) => {
           const width = Number(area.width); const height = Number(area.height);
@@ -215,7 +225,7 @@ export struct LocalBackupPage {
         })
       // Overlay is deliberately larger than the bar and extends beyond its upper-left edge.
       Image(this.paidEdition ? $r('app.media.vip_emblem') : $r('app.media.vip_emblem_silver')).draggable(false)
-        .width(24).height(24).objectFit(ImageFit.Contain).position({ x: -5, y: -5 })
+        .width(21).height(21).objectFit(ImageFit.Contain).position({ x: -4, y: -4 })
         .hitTestBehavior(HitTestMode.None)
     }.constraintSize({ maxWidth: '100%' }).clip(false)
       .accessibilityText(this.paidEdition ? $r('app.string.my_member_center_acc') : $r('app.string.my_open_membership_acc'))
@@ -253,9 +263,7 @@ export struct LocalBackupPage {
       Row({ space: 2 }) {
         Image($r('app.media.vip_wordmark')).width(24).height(10.7).objectFit(ImageFit.Contain).flexShrink(0).draggable(false)
           .fillColor(this.paidEdition ? '#FFD18F' : '#D6D9DF')
-        Text(this.paidEdition ? $r('app.string.my_member_center') : $r('app.string.my_open_membership')).fontSize('10fp').fontFamily('YouSheBiaoTiHei')
-          .lineHeight('15fp').fontWeight(FontWeight.Regular).fontColor(this.paidEdition ? '#372211' : '#292D34')
-          .padding({ left: 6, right: 4 }).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        this.memberActionLabel(true)
       }.constraintSize({ minHeight: 20, maxWidth: '100%' }).padding({ left: 16, right: 3, top: 2, bottom: 2 })
         .alignItems(VerticalAlign.Center)
         .onAreaChange((_oldArea: Area, area: Area) => {
@@ -383,14 +391,21 @@ export struct LocalBackupPage {
   @Builder
   private navigationCell(icon: Resource, label: Resource, componentId: string, action: () => void, requiresLedger: boolean = true) {
     Button({ type: ButtonType.Normal }) {
-      Row({ space: 12 }) {
-        Image(icon).width(20).height(20).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0).draggable(false)
-        Text(label).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary'))
-          .layoutWeight(1).textAlign(TextAlign.Start).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
-          .fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0)
-      }.width('100%').height('100%').alignItems(VerticalAlign.Center)
-    }.width('100%').height(52).padding({ left: 16, right: 16 }).borderRadius(0)
+      Stack() {
+        // Mask the outer edge of the native feedback with the enclosing card color.
+        Row()
+          .width('100%').height('100%').borderRadius(20)
+          .border({ width: 4, color: $r('app.color.xq_app_surface_card') })
+          .hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
+        Row({ space: 12 }) {
+          Image(icon).width(20).height(20).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0).draggable(false)
+          Text(label).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary'))
+            .layoutWeight(1).textAlign(TextAlign.Start).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+          Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
+            .fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0)
+        }.width('100%').height('100%').padding({ left: 16, right: 16 }).alignItems(VerticalAlign.Center)
+      }.width('100%').height('100%')
+    }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
       .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent).enabled((!requiresLedger || this.ready) && !this.busy)
       .accessibilityText(label).id(componentId).onClick(() => { if ((!requiresLedger || this.ready) && !this.busy) { action(); } })
   }

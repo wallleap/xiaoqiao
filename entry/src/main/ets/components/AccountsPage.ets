@@ -12,16 +12,22 @@ import { I18nText } from '../utils/I18nText';
 interface AccountMoreMenuParams { onSort: () => void; }
 
 @Builder
+function accountSortMenuRow() {
+  Row({ space: 12 }) {
+    Image($r('app.media.lucide_arrow_down_up1')).width(20).height(20).draggable(false)
+      .fillColor($r('app.color.xq_icon_primary')).flexShrink(0)
+    Text($r('app.string.accounts_1')).fontSize('14fp').fontWeight(FontWeight.Regular)
+      .fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+  }.width('100%').constraintSize({ minHeight: 48 })
+    .padding({ left: 12, right: 12, top: 8, bottom: 8 }).alignItems(VerticalAlign.Center)
+}
+
+@Builder
 function accountMoreMenu(params: AccountMoreMenuParams) {
   Menu() {
-    MenuItem() {
-      Row({ space: 12 }) {
-        Image($r('app.media.lucide_arrow_down_up1')).width(20).height(20).draggable(false)
-          .fillColor($r('app.color.xq_icon_primary')).flexShrink(0)
-        Text($r('app.string.accounts_1')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-      }.width('100%').alignItems(VerticalAlign.Center)
-    }.onClick(params.onSort).accessibilityText($r('app.string.accounts_1')).id('accounts-sort-menu')
-  }.width(200)
+    MenuItem(accountSortMenuRow)
+      .onClick(params.onSort).accessibilityText($r('app.string.accounts_1')).id('accounts-sort-menu')
+  }.width(200).padding(4)
 }
 
 @Component

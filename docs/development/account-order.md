@@ -11,3 +11,5 @@
 验证：`node tools/verify-account-order.mjs` 在隔离的内存 SQLite 执行生产排序 SQL，覆盖合法保存、集合及版本冲突、部分更新失败回滚、并发陈旧保存、余额与归档记录保持不变；执行生产页面方法验证拖动局部顺序、未保存离开确认、失败保留、菜单关闭释放。配套运行账户详情和系统返回回归。未执行原生构建、真机拖动／菜单定位／沉浸材质视觉验收，也未操作设备数据库。
 
 菜单单色 SVG 不使用 MenuItem.startIcon 的默认渲染：它不会继承 contentFontColor，深色模式可能仍显示黑色描边。保留原生 MenuItem，内部用 Image.fillColor(xq_icon_primary) 与 Text(xq_font_primary) 显式适配主题，不修改图标源文件。
+
+「排序」行通过 MenuItem 的自定义内容 Builder 接入，最小高度 48 vp、左右各 12 vp、上下各 8 vp，菜单外围留 4 vp。避免唯一一项时菜单高度只随图标和文字收紧。菜单宽度、锚点和可用时的沉浸材质沿用原配置。

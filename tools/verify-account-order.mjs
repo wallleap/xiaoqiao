@@ -113,8 +113,12 @@ console.log('PASS root system back delegates to account sorting and does not exi
 
 // Regression: MenuItem.startIcon does not inherit text color for monochrome SVGs.
 const menuSource = fs.readFileSync('entry/src/main/ets/components/AccountsPage.ets','utf8');
-const menuBuilder = menuSource.slice(menuSource.indexOf('function accountMoreMenu('),menuSource.indexOf('@Component'));
+const menuBuilder = menuSource.slice(menuSource.indexOf('function accountSortMenuRow('),menuSource.indexOf('@Component'));
 assert(!menuBuilder.includes('startIcon:'));
 assert(menuBuilder.includes(".fillColor($r('app.color.xq_icon_primary'))"));
 assert(menuBuilder.includes(".fontColor($r('app.color.xq_font_primary'))"));
-console.log('PASS sort menu monochrome icon explicitly uses adaptive theme color.');
+assert(menuBuilder.includes('MenuItem(accountSortMenuRow)'));
+assert(menuBuilder.includes('.constraintSize({ minHeight: 48 })'));
+assert(menuBuilder.includes('.padding({ left: 12, right: 12, top: 8, bottom: 8 })'));
+assert(menuBuilder.includes('.width(200).padding(4)'));
+console.log('PASS sort menu adaptive icon color, native custom item, and minimum row size.');

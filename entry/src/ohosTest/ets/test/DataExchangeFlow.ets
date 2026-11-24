@@ -67,8 +67,11 @@ export default function dataExchangeFlowTest() {
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-csv-export.png')).assertTrue();
       await (await driver.findComponent(ON.id('ledger-export-close'))).click();
       await driver.waitForComponent(ON.id('settings-ledger-export'), 5000);
-      await (await settingsScroll.scrollSearch(ON.id('settings-ledger-import'))).click();
-      await driver.waitForComponent(ON.id('ledger-import-page'), 5000);
+      const importRow = await settingsScroll.scrollSearch(ON.id('settings-ledger-import'));
+      const importRowBounds = await importRow.getBounds();
+      await driver.click(importRowBounds.left + 2, Math.round((importRowBounds.top + importRowBounds.bottom) / 2));
+      const importPage = await driver.waitForComponent(ON.id('ledger-import-page'), 5000);
+      expect(importPage !== null).assertTrue();
       const pageScroll = await driver.waitForComponent(ON.id('ledger-import-scroll'), 5000);
       const importButton = await pageScroll.scrollSearch(ON.id('data-import-csv'));
       expect(importButton !== null).assertTrue();
