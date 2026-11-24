@@ -5643,6 +5643,10 @@
     {
       "name": "currency_zar",
       "value": "南非兰特"
+    },
+    {
+      "name": "settings_language_traditional",
+      "value": "繁體中文"
     }
   ]
 }

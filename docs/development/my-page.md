@@ -243,3 +243,9 @@ HdsNavigation 保留 MINI 标题栏、enableComponentSafeArea、avoidLayoutSafeA
 ## 2026-11-24：跟随系统语言切换立即生效修复
 
 用户反馈从具体语言选回"跟随系统"后界面无变化。根因是平台规定 `setAppPreferredLanguage('default')` 仅在应用重启后生效，而具体语言标签立即生效。修复：`LanguageSettings.languageTag()` 在跟随系统模式下解析 `i18n.getSystemLanguage()`，中文系统直接设置 'zh-Hans'、英文系统设置 'en-US'，使切换立即生效；系统语言为其它语言时才回退 'default'。每次启动 `initialize` 重新解析，冷启动与运行中修改系统语言后的下次启动均跟随系统。文档中"跟随系统需重启生效"的说明由本节替代。
+
+## 2026-11-24：新增繁體中文（台湾）语言
+
+新增 `resources/zh_TW/element/string.json` 全量 1412 条繁体资源，由 base 简体经 OpenCC `s2twp`（台湾用语：搜尋／網路／匯入／資料／設定／儲存／點選）转换，`賬`统一替换为台湾通用的`帳`（小巧記帳／帳戶／帳本）；占位符 `%1$s`／`%1$d` 与键序校验完整。
+
+语言菜单新增第四项"繁體中文"（`settings_language_traditional`，各语言显示母语名）。`LanguageSettings` 新增 `TRADITIONAL` 模式，持久化值 `zh-Hant-TW`，偏好语言标签 `zh-Hant-TW`（设备不支持完整标签时回退 `zh-Hant`）；"跟随系统"解析 `getSystemLanguage()`，含 Hant 或 TW/HK/MO 地区的系统直接切繁体。`EntryAbility_label` 繁体显示"小巧記帳"。构建通过；真机上 `zh-Hant-TW` 标签与 `zh_TW` 目录的匹配未做设备验收。

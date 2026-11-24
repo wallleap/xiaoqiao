@@ -6,7 +6,8 @@ import { Diag } from '../Diag';
 export enum AppLanguageMode {
   SYSTEM = 0,
   CHINESE = 1,
-  ENGLISH = 2
+  ENGLISH = 2,
+  TRADITIONAL = 3
 }
 
 const STORE_NAME = 'app_language';
@@ -42,21 +43,28 @@ export class LanguageSettings {
   }
 
   private static applyPreferredLanguage(): void {
+    const tag = LanguageSettings.languageTag(LanguageSettings.current);
     try {
-      i18n.System.setAppPreferredLanguage(LanguageSettings.languageTag(LanguageSettings.current));
+      i18n.System.setAppPreferredLanguage(tag);
     } catch (error) {
       Diag.error('LanguageSettings.applyPreferredLanguage', error);
+      const fallback = LanguageSettings.fallbackTag(tag);
+      if (fallback === tag) { return; }
+      try { i18n.System.setAppPreferredLanguage(fallback); }
+      catch (fallbackError) { Diag.error('LanguageSettings.applyPreferredLanguage.fallback', fallbackError); }
     }
   }
 
   private static parse(value: string): AppLanguageMode {
     if (value === 'zh-Hans') { return AppLanguageMode.CHINESE; }
     if (value === 'en-US') { return AppLanguageMode.ENGLISH; }
+    if (value === 'zh-Hant-TW') { return AppLanguageMode.TRADITIONAL; }
     return AppLanguageMode.SYSTEM;
   }
 
   private static value(mode: AppLanguageMode): string {
-    return mode === AppLanguageMode.CHINESE ? 'zh-Hans' : mode === AppLanguageMode.ENGLISH ? 'en-US' : 'system';
+    return mode === AppLanguageMode.CHINESE ? 'zh-Hans' : mode === AppLanguageMode.ENGLISH ? 'en-US' :
+      mode === AppLanguageMode.TRADITIONAL ? 'zh-Hant-TW' : 'system';
   }
 
   /**
@@ -67,11 +75,22 @@ export class LanguageSettings {
   private static languageTag(mode: AppLanguageMode): string {
     if (mode === AppLanguageMode.CHINESE) { return 'zh-Hans'; }
     if (mode === AppLanguageMode.ENGLISH) { return 'en-US'; }
+    if (mode === AppLanguageMode.TRADITIONAL) { return 'zh-Hant-TW'; }
     try {
       const system = i18n.getSystemLanguage().toLowerCase();
+      if (LanguageSettings.isTraditionalSystem(system)) { return 'zh-Hant-TW'; }
       if (system.startsWith('zh')) { return 'zh-Hans'; }
       if (system.startsWith('en')) { return 'en-US'; }
     } catch (_) { /* Fall through to the platform default tag. */ }
     return 'default';
+  }
+
+  private static isTraditionalSystem(system: string): boolean {
+    return system.includes('hant') || system.includes('-tw') || system.includes('-hk') || system.includes('-mo');
+  }
+
+  /** 设备不支持完整标签时退回仅脚本标签，仍可命中繁体资源目录。 */
+  private static fallbackTag(tag: string): string {
+    return tag === 'zh-Hant-TW' ? 'zh-Hant' : tag;
   }
 }
