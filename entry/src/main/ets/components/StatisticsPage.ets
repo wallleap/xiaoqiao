@@ -359,14 +359,14 @@ export struct StatisticsPage {
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.rangeMaterial !== undefined) {
         Button({ type: ButtonType.Circle }) {
-          Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
+          Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
             .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
         }.width(40).height(40).padding(0).backgroundColor(Color.Transparent).systemMaterial(this.rangeMaterial)
           .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
           .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shiftPeriod(direction); })
       } else {
         Button({ type: ButtonType.Circle }) {
-          Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
+          Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
             .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
         }.width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
           .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
@@ -374,7 +374,7 @@ export struct StatisticsPage {
       }
     } else {
       Button({ type: ButtonType.Circle }) {
-        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
+        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
           .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
       }.width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
         .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
@@ -471,7 +471,7 @@ export struct StatisticsPage {
       if (this.rankedCategories(false).length === 0 && this.rankedCategories(true).length === 0 &&
         ![...(this.statistics?.buckets || []), ...(this.incomeStatistics?.buckets || [])].some((item: StatisticsBucket) => BigInt(item.amountMinor) !== BigInt(0))) {
         Column({ space: 10 }) {
-          Image($r('app.media.lucide_chart_no_axes_column1')).width(44).height(44).fillColor($r('app.color.xq_icon_tertiary'))
+          Image($r('app.media.lucide_chart_no_axes_column1')).width(44).height(44).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
           Text($r('app.string.stat_9')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).id('statistics-empty')
         }.width('100%').padding({ top: 18, bottom: 18 })
       } else {
@@ -695,7 +695,7 @@ export struct StatisticsPage {
           Text(currencyDefinition(this.currencyId).symbol + this.amount(category.amountMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
             .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).maxLines(1)
             .minFontSize('12fp').maxFontSize('16fp').constraintSize({ maxWidth: '45%' })
-          Image($r('app.media.lucide_chevron_right1')).width(16).height(16)
+          Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
             .fillColor($r('app.color.xq_icon_tertiary'))
         }.width('100%')
         Progress({ value: Math.max(0, Math.min(100, category.share)), total: 100, type: ProgressType.Linear })
@@ -954,7 +954,7 @@ export struct StatisticsPage {
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       Text(currencyDefinition(this.currencyId).symbol + this.amount(tag.amountMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
         .fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('12fp').maxFontSize('16fp').constraintSize({ maxWidth: '40%' })
-      Image($r('app.media.lucide_chevron_right1')).width(16).height(16)
+      Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
         .fillColor($r('app.color.xq_icon_tertiary'))
     }.padding({ left: 16, right: 16, top: 12, bottom: 12 }).constraintSize({ minHeight: 64 })
       .width('100%').alignItems(VerticalAlign.Center)
@@ -1039,7 +1039,7 @@ export struct StatisticsPage {
       Text(currencyDefinition(this.currencyId).symbol + this.amount(entry.amountMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
         .fontColor(this.transactionColor(this.kind === 1 ? 'income' : 'expense'))
         .maxLines(1).minFontSize('12fp').maxFontSize('16fp')
-      Image($r('app.media.lucide_chevron_right1')).width(16).height(16)
+      Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
         .fillColor($r('app.color.xq_icon_tertiary'))
     }.padding({ top: 12, bottom: 12, left: 4, right: 4 }).width('100%')
       .id('statistics-entry-' + entry.id).onClick(() => {

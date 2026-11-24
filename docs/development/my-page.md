@@ -273,3 +273,7 @@ base/en_US/zh_TW/zh_HK 同步追加两条语言名资源（各 1509 条）；`I1
 ## 2026-11-24：收支转账颜色页颜色名多语言
 
 补漏：TransactionColorsPage 颜色选项文字此前为 `TransactionColors.options()` 内硬编码中文（蓝色/黑色/红色/绿色/橙色），未随语言切换。新增 `tcolor_red/orange/green/blue/black` 资源（六语言各 1514 条，base：红色/橙色/绿色/蓝色/黑色；ja：赤/オレンジ/緑/青/黒；ko：빨강/주황/초록/파랑/검정），`TransactionColors` 移除 `name` 字段并新增 `label(id)` 资源映射，页面文字与无障碍文案改用资源。arkts_check 与 devecocli build 通过。
+
+## 2026-11-24：全部图标禁用拖拽
+
+全部 116 处 `Image` 组件（含图标、头像、附件缩略图、国旗）追加 `.draggable(false)`，避免长按图标触发系统拖拽行为。覆盖 components/pages 下 26 个文件；AmountKeyboard 多行三元链在链尾追加，PrepaidPage 行内 ForEach 内联 Image 单独处理。arkts_check 仅既有误报（`$xxx` 双向绑定、AppScope `app_name`），devecocli build 通过。

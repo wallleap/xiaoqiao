@@ -250,7 +250,7 @@ export struct ExchangeRatesPage {
           Row({ space: 6 }) {
             CurrencyFlagBadge({ currencyCode: this.baseCode, flagWidth: 24, refreshToken: this.configVersion })
             Text(this.baseCode + ' · ' + SeedNames.currency(this.baseCode, currencyDefinition(this.baseCode).name)).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-            Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_primary'))
+            Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_primary')).draggable(false)
           }
         }.height(36).padding({ left: 12, right: 12 })
           .backgroundColor(this.actionMaterial === undefined ? $r('app.color.xq_app_surface_card') : Color.Transparent)
@@ -261,7 +261,7 @@ export struct ExchangeRatesPage {
           Row({ space: 6 }) {
             CurrencyFlagBadge({ currencyCode: this.baseCode, flagWidth: 24, refreshToken: this.configVersion })
             Text(this.baseCode + ' · ' + SeedNames.currency(this.baseCode, currencyDefinition(this.baseCode).name)).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-            Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_primary'))
+            Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_primary')).draggable(false)
           }
         }.height(36).padding({ left: 12, right: 12 })
           .backgroundColor($r('app.color.xq_app_surface_card'))

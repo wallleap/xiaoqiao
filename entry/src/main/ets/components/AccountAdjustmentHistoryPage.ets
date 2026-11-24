@@ -66,7 +66,7 @@ export struct AccountAdjustmentHistoryPage {
                   Text($r('app.string.adjhist_5')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
                   Text(this.money(item.beforeMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINRegular').fontColor($r('app.color.xq_font_secondary')).maxLines(1).minFontSize('10fp').maxFontSize('16fp')
                 }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-                Image($r('app.media.lucide_arrow_right1')).width(18).height(18).fillColor($r('app.color.xq_icon_tertiary'))
+                Image($r('app.media.lucide_arrow_right1')).width(18).height(18).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
                 Column({ space: 4 }) {
                   Text($r('app.string.adjhist_6')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
                   Text(this.money(item.afterMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINRegular').fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('10fp').maxFontSize('16fp')

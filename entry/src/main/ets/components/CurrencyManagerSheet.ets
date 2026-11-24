@@ -207,7 +207,7 @@ export struct CurrencyManagerSheet {
   private back() {
     if (this.showBack()) {
       Button({ type: ButtonType.Circle, stateEffect: false }) {
-        Image($r('app.media.lucide_chevron_left1')).width(22).height(22).fillColor($r('app.color.xq_icon_primary'))
+        Image($r('app.media.lucide_chevron_left1')).width(22).height(22).fillColor($r('app.color.xq_icon_primary')).draggable(false)
       }.width(40).height(40).padding(0).flexShrink(0).backgroundColor(Color.Transparent).accessibilityText($r('app.string.curr_16'))
         .enabled(!this.working).onClick(() => { this.setMode(this.mode === 'flags' ? 'edit' : 'list'); this.keyword = ''; this.error = ''; })
     }
@@ -301,7 +301,7 @@ export struct CurrencyManagerSheet {
               Button({ type: ButtonType.Normal, stateEffect: false }) {
                 Row() {
                   Text(this.minorDigits + I18nText.get($r('app.string.curr_29'))).fontSize('16fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
-                  Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
+                  Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
                 }.width('100%')
               }.width('100%').height(48).padding({ left: 14, right: 14 })
                 .backgroundColor($r('app.color.xq_exchange_form_field_background')).border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
@@ -318,7 +318,7 @@ export struct CurrencyManagerSheet {
                 Text(this.region ? this.region.toUpperCase() : $r('app.string.curr_31')).fontSize('15fp').fontColor($r('app.color.xq_font_primary'))
                   .layoutWeight(1).textAlign(TextAlign.Start)
                 Text($r('app.string.curr_32')).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
-                Image($r('app.media.lucide_chevron_right1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
+                Image($r('app.media.lucide_chevron_right1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
               }.width('100%')
             }.width('100%').height(52).padding({ left: 14, right: 14 })
               .backgroundColor($r('app.color.xq_exchange_form_field_background')).border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
@@ -359,7 +359,7 @@ export struct CurrencyManagerSheet {
         Text(this.code || 'ABC').fontSize('12fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_secondary'))
           .width(42).height(32).textAlign(TextAlign.Center).borderRadius(6).backgroundColor($r('app.color.xq_exchange_form_field_background'))
         Text($r('app.string.curr_31')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
-        if (!this.region) { Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_brand')) }
+        if (!this.region) { Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_brand')).draggable(false) }
       }.width('100%')
     }.width('100%').height(52).padding({ left: 14, right: 14 })
       .backgroundColor($r('app.color.xq_exchange_form_field_background'))
@@ -370,7 +370,7 @@ export struct CurrencyManagerSheet {
         GridItem() {
           Button({ type: ButtonType.Normal, stateEffect: false }) {
             Column({ space: 6 }) {
-              Image(flag.flag).width(32).height(24).objectFit(ImageFit.Contain)
+              Image(flag.flag).width(32).height(24).objectFit(ImageFit.Contain).draggable(false)
               Text(flag.region.toUpperCase()).fontSize('11fp').fontColor($r('app.color.xq_font_primary'))
             }.width('100%').height('100%').justifyContent(FlexAlign.Center)
           }.width('100%').height(72).backgroundColor($r('app.color.xq_exchange_currency_card_background'))

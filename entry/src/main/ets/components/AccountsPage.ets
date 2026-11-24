@@ -16,7 +16,7 @@ function accountMoreMenu(params: AccountMoreMenuParams) {
   Menu() {
     MenuItem() {
       Row({ space: 12 }) {
-        Image($r('app.media.lucide_arrow_down_up1')).width(20).height(20)
+        Image($r('app.media.lucide_arrow_down_up1')).width(20).height(20).draggable(false)
           .fillColor($r('app.color.xq_icon_primary')).flexShrink(0)
         Text($r('app.string.accounts_1')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
       }.width('100%').alignItems(VerticalAlign.Center)
@@ -132,7 +132,7 @@ export struct AccountsPage {
                   Text(I18nText.get($r('app.string.accounts_10')) + this.overview?.valuationMissing?.join('、')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
                 }
               }.padding(20).width('100%')
-              Image($r('app.media.cards')).width(72).height(72).objectFit(ImageFit.Contain)
+              Image($r('app.media.cards')).width(72).height(72).objectFit(ImageFit.Contain).draggable(false)
                 .fillColor($r('app.color.xq_account_summary_cards')).rotate({ angle: -12 })
                 .margin({ top: 18, right: 20 }).hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
             }.width('100%').borderRadius(20).clip(true).backgroundColor($r('app.color.xq_app_surface_card'))
@@ -148,7 +148,7 @@ export struct AccountsPage {
             }.width('100%')
             if (this.visible().length === 0) {
               Column({ space: 12 }) {
-                Image($r('app.media.lucide_wallet1')).width(40).height(40).fillColor($r('app.color.xq_icon_tertiary'))
+                Image($r('app.media.lucide_wallet1')).width(40).height(40).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
                 Text(this.showArchived ? $r('app.string.accounts_13') : $r('app.string.accounts_14')).fontSize('16fp').fontColor($r('app.color.xq_font_primary'))
                 Text(this.showArchived ? $r('app.string.accounts_15') : $r('app.string.accounts_16')).fontSize('12fp')
                   .fontColor($r('app.color.xq_font_secondary'))
@@ -170,7 +170,7 @@ export struct AccountsPage {
                     Text($r('app.string.calib_18')).fontSize('10fp').fontColor($r('app.color.xq_font_secondary'))
                   }
                 }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '46%' })
-                Image($r('app.media.lucide_chevron_right1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
+                Image($r('app.media.lucide_chevron_right1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
               }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
                 .id('account-row-' + account.id).onClick(() => { this.onEdit(account); })
             }, (account: AccountProfile) => account.id + ':' + account.revision + ':' + account.balanceMinor)

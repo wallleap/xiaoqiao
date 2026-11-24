@@ -203,7 +203,7 @@ export struct LocalBackupPage {
         .width(this.memberBadgeWidth).height(this.memberBadgeHeight).fill(this.paidEdition ? '#402716' : '#34383F').strokeWidth(0)
         .hitTestBehavior(HitTestMode.None)
       Row({ space: 3 }) {
-        Image($r('app.media.vip_wordmark')).width(30).height(13.4).objectFit(ImageFit.Contain).flexShrink(0)
+        Image($r('app.media.vip_wordmark')).width(30).height(13.4).objectFit(ImageFit.Contain).flexShrink(0).draggable(false)
           .fillColor(this.paidEdition ? '#FFD18F' : '#D6D9DF')
         this.memberActionLabel()
       }.constraintSize({ minHeight: 22, maxWidth: '100%' }).padding({ left: 20, right: 5, top: 2, bottom: 2 })
@@ -214,7 +214,7 @@ export struct LocalBackupPage {
           if (height > 0 && Math.abs(height - this.memberBadgeHeight) > 0.25) { this.memberBadgeHeight = height; }
         })
       // Overlay is deliberately larger than the bar and extends beyond its upper-left edge.
-      Image(this.paidEdition ? $r('app.media.vip_emblem') : $r('app.media.vip_emblem_silver'))
+      Image(this.paidEdition ? $r('app.media.vip_emblem') : $r('app.media.vip_emblem_silver')).draggable(false)
         .width(24).height(24).objectFit(ImageFit.Contain).position({ x: -5, y: -5 })
         .hitTestBehavior(HitTestMode.None)
     }.constraintSize({ maxWidth: '100%' }).clip(false)
@@ -233,10 +233,10 @@ export struct LocalBackupPage {
   private compactAvatar() {
     Stack() {
       if (this.connected && this.avatarUri.length > 0 && !this.avatarFailed) {
-        Image(this.avatarUri).width(28).height(28).objectFit(ImageFit.Cover)
+        Image(this.avatarUri).width(28).height(28).objectFit(ImageFit.Cover).draggable(false)
           .onError(() => { this.avatarFailed = true; })
       } else {
-        Image($r('app.media.startIcon')).width(28).height(28).objectFit(ImageFit.Contain)
+        Image($r('app.media.startIcon')).width(28).height(28).objectFit(ImageFit.Contain).draggable(false)
       }
     }.width(28).height(28)
       .borderRadius(this.connected && this.avatarUri.length > 0 && !this.avatarFailed ? 14 : 0)
@@ -251,7 +251,7 @@ export struct LocalBackupPage {
         .fill(this.paidEdition ? '#402716' : '#34383F').strokeWidth(0)
         .hitTestBehavior(HitTestMode.None)
       Row({ space: 2 }) {
-        Image($r('app.media.vip_wordmark')).width(24).height(10.7).objectFit(ImageFit.Contain).flexShrink(0)
+        Image($r('app.media.vip_wordmark')).width(24).height(10.7).objectFit(ImageFit.Contain).flexShrink(0).draggable(false)
           .fillColor(this.paidEdition ? '#FFD18F' : '#D6D9DF')
         Text(this.paidEdition ? $r('app.string.my_member_center') : $r('app.string.my_open_membership')).fontSize('10fp').fontFamily('YouSheBiaoTiHei')
           .lineHeight('15fp').fontWeight(FontWeight.Regular).fontColor(this.paidEdition ? '#372211' : '#292D34')
@@ -263,7 +263,7 @@ export struct LocalBackupPage {
           if (width > 0 && Math.abs(width - this.compactBadgeWidth) > 0.25) { this.compactBadgeWidth = width; }
           if (height > 0 && Math.abs(height - this.compactBadgeHeight) > 0.25) { this.compactBadgeHeight = height; }
         })
-      Image(this.paidEdition ? $r('app.media.vip_emblem') : $r('app.media.vip_emblem_silver'))
+      Image(this.paidEdition ? $r('app.media.vip_emblem') : $r('app.media.vip_emblem_silver')).draggable(false)
         .width(18).height(18).objectFit(ImageFit.Contain).position({ x: -4, y: -4 })
         .hitTestBehavior(HitTestMode.None)
     }.constraintSize({ maxWidth: '100%' }).clip(false)
@@ -298,10 +298,10 @@ export struct LocalBackupPage {
       Row({ space: 16 }) {
         Stack() {
           if (this.connected && this.avatarUri.length > 0 && !this.avatarFailed) {
-            Image(this.avatarUri).width(56).height(56).objectFit(ImageFit.Cover)
+            Image(this.avatarUri).width(56).height(56).objectFit(ImageFit.Cover).draggable(false)
               .onError(() => { this.avatarFailed = true; })
           } else {
-            Image($r('app.media.startIcon')).width(56).height(56).objectFit(ImageFit.Contain)
+            Image($r('app.media.startIcon')).width(56).height(56).objectFit(ImageFit.Contain).draggable(false)
           }
         }.width(56).height(56)
           .borderRadius(this.connected && this.avatarUri.length > 0 && !this.avatarFailed ? 28 : 0)
@@ -319,7 +319,7 @@ export struct LocalBackupPage {
               .fontColor($r('app.color.xq_font_secondary')).maxLines(2)
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-        Image($r('app.media.lucide_chevron_right1')).width(20).height(20).flexShrink(0)
+        Image($r('app.media.lucide_chevron_right1')).width(20).height(20).flexShrink(0).draggable(false)
           .fillColor($r('app.color.xq_icon_tertiary'))
       }.width('100%').alignItems(VerticalAlign.Center).enabled(!this.busy && !this.loginBusy)
         .onClick(() => { if (this.connected) { this.onOpenHuaweiCloud(); } else { this.login(); } }).id('my-account-header')
@@ -353,7 +353,7 @@ export struct LocalBackupPage {
   private shortcut(icon: Resource, label: Resource, componentId: string, action: () => void) {
     Button({ type: ButtonType.Normal }) {
       Column({ space: 8 }) {
-        Image(icon).width(36).height(36).objectFit(ImageFit.Contain)
+        Image(icon).width(36).height(36).objectFit(ImageFit.Contain).draggable(false)
         Text(label).fontSize('12fp').fontColor($r('app.color.xq_font_primary')).maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%').textAlign(TextAlign.Center)
       }.width('100%').justifyContent(FlexAlign.Center)
@@ -384,10 +384,10 @@ export struct LocalBackupPage {
   private navigationCell(icon: Resource, label: Resource, componentId: string, action: () => void, requiresLedger: boolean = true) {
     Button({ type: ButtonType.Normal }) {
       Row({ space: 12 }) {
-        Image(icon).width(20).height(20).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
+        Image(icon).width(20).height(20).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0).draggable(false)
         Text(label).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary'))
           .layoutWeight(1).textAlign(TextAlign.Start).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        Image($r('app.media.lucide_chevron_right1')).width(16).height(16)
+        Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
           .fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0)
       }.width('100%').height('100%').alignItems(VerticalAlign.Center)
     }.width('100%').height(52).padding({ left: 16, right: 16 }).borderRadius(0)

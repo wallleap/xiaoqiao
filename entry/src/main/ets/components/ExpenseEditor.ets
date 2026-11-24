@@ -800,7 +800,7 @@ export struct ExpenseEditor {
                   Text(currency.code).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
                 }.layoutWeight(1).alignItems(HorizontalAlign.Start)
                 if (this.currencyCode === currency.code) {
-                  Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand'))
+                  Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand')).draggable(false)
                 }
               }.width('100%').constraintSize({ minHeight: 40 })
             }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 })
@@ -848,7 +848,7 @@ export struct ExpenseEditor {
           Text(this.currencyCode + ' · ' + SeedNames.currency(this.currencyCode, currencyDefinition(this.currencyCode).name)).fontSize('14fp')
             .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).flexShrink(1)
           if (this.editingEntry === undefined) {
-            Image($r('app.media.lucide_chevron_down1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
+            Image($r('app.media.lucide_chevron_down1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0).draggable(false)
           } else {
             Text($r('app.string.editor_28')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).flexShrink(0)
           }
@@ -1058,7 +1058,7 @@ export struct ExpenseEditor {
         CategoryIconBadge({ icon: categoryIcon(item.iconKey, this.isIncome), badgeSize: compact ? 36 : 44, glyphSize: compact ? 26 : 30 })
         if (this.activeCategories().some((child: ExpenseCategory) => child.parentId === item.id)) {
           Stack({ alignContent: Alignment.Center }) {
-            Image($r('app.media.lucide_ellipsis1')).width(14).height(14)
+            Image($r('app.media.lucide_ellipsis1')).width(14).height(14).draggable(false)
               .fillColor($r('app.color.xq_icon_emphasize'))
           }.width(20).height(14).borderRadius(7)
             .backgroundColor($r('app.color.xq_app_surface_keyboard'))
@@ -1129,7 +1129,7 @@ export struct ExpenseEditor {
       Blank()
       Text(value).fontSize('14fp').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         .fontColor($r('app.color.xq_font_primary')).constraintSize({ maxWidth: '70%' })
-      Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
+      Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
     }.height(48).width('100%').onClick(action)
   }
 
@@ -1138,7 +1138,7 @@ export struct ExpenseEditor {
     Column({ space: 12 }) {
       Row({ space: 6 }) {
         Text($r('app.string.detail_31')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
-        Image($r('app.media.lucide_info1')).width(16).height(16).fillColor($r('app.color.xq_icon_tertiary'))
+        Image($r('app.media.lucide_info1')).width(16).height(16).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
           .accessibilityText($r('app.string.editor_52'))
           .onClick(() => { this.activeHelp = this.activeHelp === 'nature' ? '' : 'nature'; })
           .bindPopup(this.activeHelp === 'nature', {
@@ -1203,7 +1203,7 @@ export struct ExpenseEditor {
           Row({ space: 4 }) {
             Text('#' + tag.name).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
               .constraintSize({ maxWidth: 180 }).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-            Image($r('app.media.lucide_x1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary'))
+            Image($r('app.media.lucide_x1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
           }
         }.height(28).padding({ left: 8, right: 8 }).margin({ right: 8, bottom: 8 })
           .backgroundColor($r('app.color.xq_app_surface_page'))
@@ -1309,7 +1309,7 @@ export struct ExpenseEditor {
     Row({ space: 8 }) {
       if (!this.isIncome && !this.isTransfer) {
         Text($r('app.string.budget_4')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
-        Image($r('app.media.lucide_info1')).width(16).height(16).fillColor($r('app.color.xq_icon_tertiary'))
+        Image($r('app.media.lucide_info1')).width(16).height(16).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
           .accessibilityText($r('app.string.editor_64'))
           .onClick(() => { this.activeHelp = this.activeHelp === 'budget' ? '' : 'budget'; })
           .bindPopup(this.activeHelp === 'budget', {
@@ -1321,7 +1321,7 @@ export struct ExpenseEditor {
         Blank()
       }
       Text($r('app.string.accounts_18')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
-      Image($r('app.media.lucide_info1')).width(16).height(16).fillColor($r('app.color.xq_icon_tertiary'))
+      Image($r('app.media.lucide_info1')).width(16).height(16).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
         .accessibilityText($r('app.string.editor_66'))
         .onClick(() => { this.activeHelp = this.activeHelp === 'assets' ? '' : 'assets'; })
         .bindPopup(this.activeHelp === 'assets', {
@@ -1396,7 +1396,7 @@ export struct ExpenseEditor {
           .fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
           .layoutWeight(1).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
           .id(outgoing ? 'expense-account-value' : 'expense-to-account-value')
-        Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
+        Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
       }.width('100%').constraintSize({ minHeight: 28 })
     }.layoutWeight(1).alignItems(HorizontalAlign.Start).constraintSize({ minHeight: 64 })
       .id(outgoing ? 'transfer-account-from' : 'transfer-account-to')
@@ -1415,11 +1415,11 @@ export struct ExpenseEditor {
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(this.attachments, (attachment: ExpenseImageAttachment) => {
           Stack({ alignContent: Alignment.TopEnd }) {
-            Image('file://' + attachment.filePath).width('100%').height('100%')
+            Image('file://' + attachment.filePath).width('100%').height('100%').draggable(false)
               .objectFit(ImageFit.Cover).backgroundColor($r('app.color.xq_app_surface_page'))
               .accessibilityText($r('app.string.editor_70'))
             Button({ type: ButtonType.Circle }) {
-              Image($r('app.media.lucide_x1')).width(14).height(14).fillColor(Color.White)
+              Image($r('app.media.lucide_x1')).width(14).height(14).fillColor(Color.White).draggable(false)
             }.width(24).height(24).padding(0).backgroundColor('#99000000').margin(4)
               .enabled(!this.attachmentBusy && !this.saving && !this.saved && !this.conflicted)
               .accessibilityText($r('app.string.editor_71')).onClick(() => { this.removeAttachment(attachment.sha256); })
@@ -1432,7 +1432,7 @@ export struct ExpenseEditor {
                 LoadingProgress().width(24).height(24).color($r('app.color.xq_icon_secondary'))
                 Text($r('app.string.calib_27')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
               } else {
-                Image($r('app.media.lucide_camera1')).width(28).height(28)
+                Image($r('app.media.lucide_camera1')).width(28).height(28).draggable(false)
                   .fillColor($r('app.color.xq_icon_tertiary'))
               }
             }.width('100%').height('100%').justifyContent(FlexAlign.Center)
@@ -1483,7 +1483,7 @@ export struct ExpenseEditor {
           Text($r('app.string.editor_75')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           Blank()
           Text(transferPurposeLabel(this.transferPurpose)).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-          Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
+          Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
         }.constraintSize({ minHeight: 56 }).padding({ left: 16, right: 16, top: 12, bottom: 12 }).width('100%').borderRadius(16)
           .backgroundColor($r('app.color.xq_app_surface_card')).id('transfer-purpose')
           .onClick(() => { this.optionKind = 3; this.showOptions = true; })
@@ -1491,7 +1491,7 @@ export struct ExpenseEditor {
           Row({ space: 12 }) {
             this.transferAccountSide(true)
             Button({ type: ButtonType.Circle }) {
-              Image($r('app.media.lucide_arrow_left_right1')).width(22).height(22).fillColor($r('app.color.xq_icon_secondary'))
+              Image($r('app.media.lucide_arrow_left_right1')).width(22).height(22).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
             }.width(44).height(44).padding(0).backgroundColor(Color.Transparent)
               .enabled(!this.saving && !this.saved && !this.conflicted).id('transfer-swap-accounts')
               .accessibilityText($r('app.string.editor_76')).onClick(() => {
@@ -1528,7 +1528,7 @@ export struct ExpenseEditor {
                 .fontSize('14fp').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 .fontColor($r('app.color.xq_font_primary')).flexShrink(1).id('expense-account-value')
             }.constraintSize({ maxWidth: '70%' }).alignItems(VerticalAlign.Center)
-            Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
+            Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
           }.constraintSize({ minHeight: 32 }).width('100%').alignItems(VerticalAlign.Center).onClick(() => { this.optionKind = 1; this.showOptions = true; })
           if (this.errorText.length > 0 && this.errorField === ExpenseErrorField.Accounts) {
             this.errorMessage()
@@ -1541,7 +1541,7 @@ export struct ExpenseEditor {
           Text(this.occurredAtLabel).fontSize('14fp').maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.xq_font_primary'))
             .constraintSize({ maxWidth: '70%' }).id('expense-date-value')
-          Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
+          Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
         }.constraintSize({ minHeight: 32 }).width('100%').alignItems(VerticalAlign.Center).onClick(() => { this.pickDate(); })
         Divider().color($r('app.color.xq_comp_background_tertiary'))
         Row({ space: 12 }) {
@@ -1650,10 +1650,10 @@ export struct ExpenseEditor {
       Stack({ alignContent: Alignment.End }) {
         Row({ space: 10 }) {
           if (id.length === 0) {
-            Image($r('app.media.lucide_wallet1')).width(30).height(30)
+            Image($r('app.media.lucide_wallet1')).width(30).height(30).draggable(false)
               .fillColor($r('app.color.xq_icon_secondary'))
           } else if (this.coloredAccountCard(id)) {
-            Image(accountIcon(this.accountCardProfile(id)?.iconKey || 'bank_card')).width(32).height(32)
+            Image(accountIcon(this.accountCardProfile(id)?.iconKey || 'bank_card')).width(32).height(32).draggable(false)
               .fillColor(Color.White)
           } else {
             AccountAvatar({ iconKey: this.accountCardProfile(id)?.iconKey || 'bank_card',
@@ -1672,7 +1672,7 @@ export struct ExpenseEditor {
         }.width('100%').height('100%').padding({ left: 16, right: 48 })
         if ((this.optionKind === 2 ? this.toAccountId : this.accountId) === id) {
           Row() {
-            Image($r('app.media.lucide_check1')).width(14).height(14).fillColor('#202124')
+            Image($r('app.media.lucide_check1')).width(14).height(14).fillColor('#202124').draggable(false)
           }.width(20).height(20).justifyContent(FlexAlign.Center).borderRadius(10)
             .backgroundColor(Color.White).border({ width: 1, color: '#D9DDE3' }).margin({ right: 16 })
         }
@@ -1723,7 +1723,7 @@ export struct ExpenseEditor {
         if (this.optionKind === 1 || this.optionKind === 2) {
           Button({ type: ButtonType.Capsule }) {
             Row({ space: 6 }) {
-              Image($r('app.media.lucide_plus1')).width(16).height(16).fillColor($r('app.color.xq_font_emphasize'))
+              Image($r('app.media.lucide_plus1')).width(16).height(16).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
               Text($r('app.string.editor_91')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_emphasize'))
             }
           }.height(36).padding({ left: 8, right: 8 })
@@ -1743,7 +1743,7 @@ export struct ExpenseEditor {
                     .fontWeight(this.transferPurpose === item.key ? FontWeight.Medium : FontWeight.Regular)
                     .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
                   if (this.transferPurpose === item.key) {
-                    Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand'))
+                    Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand')).draggable(false)
                   }
                 }.width('100%')
               }.height(52).width('100%').padding({ left: 16, right: 16 }).borderRadius(12)

@@ -81,7 +81,7 @@ export struct AccountSortPage {
                   Text(item.name).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(item.currencyId).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
                 }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-                Image($r('app.media.lucide_grip_vertical1')).width(20).height(24).fillColor($r('app.color.xq_icon_secondary'))
+                Image($r('app.media.lucide_grip_vertical1')).width(20).height(24).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
               }.width('100%').padding(16).constraintSize({ minHeight: 72 }).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
             }.id('account-sort-row-' + item.id).accessibilityText(item.name + I18nText.get($r('app.string.accksort_7')))
           }, (item: AccountProfile) => item.id)

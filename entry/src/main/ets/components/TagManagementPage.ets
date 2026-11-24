@@ -158,7 +158,7 @@ export struct TagManagementPage {
               // @SuppressWarnings compatibility
               Circle().width(24).height(24).fill(tagTextColor(color))
               if (this.colorKey === color) {
-                Image($r('app.media.lucide_check1')).width(16).height(16).fillColor($r('app.color.xq_font_primary'))
+                Image($r('app.media.lucide_check1')).width(16).height(16).fillColor($r('app.color.xq_font_primary')).draggable(false)
               }
             }.width(36).height(36).borderRadius(18)
               .backgroundColor(this.colorKey === color ? tagBackground(color) : Color.Transparent)
@@ -213,7 +213,7 @@ export struct TagManagementPage {
             Button($r('app.string.adjhist_8')).onClick(() => { this.load(); })
           } else if (this.values.length === 0) {
             Column({ space: 8 }) {
-              Image($r('app.media.lucide_tags1')).width(40).height(40).fillColor($r('app.color.xq_icon_tertiary'))
+              Image($r('app.media.lucide_tags1')).width(40).height(40).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
               Text($r('app.string.tag_18')).fontSize('16fp').fontColor($r('app.color.xq_font_primary'))
               Text($r('app.string.tag_19')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
               Button($r('app.string.tag_8'), { type: ButtonType.Capsule }).height(44).fontSize('14fp').margin({ top: 12 })

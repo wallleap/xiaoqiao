@@ -312,14 +312,14 @@ export struct BillDetailsPage {
       if (this.showTitleSearch) {
         if (ApiInfo.isLightSenseApiAvailable()) {
           Button({ type: ButtonType.Circle }) {
-            Image($r('app.media.lucide_search1')).width(20).height(20).fillColor($r('app.color.xq_icon_primary'))
+            Image($r('app.media.lucide_search1')).width(20).height(20).fillColor($r('app.color.xq_icon_primary')).draggable(false)
           }.width(40).height(40).padding(0)
             .backgroundColor(this.rangeMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
             .systemMaterial(this.rangeMaterial).accessibilityText($r('app.string.bill_22'))
             .onClick(() => { this.onSearch(); }).id(TITLE_SEARCH_ID)
         } else {
           Button({ type: ButtonType.Circle }) {
-            Image($r('app.media.lucide_search1')).width(20).height(20).fillColor($r('app.color.xq_icon_primary'))
+            Image($r('app.media.lucide_search1')).width(20).height(20).fillColor($r('app.color.xq_icon_primary')).draggable(false)
           }.width(40).height(40).padding(0)
             .backgroundColor($r('app.color.xq_app_surface_card'))
             .accessibilityText($r('app.string.bill_22'))
@@ -336,7 +336,7 @@ export struct BillDetailsPage {
   private monthButton(direction: number) {
     if (ApiInfo.isLightSenseApiAvailable()) {
       Button({ type: ButtonType.Circle }) {
-        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
+        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
           .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
       }.width(40).height(40).padding(0)
         .backgroundColor(this.rangeMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
@@ -346,7 +346,7 @@ export struct BillDetailsPage {
         .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shift(direction); })
     } else {
       Button({ type: ButtonType.Circle }) {
-        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
+        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
           .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
       }.width(40).height(40).padding(0)
         .backgroundColor($r('app.color.xq_app_surface_card'))
@@ -409,7 +409,7 @@ export struct BillDetailsPage {
         if (!this.isFlow()) { this.monthCalendar() }
         Button({ type: ButtonType.Normal }) {
           Row({ space: 10 }) {
-            Image($r('app.media.lucide_search1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
+            Image($r('app.media.lucide_search1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
             Text($r('app.string.bill_28')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
               .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Start)
           }.width('100%')

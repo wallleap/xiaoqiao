@@ -175,7 +175,7 @@ export struct LedgerSearchPage {
             Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || $r('app.string.search_3') : $r('app.string.export_4'))
               .fontSize('13fp').fontColor(this.accountId ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
               .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-            Image($r('app.media.lucide_chevron_down1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary'))
+            Image($r('app.media.lucide_chevron_down1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
           }
         }.height(32).padding({ left: 12, right: 12 }).constraintSize({ maxWidth: '80%' })
           .backgroundColor(this.chipMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
@@ -188,7 +188,7 @@ export struct LedgerSearchPage {
             Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || $r('app.string.search_3') : $r('app.string.export_4'))
               .fontSize('13fp').fontColor(this.accountId ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
               .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-            Image($r('app.media.lucide_chevron_down1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary'))
+            Image($r('app.media.lucide_chevron_down1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
           }
         }.height(32).padding({ left: 12, right: 12 }).constraintSize({ maxWidth: '80%' })
           .backgroundColor($r('app.color.xq_app_surface_card'))

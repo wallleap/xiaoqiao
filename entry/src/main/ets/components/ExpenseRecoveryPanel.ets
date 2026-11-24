@@ -295,7 +295,7 @@ export struct ExpenseRecoveryPanel {
 
   @Builder
   private chevron() {
-    Image($r('app.media.lucide_chevron_right1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
+    Image($r('app.media.lucide_chevron_right1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
   }
 
   @Builder
@@ -347,7 +347,7 @@ export struct ExpenseRecoveryPanel {
           }.width('100%').padding({ top: 4, bottom: 4 })
           Column({ space: 0 }) {
             Row({ space: 10 }) {
-              Image($r('app.media.lucide_wallet_cards1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
+              Image($r('app.media.lucide_wallet_cards1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
               Text(I18nText.get($r('app.string.recovery_3'))).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
               Blank()
               Text(this.accountLabel()).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
@@ -357,7 +357,7 @@ export struct ExpenseRecoveryPanel {
               .accessibilityText(I18nText.get($r('app.string.recovery_17')) + this.accountLabel()).id('recovery-account')
             Divider().color($r('app.color.xq_comp_divider'))
             Row({ space: 10 }) {
-              Image($r('app.media.lucide_calendar_check1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
+              Image($r('app.media.lucide_calendar_check1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
               Text($r('app.string.recovery_18')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
               Blank()
               Text(this.dateText + ' ' + this.timeText).fontSize('13fp').fontColor($r('app.color.xq_font_primary'))

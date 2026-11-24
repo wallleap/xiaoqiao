@@ -315,7 +315,7 @@ export struct PrepaidPage {
     Row({space:12}) {
       Text(label).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
       Text(value).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.End).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-      Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
+      Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
     }.width('100%').height(46).enabled(!this.working).onClick(action)
   }
   @Builder
@@ -397,7 +397,7 @@ export struct PrepaidPage {
       Row() { Text($r('app.string.detail_11')).fontSize('14fp').layoutWeight(1); Text(this.images.length.toString()+' / 9').fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')) }.width('100%')
       Flex({wrap:FlexWrap.Wrap}) {
         ForEach(this.images,(image:LedgerAttachmentDraft)=>{
-          Image((this.workspace?.backup.resources.root || '')+'/'+image.relativePath).width(68).height(68).objectFit(ImageFit.Cover).borderRadius(10).margin({right:8,bottom:8})
+          Image((this.workspace?.backup.resources.root || '')+'/'+image.relativePath).width(68).height(68).objectFit(ImageFit.Cover).borderRadius(10).margin({right:8,bottom:8}).draggable(false)
             .accessibilityText($r('app.string.prepaid_69')).enabled(!this.working).onClick(()=>{this.images=this.images.filter((item:LedgerAttachmentDraft)=>item.sha256!==image.sha256);this.workspace?.discardUnpersistedImage(image).catch(()=>{});})
         },(image:LedgerAttachmentDraft)=>image.sha256)
         if (this.images.length<9) { Button('+').width(68).height(68).fontSize('28fp').borderRadius(10).backgroundColor($r('app.color.xq_app_surface_page')).enabled(!this.working).accessibilityText($r('app.string.prepaid_70')).onClick(()=>{this.chooseImages();}) }
@@ -447,7 +447,7 @@ export struct PrepaidPage {
           if (event.entryContext?.addressText) { Text(event.entryContext.addressText).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
           if ((event.entryContext?.tagNames.length || 0)>0) { Text((event.entryContext?.tagNames || []).join(' · ')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
           if (event.note) { Text(event.note).fontSize('13fp').width('100%') }
-          Flex({wrap:FlexWrap.Wrap}) { ForEach(event.attachments,(image:LedgerAttachmentDraft)=>{Image((this.workspace?.backup.resources.root || '')+'/'+image.relativePath).width(68).height(68).objectFit(ImageFit.Cover).borderRadius(10).margin({right:8,bottom:8})},(image:LedgerAttachmentDraft)=>image.sha256) }.width('100%')
+          Flex({wrap:FlexWrap.Wrap}) { ForEach(event.attachments,(image:LedgerAttachmentDraft)=>{Image((this.workspace?.backup.resources.root || '')+'/'+image.relativePath).width(68).height(68).objectFit(ImageFit.Cover).borderRadius(10).margin({right:8,bottom:8}).draggable(false)},(image:LedgerAttachmentDraft)=>image.sha256) }.width('100%')
         }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
       },(event:PrepaidEvent)=>event.id)
       if (this.detail.events.length>0) { Button($r('app.string.prepaid_86'), {type:ButtonType.Capsule}).height(40).fontSize('13fp').width('100%').fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading).onClick(()=>{this.undo();}) }

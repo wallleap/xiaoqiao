@@ -182,7 +182,7 @@ export struct SpendingNaturePage {
       }
       Row() {
         Button({ type: ButtonType.Circle }) {
-          Image($r('app.media.lucide_ellipsis1')).width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
+          Image($r('app.media.lucide_ellipsis1')).width(20).height(20).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
         }.width(40).height(40).padding(0).backgroundColor(Color.Transparent)
           .enabled(!this.busy).id('spending-nature-more-' + item.id).accessibilityText(SeedNames.nature(item.name) + I18nText.get($r('app.string.nature_15')))
           .bindMenu([
@@ -282,7 +282,7 @@ export struct SpendingNaturePage {
                   // @SuppressWarnings compatibility
                   Circle().width(30).height(30).fill(spendingNatureText(color))
                   if (this.colorKey === color) {
-                    Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_font_primary'))
+                    Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_font_primary')).draggable(false)
                   }
                 }.width(40).height(40).borderRadius(20)
                   .backgroundColor(this.colorKey === color ? spendingNatureBackground(color) : Color.Transparent)

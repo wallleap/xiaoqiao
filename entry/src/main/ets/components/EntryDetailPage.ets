@@ -91,7 +91,7 @@ export struct EntryDetailPage {
   private moreAction() {
     Row() {
       Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.lucide_ellipsis1')).width(24).height(24).fillColor($r('app.color.xq_icon_primary'))
+        Image($r('app.media.lucide_ellipsis1')).width(24).height(24).fillColor($r('app.color.xq_icon_primary')).draggable(false)
       }.width(44).height(44).padding(10).backgroundColor(Color.Transparent)
         .enabled(this.canManageRecovery()).accessibilityText($r('app.string.detail_6')).id('entry-detail-more')
         .bindMenu(this.moreMenu, { placement: Placement.BottomRight })
@@ -177,7 +177,7 @@ export struct EntryDetailPage {
                 if (this.failedAttachmentPaths.includes(attachment.filePath)) {
                   Text($r('app.string.detail_12')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
                 } else {
-                  Image('file://' + attachment.filePath).width(88).height(88).objectFit(ImageFit.Cover)
+                  Image('file://' + attachment.filePath).width(88).height(88).objectFit(ImageFit.Cover).draggable(false)
                     .onError(() => { this.failedAttachmentPaths = [...this.failedAttachmentPaths, attachment.filePath]; })
                 }
               }.width(88).height(88).borderRadius(12)
@@ -204,7 +204,7 @@ export struct EntryDetailPage {
           .fontColor($r('app.color.xq_font_primary'))
         Blank()
         Button({ type: ButtonType.Circle }) {
-          Image($r('app.media.lucide_x1')).width(20).height(20)
+          Image($r('app.media.lucide_x1')).width(20).height(20).draggable(false)
             .fillColor($r('app.color.xq_icon_primary'))
         }.width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_page'))
           .onClick(() => { this.showAttachmentPreview = false; })
@@ -214,7 +214,7 @@ export struct EntryDetailPage {
           Text($r('app.string.detail_13'))
             .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
         } else {
-          Image('file://' + this.previewAttachment.filePath).width('100%').layoutWeight(1)
+          Image('file://' + this.previewAttachment.filePath).width('100%').layoutWeight(1).draggable(false)
             .objectFit(ImageFit.Contain).backgroundColor($r('app.color.xq_app_surface_page'))
             .borderRadius(16).id('entry-attachment-preview-image')
             .onError(() => { this.previewFailed = true; })

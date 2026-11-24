@@ -137,7 +137,7 @@ export struct SettingsPage {
             Row({ space: 4 }) {
               Text(this.languageLabel()).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
                 .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Image($r('app.media.lucide_chevron_down1')).width(12).height(12)
+              Image($r('app.media.lucide_chevron_down1')).width(12).height(12).draggable(false)
                 .fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
             }.flexShrink(0)
           }.width('100%').height('100%')
@@ -173,7 +173,7 @@ export struct SettingsPage {
             Row({ space: 4 }) {
               Text(this.appearanceLabel()).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
                 .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Image($r('app.media.lucide_chevron_down1')).width(12).height(12)
+              Image($r('app.media.lucide_chevron_down1')).width(12).height(12).draggable(false)
                 .fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
             }.flexShrink(0)
           }.width('100%').height('100%')
@@ -188,7 +188,7 @@ export struct SettingsPage {
         Button({ type: ButtonType.Normal }) {
           Row({ space: 12 }) {
             Text($r('app.string.settings_transaction_colors')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-            Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary'))
+            Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
           }.width('100%')
         }.width('100%').height(52).padding({ left: 16, right: 16 }).borderRadius(0)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)

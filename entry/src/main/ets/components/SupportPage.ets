@@ -114,7 +114,7 @@ export struct SupportPage {
         Button({ type: ButtonType.Normal }) {
           Row({ space: 12 }) {
             Text(item.question).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
-            Image(this.expanded.includes(item.id) ? $r('app.media.lucide_chevron_up1') : $r('app.media.lucide_chevron_down1'))
+            Image(this.expanded.includes(item.id) ? $r('app.media.lucide_chevron_up1') : $r('app.media.lucide_chevron_down1')).draggable(false)
               .width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
           }.width('100%')
         }.width('100%').constraintSize({ minHeight: 52 }).padding(16).borderRadius(0)
@@ -179,7 +179,7 @@ export struct SupportPage {
   @Builder
   private aboutContent() {
     Column({ space: 12 }) {
-      Image($r('app.media.startIcon')).width(72).height(72).objectFit(ImageFit.Contain)
+      Image($r('app.media.startIcon')).width(72).height(72).objectFit(ImageFit.Contain).draggable(false)
       Text($r('app.string.app_name')).fontSize('22fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
       Text($r('app.string.support_29')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
     }.width('100%').padding(24).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))

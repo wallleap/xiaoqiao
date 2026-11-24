@@ -56,7 +56,7 @@ export struct TransactionColorsPage {
             Circle().width(36).height(36).fill(Color.Transparent).stroke($r('app.color.xq_font_emphasize')).strokeWidth(2)
           }
           if (TransactionColors.disabled(kind,option.id,this.selection)) {
-            Image($r('app.media.lucide_lock1')).width(14).height(14).fillColor($r('app.color.xq_app_surface_card'))
+            Image($r('app.media.lucide_lock1')).width(14).height(14).fillColor($r('app.color.xq_app_surface_card')).draggable(false)
           }
         }.height(38).width(40)
         Text(TransactionColors.label(option.id)).fontSize('12fp').fontColor($r('app.color.xq_font_primary'))

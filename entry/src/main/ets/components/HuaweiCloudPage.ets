@@ -288,7 +288,7 @@ export struct HuaweiCloudPage {
     Column({ space: 16 }) {
       Row({ space: 12 }) {
         Stack() {
-          Image($r('app.media.lucide_cloud_backup1')).width(28).height(28).fillColor($r('app.color.xq_font_emphasize'))
+          Image($r('app.media.lucide_cloud_backup1')).width(28).height(28).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
         }.width(52).height(52).borderRadius(16).backgroundColor($r('app.color.xq_comp_emphasize_tertiary'))
         Column({ space: 6 }) {
           Text($r('app.string.cloud_57')).fontSize('18fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
@@ -344,7 +344,7 @@ export struct HuaweiCloudPage {
                   Text((record.bytes / 1024 / 1024).toFixed(2) + ' MiB').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
                 }.layoutWeight(1).alignItems(HorizontalAlign.Start)
                 Button({ type: ButtonType.Circle }) {
-                  Image($r('app.media.lucide_ellipsis1')).width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
+                  Image($r('app.media.lucide_ellipsis1')).width(20).height(20).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
                 }.width(40).height(40).padding(0).backgroundColor(Color.Transparent)
                   .enabled(this.connected && !this.busy && !this.recoveryRequired && this.preview === undefined)
                   .accessibilityText(this.date(record.createdAt) + I18nText.get($r('app.string.cloud_72')))

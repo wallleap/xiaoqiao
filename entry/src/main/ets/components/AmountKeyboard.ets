@@ -43,7 +43,7 @@ export struct AmountKeyboard {
               if (key === '+' || key === '−' || key === '⌫') {
                 Image(key === '+' ? $r('app.media.lucide_plus1') : key === '−' ?
                   $r('app.media.lucide_minus1') : $r('app.media.lucide_delete1'))
-                  .width(24).height(24).fillColor($r('app.color.xq_icon_primary'))
+                  .width(24).height(24).fillColor($r('app.color.xq_icon_primary')).draggable(false)
               } else {
                 Text(key === '保存' ? this.submitLabel : key === '清空' ? I18nText.get($r('app.string.keyboard_5')) : key)
                   .fontSize(key === '保存' || key === '清空' ? '16fp' : '24fp')

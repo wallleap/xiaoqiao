@@ -30,7 +30,7 @@ export struct BookCoverBadge {
           .fill(bookCoverColors(this.paletteKey).accent).strokeWidth(0)
           .position({ x: this.coverWidth * 0.64, y: 0 })
       }
-      Image(bookCoverIcon(this.iconKey)).width(this.coverWidth * 0.36).height(this.coverWidth * 0.36)
+      Image(bookCoverIcon(this.iconKey)).width(this.coverWidth * 0.36).height(this.coverWidth * 0.36).draggable(false)
         .objectFit(ImageFit.Contain).fillColor(bookCoverColors(this.paletteKey).ink).opacity(0.10)
         .position({ x: this.coverWidth * 0.28, y: this.coverWidth * (1.20 - 0.36) / 2 })
     }.width(this.coverWidth).height(this.coverWidth * 1.20).flexShrink(0)

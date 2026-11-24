@@ -64,7 +64,7 @@ export struct BookCoverPicker {
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(this.icons().slice(0, this.shown), (icon: BookIconChoice) => {
           Column() {
-            Image(icon.resource).width(24).height(24).objectFit(ImageFit.Contain)
+            Image(icon.resource).width(24).height(24).objectFit(ImageFit.Contain).draggable(false)
               .fillColor(bookCoverColors(this.paletteKey).ink)
           }.width('16.666%').height(44).borderRadius(10)
             .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)

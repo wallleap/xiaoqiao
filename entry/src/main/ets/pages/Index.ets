@@ -1025,7 +1025,7 @@ struct Index {
               this.dismissPrepaidNotice(); this.prepaidProjectId = projectId; this.showPrepaid = true;
             }).id(PREPAID_NOTICE_GO_ID)
           Button({ type: ButtonType.Circle }) {
-            Image($r('app.media.lucide_x1')).width(18).height(18).fillColor(Color.White)
+            Image($r('app.media.lucide_x1')).width(18).height(18).fillColor(Color.White).draggable(false)
           }.width(32).height(32).padding(0).backgroundColor(Color.Transparent)
             .accessibilityText($r('app.string.idx_74')).onClick(() => { this.dismissPrepaidNotice(); })
         }.width('100%').padding({ left: 16, right: 12, top: 10, bottom: 10 })
@@ -1049,7 +1049,7 @@ struct Index {
               this.dismissPrepaidNotice(); this.prepaidProjectId = projectId; this.showPrepaid = true;
             }).id(PREPAID_NOTICE_GO_ID)
           Button({ type: ButtonType.Circle }) {
-            Image($r('app.media.lucide_x1')).width(18).height(18).fillColor(Color.White)
+            Image($r('app.media.lucide_x1')).width(18).height(18).fillColor(Color.White).draggable(false)
           }.width(32).height(32).padding(0).backgroundColor(Color.Transparent)
             .accessibilityText($r('app.string.idx_74')).onClick(() => { this.dismissPrepaidNotice(); })
         }.width('100%').padding({ left: 16, right: 12, top: 10, bottom: 10 })
@@ -1077,7 +1077,7 @@ struct Index {
 
   @Builder
   private searchGlyph() {
-    Image($r('app.media.lucide_search1')).width(22).height(22)
+    Image($r('app.media.lucide_search1')).width(22).height(22).draggable(false)
       .fillColor(this.headerScrolled ? $r('app.color.xq_icon_on_primary') : $r('app.color.xq_icon_primary'))
   }
 
@@ -1183,7 +1183,7 @@ struct Index {
           Text(this.navigationMonthLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor(this.headerScrolled ? $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_primary'))
             .maxLines(1)
-          Image($r('app.media.lucide_chevron_down1')).width(12).height(12)
+          Image($r('app.media.lucide_chevron_down1')).width(12).height(12).draggable(false)
             .fillColor(this.headerScrolled ? $r('app.color.xq_icon_on_primary') : $r('app.color.xq_icon_primary'))
         }
       }.padding({ left: 10, right: 10 }).height(36)
@@ -1198,7 +1198,7 @@ struct Index {
           Text(this.navigationMonthLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor(this.headerScrolled ? $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_primary'))
             .maxLines(1)
-          Image($r('app.media.lucide_chevron_down1')).width(12).height(12)
+          Image($r('app.media.lucide_chevron_down1')).width(12).height(12).draggable(false)
             .fillColor(this.headerScrolled ? $r('app.color.xq_icon_on_primary') : $r('app.color.xq_icon_primary'))
         }
       }.padding({ left: 10, right: 10 }).height(36)
@@ -1242,7 +1242,7 @@ struct Index {
                 .fontFamily('XiaoQiaoDINRegular')
             }.fontSize('12fp')
               .fontColor($r('app.color.xq_font_on_secondary'))
-            Image($r('app.media.lucide_pencil1')).width(14).height(14)
+            Image($r('app.media.lucide_pencil1')).width(14).height(14).draggable(false)
               .fillColor($r('app.color.xq_icon_on_secondary'))
           }
         }.height(20).padding(0).backgroundColor(Color.Transparent)
@@ -1282,12 +1282,12 @@ struct Index {
       }.width('100%').alignItems(VerticalAlign.Center).constraintSize({ minHeight: 64 })
       Row({ space: 16 }) {
         Row({ space: 6 }) {
-          Image($r('app.media.lucide_arrow_down1')).width(16).height(16).fillColor(TransactionColors.onDark('income',this.transactionColorSelection))
+          Image($r('app.media.lucide_arrow_down1')).width(16).height(16).fillColor(TransactionColors.onDark('income',this.transactionColorSelection)).draggable(false)
           Text($r('app.string.bill_30')).fontSize('12fp').fontColor($r('app.color.xq_font_on_secondary'))
           this.summaryFigure(true)
         }.layoutWeight(1).accessibilityText($r('app.string.idx_86'))
         Row({ space: 6 }) {
-          Image($r('app.media.lucide_arrow_up1')).width(16).height(16).fillColor(TransactionColors.onDark('expense',this.transactionColorSelection))
+          Image($r('app.media.lucide_arrow_up1')).width(16).height(16).fillColor(TransactionColors.onDark('expense',this.transactionColorSelection)).draggable(false)
           Text($r('app.string.bill_29')).fontSize('12fp').fontColor($r('app.color.xq_font_on_secondary'))
           this.summaryFigure(false)
         }.layoutWeight(1).justifyContent(FlexAlign.End).accessibilityText($r('app.string.idx_87'))
@@ -1326,7 +1326,7 @@ struct Index {
         if (this.entryAccountProfile(entry) !== undefined) { this.entryAccountAvatar(this.entryAccountProfile(entry)!, entry.transfer === true) }
         if (entry.transfer && this.entryAccountProfile(entry, true) !== undefined) {
           if (this.entryAccountProfile(entry) !== undefined) {
-            Image($r('app.media.lucide_arrow_right1')).width(8).height(8).fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0)
+            Image($r('app.media.lucide_arrow_right1')).width(8).height(8).fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0).draggable(false)
           }
           this.entryAccountAvatar(this.entryAccountProfile(entry, true)!, true)
         }
@@ -1438,10 +1438,10 @@ struct Index {
           ForEach(this.entryImages(entry), (attachment: LedgerAttachmentDraft) => {
             Stack() {
               if (this.failedThumbnailPaths.includes(attachment.relativePath)) {
-                Image($r('app.media.lucide_image_off1')).width(20).height(20)
+                Image($r('app.media.lucide_image_off1')).width(20).height(20).draggable(false)
                   .fillColor($r('app.color.xq_icon_tertiary'))
               } else {
-                Image('file://' + this.workspace!.backup.resources.root + '/' + attachment.relativePath)
+                Image('file://' + this.workspace!.backup.resources.root + '/' + attachment.relativePath).draggable(false)
                   .width(52).height(52).objectFit(ImageFit.Cover)
                   .onError(() => {
                     if (!this.failedThumbnailPaths.includes(attachment.relativePath)) {
@@ -1477,7 +1477,7 @@ struct Index {
   @Builder
   private emptyState(pageKind: LedgerKind) {
     Column({ space: 12 }) {
-      Image($r('app.media.illustration_no_record')).width(160).height(160).objectFit(ImageFit.Contain)
+      Image($r('app.media.illustration_no_record')).width(160).height(160).objectFit(ImageFit.Contain).draggable(false)
         .id('ledger-empty-illustration')
       Column({ space: 6 }) {
         Text(this.preview || pageKind !== LedgerKind.All || this.keyword.length > 0 || this.account.length > 0 ||
@@ -1502,7 +1502,7 @@ struct Index {
 
   @Builder
   private filterGlyph() {
-    Image($r('app.media.lucide_funnel1')).width(22).height(22)
+    Image($r('app.media.lucide_funnel1')).width(22).height(22).draggable(false)
       .fillColor(this.account.length > 0 || this.selectedTagIds.length > 0 ?
         $r('app.color.xq_icon_emphasize') : $r('app.color.xq_icon_primary'))
       .opacity(0.7).id('ledger-filter-glyph')
@@ -1769,7 +1769,7 @@ struct Index {
               .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
               .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(8).flexShrink(0)
           }
-          Image($r('app.media.lucide_chevron_right1')).width(14).height(14)
+          Image($r('app.media.lucide_chevron_right1')).width(14).height(14).draggable(false)
             .fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0)
         }.width('100%')
       }.width('100%').height(52).padding({ left: 14, right: 14 }).borderRadius(16)
@@ -1831,14 +1831,14 @@ struct Index {
   private tabItem(index: number) {
     if (index === 2) {
       Button({ type: ButtonType.Circle }) {
-        Image(this.tabIcons[index]).width(28).height(28).fillColor(Color.White)
+        Image(this.tabIcons[index]).width(28).height(28).fillColor(Color.White).draggable(false)
       }.width(52).height(52).accessibilityText($r('app.string.idx_3'))
         .linearGradient({ angle: 110, colors: [[$r('app.color.xq_app_gradient_start'), 0],
           [$r('app.color.xq_app_gradient_end'), 1]] })
         .id('ledger-add-expense').onClick(() => { this.openExpense(); })
     } else {
       Column({ space: 4 }) {
-        Image(index === this.selectedTab ? this.selectedTabIcons[index] : this.tabIcons[index]).width(26).height(26)
+        Image(index === this.selectedTab ? this.selectedTabIcons[index] : this.tabIcons[index]).width(26).height(26).draggable(false)
         Text(this.labels[index]).fontSize('10fp')
           .fontColor(index === this.selectedTab ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_secondary'))
       }.id(`ledger-tab-${index}`).height(56).width('100%').justifyContent(FlexAlign.Center)
@@ -1901,7 +1901,7 @@ struct Index {
           .padding({ left: 6, right: 6, top: 3, bottom: 3 }).borderRadius(6).backgroundColor($r('app.color.xq_app_surface_card'))
       }
       if (!book.archived && this.ledger?.bookId === book.id) {
-        Image($r('app.media.lucide_check1')).width(22).height(22)
+        Image($r('app.media.lucide_check1')).width(22).height(22).draggable(false)
           .fillColor($r('app.color.xq_font_emphasize')).accessibilityText($r('app.string.stat_8'))
       }
       }.width('100%')
@@ -1951,7 +1951,7 @@ struct Index {
           CurrencyFlagBadge({ currencyCode: this.bookCurrencyId, flagWidth: 28 })
           Text(this.bookCurrencyId + ' · ' + SeedNames.currency(this.bookCurrencyId, currencyDefinition(this.bookCurrencyId).name)).fontSize('16fp')
             .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-          Image(this.editingBook?.currencyLocked ? $r('app.media.lucide_lock_keyhole1') : $r('app.media.lucide_chevron_down1'))
+          Image(this.editingBook?.currencyLocked ? $r('app.media.lucide_lock_keyhole1') : $r('app.media.lucide_chevron_down1')).draggable(false)
             .width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
         }.width('100%').constraintSize({ minHeight: 48 }).padding({ left: 14, right: 14, top: 10, bottom: 10 })
           .backgroundColor(this.editingBook?.currencyLocked ? $r('app.color.xq_app_surface_keyboard') : $r('app.color.xq_app_surface_card'))
@@ -1966,7 +1966,7 @@ struct Index {
         Button({ type: ButtonType.Normal, stateEffect: false }) {
           Row({ space: 10 }) {
             Text(I18nText.get($r('app.string.idx_12')) + this.bookMonthStartDay.toString() + I18nText.get($r('app.string.idx_13'))).fontSize('16fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-            Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
+            Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
           }.width('100%')
         }.width('100%').constraintSize({ minHeight: 48 }).padding(14)
           .backgroundColor($r('app.color.xq_app_surface_card'))
@@ -1996,7 +1996,7 @@ struct Index {
       }, (book: LedgerBook) => book.id)
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         Row({ space: 8 }) {
-          Image($r('app.media.lucide_plus1')).width(20).height(20).fillColor($r('app.color.xq_font_emphasize'))
+          Image($r('app.media.lucide_plus1')).width(20).height(20).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
           Text($r('app.string.idx_123')).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
         }.justifyContent(FlexAlign.Center)
       }.width('100%').height(48).borderRadius(14).backgroundColor(this.bookManagement ? $r('app.color.xq_app_surface_card') : $r('app.color.xq_exchange_currency_card_background'))
@@ -2008,7 +2008,7 @@ struct Index {
               Text($r('app.string.accounts_3')).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
               Text(this.books.filter((book: LedgerBook) => book.archived).length.toString())
                 .fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
-              Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
+              Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
                 .rotate({ angle: this.archivedBooksExpanded ? 180 : 0 })
             }.width('100%').padding({ left: 16, right: 16 }).alignItems(VerticalAlign.Center)
           }.width('100%').height(56).backgroundColor(Color.Transparent)

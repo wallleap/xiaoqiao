@@ -34,7 +34,7 @@ export struct CategoryIconBadge {
     Stack({ alignContent: Alignment.Center }) {
       Path().commands(this.contour()).width(this.badgeSize).height(this.badgeSize).fill(this.badgeBackgroundColor()).strokeWidth(0)
         .hitTestBehavior(HitTestMode.None)
-      Image(this.icon).width(this.glyphSize).height(this.glyphSize).objectFit(ImageFit.Contain).id(this.glyphId)
+      Image(this.icon).width(this.glyphSize).height(this.glyphSize).objectFit(ImageFit.Contain).id(this.glyphId).draggable(false)
     }.width(this.badgeSize).height(this.badgeSize).flexShrink(0)
   }
 }

@@ -432,7 +432,7 @@ export struct CategoryManagementPage {
               Stack({ alignContent: Alignment.Center }) {
                 CategoryIconBadge({ icon: option.resource, badgeSize: 36, glyphSize: 26 })
                 if (categoryIconKey(this.iconKey, this.kind === 'income') === option.key) {
-                  Image($r('app.media.lucide_check1')).width(12).height(12)
+                  Image($r('app.media.lucide_check1')).width(12).height(12).draggable(false)
                     .fillColor($r('app.color.xq_font_on_primary')).padding(2).backgroundColor($r('app.color.xq_brand'))
                     .borderRadius(8).align(Alignment.BottomEnd)
                 }
@@ -474,7 +474,7 @@ export struct CategoryManagementPage {
               .fontColor($r('app.color.xq_font_tertiary')).maxLines(1)
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-        Image($r('app.media.lucide_chevron_right1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
+        Image($r('app.media.lucide_chevron_right1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
       }.layoutWeight(1).height('100%').alignItems(VerticalAlign.Center)
         .onClick(() => { this.enterChildren(item); }).accessibilityText(SeedNames.category(item.name) + I18nText.get($r('app.string.catmgmt_32')))
       Button($r('app.string.catmgmt_33'), { type: ButtonType.Capsule }).height(32).fontSize('12fp').padding({ left: 12, right: 12 })
@@ -483,7 +483,7 @@ export struct CategoryManagementPage {
       Button($r('app.string.catmgmt_13'), { type: ButtonType.Capsule }).height(32).fontSize('12fp').padding({ left: 12, right: 12 })
         .enabled(!this.interactionLocked()).backgroundColor($r('app.color.xq_app_surface_keyboard'))
         .fontColor($r('app.color.xq_warning')).onClick(() => { this.remove(item); }).id('category-delete-' + item.id)
-      Image($r('app.media.lucide_grip_vertical1')).width(20).height(24).flexShrink(0)
+      Image($r('app.media.lucide_grip_vertical1')).width(20).height(24).flexShrink(0).draggable(false)
         .fillColor($r('app.color.xq_icon_tertiary')).opacity(this.showArchived ? 0.3 : 1)
         .accessibilityText(this.showArchived ? $r('app.string.catmgmt_34') : $r('app.string.catmgmt_35'))
     }.padding({ left: 14, right: 12 }).width('100%').height(this.rowHeight).alignItems(VerticalAlign.Center)
