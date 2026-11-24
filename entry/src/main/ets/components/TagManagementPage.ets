@@ -91,7 +91,7 @@ export struct TagManagementPage {
     if (this.busy || this.workspace === undefined) { return; }
     this.getUIContext().getPromptAction().showDialog({
       title: $r('app.string.tag_5'),
-      message: `历史账目中的“${item.name}”标签会保留显示，但新记账时不再可选。标签删除后不能恢复。`,
+      message: I18nText.format($r('app.string.tagmgmt_delete_confirm'), item.name),
       buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_secondary') },
         { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
     }).then(async (result) => {
@@ -198,7 +198,7 @@ export struct TagManagementPage {
           Row() {
             Text($r('app.string.tag_16')).fontSize('16fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_primary'))
-            Text(`${this.values.length} 个`).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).margin({ left: 8 })
+            Text(I18nText.format($r('app.string.catmgmt_count'), this.values.length)).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).margin({ left: 8 })
             Blank()
             if (this.values.length > 0) {
               Button($r('app.string.tag_17')).height(40).padding({ left: 8, right: 0 }).fontSize('14fp')

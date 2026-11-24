@@ -357,7 +357,7 @@ export struct HuaweiCloudPage {
             if (this.preview !== undefined) {
               Column({ space: 12 }) {
                 Text($r('app.string.backup_24')).fontSize('18fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-                Text(`${this.preview.books} 个账本 · ${this.preview.entries} 笔账目 · ${this.preview.accounts} 个账户`).fontSize('14fp')
+                Text(I18nText.format($r('app.string.huawei_summary_counts'), this.preview.books, this.preview.entries, this.preview.accounts)).fontSize('14fp')
                   .fontColor($r('app.color.xq_font_secondary')).width('100%')
                 Row({ space: 12 }) {
                   Button($r('app.string.calib_9')).layoutWeight(1).height(44).enabled(!this.busy).onClick(() => { this.discard(); })

@@ -249,3 +249,15 @@ HdsNavigation 保留 MINI 标题栏、enableComponentSafeArea、avoidLayoutSafeA
 新增 `resources/zh_TW/element/string.json` 全量 1412 条繁体资源，由 base 简体经 OpenCC `s2twp`（台湾用语：搜尋／網路／匯入／資料／設定／儲存／點選）转换，`賬`统一替换为台湾通用的`帳`（小巧記帳／帳戶／帳本）；占位符 `%1$s`／`%1$d` 与键序校验完整。
 
 语言菜单新增第四项"繁體中文"（`settings_language_traditional`，各语言显示母语名）。`LanguageSettings` 新增 `TRADITIONAL` 模式，持久化值 `zh-Hant-TW`，偏好语言标签 `zh-Hant-TW`（设备不支持完整标签时回退 `zh-Hant`）；"跟随系统"解析 `getSystemLanguage()`，含 Hant 或 TW/HK/MO 地区的系统直接切繁体。`EntryAbility_label` 繁体显示"小巧記帳"。构建通过；真机上 `zh-Hant-TW` 标签与 `zh_TW` 目录的匹配未做设备验收。
+
+## 2026-11-24：导入导出与备份流程接入多语言、新增繁體中文（香港）
+
+**残留硬编码中文清理**：LedgerImportPage（读取/表头切换/模板应用/预览映射等 35 条模板串）、LedgerExportPage（导出结果/区间摘要/含图片 ZIP，含 29 个导出字段名 `exportcol_*`）、Index（归档恢复/删除确认弹窗、账本选择无障碍、账户行、未接入提示）、WebDavPanel/BackupRestorePage/HuaweiCloudPage（连接与汇总行"N 个账本 · N 笔账目…"、备份文件名前缀）、TagManagementPage（删除确认与计数）、BookCoverPicker（12 个封面色名 `bookcover_*`）。新增 `I18nText.format` 调用点 40+ 处；资源 base/en_US 各增至 1507 条。
+
+**年月标题 locale 化**：原 `selectedMonth.replace('-', bill_8) + bill_9` 组合在英文下产出 "2026Year11Month"。新增 `I18nText.monthTitle/yearTitle/monthOnlyTitle/monthDayTitle`（Intl.DateTimeFormat，month:'short'，语言标签取 getAppPreferredLanguage 兜底 getSystemLanguage），接入 Index 月份标题/年月选择器/日期分组头、StatisticsPeriod rangeTitle、BillDetailsPage periodLabel。中文保持"2026年11月/11月22日"样式，英文为 "Nov 2026/Nov 22"。
+
+**顺带修复的运行时缺陷**：LedgerImportPage headerRowLabel/mappedPreview 多处 `字符串 + $r()` 拼接（英文下显示 [object Object]）；AccountBankPicker 三处 `letter === '常用'` 与资源化分组名比较（英文环境常用分组失效），改为与 `bankpick_8` 资源值比较。
+
+**繁體中文（香港）**：新增 `resources/zh_HK/element/string.json`（1507 条，s2twp 转换后 網路→網絡、軟體→軟件、賬→帳）。`LanguageSettings` 新增 `HONGKONG` 模式（标签 `zh-Hant-HK`，回退 `zh-Hant`）；跟随系统解析含 -hk/-mo 的系统语言切香港繁体。语言菜单第 5 项"繁體中文（香港）"。zh_TW 同步重新生成（1507 条）。
+
+构建通过。`zh-Hant-HK` 与 `zh_HK` 目录的真机匹配未验收；`Intl.DateTimeFormat` 依赖运行时 Intl 支持，已做 try/catch 数值兜底。CSV 导出表头保持中文（导入按中文表头匹配，属数据层约定）。

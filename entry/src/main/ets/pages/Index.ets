@@ -207,8 +207,12 @@ struct Index {
 
   private month(): string {
     const now = new Date();
-    return this.preview ? I18nText.get($r('app.string.idx_5')) : this.selectedMonth.length > 0 ? this.selectedMonth.replace('-', I18nText.get($r('app.string.bill_8'))) + I18nText.get($r('app.string.bill_9')) :
-      `${now.getFullYear()}年${now.getMonth() + 1}月`;
+    if (this.preview) { return I18nText.get($r('app.string.idx_5')); }
+    if (this.selectedMonth.length > 0) {
+      const parts = this.selectedMonth.split('-');
+      return I18nText.monthTitle(Number(parts[0]), Number(parts[1]));
+    }
+    return I18nText.monthTitle(now.getFullYear(), now.getMonth() + 1);
   }
 
   aboutToAppear(): void {
@@ -423,7 +427,7 @@ struct Index {
     const archive = !book.archived;
     this.getUIContext().getPromptAction().showDialog({
       title: archive ? $r('app.string.idx_30') : $r('app.string.idx_31'),
-      message: archive ? `“${book.name}”的账目和预算会保留，归档后不出现在日常选择中。` : `恢复“${book.name}”后，可以重新切换和记账。`,
+      message: I18nText.format(archive ? $r('app.string.idx_archive_confirm') : $r('app.string.idx_restore_confirm'), book.name),
       buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') },
         { text: archive ? $r('app.string.nature_10') : $r('app.string.nature_11'), color: $r('app.color.xq_font_emphasize') }]
     }).then(async (result) => {
@@ -817,7 +821,8 @@ struct Index {
     try {
       const choice = await this.getUIContext().getPromptAction().showDialog({
         title: $r('app.string.idx_66'),
-        message: `${entry.category}・${this.bookSymbol()}${this.bookAmount(entry.minor)}\n账目删除之后不能恢复，请谨慎删除`,
+        message: I18nText.format($r('app.string.idx_delete_message'), entry.category,
+          this.bookSymbol() + this.bookAmount(entry.minor)),
         buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_secondary') },
           { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
       });
@@ -1121,7 +1126,8 @@ struct Index {
         }.width('100%').justifyContent(FlexAlign.Start)
       }.id('ledger-book-selector').backgroundColor(Color.Transparent).padding(0).height(48)
         .stateEffect(false).layoutWeight(1)
-      .accessibilityText(`选择账本，当前${this.ledger?.bookName || '日常账本'}`)
+      .accessibilityText(I18nText.format($r('app.string.idx_a11y_book'),
+        this.ledger?.bookName || I18nText.get($r('app.string.seed_book_default'))))
       .onClick(() => { this.openBookSheet(); })
       this.navigationMonth()
       this.searchAction()
@@ -1139,8 +1145,8 @@ struct Index {
     const lastYear = Math.max(2100, selectedYear);
     const years: string[] = [];
     const months: string[] = [];
-    for (let year = firstYear; year <= lastYear; year++) { years.push(year.toString() + I18nText.get($r('app.string.bill_8'))); }
-    for (let month = 1; month <= 12; month++) { months.push(month.toString() + I18nText.get($r('app.string.bill_9'))); }
+    for (let year = firstYear; year <= lastYear; year++) { years.push(I18nText.yearTitle(year)); }
+    for (let month = 1; month <= 12; month++) { months.push(I18nText.monthOnlyTitle(month)); }
     this.getUIContext().getFocusController().clearFocus();
     this.getUIContext().showTextPickerDialog({
       range: [years, months], selected: [selectedYear - firstYear, Number(parts[1]) - 1], canLoop: false,
@@ -1673,7 +1679,7 @@ struct Index {
         if (isToday(date)) {
           Text($r('app.string.idx_102')).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
         }
-        Text(date.substring(5).replace('-', I18nText.get($r('app.string.bill_9'))) + I18nText.get($r('app.string.bill_21')))
+        Text(I18nText.monthDayTitle(Number(date.substring(5, 7)), Number(date.substring(8, 10))))
           .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
       }.alignItems(HorizontalAlign.Start)
       Blank()
@@ -1696,7 +1702,7 @@ struct Index {
   private records(pageKind: LedgerKind) {
     Column({ space: 12 }) {
       if (this.account.length > 0) {
-        Text(`账户：${this.account}`).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
+        Text(I18nText.format($r('app.string.idx_account_line'), this.account)).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
       }
       if (this.selectedTagIds.length > 0) {
         Text(I18nText.get($r('app.string.idx_103')) + this.selectedTagIds.map((id: string) =>
@@ -2268,7 +2274,7 @@ struct Index {
           }
           return true;
         }
-        if (next === 2) { this.openExpense(); } else { this.notify(`${this.labels[next]}页面尚未接入`); }
+        if (next === 2) { this.openExpense(); } else { this.notify(I18nText.format($r('app.string.idx_page_not_ready'), this.labels[next])); }
         return false;
       })
       .backgroundColor($r('app.color.xq_comp_common_contrary'))

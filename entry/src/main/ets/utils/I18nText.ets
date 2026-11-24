@@ -20,6 +20,41 @@ export class I18nText {
     return text;
   }
 
+  private static currentTag(): string {
+    try {
+      let tag: string = i18n.System.getAppPreferredLanguage();
+      if (tag === 'default' || tag.length === 0) { tag = i18n.getSystemLanguage(); }
+      return tag;
+    } catch (_) { return 'zh-Hans'; }
+  }
+
+  private static formatTitle(year: number, month: number, day: number,
+    options: Intl.DateTimeFormatOptions, fallback: string): string {
+    try {
+      return new Intl.DateTimeFormat(I18nText.currentTag(), options).format(new Date(year, month - 1, day));
+    } catch (_) { return fallback; }
+  }
+
+  /** 年月标题：中文“2026年11月”，英文“Nov 2026”。 */
+  static monthTitle(year: number, month: number): string {
+    return I18nText.formatTitle(year, month, 1, { year: 'numeric', month: 'short' }, `${year}/${month}`);
+  }
+
+  /** 年份标题：中文“2026年”，英文“2026”。 */
+  static yearTitle(year: number): string {
+    return I18nText.formatTitle(year, 1, 1, { year: 'numeric' }, `${year}`);
+  }
+
+  /** 月份标题：中文“11月”，英文“Nov”。 */
+  static monthOnlyTitle(month: number): string {
+    return I18nText.formatTitle(2026, month, 1, { month: 'short' }, `${month}`);
+  }
+
+  /** 月日标题：中文“11月22日”，英文“Nov 22”。 */
+  static monthDayTitle(month: number, day: number): string {
+    return I18nText.formatTitle(2026, month, day, { month: 'short', day: 'numeric' }, `${month}/${day}`);
+  }
+
   static isEnglish(): boolean {
     try {
       let language: string = i18n.System.getAppPreferredLanguage();

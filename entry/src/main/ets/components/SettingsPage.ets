@@ -55,7 +55,8 @@ export struct SettingsPage {
     return this.language === AppLanguageMode.CHINESE ? $r('app.string.settings_language_chinese')
       : this.language === AppLanguageMode.ENGLISH ? $r('app.string.settings_language_english')
         : this.language === AppLanguageMode.TRADITIONAL ? $r('app.string.settings_language_traditional')
-          : $r('app.string.settings_follow_system');
+          : this.language === AppLanguageMode.HONGKONG ? $r('app.string.settings_language_hongkong')
+            : $r('app.string.settings_follow_system');
   }
 
   private selectLanguage(mode: AppLanguageMode): void {
@@ -106,6 +107,9 @@ export struct SettingsPage {
       MenuItem({ content: $r('app.string.settings_language_traditional') })
         .contentFontColor(this.language === AppLanguageMode.TRADITIONAL ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         .onClick(() => { this.selectLanguage(AppLanguageMode.TRADITIONAL); })
+      MenuItem({ content: $r('app.string.settings_language_hongkong') })
+        .contentFontColor(this.language === AppLanguageMode.HONGKONG ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectLanguage(AppLanguageMode.HONGKONG); })
       MenuItem({ content: $r('app.string.settings_language_english') })
         .contentFontColor(this.language === AppLanguageMode.ENGLISH ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         .onClick(() => { this.selectLanguage(AppLanguageMode.ENGLISH); })

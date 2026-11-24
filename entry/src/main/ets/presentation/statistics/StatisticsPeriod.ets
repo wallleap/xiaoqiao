@@ -74,8 +74,11 @@ export function shiftedRange(range: StatisticsRange, current: StatisticsDateRang
 
 export function rangeTitle(range: StatisticsRange, value: StatisticsDateRange): string {
   if (range === 'week') { return `${value.startDate.substring(5)} — ${lastInclusive(value).substring(5)}`; }
-  if (range === 'month') { return value.startDate.substring(0, 7).replace('-', I18nText.get($r('app.string.bill_8'))) + I18nText.get($r('app.string.bill_9')); }
-  if (range === 'year') { return value.startDate.substring(0, 4) + I18nText.get($r('app.string.bill_8')); }
+  if (range === 'month') {
+    const monthParts = value.startDate.split('-');
+    return I18nText.monthTitle(Number(monthParts[0]), Number(monthParts[1]));
+  }
+  if (range === 'year') { return I18nText.yearTitle(Number(value.startDate.substring(0, 4))); }
   return `${value.startDate.substring(5)} — ${lastInclusive(value).substring(5)}`;
 }
 

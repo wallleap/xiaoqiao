@@ -162,7 +162,7 @@ export struct BillDetailsPage {
     return { incomeMinor: day?.incomeMinor || '0', expenseMinor: day?.expenseMinor || '0' };
   }
   private periodLabel(): string {
-    if (!this.isFlow()) { const period = MonthlyBudget.period(this.month, this.workspace?.monthStartDay || 1); return this.month.replace('-', I18nText.get($r('app.string.bill_8'))) + I18nText.get($r('app.string.bill_9')) + ((this.workspace?.monthStartDay || 1) === 1 ? '' : ' · ' + period.start + I18nText.get($r('app.string.bill_10'))); }
+    if (!this.isFlow()) { const period = MonthlyBudget.period(this.month, this.workspace?.monthStartDay || 1); const monthParts = this.month.split('-'); return I18nText.monthTitle(Number(monthParts[0]), Number(monthParts[1])) + ((this.workspace?.monthStartDay || 1) === 1 ? '' : ' · ' + period.start + I18nText.get($r('app.string.bill_10'))); }
     if (this.flowRange === 0) { return I18nText.get($r('app.string.bill_11')); }
     if (this.flowRange === 1 || this.flowRange === 2) { return rangeTitle(this.flowRangeName(), this.flowPeriod); }
     const end = parseLocalDate(this.flowPeriod.endDateExclusive); end.setDate(end.getDate() - 1);

@@ -57,7 +57,7 @@ export struct BackupRestorePage {
     try {
       const options = new picker.DocumentSaveOptions();
       const date = new Date().toISOString().slice(0, 10);
-      options.newFileNames = [`小巧记账-${previous ? '恢复前副本' : '本地备份'}-${date}.xqbackup`];
+      options.newFileNames = [`${I18nText.get($r('app.string.EntryAbility_label'))}-${previous ? I18nText.get($r('app.string.backup_copy_before_restore')) : I18nText.get($r('app.string.backup_local_copy'))}-${date}.xqbackup`];
       const destinations = await this.filePicker().save(options);
       if (destinations.length === 0) { return; }
       this.progress = I18nText.get($r('app.string.backup_1'));
@@ -169,7 +169,7 @@ export struct BackupRestorePage {
           if (this.preview !== undefined) {
             Column({ space: 12 }) {
               Text($r('app.string.backup_24')).fontSize('18fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
-              Text(`${this.preview.books} 个账本 · ${this.preview.entries} 笔账目 · ${this.preview.accounts} 个账户 · ${this.preview.resources || 0} 个资源`)
+              Text(I18nText.format($r('app.string.backup_summary_counts'), this.preview.books, this.preview.entries, this.preview.accounts, this.preview.resources || 0))
                 .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).id('local-backup-preview')
               Text($r('app.string.backup_25')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
               Button($r('app.string.backup_26')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')

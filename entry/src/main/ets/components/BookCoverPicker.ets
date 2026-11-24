@@ -1,6 +1,7 @@
 import { BOOK_PALETTES, BookPalette } from '../domain/model/BookCoverCatalog';
 import { BOOK_ICON_CHOICES, BookIconChoice, bookCoverColors } from '../presentation/books/BookCoverResources';
 import { BookCoverBadge } from './BookCoverBadge';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct BookCoverPicker {
@@ -10,6 +11,19 @@ export struct BookCoverPicker {
   @Prop currentBook: boolean = false;
   @State private query: string = '';
   @State private shown: number = 48;
+
+  private paletteName(palette: BookPalette): string {
+    const names: Record<string, Resource> = {
+      'butter': $r('app.string.bookcover_butter'), 'apricot': $r('app.string.bookcover_apricot'),
+      'coral': $r('app.string.bookcover_coral'), 'rose': $r('app.string.bookcover_rose'),
+      'lilac': $r('app.string.bookcover_lilac'), 'iris': $r('app.string.bookcover_iris'),
+      'mist': $r('app.string.bookcover_mist'), 'lagoon': $r('app.string.bookcover_lagoon'),
+      'mint': $r('app.string.bookcover_mint'), 'sage': $r('app.string.bookcover_sage'),
+      'oat': $r('app.string.bookcover_oat'), 'graphite': $r('app.string.bookcover_graphite')
+    };
+    const res: Resource | undefined = names[palette.key];
+    return res === undefined ? palette.name : I18nText.get(res);
+  }
 
   private icons(): BookIconChoice[] {
     const query = this.query.trim().toLowerCase().replace(/-/g, '_');
@@ -33,12 +47,12 @@ export struct BookCoverPicker {
               BookCoverBadge({ paletteKey: palette.key, iconKey: this.iconKey,
                 current: this.paletteKey === palette.key, coverWidth: 34 })
             }.width(44).height(48)
-            Text(palette.name).fontSize('11fp').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(this.paletteName(palette)).fontSize('11fp').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
               .fontColor(this.paletteKey === palette.key ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_secondary'))
               .height(20).width('100%').textAlign(TextAlign.Center)
           }.width('25%').padding({ top: 8, bottom: 8 }).enabled(!this.disabled)
             .onClick(() => { this.paletteKey = palette.key; })
-            .accessibilityText(palette.name + (this.paletteKey === palette.key ? $r('app.string.coverpick_4') : ''))
+            .accessibilityText(this.paletteName(palette) + (this.paletteKey === palette.key ? I18nText.get($r('app.string.coverpick_4')) : ''))
             .id('book-palette-' + palette.key)
         }, (palette: BookPalette) => palette.key)
       }.width('100%')

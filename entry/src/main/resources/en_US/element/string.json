@@ -5647,6 +5647,386 @@
     {
       "name": "settings_language_traditional",
       "value": "繁體中文"
+    },
+    {
+      "name": "idx_archive_confirm",
+      "value": "Entries and budgets in “%1$s” are kept, but the archived book no longer appears in daily selection."
+    },
+    {
+      "name": "idx_restore_confirm",
+      "value": "After restoring “%1$s”, you can switch back to it and add entries."
+    },
+    {
+      "name": "idx_delete_message",
+      "value": "%1$s · %2$s\nDeleted entries cannot be recovered. Delete with care."
+    },
+    {
+      "name": "idx_a11y_book",
+      "value": "Choose a book, current %1$s"
+    },
+    {
+      "name": "idx_account_line",
+      "value": "Account: %1$s"
+    },
+    {
+      "name": "idx_page_not_ready",
+      "value": "The %1$s page is not available yet"
+    },
+    {
+      "name": "import_rows_read",
+      "value": "%1$d rows read. Check the header row and field mapping"
+    },
+    {
+      "name": "import_row_n",
+      "value": "Row %1$d"
+    },
+    {
+      "name": "import_header_switched",
+      "value": "Header switched to row %1$d"
+    },
+    {
+      "name": "import_delimiter_applied",
+      "value": "Switched to %1$s separator"
+    },
+    {
+      "name": "import_profile_applied",
+      "value": "Applied template “%1$s”"
+    },
+    {
+      "name": "import_sheet_read",
+      "value": "Worksheet “%1$s” read. Check the header row and field mapping"
+    },
+    {
+      "name": "import_sheet_unreadable",
+      "value": "Worksheet “%1$s” could not be read"
+    },
+    {
+      "name": "import_raw_preview",
+      "value": "Date %1$s; Type %2$s; Amount %3$s; Transfer amount %4$s; Category %5$s; From %6$s; To %7$s; Purpose %8$s; Status %9$s"
+    },
+    {
+      "name": "import_mapped_refund",
+      "value": "Mapped %1$s; %2$s; %3$s; linked expense %4$s; arrives at %5$s"
+    },
+    {
+      "name": "import_mapped_transfer",
+      "value": "Mapped %1$s; %2$s; %3$s; %4$s → %5$s; fee %6$s; discount %7$s"
+    },
+    {
+      "name": "import_mapped_default",
+      "value": "Mapped %1$s; %2$s; %3$s; %4$s; %5$s; status %6$s"
+    },
+    {
+      "name": "import_new_prefix",
+      "value": "New %1$s"
+    },
+    {
+      "name": "import_not_filled",
+      "value": "not filled"
+    },
+    {
+      "name": "import_amount_invalid",
+      "value": "Invalid amount"
+    },
+    {
+      "name": "import_status_unmapped",
+      "value": "unmapped"
+    },
+    {
+      "name": "import_result_done",
+      "value": "Imported %1$d entries, skipped %2$d"
+    },
+    {
+      "name": "import_result_dup",
+      "value": " (%1$d duplicates)"
+    },
+    {
+      "name": "import_failed_generic",
+      "value": "Import incomplete, nothing was written (%1$s)"
+    },
+    {
+      "name": "import_unknown_error",
+      "value": "unknown error"
+    },
+    {
+      "name": "import_selected_count",
+      "value": "%1$d selected"
+    },
+    {
+      "name": "import_issue_dup_count",
+      "value": "%1$d issues · %2$d duplicates"
+    },
+    {
+      "name": "import_create_summary",
+      "value": "Will create %1$d categories · %2$d accounts"
+    },
+    {
+      "name": "import_skip_reasons",
+      "value": "Skip reasons: %1$s"
+    },
+    {
+      "name": "import_dup_button",
+      "value": "Duplicates %1$d"
+    },
+    {
+      "name": "import_issue_button",
+      "value": "Issues %1$d"
+    },
+    {
+      "name": "import_location",
+      "value": "Location: lat %1$s, lng %2$s"
+    },
+    {
+      "name": "import_will_create_category",
+      "value": "Will create category “%1$s”"
+    },
+    {
+      "name": "import_will_create_account",
+      "value": "Will create account “%1$s”"
+    },
+    {
+      "name": "import_will_create_to_account",
+      "value": "Will create to-account “%1$s”"
+    },
+    {
+      "name": "import_show_more",
+      "value": "Show 50 more rows (%1$d left)"
+    },
+    {
+      "name": "import_batch_counts",
+      "value": "Imported %1$d · skipped %2$d · issues %3$d"
+    },
+    {
+      "name": "import_batch_sheet",
+      "value": "Worksheet: %1$s"
+    },
+    {
+      "name": "import_rows_truncated",
+      "value": "Showing the first 50 of %1$d rows"
+    },
+    {
+      "name": "export_done",
+      "value": "Exported %1$d entries"
+    },
+    {
+      "name": "export_done_attachments",
+      "value": "Exported %1$d entries and %2$d images"
+    },
+    {
+      "name": "export_zip_button",
+      "value": "Export ZIP with images (%1$d)"
+    },
+    {
+      "name": "export_range_summary",
+      "value": "%1$s to %2$s · %3$s"
+    },
+    {
+      "name": "export_total_entries",
+      "value": "%1$d entries in total"
+    },
+    {
+      "name": "export_zip_suffix",
+      "value": "with-images"
+    },
+    {
+      "name": "export_current_book",
+      "value": "Current book"
+    },
+    {
+      "name": "exportcol_date",
+      "value": "Date"
+    },
+    {
+      "name": "exportcol_time",
+      "value": "Time"
+    },
+    {
+      "name": "exportcol_kind",
+      "value": "Type"
+    },
+    {
+      "name": "exportcol_category",
+      "value": "Category"
+    },
+    {
+      "name": "exportcol_account",
+      "value": "Account"
+    },
+    {
+      "name": "exportcol_toAccount",
+      "value": "To account"
+    },
+    {
+      "name": "exportcol_note",
+      "value": "Note"
+    },
+    {
+      "name": "exportcol_merchant",
+      "value": "Merchant"
+    },
+    {
+      "name": "exportcol_address",
+      "value": "Address"
+    },
+    {
+      "name": "exportcol_includeInBudget",
+      "value": "In budget"
+    },
+    {
+      "name": "exportcol_spendingNature",
+      "value": "Budget group"
+    },
+    {
+      "name": "exportcol_spendingNatureColor",
+      "value": "Budget group color"
+    },
+    {
+      "name": "exportcol_originalEntryId",
+      "value": "Linked expense ID"
+    },
+    {
+      "name": "exportcol_reimbursementPending",
+      "value": "Pending reimbursement"
+    },
+    {
+      "name": "exportcol_latitude",
+      "value": "Latitude"
+    },
+    {
+      "name": "exportcol_longitude",
+      "value": "Longitude"
+    },
+    {
+      "name": "exportcol_fx",
+      "value": "FX snapshot"
+    },
+    {
+      "name": "exportcol_bookPaid",
+      "value": "CNY equivalent"
+    },
+    {
+      "name": "exportcol_currency",
+      "value": "Currency"
+    },
+    {
+      "name": "exportcol_gross",
+      "value": "Original amount"
+    },
+    {
+      "name": "exportcol_discount",
+      "value": "Discount"
+    },
+    {
+      "name": "exportcol_paid",
+      "value": "Paid amount"
+    },
+    {
+      "name": "exportcol_fee",
+      "value": "Transfer fee"
+    },
+    {
+      "name": "exportcol_coupon",
+      "value": "Transfer discount"
+    },
+    {
+      "name": "exportcol_transferPurpose",
+      "value": "Transfer purpose"
+    },
+    {
+      "name": "exportcol_feeBudget",
+      "value": "Fee in budget"
+    },
+    {
+      "name": "exportcol_tags",
+      "value": "Tags"
+    },
+    {
+      "name": "exportcol_attachments",
+      "value": "Attachments"
+    },
+    {
+      "name": "exportcol_id",
+      "value": "Entry ID"
+    },
+    {
+      "name": "webdav_files_found",
+      "value": "Connected. Found %1$d backups"
+    },
+    {
+      "name": "webdav_file_hint",
+      "value": "%1$s KiB · Tap to download and preview"
+    },
+    {
+      "name": "backup_copy_before_restore",
+      "value": "pre-restore copy"
+    },
+    {
+      "name": "backup_local_copy",
+      "value": "local backup"
+    },
+    {
+      "name": "backup_summary_counts",
+      "value": "%1$d books · %2$d entries · %3$d accounts · %4$d resources"
+    },
+    {
+      "name": "huawei_summary_counts",
+      "value": "%1$d books · %2$d entries · %3$d accounts"
+    },
+    {
+      "name": "tagmgmt_delete_confirm",
+      "value": "The “%1$s” tag stays on past entries but can no longer be selected for new ones. Deleted tags cannot be recovered."
+    },
+    {
+      "name": "bookcover_butter",
+      "value": "Butter"
+    },
+    {
+      "name": "bookcover_apricot",
+      "value": "Apricot"
+    },
+    {
+      "name": "bookcover_coral",
+      "value": "Coral"
+    },
+    {
+      "name": "bookcover_rose",
+      "value": "Rose"
+    },
+    {
+      "name": "bookcover_lilac",
+      "value": "Lilac"
+    },
+    {
+      "name": "bookcover_iris",
+      "value": "Iris"
+    },
+    {
+      "name": "bookcover_mist",
+      "value": "Mist Blue"
+    },
+    {
+      "name": "bookcover_lagoon",
+      "value": "Lagoon"
+    },
+    {
+      "name": "bookcover_mint",
+      "value": "Mint"
+    },
+    {
+      "name": "bookcover_sage",
+      "value": "Sage"
+    },
+    {
+      "name": "bookcover_oat",
+      "value": "Oat"
+    },
+    {
+      "name": "bookcover_graphite",
+      "value": "Graphite"
+    },
+    {
+      "name": "settings_language_hongkong",
+      "value": "繁體中文（香港）"
     }
   ]
 }

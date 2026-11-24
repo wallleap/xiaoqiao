@@ -5647,6 +5647,386 @@
     {
       "name": "settings_language_traditional",
       "value": "繁體中文"
+    },
+    {
+      "name": "idx_archive_confirm",
+      "value": "“%1$s”的账目和预算会保留，归档后不出现在日常选择中。"
+    },
+    {
+      "name": "idx_restore_confirm",
+      "value": "恢复“%1$s”后，可以重新切换和记账。"
+    },
+    {
+      "name": "idx_delete_message",
+      "value": "%1$s・%2$s\n账目删除之后不能恢复，请谨慎删除"
+    },
+    {
+      "name": "idx_a11y_book",
+      "value": "选择账本，当前%1$s"
+    },
+    {
+      "name": "idx_account_line",
+      "value": "账户：%1$s"
+    },
+    {
+      "name": "idx_page_not_ready",
+      "value": "%1$s页面尚未接入"
+    },
+    {
+      "name": "import_rows_read",
+      "value": "已读取 %1$d 行，请检查表头和字段映射"
+    },
+    {
+      "name": "import_row_n",
+      "value": "第 %1$d 行"
+    },
+    {
+      "name": "import_header_switched",
+      "value": "表头已切换为第 %1$d 行"
+    },
+    {
+      "name": "import_delimiter_applied",
+      "value": "已切换为%1$s分隔"
+    },
+    {
+      "name": "import_profile_applied",
+      "value": "已应用模板“%1$s”"
+    },
+    {
+      "name": "import_sheet_read",
+      "value": "已读取工作表“%1$s”，请检查表头和字段映射"
+    },
+    {
+      "name": "import_sheet_unreadable",
+      "value": "工作表“%1$s”无法读取"
+    },
+    {
+      "name": "import_raw_preview",
+      "value": "日期 %1$s；类型 %2$s；金额 %3$s；转账金额 %4$s；分类 %5$s；转出 %6$s；转入 %7$s；用途 %8$s；状态 %9$s"
+    },
+    {
+      "name": "import_mapped_refund",
+      "value": "映射 %1$s；%2$s；%3$s；关联支出 %4$s；到账 %5$s"
+    },
+    {
+      "name": "import_mapped_transfer",
+      "value": "映射 %1$s；%2$s；%3$s；%4$s → %5$s；手续费 %6$s；优惠 %7$s"
+    },
+    {
+      "name": "import_mapped_default",
+      "value": "映射 %1$s；%2$s；%3$s；%4$s；%5$s；状态 %6$s"
+    },
+    {
+      "name": "import_new_prefix",
+      "value": "新建 %1$s"
+    },
+    {
+      "name": "import_not_filled",
+      "value": "未填写"
+    },
+    {
+      "name": "import_amount_invalid",
+      "value": "金额无效"
+    },
+    {
+      "name": "import_status_unmapped",
+      "value": "未映射"
+    },
+    {
+      "name": "import_result_done",
+      "value": "已导入 %1$d 笔，跳过 %2$d 笔"
+    },
+    {
+      "name": "import_result_dup",
+      "value": "（重复 %1$d 笔）"
+    },
+    {
+      "name": "import_failed_generic",
+      "value": "导入未完成，账目未写入（%1$s）"
+    },
+    {
+      "name": "import_unknown_error",
+      "value": "未知错误"
+    },
+    {
+      "name": "import_selected_count",
+      "value": "已选择 %1$d 笔"
+    },
+    {
+      "name": "import_issue_dup_count",
+      "value": "问题 %1$d 笔 · 重复 %2$d 笔"
+    },
+    {
+      "name": "import_create_summary",
+      "value": "将新建分类 %1$d 个 · 账户 %2$d 个"
+    },
+    {
+      "name": "import_skip_reasons",
+      "value": "跳过原因：%1$s"
+    },
+    {
+      "name": "import_dup_button",
+      "value": "重复 %1$d"
+    },
+    {
+      "name": "import_issue_button",
+      "value": "问题 %1$d"
+    },
+    {
+      "name": "import_location",
+      "value": "位置：纬度 %1$s，经度 %2$s"
+    },
+    {
+      "name": "import_will_create_category",
+      "value": "将新建分类“%1$s”"
+    },
+    {
+      "name": "import_will_create_account",
+      "value": "将新建账户“%1$s”"
+    },
+    {
+      "name": "import_will_create_to_account",
+      "value": "将新建转入账户“%1$s”"
+    },
+    {
+      "name": "import_show_more",
+      "value": "再显示 50 行（剩余 %1$d）"
+    },
+    {
+      "name": "import_batch_counts",
+      "value": "导入 %1$d · 跳过 %2$d · 问题 %3$d"
+    },
+    {
+      "name": "import_batch_sheet",
+      "value": "工作表：%1$s"
+    },
+    {
+      "name": "import_rows_truncated",
+      "value": "仅显示前 50 行，共 %1$d 行"
+    },
+    {
+      "name": "export_done",
+      "value": "已导出 %1$d 笔账目"
+    },
+    {
+      "name": "export_done_attachments",
+      "value": "已导出 %1$d 笔账目及 %2$d 张图片"
+    },
+    {
+      "name": "export_zip_button",
+      "value": "导出含图片 ZIP（%1$d）"
+    },
+    {
+      "name": "export_range_summary",
+      "value": "%1$s 至 %2$s · %3$s"
+    },
+    {
+      "name": "export_total_entries",
+      "value": "共 %1$d 笔账目"
+    },
+    {
+      "name": "export_zip_suffix",
+      "value": "含图片"
+    },
+    {
+      "name": "export_current_book",
+      "value": "当前账本"
+    },
+    {
+      "name": "exportcol_date",
+      "value": "日期"
+    },
+    {
+      "name": "exportcol_time",
+      "value": "时间"
+    },
+    {
+      "name": "exportcol_kind",
+      "value": "类型"
+    },
+    {
+      "name": "exportcol_category",
+      "value": "收支分类"
+    },
+    {
+      "name": "exportcol_account",
+      "value": "账户"
+    },
+    {
+      "name": "exportcol_toAccount",
+      "value": "转入账户"
+    },
+    {
+      "name": "exportcol_note",
+      "value": "备注"
+    },
+    {
+      "name": "exportcol_merchant",
+      "value": "商户"
+    },
+    {
+      "name": "exportcol_address",
+      "value": "地址"
+    },
+    {
+      "name": "exportcol_includeInBudget",
+      "value": "计入预算"
+    },
+    {
+      "name": "exportcol_spendingNature",
+      "value": "预算分类"
+    },
+    {
+      "name": "exportcol_spendingNatureColor",
+      "value": "预算分类颜色"
+    },
+    {
+      "name": "exportcol_originalEntryId",
+      "value": "关联支出ID"
+    },
+    {
+      "name": "exportcol_reimbursementPending",
+      "value": "待报销"
+    },
+    {
+      "name": "exportcol_latitude",
+      "value": "纬度"
+    },
+    {
+      "name": "exportcol_longitude",
+      "value": "经度"
+    },
+    {
+      "name": "exportcol_fx",
+      "value": "多币种快照"
+    },
+    {
+      "name": "exportcol_bookPaid",
+      "value": "人民币折算金额"
+    },
+    {
+      "name": "exportcol_currency",
+      "value": "币种"
+    },
+    {
+      "name": "exportcol_gross",
+      "value": "原金额"
+    },
+    {
+      "name": "exportcol_discount",
+      "value": "优惠"
+    },
+    {
+      "name": "exportcol_paid",
+      "value": "实付金额"
+    },
+    {
+      "name": "exportcol_fee",
+      "value": "转账手续费"
+    },
+    {
+      "name": "exportcol_coupon",
+      "value": "转账优惠"
+    },
+    {
+      "name": "exportcol_transferPurpose",
+      "value": "转账用途"
+    },
+    {
+      "name": "exportcol_feeBudget",
+      "value": "手续费计入预算"
+    },
+    {
+      "name": "exportcol_tags",
+      "value": "标签"
+    },
+    {
+      "name": "exportcol_attachments",
+      "value": "附件数"
+    },
+    {
+      "name": "exportcol_id",
+      "value": "账目ID"
+    },
+    {
+      "name": "webdav_files_found",
+      "value": "连接成功，找到 %1$d 份备份"
+    },
+    {
+      "name": "webdav_file_hint",
+      "value": "%1$s KiB · 点击下载并预览"
+    },
+    {
+      "name": "backup_copy_before_restore",
+      "value": "恢复前副本"
+    },
+    {
+      "name": "backup_local_copy",
+      "value": "本地备份"
+    },
+    {
+      "name": "backup_summary_counts",
+      "value": "%1$d 个账本 · %2$d 笔账目 · %3$d 个账户 · %4$d 个资源"
+    },
+    {
+      "name": "huawei_summary_counts",
+      "value": "%1$d 个账本 · %2$d 笔账目 · %3$d 个账户"
+    },
+    {
+      "name": "tagmgmt_delete_confirm",
+      "value": "历史账目中的“%1$s”标签会保留显示，但新记账时不再可选。标签删除后不能恢复。"
+    },
+    {
+      "name": "bookcover_butter",
+      "value": "鹅黄"
+    },
+    {
+      "name": "bookcover_apricot",
+      "value": "杏桃"
+    },
+    {
+      "name": "bookcover_coral",
+      "value": "珊瑚"
+    },
+    {
+      "name": "bookcover_rose",
+      "value": "玫瑰"
+    },
+    {
+      "name": "bookcover_lilac",
+      "value": "丁香"
+    },
+    {
+      "name": "bookcover_iris",
+      "value": "鸢尾"
+    },
+    {
+      "name": "bookcover_mist",
+      "value": "雾蓝"
+    },
+    {
+      "name": "bookcover_lagoon",
+      "value": "湖青"
+    },
+    {
+      "name": "bookcover_mint",
+      "value": "薄荷"
+    },
+    {
+      "name": "bookcover_sage",
+      "value": "鼠尾草"
+    },
+    {
+      "name": "bookcover_oat",
+      "value": "燕麦"
+    },
+    {
+      "name": "bookcover_graphite",
+      "value": "石墨"
+    },
+    {
+      "name": "settings_language_hongkong",
+      "value": "繁體中文（香港）"
     }
   ]
 }

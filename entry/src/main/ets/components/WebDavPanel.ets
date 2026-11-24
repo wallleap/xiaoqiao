@@ -50,7 +50,7 @@ export struct WebDavPanel {
       }
       const service = new WebDavBackup(this.getUIContext().getHostContext() as common.Context, local, config);
       if (action === 'list') {
-        this.files = await service.list(); this.message = this.files.length === 0 ? I18nText.get($r('app.string.webdav_4')) : `连接成功，找到 ${this.files.length} 份备份`;
+        this.files = await service.list(); this.message = this.files.length === 0 ? I18nText.get($r('app.string.webdav_4')) : I18nText.format($r('app.string.webdav_files_found'), this.files.length);
       } else if (action === 'upload') {
         await service.upload(); this.message = I18nText.get($r('app.string.webdav_5')); this.files = [];
       } else if (file !== undefined) {
@@ -90,7 +90,7 @@ export struct WebDavPanel {
         Button() {
           Column({ space: 4 }) {
             Text(file.name).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
-            Text(`${(file.bytes / 1024).toFixed(1)} KiB · 点击下载并预览`).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+            Text(I18nText.format($r('app.string.webdav_file_hint'), (file.bytes / 1024).toFixed(1))).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           }.alignItems(HorizontalAlign.Start).width('100%')
         }.type(ButtonType.Normal).width('100%').padding(12).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page'))
           .enabled(this.canOperate && !this.loading).onClick(() => { this.run('download', file); })

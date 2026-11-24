@@ -7,7 +7,8 @@ export enum AppLanguageMode {
   SYSTEM = 0,
   CHINESE = 1,
   ENGLISH = 2,
-  TRADITIONAL = 3
+  TRADITIONAL = 3,
+  HONGKONG = 4
 }
 
 const STORE_NAME = 'app_language';
@@ -59,12 +60,13 @@ export class LanguageSettings {
     if (value === 'zh-Hans') { return AppLanguageMode.CHINESE; }
     if (value === 'en-US') { return AppLanguageMode.ENGLISH; }
     if (value === 'zh-Hant-TW') { return AppLanguageMode.TRADITIONAL; }
+    if (value === 'zh-Hant-HK') { return AppLanguageMode.HONGKONG; }
     return AppLanguageMode.SYSTEM;
   }
 
   private static value(mode: AppLanguageMode): string {
     return mode === AppLanguageMode.CHINESE ? 'zh-Hans' : mode === AppLanguageMode.ENGLISH ? 'en-US' :
-      mode === AppLanguageMode.TRADITIONAL ? 'zh-Hant-TW' : 'system';
+      mode === AppLanguageMode.TRADITIONAL ? 'zh-Hant-TW' : mode === AppLanguageMode.HONGKONG ? 'zh-Hant-HK' : 'system';
   }
 
   /**
@@ -76,8 +78,10 @@ export class LanguageSettings {
     if (mode === AppLanguageMode.CHINESE) { return 'zh-Hans'; }
     if (mode === AppLanguageMode.ENGLISH) { return 'en-US'; }
     if (mode === AppLanguageMode.TRADITIONAL) { return 'zh-Hant-TW'; }
+    if (mode === AppLanguageMode.HONGKONG) { return 'zh-Hant-HK'; }
     try {
       const system = i18n.getSystemLanguage().toLowerCase();
+      if (LanguageSettings.isHongKongSystem(system)) { return 'zh-Hant-HK'; }
       if (LanguageSettings.isTraditionalSystem(system)) { return 'zh-Hant-TW'; }
       if (system.startsWith('zh')) { return 'zh-Hans'; }
       if (system.startsWith('en')) { return 'en-US'; }
@@ -86,11 +90,15 @@ export class LanguageSettings {
   }
 
   private static isTraditionalSystem(system: string): boolean {
-    return system.includes('hant') || system.includes('-tw') || system.includes('-hk') || system.includes('-mo');
+    return system.includes('hant') || system.includes('-tw');
+  }
+
+  private static isHongKongSystem(system: string): boolean {
+    return system.includes('-hk') || system.includes('-mo');
   }
 
   /** 设备不支持完整标签时退回仅脚本标签，仍可命中繁体资源目录。 */
   private static fallbackTag(tag: string): string {
-    return tag === 'zh-Hant-TW' ? 'zh-Hant' : tag;
+    return tag === 'zh-Hant-TW' || tag === 'zh-Hant-HK' ? 'zh-Hant' : tag;
   }
 }

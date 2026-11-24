@@ -1,0 +1,6032 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "小巧記帳"
+    },
+    {
+      "name": "settings_title",
+      "value": "設定"
+    },
+    {
+      "name": "settings_section_appearance",
+      "value": "外觀"
+    },
+    {
+      "name": "settings_dark_mode",
+      "value": "深色模式"
+    },
+    {
+      "name": "settings_follow_system",
+      "value": "跟隨系統"
+    },
+    {
+      "name": "settings_appearance_light",
+      "value": "淺色"
+    },
+    {
+      "name": "settings_appearance_dark",
+      "value": "深色"
+    },
+    {
+      "name": "settings_dark_mode_acc",
+      "value": "深色模式：%1$s"
+    },
+    {
+      "name": "settings_transaction_colors",
+      "value": "收支轉帳顏色"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "語言"
+    },
+    {
+      "name": "settings_app_language",
+      "value": "應用語言"
+    },
+    {
+      "name": "settings_app_language_acc",
+      "value": "應用語言：%1$s"
+    },
+    {
+      "name": "settings_language_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "settings_language_english",
+      "value": "English"
+    },
+    {
+      "name": "my_menu_settings",
+      "value": "設定"
+    },
+    {
+      "name": "my_login_incomplete",
+      "value": "登入未完成，請稍後重試"
+    },
+    {
+      "name": "my_login_cancelled",
+      "value": "已取消登入"
+    },
+    {
+      "name": "my_login_identity_failed",
+      "value": "應用身份校驗未透過，暫時無法登入華為帳號"
+    },
+    {
+      "name": "my_login_network_unavailable",
+      "value": "網絡不可用，請連線網絡後重試"
+    },
+    {
+      "name": "my_stat_days",
+      "value": "記帳天數"
+    },
+    {
+      "name": "my_stat_entries",
+      "value": "記帳筆數"
+    },
+    {
+      "name": "my_stat_net_assets",
+      "value": "淨資產"
+    },
+    {
+      "name": "my_member_center",
+      "value": "會員中心"
+    },
+    {
+      "name": "my_open_membership",
+      "value": "開通會員"
+    },
+    {
+      "name": "my_member_center_acc",
+      "value": "VIP，會員中心"
+    },
+    {
+      "name": "my_open_membership_acc",
+      "value": "VIP，開通會員"
+    },
+    {
+      "name": "my_huawei_account_user",
+      "value": "華為帳號使用者"
+    },
+    {
+      "name": "my_not_signed_in",
+      "value": "未登入"
+    },
+    {
+      "name": "my_signing_in",
+      "value": "正在登入…"
+    },
+    {
+      "name": "my_tap_to_sign_in",
+      "value": "點選使用華為帳號登入"
+    },
+    {
+      "name": "my_view_account_cloud",
+      "value": "檢視華為帳號與雲備份"
+    },
+    {
+      "name": "my_sign_in_huawei",
+      "value": "登入華為帳號"
+    },
+    {
+      "name": "my_usage_error_retry",
+      "value": "%1$s，點選重試"
+    },
+    {
+      "name": "my_net_assets_error_retry",
+      "value": "淨資產：%1$s，點選重試"
+    },
+    {
+      "name": "my_shortcut_books",
+      "value": "帳本管理"
+    },
+    {
+      "name": "my_shortcut_categories",
+      "value": "分類設定"
+    },
+    {
+      "name": "my_shortcut_spending_natures",
+      "value": "預算分類"
+    },
+    {
+      "name": "my_shortcut_budget",
+      "value": "修改預算"
+    },
+    {
+      "name": "my_shortcut_records",
+      "value": "帳單明細"
+    },
+    {
+      "name": "my_shortcut_tags",
+      "value": "自定義標籤"
+    },
+    {
+      "name": "my_shortcut_exchange_rates",
+      "value": "匯率轉換"
+    },
+    {
+      "name": "my_nav_import",
+      "value": "帳目匯入"
+    },
+    {
+      "name": "my_nav_export",
+      "value": "帳目匯出"
+    },
+    {
+      "name": "my_nav_backup_restore",
+      "value": "備份與恢復"
+    },
+    {
+      "name": "my_nav_help",
+      "value": "幫助中心"
+    },
+    {
+      "name": "my_nav_feedback",
+      "value": "意見反饋"
+    },
+    {
+      "name": "my_nav_about",
+      "value": "關於我們"
+    },
+    {
+      "name": "adjhist_1",
+      "value": "調整記錄暫時無法讀取，請重試"
+    },
+    {
+      "name": "adjhist_2",
+      "value": "記錄期初餘額和歷次校準，不計入收支和預算。"
+    },
+    {
+      "name": "adjhist_3",
+      "value": "期初餘額"
+    },
+    {
+      "name": "adjhist_4",
+      "value": "餘額校準"
+    },
+    {
+      "name": "adjhist_5",
+      "value": "調整前"
+    },
+    {
+      "name": "adjhist_6",
+      "value": "調整後"
+    },
+    {
+      "name": "adjhist_7",
+      "value": "正在讀取…"
+    },
+    {
+      "name": "adjhist_8",
+      "value": "重新讀取"
+    },
+    {
+      "name": "adjhist_9",
+      "value": "暫無調整記錄"
+    },
+    {
+      "name": "adjhist_10",
+      "value": "載入更多"
+    },
+    {
+      "name": "adjhist_11",
+      "value": "餘額調整記錄"
+    },
+    {
+      "name": "bankpick_1",
+      "value": "工商銀行"
+    },
+    {
+      "name": "bankpick_2",
+      "value": "農業銀行"
+    },
+    {
+      "name": "bankpick_3",
+      "value": "中國銀行"
+    },
+    {
+      "name": "bankpick_4",
+      "value": "建設銀行"
+    },
+    {
+      "name": "bankpick_5",
+      "value": "交通銀行"
+    },
+    {
+      "name": "bankpick_6",
+      "value": "中國郵政儲蓄銀行"
+    },
+    {
+      "name": "bankpick_7",
+      "value": "招商銀行"
+    },
+    {
+      "name": "bankpick_8",
+      "value": "常用"
+    },
+    {
+      "name": "bankpick_9",
+      "value": "其他銀行"
+    },
+    {
+      "name": "bankpick_10",
+      "value": "搜尋銀行名稱或簡稱"
+    },
+    {
+      "name": "bankpick_11",
+      "value": "沒有匹配的銀行"
+    },
+    {
+      "name": "bankpick_12",
+      "value": "選擇髮卡行"
+    },
+    {
+      "name": "calib_1",
+      "value": "帳戶已歸檔、刪除或暫時無法讀取，請刷新余額或返回"
+    },
+    {
+      "name": "calib_2",
+      "value": "帳戶已歸檔、刪除或暫時無法讀取，請返回帳戶列表"
+    },
+    {
+      "name": "calib_3",
+      "value": "請填寫有效且不同於當前餘額的金額，小數位須符合帳戶幣種"
+    },
+    {
+      "name": "calib_4",
+      "value": "確認校準餘額？"
+    },
+    {
+      "name": "calib_5",
+      "value": "\n當前餘額 "
+    },
+    {
+      "name": "calib_6",
+      "value": "\n校準後餘額 "
+    },
+    {
+      "name": "calib_7",
+      "value": "\n調整差額 "
+    },
+    {
+      "name": "calib_8",
+      "value": "\n不計入收支和預算，歷史帳目保持原樣。"
+    },
+    {
+      "name": "calib_9",
+      "value": "取消"
+    },
+    {
+      "name": "calib_10",
+      "value": "確認校準"
+    },
+    {
+      "name": "calib_11",
+      "value": "帳戶或餘額已變化，請重新整理預覽後重新確認"
+    },
+    {
+      "name": "calib_12",
+      "value": "校準未確認，請先刷新余額並檢查調整記錄，避免重複操作"
+    },
+    {
+      "name": "calib_13",
+      "value": "當前帳面餘額 · "
+    },
+    {
+      "name": "calib_14",
+      "value": "實際待還或溢繳金額"
+    },
+    {
+      "name": "calib_15",
+      "value": "實際餘額或透支金額"
+    },
+    {
+      "name": "calib_16",
+      "value": "待還金額"
+    },
+    {
+      "name": "calib_17",
+      "value": "可用餘額"
+    },
+    {
+      "name": "calib_18",
+      "value": "溢繳餘額"
+    },
+    {
+      "name": "calib_19",
+      "value": "透支金額"
+    },
+    {
+      "name": "calib_20",
+      "value": "預覽"
+    },
+    {
+      "name": "calib_21",
+      "value": "金額與當前餘額相同"
+    },
+    {
+      "name": "calib_22",
+      "value": "調整差額超出允許範圍"
+    },
+    {
+      "name": "calib_23",
+      "value": "調整原因（可選）"
+    },
+    {
+      "name": "calib_24",
+      "value": "校準後餘額"
+    },
+    {
+      "name": "calib_25",
+      "value": "調整差額"
+    },
+    {
+      "name": "calib_26",
+      "value": "待還、透支以負餘額記錄；不計收支和預算，也不改寫期初與歷史帳目。"
+    },
+    {
+      "name": "calib_27",
+      "value": "讀取中"
+    },
+    {
+      "name": "calib_28",
+      "value": "刷新余額"
+    },
+    {
+      "name": "calib_29",
+      "value": "處理中"
+    },
+    {
+      "name": "calib_30",
+      "value": "預覽並校準"
+    },
+    {
+      "name": "calib_31",
+      "value": "校準餘額"
+    },
+    {
+      "name": "acctedit_1",
+      "value": "帳戶"
+    },
+    {
+      "name": "acctedit_2",
+      "value": "信用卡"
+    },
+    {
+      "name": "acctedit_3",
+      "value": "儲蓄卡"
+    },
+    {
+      "name": "acctedit_4",
+      "value": "選擇帳戶型別"
+    },
+    {
+      "name": "acctedit_5",
+      "value": "新增"
+    },
+    {
+      "name": "acctedit_6",
+      "value": "編輯帳戶"
+    },
+    {
+      "name": "acctedit_7",
+      "value": "請填寫帳戶名稱"
+    },
+    {
+      "name": "acctedit_8",
+      "value": "卡號尾號請填寫 4 位數字，或留空"
+    },
+    {
+      "name": "acctedit_9",
+      "value": "請選擇髮卡行"
+    },
+    {
+      "name": "acctedit_10",
+      "value": "請檢查期初金額：須為完整的非負金額，"
+    },
+    {
+      "name": "acctedit_11",
+      "value": " 最多支援 "
+    },
+    {
+      "name": "acctedit_12",
+      "value": " 位小數，且不能超出金額上限"
+    },
+    {
+      "name": "acctedit_13",
+      "value": "帳戶已變更，請返回重新整理後再編輯"
+    },
+    {
+      "name": "acctedit_14",
+      "value": "儲存未確認，請返回檢查帳戶，避免重複新增"
+    },
+    {
+      "name": "acctedit_15",
+      "value": "可更改信用帳戶型別，已有餘額保持不變"
+    },
+    {
+      "name": "acctedit_16",
+      "value": "可更改資產帳戶型別，已有餘額保持不變"
+    },
+    {
+      "name": "acctedit_17",
+      "value": "帳戶名稱，如：微信零錢"
+    },
+    {
+      "name": "acctedit_18",
+      "value": "幣種 · "
+    },
+    {
+      "name": "acctedit_19",
+      "value": "帳戶型別 · "
+    },
+    {
+      "name": "acctedit_20",
+      "value": "資產帳戶"
+    },
+    {
+      "name": "acctedit_21",
+      "value": "負債帳戶"
+    },
+    {
+      "name": "acctedit_22",
+      "value": "髮卡行 · "
+    },
+    {
+      "name": "acctedit_23",
+      "value": "卡號後 4 位（選填）"
+    },
+    {
+      "name": "acctedit_24",
+      "value": "備註（選填）"
+    },
+    {
+      "name": "acctedit_25",
+      "value": "期初待還金額 · "
+    },
+    {
+      "name": "acctedit_26",
+      "value": "期初餘額 · "
+    },
+    {
+      "name": "acctedit_27",
+      "value": "當前餘額 · "
+    },
+    {
+      "name": "acctedit_28",
+      "value": "輸入待還金額，按負餘額計入淨資產"
+    },
+    {
+      "name": "acctedit_29",
+      "value": "期初餘額不計入收入或預算"
+    },
+    {
+      "name": "acctedit_30",
+      "value": "餘額隨記帳變化，校準會單獨保留調整記錄"
+    },
+    {
+      "name": "acctedit_31",
+      "value": "調整記錄"
+    },
+    {
+      "name": "acctedit_32",
+      "value": "請先儲存帳戶資訊，再校準餘額"
+    },
+    {
+      "name": "acctedit_33",
+      "value": "計入總資產"
+    },
+    {
+      "name": "acctedit_34",
+      "value": "控制資產頁的淨資產彙總"
+    },
+    {
+      "name": "acctedit_35",
+      "value": "恢復使用"
+    },
+    {
+      "name": "acctedit_36",
+      "value": "歸檔帳戶"
+    },
+    {
+      "name": "acctedit_37",
+      "value": "儲存中"
+    },
+    {
+      "name": "acctedit_38",
+      "value": "儲存帳戶"
+    },
+    {
+      "name": "accksort_1",
+      "value": "放棄本次排序？"
+    },
+    {
+      "name": "accksort_2",
+      "value": "帳戶順序尚未儲存，離開後將保留原順序。"
+    },
+    {
+      "name": "accksort_3",
+      "value": "繼續排序"
+    },
+    {
+      "name": "accksort_4",
+      "value": "放棄"
+    },
+    {
+      "name": "accksort_5",
+      "value": "排序未儲存，帳戶可能已變更。請返回後重新進入排序再試。"
+    },
+    {
+      "name": "accksort_6",
+      "value": "長按帳戶拖動排序，儲存後用於資產列表和記帳選帳戶。"
+    },
+    {
+      "name": "accksort_7",
+      "value": "，長按拖動排序"
+    },
+    {
+      "name": "accksort_8",
+      "value": "至少兩個使用中的帳戶才需要排序"
+    },
+    {
+      "name": "accksort_9",
+      "value": "儲存中…"
+    },
+    {
+      "name": "accksort_10",
+      "value": "儲存排序"
+    },
+    {
+      "name": "accksort_11",
+      "value": "帳戶排序"
+    },
+    {
+      "name": "accounts_1",
+      "value": "排序"
+    },
+    {
+      "name": "accounts_2",
+      "value": "使用中"
+    },
+    {
+      "name": "accounts_3",
+      "value": "已歸檔"
+    },
+    {
+      "name": "accounts_4",
+      "value": "選單暫時無法開啟，請重試"
+    },
+    {
+      "name": "accounts_5",
+      "value": "總資產"
+    },
+    {
+      "name": "accounts_6",
+      "value": "總負債"
+    },
+    {
+      "name": "accounts_7",
+      "value": "正在讀取帳戶…"
+    },
+    {
+      "name": "accounts_8",
+      "value": "淨資產 · CNY"
+    },
+    {
+      "name": "accounts_9",
+      "value": " · 參考匯率估值"
+    },
+    {
+      "name": "accounts_10",
+      "value": "外幣匯率暫不可用，淨資產待估值："
+    },
+    {
+      "name": "accounts_11",
+      "value": "已歸檔帳戶"
+    },
+    {
+      "name": "accounts_12",
+      "value": "我的帳戶"
+    },
+    {
+      "name": "accounts_13",
+      "value": "暫無歸檔帳戶"
+    },
+    {
+      "name": "accounts_14",
+      "value": "新增你的第一個帳戶"
+    },
+    {
+      "name": "accounts_15",
+      "value": "歸檔後的帳戶會顯示在這裡"
+    },
+    {
+      "name": "accounts_16",
+      "value": "把現金、銀行卡和待還金額記清楚"
+    },
+    {
+      "name": "accounts_17",
+      "value": " · 不計總資產"
+    },
+    {
+      "name": "accounts_18",
+      "value": "資產"
+    },
+    {
+      "name": "accounts_19",
+      "value": "新增帳戶"
+    },
+    {
+      "name": "accounts_20",
+      "value": "更多"
+    },
+    {
+      "name": "keyboard_1",
+      "value": "收起鍵盤"
+    },
+    {
+      "name": "keyboard_2",
+      "value": "加"
+    },
+    {
+      "name": "keyboard_3",
+      "value": "減"
+    },
+    {
+      "name": "keyboard_4",
+      "value": "刪除一位"
+    },
+    {
+      "name": "amounttext_1",
+      "value": "完整金額"
+    },
+    {
+      "name": "amounttext_2",
+      "value": "知道了"
+    },
+    {
+      "name": "backup_1",
+      "value": "正在儲存備份…"
+    },
+    {
+      "name": "backup_2",
+      "value": "恢復前副本已儲存"
+    },
+    {
+      "name": "backup_3",
+      "value": "本地備份已儲存"
+    },
+    {
+      "name": "backup_4",
+      "value": "備份檔案大小或資源數量不符合限制，支援非空檔案、完整包最多 32 MiB、資源最多 2046 個。"
+    },
+    {
+      "name": "backup_5",
+      "value": "未能儲存完整備份，請檢查儲存空間後重試。"
+    },
+    {
+      "name": "backup_6",
+      "value": "小巧記帳備份|.xqbackup"
+    },
+    {
+      "name": "backup_7",
+      "value": "正在檢查備份…"
+    },
+    {
+      "name": "backup_8",
+      "value": "無法讀取這份備份。請選擇完整且與當前帳本版本相容的備份檔案。"
+    },
+    {
+      "name": "backup_9",
+      "value": "用這份備份替換當前帳本？"
+    },
+    {
+      "name": "backup_10",
+      "value": "當前帳本將被備份中的資料替換。應用會先保留恢復前副本。"
+    },
+    {
+      "name": "backup_11",
+      "value": "替換並恢復"
+    },
+    {
+      "name": "backup_12",
+      "value": "正在恢復帳本…"
+    },
+    {
+      "name": "backup_13",
+      "value": "恢復中斷。恢復前副本已保留，請退出應用並重新開啟以恢復原帳本。"
+    },
+    {
+      "name": "backup_14",
+      "value": "恢復未完成，已還原原帳本。"
+    },
+    {
+      "name": "backup_15",
+      "value": "未能開始恢復，請重新選擇備份。"
+    },
+    {
+      "name": "backup_16",
+      "value": "帳本已恢復"
+    },
+    {
+      "name": "backup_17",
+      "value": "帳本已恢復，部分頁面讀取失敗，請返回重試。"
+    },
+    {
+      "name": "backup_18",
+      "value": "華為帳號與雲備份"
+    },
+    {
+      "name": "backup_19",
+      "value": "本地備份與恢復"
+    },
+    {
+      "name": "backup_20",
+      "value": "將帳本、圖片和自定義圖示一起備份，或從備份包恢復。完整包上限 32 MiB，圖片與圖示合計最多 2046 個。"
+    },
+    {
+      "name": "backup_21",
+      "value": "儲存本地備份"
+    },
+    {
+      "name": "backup_22",
+      "value": "選擇備份檔案"
+    },
+    {
+      "name": "backup_23",
+      "value": "匯出恢復前副本"
+    },
+    {
+      "name": "backup_24",
+      "value": "恢復預覽"
+    },
+    {
+      "name": "backup_25",
+      "value": "恢復會替換當前帳本。"
+    },
+    {
+      "name": "backup_26",
+      "value": "繼續恢復"
+    },
+    {
+      "name": "backup_27",
+      "value": "取消預覽"
+    },
+    {
+      "name": "backup_28",
+      "value": "請先在帳目頁完成帳本讀取或升級。"
+    },
+    {
+      "name": "backup_29",
+      "value": "備份與恢復"
+    },
+    {
+      "name": "bill_1",
+      "value": "流水"
+    },
+    {
+      "name": "bill_2",
+      "value": "日曆"
+    },
+    {
+      "name": "bill_3",
+      "value": "自定義日期"
+    },
+    {
+      "name": "bill_4",
+      "value": "開始日期"
+    },
+    {
+      "name": "bill_5",
+      "value": "結束日期"
+    },
+    {
+      "name": "bill_6",
+      "value": "確定"
+    },
+    {
+      "name": "bill_7",
+      "value": "流水暫時無法讀取，請重試"
+    },
+    {
+      "name": "bill_8",
+      "value": "年"
+    },
+    {
+      "name": "bill_9",
+      "value": "月"
+    },
+    {
+      "name": "bill_10",
+      "value": " 起"
+    },
+    {
+      "name": "bill_11",
+      "value": "全部時間"
+    },
+    {
+      "name": "bill_12",
+      "value": "帳單暫時無法讀取，請重試"
+    },
+    {
+      "name": "bill_13",
+      "value": "，收入"
+    },
+    {
+      "name": "bill_14",
+      "value": "，支出"
+    },
+    {
+      "name": "bill_15",
+      "value": "一"
+    },
+    {
+      "name": "bill_16",
+      "value": "二"
+    },
+    {
+      "name": "bill_17",
+      "value": "三"
+    },
+    {
+      "name": "bill_18",
+      "value": "四"
+    },
+    {
+      "name": "bill_19",
+      "value": "五"
+    },
+    {
+      "name": "bill_20",
+      "value": "六"
+    },
+    {
+      "name": "bill_21",
+      "value": "日"
+    },
+    {
+      "name": "bill_22",
+      "value": "搜尋帳單"
+    },
+    {
+      "name": "bill_23",
+      "value": "上一週期"
+    },
+    {
+      "name": "bill_24",
+      "value": "下一週期"
+    },
+    {
+      "name": "bill_25",
+      "value": "全部"
+    },
+    {
+      "name": "bill_26",
+      "value": "周"
+    },
+    {
+      "name": "bill_27",
+      "value": "自定義"
+    },
+    {
+      "name": "bill_28",
+      "value": "搜尋備註、收支分類、帳戶或標籤"
+    },
+    {
+      "name": "bill_29",
+      "value": "支出"
+    },
+    {
+      "name": "bill_30",
+      "value": "收入"
+    },
+    {
+      "name": "bill_31",
+      "value": "+ 筆"
+    },
+    {
+      "name": "bill_32",
+      "value": " 筆"
+    },
+    {
+      "name": "bill_33",
+      "value": "正在讀取帳單…"
+    },
+    {
+      "name": "bill_34",
+      "value": " · 重試"
+    },
+    {
+      "name": "bill_35",
+      "value": "暫無符合條件的帳單"
+    },
+    {
+      "name": "bill_36",
+      "value": "收 "
+    },
+    {
+      "name": "bill_37",
+      "value": "  支 "
+    },
+    {
+      "name": "bill_38",
+      "value": "正在載入…"
+    },
+    {
+      "name": "bill_39",
+      "value": "載入失敗，點選重試"
+    },
+    {
+      "name": "bill_40",
+      "value": "沒有更多了"
+    },
+    {
+      "name": "bill_41",
+      "value": "帳單明細"
+    },
+    {
+      "name": "coverpick_1",
+      "value": "帳本封面"
+    },
+    {
+      "name": "coverpick_2",
+      "value": "圖示與封面同色，自動適配深色模式"
+    },
+    {
+      "name": "coverpick_3",
+      "value": "配色"
+    },
+    {
+      "name": "coverpick_4",
+      "value": "，已選中"
+    },
+    {
+      "name": "coverpick_5",
+      "value": "圖示"
+    },
+    {
+      "name": "coverpick_6",
+      "value": "搜尋 Lucide 圖示英文名稱，如 house、plane"
+    },
+    {
+      "name": "coverpick_7",
+      "value": "沒有匹配的圖示"
+    },
+    {
+      "name": "coverpick_8",
+      "value": "顯示更多圖示"
+    },
+    {
+      "name": "budget_1",
+      "value": "預算暫時無法讀取，請返回後重試"
+    },
+    {
+      "name": "budget_2",
+      "value": "總預算不能低於已分配的分類預算，請先調整分類額度"
+    },
+    {
+      "name": "budget_3",
+      "value": "分類額度不能超過總預算與其它分類額度之和"
+    },
+    {
+      "name": "budget_4",
+      "value": "預算"
+    },
+    {
+      "name": "budget_5",
+      "value": "設定該預算分類本月可使用的額度；修改不會改變已發生帳目。"
+    },
+    {
+      "name": "budget_6",
+      "value": "儲存"
+    },
+    {
+      "name": "budget_7",
+      "value": "未設額度"
+    },
+    {
+      "name": "budget_8",
+      "value": "已用 "
+    },
+    {
+      "name": "budget_9",
+      "value": "僅計入未分配"
+    },
+    {
+      "name": "budget_10",
+      "value": "已超分類額度"
+    },
+    {
+      "name": "budget_11",
+      "value": "分類預算內"
+    },
+    {
+      "name": "budget_12",
+      "value": "本月總預算"
+    },
+    {
+      "name": "budget_13",
+      "value": "分類預算合計"
+    },
+    {
+      "name": "budget_14",
+      "value": "未分配"
+    },
+    {
+      "name": "budget_15",
+      "value": "分類預算"
+    },
+    {
+      "name": "budget_16",
+      "value": "點選設定額度"
+    },
+    {
+      "name": "budget_17",
+      "value": "正在讀取預算…"
+    },
+    {
+      "name": "budget_18",
+      "value": "分類額度合計不能超過總預算；沒有預算分類的支出只計入總預算的未分配部分。"
+    },
+    {
+      "name": "budget_19",
+      "value": "修改月預算"
+    },
+    {
+      "name": "catmgmt_1",
+      "value": "分類暫時無法讀取，請返回後重試"
+    },
+    {
+      "name": "catmgmt_2",
+      "value": "收支分類"
+    },
+    {
+      "name": "catmgmt_3",
+      "value": "子分類"
+    },
+    {
+      "name": "catmgmt_4",
+      "value": "排序未完成，已恢復原順序，請重新整理後重試"
+    },
+    {
+      "name": "catmgmt_5",
+      "value": "無父分類"
+    },
+    {
+      "name": "catmgmt_6",
+      "value": "同一級下已有同名分類"
+    },
+    {
+      "name": "catmgmt_7",
+      "value": "不能把分類移動到自己的下級"
+    },
+    {
+      "name": "catmgmt_8",
+      "value": "分類已更新，請關閉後重新開啟"
+    },
+    {
+      "name": "catmgmt_9",
+      "value": "儲存失敗，請檢查名稱和父分類"
+    },
+    {
+      "name": "catmgmt_10",
+      "value": "刪除分類？"
+    },
+    {
+      "name": "catmgmt_11",
+      "value": "刪除“"
+    },
+    {
+      "name": "catmgmt_12",
+      "value": "”後不可再用於新帳目，歷史帳單保留原分類名稱、圖示和統計。此操作不能恢復；有子分類、預算或預付款引用時需先處理。"
+    },
+    {
+      "name": "catmgmt_13",
+      "value": "刪除"
+    },
+    {
+      "name": "catmgmt_14",
+      "value": "請先處理該分類下的子分類"
+    },
+    {
+      "name": "catmgmt_15",
+      "value": "該分類仍有關聯預算，請先處理預算額度"
+    },
+    {
+      "name": "catmgmt_16",
+      "value": "該分類仍被預付款專案或核銷記錄引用，暫不能刪除"
+    },
+    {
+      "name": "catmgmt_17",
+      "value": "同類至少保留一個可用分類"
+    },
+    {
+      "name": "catmgmt_18",
+      "value": "分類已變化，請重新整理後重試"
+    },
+    {
+      "name": "catmgmt_19",
+      "value": "刪除未確認，請重新整理分類檢查後再操作"
+    },
+    {
+      "name": "catmgmt_20",
+      "value": "關聯專案已變化，請重新嘗試刪除分類"
+    },
+    {
+      "name": "catmgmt_21",
+      "value": "該分類仍被預付款專案或核銷記錄引用，關聯專案讀取失敗，請重試"
+    },
+    {
+      "name": "catmgmt_22",
+      "value": "新增分類"
+    },
+    {
+      "name": "catmgmt_23",
+      "value": "編輯分類"
+    },
+    {
+      "name": "catmgmt_24",
+      "value": "支出分類"
+    },
+    {
+      "name": "catmgmt_25",
+      "value": "收入分類"
+    },
+    {
+      "name": "catmgmt_26",
+      "value": "分類名稱"
+    },
+    {
+      "name": "catmgmt_27",
+      "value": "父分類"
+    },
+    {
+      "name": "catmgmt_28",
+      "value": "分類圖示 "
+    },
+    {
+      "name": "catmgmt_29",
+      "value": "已選中"
+    },
+    {
+      "name": "catmgmt_30",
+      "value": "未選中"
+    },
+    {
+      "name": "catmgmt_31",
+      "value": "子分類入口"
+    },
+    {
+      "name": "catmgmt_32",
+      "value": "，檢視子分類"
+    },
+    {
+      "name": "catmgmt_33",
+      "value": "編輯"
+    },
+    {
+      "name": "catmgmt_34",
+      "value": "歸檔分類不可排序"
+    },
+    {
+      "name": "catmgmt_35",
+      "value": "長按拖動排序"
+    },
+    {
+      "name": "catmgmt_36",
+      "value": "新增子分類"
+    },
+    {
+      "name": "catmgmt_37",
+      "value": "正在讀取分類…"
+    },
+    {
+      "name": "catmgmt_38",
+      "value": "暫無分類"
+    },
+    {
+      "name": "catmgmt_39",
+      "value": "”的關聯專案"
+    },
+    {
+      "name": "catmgmt_40",
+      "value": " 條關聯記錄（含預設、草稿或已撤銷記錄）"
+    },
+    {
+      "name": "catmgmt_41",
+      "value": "前往檢視"
+    },
+    {
+      "name": "catmgmt_42",
+      "value": "重新整理分類"
+    },
+    {
+      "name": "curr_1",
+      "value": "選擇旗幟"
+    },
+    {
+      "name": "curr_2",
+      "value": "手動匯率"
+    },
+    {
+      "name": "curr_3",
+      "value": "新增幣種"
+    },
+    {
+      "name": "curr_4",
+      "value": "編輯幣種"
+    },
+    {
+      "name": "curr_5",
+      "value": "管理幣種"
+    },
+    {
+      "name": "curr_6",
+      "value": "啟用狀態儲存失敗，請重試；人民幣需保持啟用"
+    },
+    {
+      "name": "curr_7",
+      "value": "請填寫三位大寫字母程式碼、名稱、符號，小數位為 0～4"
+    },
+    {
+      "name": "curr_8",
+      "value": "此幣種程式碼已存在，請編輯已有幣種"
+    },
+    {
+      "name": "curr_9",
+      "value": "請輸入大於 0 的匯率，最多 12 位小數"
+    },
+    {
+      "name": "curr_10",
+      "value": "儲存失敗，請檢查名稱、符號長度和匯率後重試"
+    },
+    {
+      "name": "curr_11",
+      "value": "恢復自動匯率失敗，請重試"
+    },
+    {
+      "name": "curr_12",
+      "value": "刪除幣種"
+    },
+    {
+      "name": "curr_13",
+      "value": "僅未被帳戶或歷史資料使用的自定義幣種可以刪除。"
+    },
+    {
+      "name": "curr_14",
+      "value": "刪除失敗；已被使用的幣種請改為停用"
+    },
+    {
+      "name": "curr_15",
+      "value": "不可修改"
+    },
+    {
+      "name": "curr_16",
+      "value": "返回"
+    },
+    {
+      "name": "curr_17",
+      "value": "搜尋幣種名稱或程式碼"
+    },
+    {
+      "name": "curr_18",
+      "value": "＋ 新增幣種"
+    },
+    {
+      "name": "curr_19",
+      "value": "，固定開啟"
+    },
+    {
+      "name": "curr_20",
+      "value": "，已開啟，點選取消"
+    },
+    {
+      "name": "curr_21",
+      "value": "，未開啟，點選開啟"
+    },
+    {
+      "name": "curr_22",
+      "value": "幣種程式碼"
+    },
+    {
+      "name": "curr_23",
+      "value": "輸入三位字母，如 ABC"
+    },
+    {
+      "name": "curr_24",
+      "value": "貨幣名稱"
+    },
+    {
+      "name": "curr_25",
+      "value": "輸入貨幣名稱，如：美元"
+    },
+    {
+      "name": "curr_26",
+      "value": "貨幣符號"
+    },
+    {
+      "name": "curr_27",
+      "value": "輸入符號，如：$、¥"
+    },
+    {
+      "name": "curr_28",
+      "value": "小數位數"
+    },
+    {
+      "name": "curr_29",
+      "value": " 位"
+    },
+    {
+      "name": "curr_30",
+      "value": "旗幟"
+    },
+    {
+      "name": "curr_31",
+      "value": "使用貨幣程式碼佔位"
+    },
+    {
+      "name": "curr_32",
+      "value": "更換"
+    },
+    {
+      "name": "curr_33",
+      "value": "兌換匯率"
+    },
+    {
+      "name": "curr_34",
+      "value": " 可兌換的 "
+    },
+    {
+      "name": "curr_35",
+      "value": "目標幣種"
+    },
+    {
+      "name": "curr_36",
+      "value": " 數量"
+    },
+    {
+      "name": "curr_37",
+      "value": "手動設定後保留此匯率，不被線上報價覆蓋。"
+    },
+    {
+      "name": "curr_38",
+      "value": "儲存匯率"
+    },
+    {
+      "name": "curr_39",
+      "value": "儲存幣種"
+    },
+    {
+      "name": "curr_40",
+      "value": "恢復自動匯率"
+    },
+    {
+      "name": "curr_41",
+      "value": "刪除未使用的幣種"
+    },
+    {
+      "name": "curr_42",
+      "value": "搜尋地區程式碼或英文名稱，如 CN、China"
+    },
+    {
+      "name": "detail_1",
+      "value": "已全額收回"
+    },
+    {
+      "name": "detail_2",
+      "value": "記報銷"
+    },
+    {
+      "name": "detail_3",
+      "value": "記退款"
+    },
+    {
+      "name": "detail_4",
+      "value": "取消待報銷"
+    },
+    {
+      "name": "detail_5",
+      "value": "標記待報銷"
+    },
+    {
+      "name": "detail_6",
+      "value": "更多操作"
+    },
+    {
+      "name": "detail_7",
+      "value": "資金帳戶"
+    },
+    {
+      "name": "detail_8",
+      "value": "不使用帳戶"
+    },
+    {
+      "name": "detail_9",
+      "value": "轉出帳戶"
+    },
+    {
+      "name": "detail_10",
+      "value": "轉入帳戶"
+    },
+    {
+      "name": "detail_11",
+      "value": "圖片附件"
+    },
+    {
+      "name": "detail_12",
+      "value": "圖片載入失敗"
+    },
+    {
+      "name": "detail_13",
+      "value": "圖片無法載入，檔案可能已缺失或損壞。請嘗試從完整備份恢復。"
+    },
+    {
+      "name": "detail_14",
+      "value": "實際轉出"
+    },
+    {
+      "name": "detail_15",
+      "value": "優惠 "
+    },
+    {
+      "name": "detail_16",
+      "value": "帳本"
+    },
+    {
+      "name": "detail_17",
+      "value": "來源"
+    },
+    {
+      "name": "detail_18",
+      "value": "預付款核銷／退款差額，請在預付款專案中撤銷"
+    },
+    {
+      "name": "detail_19",
+      "value": "帳本折算金額"
+    },
+    {
+      "name": "detail_20",
+      "value": "入帳匯率"
+    },
+    {
+      "name": "detail_21",
+      "value": "匯率來源"
+    },
+    {
+      "name": "detail_22",
+      "value": "手動"
+    },
+    {
+      "name": "detail_23",
+      "value": "ECB 參考匯率"
+    },
+    {
+      "name": "detail_24",
+      "value": "實際帳戶金額"
+    },
+    {
+      "name": "detail_25",
+      "value": "轉入金額"
+    },
+    {
+      "name": "detail_26",
+      "value": "手續費"
+    },
+    {
+      "name": "detail_27",
+      "value": "還款優惠"
+    },
+    {
+      "name": "detail_28",
+      "value": "手續費預算"
+    },
+    {
+      "name": "detail_29",
+      "value": "計入"
+    },
+    {
+      "name": "detail_30",
+      "value": "不計入"
+    },
+    {
+      "name": "detail_31",
+      "value": "預算分類"
+    },
+    {
+      "name": "detail_32",
+      "value": "不計入預算"
+    },
+    {
+      "name": "detail_33",
+      "value": "不計入資產"
+    },
+    {
+      "name": "detail_34",
+      "value": "標籤"
+    },
+    {
+      "name": "detail_35",
+      "value": "商戶"
+    },
+    {
+      "name": "detail_36",
+      "value": "地址"
+    },
+    {
+      "name": "detail_37",
+      "value": "歷史匯入帳目，不改變帳戶餘額"
+    },
+    {
+      "name": "detail_38",
+      "value": "時間"
+    },
+    {
+      "name": "detail_39",
+      "value": "備註"
+    },
+    {
+      "name": "detail_40",
+      "value": "正在讀取帳目…"
+    },
+    {
+      "name": "detail_41",
+      "value": "刪除帳目"
+    },
+    {
+      "name": "detail_42",
+      "value": "編輯帳目"
+    },
+    {
+      "name": "detail_43",
+      "value": "帳目詳情"
+    },
+    {
+      "name": "detail_44",
+      "value": "返回帳目"
+    },
+    {
+      "name": "map_1",
+      "value": "帳目位置"
+    },
+    {
+      "name": "map_2",
+      "value": "暫時無法開啟地圖，地址已保留"
+    },
+    {
+      "name": "map_3",
+      "value": "地圖暫不可用"
+    },
+    {
+      "name": "map_4",
+      "value": "重試"
+    },
+    {
+      "name": "map_5",
+      "value": "檢視帳目位置地圖"
+    },
+    {
+      "name": "map_6",
+      "value": "地址已保留"
+    },
+    {
+      "name": "map_7",
+      "value": "點選檢視位置"
+    },
+    {
+      "name": "map_8",
+      "value": "地圖載入中…"
+    },
+    {
+      "name": "map_9",
+      "value": "開啟中"
+    },
+    {
+      "name": "map_10",
+      "value": "檢視地圖"
+    },
+    {
+      "name": "fxfield_1",
+      "value": "完成"
+    },
+    {
+      "name": "fxfield_2",
+      "value": "點選輸入匯率"
+    },
+    {
+      "name": "fx_1",
+      "value": "幣種設定讀取失敗，請重試"
+    },
+    {
+      "name": "fx_2",
+      "value": "正在讀取匯率…"
+    },
+    {
+      "name": "fx_3",
+      "value": "匯率暫不可用，可檢查網絡或點選幣種設定手動匯率"
+    },
+    {
+      "name": "fx_4",
+      "value": "匯率暫時無法讀取，請重試"
+    },
+    {
+      "name": "fx_5",
+      "value": "匯率讀取失敗，請檢查網絡或手動匯率設定"
+    },
+    {
+      "name": "fx_6",
+      "value": "已讀取快取報價"
+    },
+    {
+      "name": "fx_7",
+      "value": "匯率讀取完成"
+    },
+    {
+      "name": "fx_8",
+      "value": " 個幣種暫不可用"
+    },
+    {
+      "name": "fx_9",
+      "value": "選擇基準幣種"
+    },
+    {
+      "name": "fx_10",
+      "value": "搜尋貨幣名稱或程式碼"
+    },
+    {
+      "name": "fx_11",
+      "value": "沒有匹配的幣種"
+    },
+    {
+      "name": "fx_12",
+      "value": "，當前基準幣種"
+    },
+    {
+      "name": "fx_13",
+      "value": "基準幣種"
+    },
+    {
+      "name": "fx_14",
+      "value": "選擇基準幣種，當前"
+    },
+    {
+      "name": "fx_15",
+      "value": " · 手動"
+    },
+    {
+      "name": "fx_16",
+      "value": " · 快取報價"
+    },
+    {
+      "name": "fx_17",
+      "value": " 兌換 "
+    },
+    {
+      "name": "fx_18",
+      "value": "，點選修改匯率"
+    },
+    {
+      "name": "fx_19",
+      "value": " 可兌換"
+    },
+    {
+      "name": "fx_20",
+      "value": "線上報價：歐洲央行 ECB；手動匯率優先 · 點選幣種修改"
+    },
+    {
+      "name": "fx_21",
+      "value": "更新中…"
+    },
+    {
+      "name": "fx_22",
+      "value": "，點選重試"
+    },
+    {
+      "name": "fx_23",
+      "value": "沒有啟用的目標幣種，點選右上角 ＋ 新增或開啟"
+    },
+    {
+      "name": "fx_24",
+      "value": "匯率轉換"
+    },
+    {
+      "name": "editor_1",
+      "value": "所選分類已不可用，請重新選擇"
+    },
+    {
+      "name": "editor_2",
+      "value": "所選帳戶已不可用，請重新選擇"
+    },
+    {
+      "name": "editor_3",
+      "value": "當前裝置不支援地圖選點，請手動填寫地址。"
+    },
+    {
+      "name": "editor_4",
+      "value": "暫時無法開啟地圖，請手動填寫地址。"
+    },
+    {
+      "name": "editor_5",
+      "value": "所選位置沒有可用地址，請重新選點或手動填寫。"
+    },
+    {
+      "name": "editor_6",
+      "value": "地圖身份校驗未透過，請檢查應用地圖配置。"
+    },
+    {
+      "name": "editor_7",
+      "value": "當前應用尚未開通地圖服務。"
+    },
+    {
+      "name": "editor_8",
+      "value": "地圖連線失敗，請檢查網絡後重試。"
+    },
+    {
+      "name": "editor_9",
+      "value": "當前裝置不支援地圖選點。"
+    },
+    {
+      "name": "editor_10",
+      "value": "地圖選點暫不可用，請稍後重試。"
+    },
+    {
+      "name": "editor_11",
+      "value": "已保留原內容，也可以手動填寫地址。"
+    },
+    {
+      "name": "editor_12",
+      "value": "圖片為空或超過 32 MiB，請選擇較小的圖片"
+    },
+    {
+      "name": "editor_13",
+      "value": "圖片格式無法識別，請選擇 PNG、JPG 或 WebP 圖片"
+    },
+    {
+      "name": "editor_14",
+      "value": "圖片讀取或儲存失敗，請檢查圖片是否可用及裝置儲存空間"
+    },
+    {
+      "name": "editor_15",
+      "value": "。已新增的圖片會保留，請檢查後重試"
+    },
+    {
+      "name": "editor_16",
+      "value": "說明"
+    },
+    {
+      "name": "editor_17",
+      "value": "轉帳金額"
+    },
+    {
+      "name": "editor_18",
+      "value": "超出範圍，或還款優惠大於還款金額"
+    },
+    {
+      "name": "editor_19",
+      "value": "優惠金額無法計算或超出範圍，請修改輸入"
+    },
+    {
+      "name": "editor_20",
+      "value": "金額無法計算或超出範圍，請修改輸入"
+    },
+    {
+      "name": "editor_21",
+      "value": "金額幣種配置異常，請重新選擇幣種"
+    },
+    {
+      "name": "editor_22",
+      "value": " 位小數"
+    },
+    {
+      "name": "editor_23",
+      "value": "≈ 換算中…"
+    },
+    {
+      "name": "editor_24",
+      "value": "≈ 暫不可用"
+    },
+    {
+      "name": "editor_25",
+      "value": "選擇幣種"
+    },
+    {
+      "name": "editor_26",
+      "value": "，當前幣種"
+    },
+    {
+      "name": "editor_27",
+      "value": "幣種"
+    },
+    {
+      "name": "editor_28",
+      "value": "只讀"
+    },
+    {
+      "name": "editor_29",
+      "value": "選擇幣種，當前"
+    },
+    {
+      "name": "editor_30",
+      "value": "歷史帳目的幣種已鎖定，保留原始金額及折算記錄。"
+    },
+    {
+      "name": "editor_31",
+      "value": "預付款"
+    },
+    {
+      "name": "editor_32",
+      "value": "已儲存預付款，核銷時計支出；可在帳目頁“預付款與核銷”入口管理"
+    },
+    {
+      "name": "editor_33",
+      "value": "本次付款保留為預付餘額，核銷時再計入支出。"
+    },
+    {
+      "name": "editor_34",
+      "value": "專案名稱（選填）"
+    },
+    {
+      "name": "editor_35",
+      "value": "例如：餐費充值、課程預付"
+    },
+    {
+      "name": "editor_36",
+      "value": "核銷時計入預算"
+    },
+    {
+      "name": "editor_37",
+      "value": "預付款計入淨資產"
+    },
+    {
+      "name": "editor_38",
+      "value": "請選擇負債帳戶作為還款帳戶"
+    },
+    {
+      "name": "editor_39",
+      "value": "優惠須小於原金額"
+    },
+    {
+      "name": "editor_40",
+      "value": "金額須大於 0"
+    },
+    {
+      "name": "editor_41",
+      "value": "請選擇收支分類"
+    },
+    {
+      "name": "editor_42",
+      "value": "請選擇兩個不同的轉出和轉入帳戶"
+    },
+    {
+      "name": "editor_43",
+      "value": "預付款需要選擇付款帳戶"
+    },
+    {
+      "name": "editor_44",
+      "value": "無法獲取換算匯率，尚未儲存。請稍後重試，或到“匯率轉換”設定手動匯率"
+    },
+    {
+      "name": "editor_45",
+      "value": "請檢查金額和小數位後重試"
+    },
+    {
+      "name": "editor_46",
+      "value": "預付款儲存未確認，請到“預付款與核銷”中檢查，避免重複付款"
+    },
+    {
+      "name": "editor_47",
+      "value": "帳目已變更或刪除，請返回詳情重新整理後再編輯"
+    },
+    {
+      "name": "editor_48",
+      "value": "實付金額不能低於已經報銷和退款的合計金額，請先調整回款記錄"
+    },
+    {
+      "name": "editor_49",
+      "value": "儲存未確認，請勿重複記帳。關閉後檢查首頁，或稍後重試"
+    },
+    {
+      "name": "editor_50",
+      "value": "核銷分類（預設）"
+    },
+    {
+      "name": "editor_51",
+      "value": "管理分類"
+    },
+    {
+      "name": "editor_52",
+      "value": "檢視預算分類說明"
+    },
+    {
+      "name": "editor_53",
+      "value": "用於月度分類預算和支出目的分析；可以不選，不影響金額、帳戶或收支分類。"
+    },
+    {
+      "name": "editor_54",
+      "value": "清除"
+    },
+    {
+      "name": "editor_55",
+      "value": "管理"
+    },
+    {
+      "name": "editor_56",
+      "value": "暫無預算分類，可透過右上角管理入口新建。"
+    },
+    {
+      "name": "editor_57",
+      "value": "移除標籤"
+    },
+    {
+      "name": "editor_58",
+      "value": "＋ 新增標籤"
+    },
+    {
+      "name": "editor_59",
+      "value": "選擇標籤"
+    },
+    {
+      "name": "editor_60",
+      "value": "搜尋標籤"
+    },
+    {
+      "name": "editor_61",
+      "value": "新增標籤"
+    },
+    {
+      "name": "editor_62",
+      "value": "沒有匹配的標籤"
+    },
+    {
+      "name": "editor_63",
+      "value": "完成（已選 "
+    },
+    {
+      "name": "editor_64",
+      "value": "檢視預算說明"
+    },
+    {
+      "name": "editor_65",
+      "value": "計入後，實付金額參與預算統計；不計入則不佔用預算。"
+    },
+    {
+      "name": "editor_66",
+      "value": "檢視資產說明"
+    },
+    {
+      "name": "editor_67",
+      "value": "計入後，同時改變轉出和轉入帳戶餘額；不計入則雙方餘額都不改變。"
+    },
+    {
+      "name": "editor_68",
+      "value": "計入後，影響所選帳戶餘額；不計入或未選擇帳戶時不影響餘額。"
+    },
+    {
+      "name": "editor_69",
+      "value": "選擇帳戶"
+    },
+    {
+      "name": "editor_70",
+      "value": "已新增的帳目圖片"
+    },
+    {
+      "name": "editor_71",
+      "value": "刪除圖片"
+    },
+    {
+      "name": "editor_72",
+      "value": "正在讀取圖片"
+    },
+    {
+      "name": "editor_73",
+      "value": "新增原圖"
+    },
+    {
+      "name": "editor_74",
+      "value": "點選輸入備註"
+    },
+    {
+      "name": "editor_75",
+      "value": "用途"
+    },
+    {
+      "name": "editor_76",
+      "value": "交換轉出和轉入帳戶"
+    },
+    {
+      "name": "editor_77",
+      "value": "還款的轉入帳戶須為負債帳戶"
+    },
+    {
+      "name": "editor_78",
+      "value": "本金與還款優惠不計入收支，手續費計入支出。"
+    },
+    {
+      "name": "editor_79",
+      "value": "本金不計入收支，手續費計入支出。"
+    },
+    {
+      "name": "editor_80",
+      "value": "收款帳戶"
+    },
+    {
+      "name": "editor_81",
+      "value": "付款帳戶"
+    },
+    {
+      "name": "editor_82",
+      "value": "請選擇付款帳戶"
+    },
+    {
+      "name": "editor_83",
+      "value": "填寫商戶（選填）"
+    },
+    {
+      "name": "editor_84",
+      "value": "填寫地址（選填）"
+    },
+    {
+      "name": "editor_85",
+      "value": "地圖選點"
+    },
+    {
+      "name": "editor_86",
+      "value": "待報銷"
+    },
+    {
+      "name": "editor_87",
+      "value": "手續費計入預算"
+    },
+    {
+      "name": "editor_88",
+      "value": "餘額暫不可用"
+    },
+    {
+      "name": "editor_89",
+      "value": "轉帳用途"
+    },
+    {
+      "name": "editor_90",
+      "value": "選擇收支分類"
+    },
+    {
+      "name": "editor_91",
+      "value": "新增帳戶"
+    },
+    {
+      "name": "editor_92",
+      "value": "已選中父分類；關閉可保留，或繼續選擇子分類"
+    },
+    {
+      "name": "editor_93",
+      "value": "預付款需要付款帳戶，請點選上方新增帳戶後繼續儲存。"
+    },
+    {
+      "name": "editor_94",
+      "value": "暫無可選帳戶，請新增帳戶或檢查轉出、轉入帳戶是否不同。"
+    },
+    {
+      "name": "editor_95",
+      "value": "暫無帳戶，可點選上方新增帳戶，也可以不使用帳戶記帳。"
+    },
+    {
+      "name": "editor_96",
+      "value": "關閉"
+    },
+    {
+      "name": "editor_97",
+      "value": "繼續輸入金額"
+    },
+    {
+      "name": "editor_98",
+      "value": "優惠"
+    },
+    {
+      "name": "editor_99",
+      "value": "編輯優惠金額"
+    },
+    {
+      "name": "editor_100",
+      "value": "儲存預付"
+    },
+    {
+      "name": "editor_101",
+      "value": "編輯轉帳"
+    },
+    {
+      "name": "editor_102",
+      "value": "編輯收入"
+    },
+    {
+      "name": "editor_103",
+      "value": "轉帳"
+    },
+    {
+      "name": "editor_104",
+      "value": "實際轉出 "
+    },
+    {
+      "name": "editor_105",
+      "value": "收入 "
+    },
+    {
+      "name": "editor_106",
+      "value": "實付 "
+    },
+    {
+      "name": "editor_107",
+      "value": "點選編輯上方收入金額"
+    },
+    {
+      "name": "editor_108",
+      "value": "點選編輯上方原金額"
+    },
+    {
+      "name": "editor_109",
+      "value": "儲存修改"
+    },
+    {
+      "name": "editor_110",
+      "value": "儲存預付款"
+    },
+    {
+      "name": "editor_111",
+      "value": "儲存帳目"
+    },
+    {
+      "name": "editor_112",
+      "value": "關閉記一筆"
+    },
+    {
+      "name": "recovery_1",
+      "value": "（已歸檔）"
+    },
+    {
+      "name": "recovery_2",
+      "value": "回款已更新，頁面重新整理失敗，請返回後重新讀取"
+    },
+    {
+      "name": "recovery_3",
+      "value": "到帳帳戶"
+    },
+    {
+      "name": "recovery_4",
+      "value": "退款"
+    },
+    {
+      "name": "recovery_5",
+      "value": "報銷"
+    },
+    {
+      "name": "recovery_6",
+      "value": "請輸入大於 0 的到帳金額"
+    },
+    {
+      "name": "recovery_7",
+      "value": "請輸入有效金額，小數位須符合原支出幣種"
+    },
+    {
+      "name": "recovery_8",
+      "value": "參考匯率暫不可用，可手動填寫"
+    },
+    {
+      "name": "recovery_9",
+      "value": "刪除回款"
+    },
+    {
+      "name": "recovery_10",
+      "value": "，已選擇"
+    },
+    {
+      "name": "recovery_11",
+      "value": "記錄"
+    },
+    {
+      "name": "recovery_12",
+      "value": "本次收回原支出金額 · "
+    },
+    {
+      "name": "recovery_13",
+      "value": "全部剩餘"
+    },
+    {
+      "name": "recovery_14",
+      "value": "原幣 → 到帳幣種匯率"
+    },
+    {
+      "name": "recovery_15",
+      "value": "實際到帳金額（可選）"
+    },
+    {
+      "name": "recovery_16",
+      "value": "獲取官方參考匯率"
+    },
+    {
+      "name": "recovery_17",
+      "value": "選擇到帳帳戶，當前"
+    },
+    {
+      "name": "recovery_18",
+      "value": "到帳時間"
+    },
+    {
+      "name": "recovery_19",
+      "value": "選擇到帳日期和時間"
+    },
+    {
+      "name": "recovery_20",
+      "value": "新增備註（選填）"
+    },
+    {
+      "name": "recovery_21",
+      "value": "按到帳日期衝減支出和對應預算。這筆匯入回款保留原帳戶餘額，修改後仍不影響餘額。"
+    },
+    {
+      "name": "recovery_22",
+      "value": "按到帳日期衝減支出；原支出計入預算時，同步衝減對應預算。"
+    },
+    {
+      "name": "recovery_23",
+      "value": "確認"
+    },
+    {
+      "name": "recovery_24",
+      "value": "刪除這筆"
+    },
+    {
+      "name": "recovery_25",
+      "value": "報銷到帳"
+    },
+    {
+      "name": "cloud_1",
+      "value": "尚未請求同步"
+    },
+    {
+      "name": "cloud_2",
+      "value": "未能確認華為帳號，請重新登入"
+    },
+    {
+      "name": "cloud_3",
+      "value": "校驗帳號"
+    },
+    {
+      "name": "cloud_4",
+      "value": "當前裝置暫不支援雲檔案同步"
+    },
+    {
+      "name": "cloud_5",
+      "value": "初始化雲同步"
+    },
+    {
+      "name": "cloud_6",
+      "value": "請求雲同步"
+    },
+    {
+      "name": "cloud_7",
+      "value": "已請求同步，等待系統完成"
+    },
+    {
+      "name": "cloud_8",
+      "value": "讀取同步狀態"
+    },
+    {
+      "name": "cloud_9",
+      "value": "讀取備份目錄"
+    },
+    {
+      "name": "cloud_10",
+      "value": "已連線華為帳號；備份前請在系統雲空間中開啟本應用同步"
+    },
+    {
+      "name": "cloud_11",
+      "value": "已退出登入"
+    },
+    {
+      "name": "cloud_12",
+      "value": "退出登入未完成，請重試"
+    },
+    {
+      "name": "cloud_13",
+      "value": "雲備份操作"
+    },
+    {
+      "name": "cloud_14",
+      "value": "列出系統雲根目錄"
+    },
+    {
+      "name": "cloud_15",
+      "value": "列出本帳號備份目錄"
+    },
+    {
+      "name": "cloud_16",
+      "value": "讀取備份檔案屬性"
+    },
+    {
+      "name": "cloud_17",
+      "value": "華為帳號已退出或發生變化，請重新連線後操作"
+    },
+    {
+      "name": "cloud_18",
+      "value": "已取消登入"
+    },
+    {
+      "name": "cloud_19",
+      "value": "應用身份校驗未透過，暫時無法登入華為帳號"
+    },
+    {
+      "name": "cloud_20",
+      "value": "當前裝置暫不支援雲檔案同步，請使用本地備份或 WebDAV"
+    },
+    {
+      "name": "cloud_21",
+      "value": "雲空間尚未就緒，請登入系統華為帳號並開啟本應用同步"
+    },
+    {
+      "name": "cloud_22",
+      "value": "網絡不可用，請連線網絡後重試"
+    },
+    {
+      "name": "cloud_23",
+      "value": "電量過低，請充電後重試同步"
+    },
+    {
+      "name": "cloud_24",
+      "value": "完整備份包上限為 32 MiB，請檢查備份大小"
+    },
+    {
+      "name": "cloud_25",
+      "value": "備份下載未完成，請檢查網絡和雲空間後重試"
+    },
+    {
+      "name": "cloud_26",
+      "value": "失敗：檔案系統拒絕訪問。同步開關開啟後仍可能發生目錄訪問異常，需進一步檢查雲目錄掛載或檔案許可權"
+    },
+    {
+      "name": "cloud_27",
+      "value": "失敗：當前應用沒有訪問許可權"
+    },
+    {
+      "name": "cloud_28",
+      "value": "失敗：裝置可用儲存空間不足"
+    },
+    {
+      "name": "cloud_29",
+      "value": "失敗：無法連線系統雲同步服務，請稍後重試"
+    },
+    {
+      "name": "cloud_30",
+      "value": "失敗，請稍後重試"
+    },
+    {
+      "name": "cloud_31",
+      "value": "（錯誤碼："
+    },
+    {
+      "name": "cloud_32",
+      "value": "雲空間同步已完成"
+    },
+    {
+      "name": "cloud_33",
+      "value": "同步後讀取備份目錄"
+    },
+    {
+      "name": "cloud_34",
+      "value": "雲空間不足，同步已暫停"
+    },
+    {
+      "name": "cloud_35",
+      "value": "網絡不可用，同步已暫停"
+    },
+    {
+      "name": "cloud_36",
+      "value": "同步未完成，請稍後重試"
+    },
+    {
+      "name": "cloud_37",
+      "value": "同步已暫停"
+    },
+    {
+      "name": "cloud_38",
+      "value": "正在與雲空間同步…"
+    },
+    {
+      "name": "cloud_39",
+      "value": "備份到華為雲空間？"
+    },
+    {
+      "name": "cloud_40",
+      "value": "將完整帳本、帳戶、分類、備註和圖片附件寫入當前華為帳號的雲空間，備份包未另設密碼。請確認裝置當前登入的是你的帳號。"
+    },
+    {
+      "name": "cloud_41",
+      "value": "開始備份"
+    },
+    {
+      "name": "cloud_42",
+      "value": "正在生成完整備份…"
+    },
+    {
+      "name": "cloud_43",
+      "value": "備份已寫入雲目錄，等待系統同步；可稍後檢視同步狀態"
+    },
+    {
+      "name": "cloud_44",
+      "value": "刪除這份雲備份？"
+    },
+    {
+      "name": "cloud_45",
+      "value": " MiB\n刪除將同步到雲端及其他裝置，無法透過本應用撤銷。不影響當前帳本和其他備份。"
+    },
+    {
+      "name": "cloud_46",
+      "value": "刪除備份"
+    },
+    {
+      "name": "cloud_47",
+      "value": "備份已從本地雲目錄刪除，等待雲端同步"
+    },
+    {
+      "name": "cloud_48",
+      "value": "備份已從本地雲目錄刪除，但請求同步失敗，請稍後重新整理重試"
+    },
+    {
+      "name": "cloud_49",
+      "value": "正在下載並校驗備份…"
+    },
+    {
+      "name": "cloud_50",
+      "value": "用雲備份替換當前帳本？"
+    },
+    {
+      "name": "cloud_51",
+      "value": "當前本地資料將被替換，應用會保留恢復前副本。多臺裝置的帳目不會自動合併。"
+    },
+    {
+      "name": "cloud_52",
+      "value": "帳本已恢復，請返回重試頁面讀取"
+    },
+    {
+      "name": "cloud_53",
+      "value": "恢復中斷，恢復前副本已保留，請退出並重新開啟應用"
+    },
+    {
+      "name": "cloud_54",
+      "value": "恢復未完成，已還原原帳本"
+    },
+    {
+      "name": "cloud_55",
+      "value": "請前往系統設定 → 華為帳號 → 雲空間，開啟本應用同步"
+    },
+    {
+      "name": "cloud_56",
+      "value": "暫無記錄"
+    },
+    {
+      "name": "cloud_57",
+      "value": "登入華為帳號"
+    },
+    {
+      "name": "cloud_58",
+      "value": "連線後使用雲空間備份"
+    },
+    {
+      "name": "cloud_59",
+      "value": "登入後可備份和恢復帳本。未登入也可正常記帳和使用本地備份。"
+    },
+    {
+      "name": "cloud_60",
+      "value": "當前裝置暫不支援華為帳號登入元件，可繼續使用本地備份。"
+    },
+    {
+      "name": "cloud_61",
+      "value": "雲空間備份"
+    },
+    {
+      "name": "cloud_62",
+      "value": "最近系統同步："
+    },
+    {
+      "name": "cloud_63",
+      "value": "前往雲空間設定"
+    },
+    {
+      "name": "cloud_64",
+      "value": "處理中…"
+    },
+    {
+      "name": "cloud_65",
+      "value": "立即備份"
+    },
+    {
+      "name": "cloud_66",
+      "value": "備份記錄"
+    },
+    {
+      "name": "cloud_67",
+      "value": "重新整理"
+    },
+    {
+      "name": "cloud_68",
+      "value": "記錄來自雲目錄；檔案寫入成功不代表已上傳完成，請結合系統同步狀態檢視。"
+    },
+    {
+      "name": "cloud_69",
+      "value": "暫無備份記錄，開啟同步後可重新整理檢視"
+    },
+    {
+      "name": "cloud_70",
+      "value": "正在讀取備份記錄…"
+    },
+    {
+      "name": "cloud_71",
+      "value": "備份記錄尚未讀取成功，請重新整理重試"
+    },
+    {
+      "name": "cloud_72",
+      "value": "備份的更多操作"
+    },
+    {
+      "name": "cloud_73",
+      "value": "檢視並恢復"
+    },
+    {
+      "name": "cloud_74",
+      "value": "恢復帳本"
+    },
+    {
+      "name": "cloud_75",
+      "value": "退出登入"
+    },
+    {
+      "name": "cloud_76",
+      "value": "雲備份包含完整帳本和附件，不會自動合併多裝置帳目。退出登入會撤銷本應用的華為帳號授權，下次登入需重新同意；不會退出系統華為帳號或刪除已有備份。"
+    },
+    {
+      "name": "cloud_77",
+      "value": "登入不會自動建立備份，備份操作需要你手動確認。"
+    },
+    {
+      "name": "export_1",
+      "value": "帳本暫時無法讀取，請返回後重試"
+    },
+    {
+      "name": "export_2",
+      "value": "匯出結束日期不能早於開始日期"
+    },
+    {
+      "name": "export_3",
+      "value": "匯出範圍讀取失敗，請重試"
+    },
+    {
+      "name": "export_4",
+      "value": "全部帳戶"
+    },
+    {
+      "name": "export_5",
+      "value": "CSV 未能儲存，請檢查儲存空間後重試"
+    },
+    {
+      "name": "export_6",
+      "value": "Excel 檔案未能儲存，請檢查儲存空間後重試"
+    },
+    {
+      "name": "export_7",
+      "value": "附件 ZIP 未能儲存，請檢查圖片資源後重試"
+    },
+    {
+      "name": "export_8",
+      "value": "匯出帳目"
+    },
+    {
+      "name": "export_9",
+      "value": "起止日期均包含，可跨月選擇。"
+    },
+    {
+      "name": "export_10",
+      "value": "正在統計可匯出帳目…"
+    },
+    {
+      "name": "export_11",
+      "value": "正在匯出"
+    },
+    {
+      "name": "export_12",
+      "value": "匯出 CSV"
+    },
+    {
+      "name": "export_13",
+      "value": "匯出 Excel"
+    },
+    {
+      "name": "export_14",
+      "value": "匯出欄位"
+    },
+    {
+      "name": "export_15",
+      "value": "可選擇日期、金額、商戶、地址、座標、待報銷狀態及關聯支出 ID 等欄位。報銷和退款單獨匯出為回款行，回導時需保留帳目 ID、型別和關聯支出 ID，幷包含原支出或目標帳本已有原支出。"
+    },
+    {
+      "name": "export_16",
+      "value": "CSV 使用 UTF-8 BOM 和標準引號轉義。“匯出含圖片 ZIP”會附帶當前篩選範圍的圖片；完整恢復仍使用本地或 WebDAV 備份。"
+    },
+    {
+      "name": "export_17",
+      "value": "帳目匯出"
+    },
+    {
+      "name": "import_1",
+      "value": "CSV 表格|.csv"
+    },
+    {
+      "name": "import_2",
+      "value": "CSV 無法讀取，請檢查檔案編碼、引號和表頭"
+    },
+    {
+      "name": "import_3",
+      "value": "Excel 工作簿|.xlsx"
+    },
+    {
+      "name": "import_4",
+      "value": "Excel 檔案無法讀取，請檢查工作簿和工作表"
+    },
+    {
+      "name": "import_5",
+      "value": "不對映"
+    },
+    {
+      "name": "import_6",
+      "value": "微信帳單"
+    },
+    {
+      "name": "import_7",
+      "value": "支付寶帳單"
+    },
+    {
+      "name": "import_8",
+      "value": "Excel 工作簿"
+    },
+    {
+      "name": "import_9",
+      "value": "CSV 檔案"
+    },
+    {
+      "name": "import_10",
+      "value": " · 空行"
+    },
+    {
+      "name": "import_11",
+      "value": "製表符"
+    },
+    {
+      "name": "import_12",
+      "value": "分號"
+    },
+    {
+      "name": "import_13",
+      "value": "逗號"
+    },
+    {
+      "name": "import_14",
+      "value": "選擇已儲存模板"
+    },
+    {
+      "name": "import_15",
+      "value": "欄位對映模板已儲存"
+    },
+    {
+      "name": "import_16",
+      "value": "請填寫模板名稱後再儲存"
+    },
+    {
+      "name": "import_17",
+      "value": "刪除這個欄位對映模板？"
+    },
+    {
+      "name": "import_18",
+      "value": "模板刪除後不能恢復，之後可以重新儲存。"
+    },
+    {
+      "name": "import_19",
+      "value": "欄位對映模板已刪除"
+    },
+    {
+      "name": "import_20",
+      "value": "交易狀態跳過"
+    },
+    {
+      "name": "import_21",
+      "value": "帳戶未匹配"
+    },
+    {
+      "name": "import_22",
+      "value": "日期無效"
+    },
+    {
+      "name": "import_23",
+      "value": "金額異常"
+    },
+    {
+      "name": "import_24",
+      "value": "分類未匹配"
+    },
+    {
+      "name": "import_25",
+      "value": "型別未識別"
+    },
+    {
+      "name": "import_26",
+      "value": "已完成"
+    },
+    {
+      "name": "import_27",
+      "value": "匯入中"
+    },
+    {
+      "name": "import_28",
+      "value": "失敗"
+    },
+    {
+      "name": "import_29",
+      "value": "已校驗"
+    },
+    {
+      "name": "import_30",
+      "value": "待確認"
+    },
+    {
+      "name": "import_31",
+      "value": "空"
+    },
+    {
+      "name": "import_32",
+      "value": "未對映"
+    },
+    {
+      "name": "import_33",
+      "value": "帳戶餘額已按記錄更新"
+    },
+    {
+      "name": "import_34",
+      "value": "當前帳戶餘額未改變"
+    },
+    {
+      "name": "import_35",
+      "value": "匯入未完成：分類與收支型別不匹配"
+    },
+    {
+      "name": "import_36",
+      "value": "匯入未完成：帳戶不可用"
+    },
+    {
+      "name": "import_37",
+      "value": "匯入未完成：轉帳的轉出、轉入帳戶無效"
+    },
+    {
+      "name": "import_38",
+      "value": "匯入未完成：還款的轉入帳戶必須是負債帳戶"
+    },
+    {
+      "name": "import_39",
+      "value": "檔案中的帳本幣種與當前帳本不同，請切換到相同幣種的帳本後匯入"
+    },
+    {
+      "name": "import_40",
+      "value": "沒有可匯入的有效行"
+    },
+    {
+      "name": "import_41",
+      "value": "未匹配"
+    },
+    {
+      "name": "import_42",
+      "value": "匯入帳目"
+    },
+    {
+      "name": "import_43",
+      "value": "預設只補歷史帳目，不改變當前帳戶餘額。未匹配分類歸入“其它”；未匹配帳戶按不使用帳戶匯入。"
+    },
+    {
+      "name": "import_44",
+      "value": "正在讀取"
+    },
+    {
+      "name": "import_45",
+      "value": "選擇 CSV"
+    },
+    {
+      "name": "import_46",
+      "value": "選擇 Excel"
+    },
+    {
+      "name": "import_47",
+      "value": "欄位對映"
+    },
+    {
+      "name": "import_48",
+      "value": "工作表"
+    },
+    {
+      "name": "import_49",
+      "value": "表頭行"
+    },
+    {
+      "name": "import_50",
+      "value": "分隔符"
+    },
+    {
+      "name": "import_51",
+      "value": "模板名稱"
+    },
+    {
+      "name": "import_52",
+      "value": "更新模板"
+    },
+    {
+      "name": "import_53",
+      "value": "儲存模板"
+    },
+    {
+      "name": "import_54",
+      "value": "刪除模板"
+    },
+    {
+      "name": "import_55",
+      "value": "日期"
+    },
+    {
+      "name": "import_56",
+      "value": "型別"
+    },
+    {
+      "name": "import_57",
+      "value": "金額"
+    },
+    {
+      "name": "import_58",
+      "value": "分類"
+    },
+    {
+      "name": "import_59",
+      "value": "轉帳優惠"
+    },
+    {
+      "name": "import_60",
+      "value": "費入預算"
+    },
+    {
+      "name": "import_61",
+      "value": "來源編號"
+    },
+    {
+      "name": "import_62",
+      "value": "緯度"
+    },
+    {
+      "name": "import_63",
+      "value": "經度"
+    },
+    {
+      "name": "import_64",
+      "value": "經緯度使用十進位制度數，須同時填寫或同時留空；沒有座標也可匯入地址文字。"
+    },
+    {
+      "name": "import_65",
+      "value": "計入預算"
+    },
+    {
+      "name": "import_66",
+      "value": "預算分類顏色"
+    },
+    {
+      "name": "import_67",
+      "value": "關聯支出ID"
+    },
+    {
+      "name": "import_68",
+      "value": "報銷、退款按正數金額匯入，必須關聯原支出；按到帳日期衝減支出。找不到關聯記錄時整批不寫入。"
+    },
+    {
+      "name": "import_69",
+      "value": "交易狀態"
+    },
+    {
+      "name": "import_70",
+      "value": "分類和帳戶預設使用兜底或不使用帳戶；需要保留原始名稱時可開啟自動建立。"
+    },
+    {
+      "name": "import_71",
+      "value": "自動建立缺失分類"
+    },
+    {
+      "name": "import_72",
+      "value": "未匹配分類會按檔案原名稱建立"
+    },
+    {
+      "name": "import_73",
+      "value": "未匹配分類歸入“其它/其他”"
+    },
+    {
+      "name": "import_74",
+      "value": "自動建立缺失帳戶"
+    },
+    {
+      "name": "import_75",
+      "value": "未匹配帳戶會按名稱建立"
+    },
+    {
+      "name": "import_76",
+      "value": "未匹配帳戶按不使用帳戶匯入"
+    },
+    {
+      "name": "import_77",
+      "value": "按記錄更新余額"
+    },
+    {
+      "name": "import_78",
+      "value": "提交後將改變所選帳戶餘額"
+    },
+    {
+      "name": "import_79",
+      "value": "預設只補帳目，不改變當前餘額"
+    },
+    {
+      "name": "import_80",
+      "value": "轉帳手續費計入預算"
+    },
+    {
+      "name": "import_81",
+      "value": "手續費會進入預算統計"
+    },
+    {
+      "name": "import_82",
+      "value": "手續費仍計入支出，但不佔用預算"
+    },
+    {
+      "name": "import_83",
+      "value": "可匯入"
+    },
+    {
+      "name": "import_84",
+      "value": "原始："
+    },
+    {
+      "name": "import_85",
+      "value": "取消匯入此重複項"
+    },
+    {
+      "name": "import_86",
+      "value": "仍然匯入此重複項"
+    },
+    {
+      "name": "import_87",
+      "value": "取消匯入"
+    },
+    {
+      "name": "import_88",
+      "value": "確認匯入"
+    },
+    {
+      "name": "import_89",
+      "value": "匯入記錄"
+    },
+    {
+      "name": "import_90",
+      "value": "完成匯入後會在這裡保留批次和問題行記錄。"
+    },
+    {
+      "name": "import_91",
+      "value": "重複"
+    },
+    {
+      "name": "import_92",
+      "value": "問題"
+    },
+    {
+      "name": "import_93",
+      "value": "待校驗"
+    },
+    {
+      "name": "import_94",
+      "value": "無原始內容"
+    },
+    {
+      "name": "import_95",
+      "value": "正在寫入帳目"
+    },
+    {
+      "name": "import_96",
+      "value": "帳目匯入"
+    },
+    {
+      "name": "search_1",
+      "value": "搜尋暫時失敗，請重試"
+    },
+    {
+      "name": "search_2",
+      "value": "✓ 全部帳戶"
+    },
+    {
+      "name": "search_3",
+      "value": "已選帳戶"
+    },
+    {
+      "name": "search_4",
+      "value": "輸入關鍵詞搜尋全部帳單"
+    },
+    {
+      "name": "search_5",
+      "value": "正在搜尋…"
+    },
+    {
+      "name": "search_6",
+      "value": "沒有找到相關帳單"
+    },
+    {
+      "name": "swipe_1",
+      "value": "核銷"
+    },
+    {
+      "name": "swipe_2",
+      "value": "追加付款"
+    },
+    {
+      "name": "swipe_3",
+      "value": "編輯專案"
+    },
+    {
+      "name": "swipe_4",
+      "value": "檢視流水"
+    },
+    {
+      "name": "swipe_5",
+      "value": "檢視"
+    },
+    {
+      "name": "moneyfield_1",
+      "value": "請輸入符合幣種小數位的非負金額，且不能超出金額上限"
+    },
+    {
+      "name": "prepaid_1",
+      "value": "新增預付款"
+    },
+    {
+      "name": "prepaid_2",
+      "value": "編輯預付款"
+    },
+    {
+      "name": "prepaid_3",
+      "value": "核銷預付款"
+    },
+    {
+      "name": "prepaid_4",
+      "value": "退回剩餘款"
+    },
+    {
+      "name": "prepaid_5",
+      "value": "預付"
+    },
+    {
+      "name": "prepaid_6",
+      "value": "已到期 · 請核銷或聯絡退款"
+    },
+    {
+      "name": "prepaid_7",
+      "value": "今天到期"
+    },
+    {
+      "name": "prepaid_8",
+      "value": " 天后到期"
+    },
+    {
+      "name": "prepaid_9",
+      "value": "核銷或退款不能超過剩餘金額，請重新整理後再操作"
+    },
+    {
+      "name": "prepaid_10",
+      "value": "專案還有有效流水或未完成草稿，不能刪除，請重新整理後檢視"
+    },
+    {
+      "name": "prepaid_11",
+      "value": "這已是最後一條流水，請重新整理後確認撤銷並刪除專案"
+    },
+    {
+      "name": "prepaid_12",
+      "value": "關聯帳目仍有其他引用，請先處理後再刪除"
+    },
+    {
+      "name": "prepaid_13",
+      "value": "空專案清理校驗未透過，操作已回滾，請重新整理後重試"
+    },
+    {
+      "name": "prepaid_14",
+      "value": "專案已變化，請重新整理後再操作；只能撤銷最近一條流水"
+    },
+    {
+      "name": "prepaid_15",
+      "value": "付款／到帳帳戶不可用，請重新選擇"
+    },
+    {
+      "name": "prepaid_16",
+      "value": "關聯支出已有退款或報銷，請先處理關聯回款"
+    },
+    {
+      "name": "prepaid_17",
+      "value": "請選擇有效的收支分類和預算分類"
+    },
+    {
+      "name": "prepaid_18",
+      "value": "請檢查金額、日期、幣種和匯率後重試"
+    },
+    {
+      "name": "prepaid_19",
+      "value": "預付款暫時無法讀取，請重試"
+    },
+    {
+      "name": "prepaid_20",
+      "value": "當前沒有可核銷或退款的餘額"
+    },
+    {
+      "name": "prepaid_21",
+      "value": "預付款幣種"
+    },
+    {
+      "name": "prepaid_22",
+      "value": "請先在“資產帳戶”中新增付款／到帳帳戶"
+    },
+    {
+      "name": "prepaid_23",
+      "value": "請先新增對應的收支分類"
+    },
+    {
+      "name": "prepaid_24",
+      "value": "選擇分類"
+    },
+    {
+      "name": "prepaid_25",
+      "value": "不設定"
+    },
+    {
+      "name": "prepaid_26",
+      "value": "請先選擇有效日期"
+    },
+    {
+      "name": "prepaid_27",
+      "value": "參考匯率暫不可用，可手動填寫匯率"
+    },
+    {
+      "name": "prepaid_28",
+      "value": "圖片暫未新增，可重新選擇"
+    },
+    {
+      "name": "prepaid_29",
+      "value": "已儲存"
+    },
+    {
+      "name": "prepaid_30",
+      "value": "已儲存，彙總重新整理失敗，請返回後重新讀取"
+    },
+    {
+      "name": "prepaid_31",
+      "value": "撤銷並刪除專案？"
+    },
+    {
+      "name": "prepaid_32",
+      "value": "撤銷最近一條流水？"
+    },
+    {
+      "name": "prepaid_33",
+      "value": "\n關聯的預付款餘額、帳戶流水和支出將一起撤回。"
+    },
+    {
+      "name": "prepaid_34",
+      "value": "\n這是最後一條有效流水，撤銷後將同時刪除“"
+    },
+    {
+      "name": "prepaid_35",
+      "value": "”專案及已撤銷記錄，無法恢復。存在未完成草稿時不會刪除，本次撤銷也不會執行。"
+    },
+    {
+      "name": "prepaid_36",
+      "value": "撤銷並刪除專案"
+    },
+    {
+      "name": "prepaid_37",
+      "value": "撤銷流水"
+    },
+    {
+      "name": "prepaid_38",
+      "value": "已撤銷"
+    },
+    {
+      "name": "prepaid_39",
+      "value": "已刪除空專案"
+    },
+    {
+      "name": "prepaid_40",
+      "value": "專案已刪除，彙總重新整理失敗，請返回後重新讀取"
+    },
+    {
+      "name": "prepaid_41",
+      "value": "刪除空專案？"
+    },
+    {
+      "name": "prepaid_42",
+      "value": "將徹底刪除“"
+    },
+    {
+      "name": "prepaid_43",
+      "value": "”及已撤銷記錄，帳戶餘額保持不變，無法恢復。存在有效流水或未完成草稿時禁止刪除。"
+    },
+    {
+      "name": "prepaid_44",
+      "value": "刪除空專案"
+    },
+    {
+      "name": "prepaid_45",
+      "value": "專案名稱"
+    },
+    {
+      "name": "prepaid_46",
+      "value": "專案名稱，例如：健身課程、儲值卡"
+    },
+    {
+      "name": "prepaid_47",
+      "value": "商戶（選填）"
+    },
+    {
+      "name": "prepaid_48",
+      "value": "到期日期"
+    },
+    {
+      "name": "prepaid_49",
+      "value": "清除到期日期"
+    },
+    {
+      "name": "prepaid_50",
+      "value": "計入淨資產"
+    },
+    {
+      "name": "prepaid_51",
+      "value": "專案備註（選填）"
+    },
+    {
+      "name": "prepaid_52",
+      "value": "本次預付金額"
+    },
+    {
+      "name": "prepaid_53",
+      "value": "本次核銷金額"
+    },
+    {
+      "name": "prepaid_54",
+      "value": "本次退回原餘額"
+    },
+    {
+      "name": "prepaid_55",
+      "value": "確認核銷"
+    },
+    {
+      "name": "prepaid_56",
+      "value": "確認退款"
+    },
+    {
+      "name": "prepaid_57",
+      "value": "儲存付款"
+    },
+    {
+      "name": "prepaid_58",
+      "value": "剩餘 "
+    },
+    {
+      "name": "prepaid_59",
+      "value": "參考匯率：1 "
+    },
+    {
+      "name": "prepaid_60",
+      "value": "結算匯率：1 "
+    },
+    {
+      "name": "prepaid_61",
+      "value": "實際帳戶金額 "
+    },
+    {
+      "name": "prepaid_62",
+      "value": "（選填）"
+    },
+    {
+      "name": "prepaid_63",
+      "value": "獲取參考匯率"
+    },
+    {
+      "name": "prepaid_64",
+      "value": "歐洲中央銀行 ECB · 官網免費參考匯率"
+    },
+    {
+      "name": "prepaid_65",
+      "value": "退款差額支出分類"
+    },
+    {
+      "name": "prepaid_66",
+      "value": "退款差額收入分類"
+    },
+    {
+      "name": "prepaid_67",
+      "value": "按歷史付款成本計支出，不會再次扣付款帳戶"
+    },
+    {
+      "name": "prepaid_68",
+      "value": "本次流水備註（選填）"
+    },
+    {
+      "name": "prepaid_69",
+      "value": "移除待儲存圖片"
+    },
+    {
+      "name": "prepaid_70",
+      "value": "新增原圖附件"
+    },
+    {
+      "name": "prepaid_71",
+      "value": "點選待儲存圖片可移除"
+    },
+    {
+      "name": "prepaid_72",
+      "value": "預付 "
+    },
+    {
+      "name": "prepaid_73",
+      "value": " · 核銷 "
+    },
+    {
+      "name": "prepaid_74",
+      "value": " · 退款 "
+    },
+    {
+      "name": "prepaid_75",
+      "value": "到期 "
+    },
+    {
+      "name": "prepaid_76",
+      "value": "剩餘歷史成本 ¥"
+    },
+    {
+      "name": "prepaid_77",
+      "value": " · 計入淨資產"
+    },
+    {
+      "name": "prepaid_78",
+      "value": " · 不計入淨資產"
+    },
+    {
+      "name": "prepaid_79",
+      "value": "流水記錄"
+    },
+    {
+      "name": "prepaid_80",
+      "value": " · 歷史成本 ¥"
+    },
+    {
+      "name": "prepaid_81",
+      "value": "付款 "
+    },
+    {
+      "name": "prepaid_82",
+      "value": "到帳 "
+    },
+    {
+      "name": "prepaid_83",
+      "value": "退款差額 "
+    },
+    {
+      "name": "prepaid_84",
+      "value": "，已單獨記錄收支"
+    },
+    {
+      "name": "prepaid_85",
+      "value": "核銷分類預設 · "
+    },
+    {
+      "name": "prepaid_86",
+      "value": "撤銷最近一條流水"
+    },
+    {
+      "name": "prepaid_87",
+      "value": "預付時轉為資產，核銷時計支出；到期不會自動清零"
+    },
+    {
+      "name": "prepaid_88",
+      "value": "待核銷"
+    },
+    {
+      "name": "prepaid_89",
+      "value": "已結清"
+    },
+    {
+      "name": "prepaid_90",
+      "value": "暫無"
+    },
+    {
+      "name": "prepaid_91",
+      "value": "預付款與核銷"
+    },
+    {
+      "name": "nature_1",
+      "value": "預算分類暫時無法讀取，請返回後重試"
+    },
+    {
+      "name": "nature_2",
+      "value": "已有同名預算分類"
+    },
+    {
+      "name": "nature_3",
+      "value": "預算分類已更新，請關閉後重新開啟"
+    },
+    {
+      "name": "nature_4",
+      "value": "請填寫名稱"
+    },
+    {
+      "name": "nature_5",
+      "value": "儲存失敗，請稍後重試"
+    },
+    {
+      "name": "nature_6",
+      "value": "歸檔這個預算分類？"
+    },
+    {
+      "name": "nature_7",
+      "value": "恢復這個預算分類？"
+    },
+    {
+      "name": "nature_8",
+      "value": "歷史帳目和預算繼續保留該分類，新記帳時不再顯示。"
+    },
+    {
+      "name": "nature_9",
+      "value": "恢復後可重新用於新支出和分類預算。"
+    },
+    {
+      "name": "nature_10",
+      "value": "歸檔"
+    },
+    {
+      "name": "nature_11",
+      "value": "恢復"
+    },
+    {
+      "name": "nature_12",
+      "value": "至少保留一個使用中的預算分類"
+    },
+    {
+      "name": "nature_13",
+      "value": "無法更新狀態，請重試"
+    },
+    {
+      "name": "nature_14",
+      "value": "內建"
+    },
+    {
+      "name": "nature_15",
+      "value": "的更多操作"
+    },
+    {
+      "name": "nature_16",
+      "value": "請輸入不透明顏色，格式為 #RRGGBB"
+    },
+    {
+      "name": "nature_17",
+      "value": "使用此顏色"
+    },
+    {
+      "name": "nature_18",
+      "value": "新增預算分類"
+    },
+    {
+      "name": "nature_19",
+      "value": "編輯預算分類"
+    },
+    {
+      "name": "nature_20",
+      "value": "點選輸入分類名稱，例如：健康投入"
+    },
+    {
+      "name": "nature_21",
+      "value": "顏色"
+    },
+    {
+      "name": "nature_22",
+      "value": "自定義顏色"
+    },
+    {
+      "name": "nature_23",
+      "value": "分類顏色"
+    },
+    {
+      "name": "nature_24",
+      "value": "歷史帳目和預算會保留。"
+    },
+    {
+      "name": "nature_25",
+      "value": "按支出目的分類，用於分配月度預算。"
+    },
+    {
+      "name": "nature_26",
+      "value": "暫無歸檔的預算分類"
+    },
+    {
+      "name": "nature_27",
+      "value": "暫無使用中的預算分類"
+    },
+    {
+      "name": "nature_28",
+      "value": "新增自定義預算分類"
+    },
+    {
+      "name": "stat_1",
+      "value": "統計資料暫時無法讀取，請稍後重試"
+    },
+    {
+      "name": "stat_2",
+      "value": "結束日期不能早於開始日期"
+    },
+    {
+      "name": "stat_3",
+      "value": "帳目明細暫時無法讀取，請稍後重試"
+    },
+    {
+      "name": "stat_4",
+      "value": "點選修改自定義日期範圍"
+    },
+    {
+      "name": "stat_5",
+      "value": "支出總額"
+    },
+    {
+      "name": "stat_6",
+      "value": "收入總額"
+    },
+    {
+      "name": "stat_7",
+      "value": "結餘  "
+    },
+    {
+      "name": "stat_8",
+      "value": "當前帳本"
+    },
+    {
+      "name": "stat_9",
+      "value": "暫無收支資料"
+    },
+    {
+      "name": "stat_10",
+      "value": " 支出 "
+    },
+    {
+      "name": "stat_11",
+      "value": " 收入 "
+    },
+    {
+      "name": "stat_12",
+      "value": " · 收入"
+    },
+    {
+      "name": "stat_13",
+      "value": " · 支出"
+    },
+    {
+      "name": "stat_14",
+      "value": "橫向拖動選擇日期，上方為收入、下方為支出，也可點選檢視金額"
+    },
+    {
+      "name": "stat_15",
+      "value": "上方為收入，下方為支出；圖表僅展示正向金額，支出總額已扣除報銷與退款。"
+    },
+    {
+      "name": "stat_16",
+      "value": "收入走勢"
+    },
+    {
+      "name": "stat_17",
+      "value": "支出走勢"
+    },
+    {
+      "name": "stat_18",
+      "value": "這個週期暫無收入走勢"
+    },
+    {
+      "name": "stat_19",
+      "value": "這個週期暫無支出走勢"
+    },
+    {
+      "name": "stat_20",
+      "value": "，橫向拖動或點選檢視日期和金額"
+    },
+    {
+      "name": "stat_21",
+      "value": "其他"
+    },
+    {
+      "name": "stat_22",
+      "value": "正淨額合計"
+    },
+    {
+      "name": "stat_23",
+      "value": "分類收入"
+    },
+    {
+      "name": "stat_24",
+      "value": "分類支出"
+    },
+    {
+      "name": "stat_25",
+      "value": "，選中檢視金額"
+    },
+    {
+      "name": "stat_26",
+      "value": "暫無可繪製的正淨額"
+    },
+    {
+      "name": "stat_27",
+      "value": "環形佔比僅包含淨額為正的分類，淨回款分類仍保留在下方排行。"
+    },
+    {
+      "name": "stat_28",
+      "value": "收入分類排行"
+    },
+    {
+      "name": "stat_29",
+      "value": "支出分類排行"
+    },
+    {
+      "name": "stat_30",
+      "value": "按一級分類彙總"
+    },
+    {
+      "name": "stat_31",
+      "value": "收起"
+    },
+    {
+      "name": "stat_32",
+      "value": "檢視全部"
+    },
+    {
+      "name": "stat_33",
+      "value": "這個週期還沒有收入"
+    },
+    {
+      "name": "stat_34",
+      "value": "這個週期還沒有支出"
+    },
+    {
+      "name": "stat_35",
+      "value": "預算分類排行"
+    },
+    {
+      "name": "stat_36",
+      "value": "僅統計計入預算的支出"
+    },
+    {
+      "name": "stat_37",
+      "value": "收入 · "
+    },
+    {
+      "name": "stat_38",
+      "value": "支出 · "
+    },
+    {
+      "name": "stat_39",
+      "value": "標籤排行"
+    },
+    {
+      "name": "stat_40",
+      "value": "多標籤帳目分別計入"
+    },
+    {
+      "name": "stat_41",
+      "value": "自定義統計範圍"
+    },
+    {
+      "name": "stat_42",
+      "value": "選擇起止日期，結束日期當天會包含在統計中。"
+    },
+    {
+      "name": "stat_43",
+      "value": "檢視統計"
+    },
+    {
+      "name": "stat_44",
+      "value": "帳目明細"
+    },
+    {
+      "name": "stat_45",
+      "value": "正在讀取明細…"
+    },
+    {
+      "name": "stat_46",
+      "value": "當前條件下沒有明細"
+    },
+    {
+      "name": "stat_47",
+      "value": "正在彙總帳目…"
+    },
+    {
+      "name": "stat_48",
+      "value": "標籤排行中，多標籤帳目會在每個標籤分別計入；轉帳本金不計入收支和標籤金額。"
+    },
+    {
+      "name": "stat_49",
+      "value": "統計"
+    },
+    {
+      "name": "support_1",
+      "value": "讀取中…"
+    },
+    {
+      "name": "support_2",
+      "value": "暫不可用"
+    },
+    {
+      "name": "support_3",
+      "value": "版本資訊讀取失敗"
+    },
+    {
+      "name": "support_4",
+      "value": "離開意見反饋？"
+    },
+    {
+      "name": "support_5",
+      "value": "離開後會清空當前頁面填寫的內容。你可以繼續編輯，或先複製內容。"
+    },
+    {
+      "name": "support_6",
+      "value": "繼續編輯"
+    },
+    {
+      "name": "support_7",
+      "value": "離開"
+    },
+    {
+      "name": "support_8",
+      "value": "請填寫反饋主題"
+    },
+    {
+      "name": "support_9",
+      "value": "請填寫反饋內容"
+    },
+    {
+      "name": "support_10",
+      "value": "已開啟郵件草稿，請在郵件應用中確認傳送。"
+    },
+    {
+      "name": "support_11",
+      "value": "未能開啟郵件應用。請複製反饋內容，傳送至 "
+    },
+    {
+      "name": "support_12",
+      "value": "收件人："
+    },
+    {
+      "name": "support_13",
+      "value": "已複製反饋內容和收件郵箱，請貼上到郵件中傳送。"
+    },
+    {
+      "name": "support_14",
+      "value": "複製失敗，請長按選擇需要的內容後重試"
+    },
+    {
+      "name": "support_15",
+      "value": "搜尋常見問題"
+    },
+    {
+      "name": "support_16",
+      "value": "，收起"
+    },
+    {
+      "name": "support_17",
+      "value": "，展開"
+    },
+    {
+      "name": "support_18",
+      "value": "沒有匹配的問題，請換個關鍵詞。"
+    },
+    {
+      "name": "support_19",
+      "value": "收件郵箱："
+    },
+    {
+      "name": "support_20",
+      "value": "主題"
+    },
+    {
+      "name": "support_21",
+      "value": "簡要描述問題或建議"
+    },
+    {
+      "name": "support_22",
+      "value": "反饋內容"
+    },
+    {
+      "name": "support_23",
+      "value": "請說明操作步驟、實際結果和期望結果"
+    },
+    {
+      "name": "support_24",
+      "value": "聯絡方式（選填）"
+    },
+    {
+      "name": "support_25",
+      "value": "方便回覆你的聯絡方式"
+    },
+    {
+      "name": "support_26",
+      "value": "將填寫內容和應用版本帶入郵件草稿，請在郵件應用內確認傳送。"
+    },
+    {
+      "name": "support_27",
+      "value": "開啟郵件應用"
+    },
+    {
+      "name": "support_28",
+      "value": "複製反饋內容"
+    },
+    {
+      "name": "support_29",
+      "value": "記錄收支、管理帳戶與預算。"
+    },
+    {
+      "name": "support_30",
+      "value": "當前版本"
+    },
+    {
+      "name": "support_31",
+      "value": "反饋郵箱"
+    },
+    {
+      "name": "support_32",
+      "value": "重新讀取版本"
+    },
+    {
+      "name": "tag_1",
+      "value": "標籤暫時無法讀取，請返回後重試"
+    },
+    {
+      "name": "tag_2",
+      "value": "已有同名標籤"
+    },
+    {
+      "name": "tag_3",
+      "value": "標籤已更新，請關閉後重新開啟"
+    },
+    {
+      "name": "tag_4",
+      "value": "請填寫標籤名稱"
+    },
+    {
+      "name": "tag_5",
+      "value": "刪除這個標籤？"
+    },
+    {
+      "name": "tag_6",
+      "value": "標籤已變更或暫時無法刪除，請重新整理後重試"
+    },
+    {
+      "name": "tag_7",
+      "value": "請選擇不透明顏色，格式為 #RRGGBB"
+    },
+    {
+      "name": "tag_8",
+      "value": "新增標籤"
+    },
+    {
+      "name": "tag_9",
+      "value": "編輯標籤"
+    },
+    {
+      "name": "tag_10",
+      "value": "標籤名稱"
+    },
+    {
+      "name": "tag_11",
+      "value": "點選輸入標籤名稱，例如：旅行"
+    },
+    {
+      "name": "tag_12",
+      "value": "自定義標籤顏色"
+    },
+    {
+      "name": "tag_13",
+      "value": "標籤顏色"
+    },
+    {
+      "name": "tag_14",
+      "value": "自定義顏色：#RRGGBB"
+    },
+    {
+      "name": "tag_15",
+      "value": "為帳目新增補充標記，可選擇多個。"
+    },
+    {
+      "name": "tag_16",
+      "value": "我的標籤"
+    },
+    {
+      "name": "tag_17",
+      "value": "＋ 新增標籤"
+    },
+    {
+      "name": "tag_18",
+      "value": "還沒有標籤"
+    },
+    {
+      "name": "tag_19",
+      "value": "新增後可在記帳時多選。"
+    },
+    {
+      "name": "tcolor_1",
+      "value": "顏色未儲存，請重新選擇後再試"
+    },
+    {
+      "name": "tcolor_2",
+      "value": "，另一收支型別已使用，不可選"
+    },
+    {
+      "name": "tcolor_3",
+      "value": "效果預覽"
+    },
+    {
+      "name": "tcolor_4",
+      "value": "支出顏色"
+    },
+    {
+      "name": "tcolor_5",
+      "value": "收入顏色"
+    },
+    {
+      "name": "tcolor_6",
+      "value": "轉帳顏色"
+    },
+    {
+      "name": "tcolor_7",
+      "value": "紅色、綠色不能同時用於支出和收入，已使用的顏色會在另一項停用。黑色可共用，深色模式下隨主題適配。"
+    },
+    {
+      "name": "tcolor_8",
+      "value": "恢復預設"
+    },
+    {
+      "name": "tcolor_9",
+      "value": "收支轉帳顏色"
+    },
+    {
+      "name": "webdav_1",
+      "value": "無法讀取連線資訊，請重新填寫並儲存。"
+    },
+    {
+      "name": "webdav_2",
+      "value": "連線資訊已移除"
+    },
+    {
+      "name": "webdav_3",
+      "value": "連線資訊已儲存"
+    },
+    {
+      "name": "webdav_4",
+      "value": "連線成功，資料夾中暫無小巧記帳備份"
+    },
+    {
+      "name": "webdav_5",
+      "value": "備份已上傳"
+    },
+    {
+      "name": "webdav_6",
+      "value": "備份檢查透過，請在下方確認恢復"
+    },
+    {
+      "name": "webdav_7",
+      "value": "WebDAV 備份"
+    },
+    {
+      "name": "webdav_8",
+      "value": "備份存到此地址下的 xiaoqiao 資料夾，不存在時自動建立。檔案未加密，請使用自己的可信伺服器。"
+    },
+    {
+      "name": "webdav_9",
+      "value": "HTTPS 父目錄地址"
+    },
+    {
+      "name": "webdav_10",
+      "value": "使用者名稱"
+    },
+    {
+      "name": "webdav_11",
+      "value": "密碼 / 應用密碼"
+    },
+    {
+      "name": "webdav_12",
+      "value": "儲存連線"
+    },
+    {
+      "name": "webdav_13",
+      "value": "測試並讀取備份"
+    },
+    {
+      "name": "webdav_14",
+      "value": "上傳當前帳本備份"
+    },
+    {
+      "name": "webdav_15",
+      "value": "移除連線資訊"
+    },
+    {
+      "name": "webdavc_1",
+      "value": "請填寫有效的 HTTPS 資料夾地址、使用者名稱和密碼。"
+    },
+    {
+      "name": "webdavc_2",
+      "value": "連線資訊合計不能超過 1024 位元組，請縮短地址或使用應用密碼。"
+    },
+    {
+      "name": "webdavc_3",
+      "value": "認證失敗或沒有訪問許可權，請檢查帳號和應用密碼。"
+    },
+    {
+      "name": "webdavc_4",
+      "value": "伺服器發生重定向，請填寫最終 HTTPS 資料夾地址。"
+    },
+    {
+      "name": "webdavc_5",
+      "value": "無法讀取 xiaoqiao 資料夾，請檢查父目錄地址、許可權及同名項是否為檔案。"
+    },
+    {
+      "name": "webdavc_6",
+      "value": "無法建立 xiaoqiao 資料夾，請確認父目錄存在並允許建立目錄。"
+    },
+    {
+      "name": "webdavc_7",
+      "value": "此備份超出 WebDAV 支援的 32 MiB 上限，請減少資源體積後重試。"
+    },
+    {
+      "name": "webdavc_8",
+      "value": "遠端已存在同名檔案，請重試生成新的備份。"
+    },
+    {
+      "name": "webdavc_9",
+      "value": "操作未完成，請檢查網絡、伺服器和備份檔案後重試。"
+    },
+    {
+      "name": "idx_1",
+      "value": "搜尋帳目"
+    },
+    {
+      "name": "idx_2",
+      "value": "帳目"
+    },
+    {
+      "name": "idx_3",
+      "value": "記一筆"
+    },
+    {
+      "name": "idx_4",
+      "value": "我的"
+    },
+    {
+      "name": "idx_5",
+      "value": "2026年10月"
+    },
+    {
+      "name": "idx_6",
+      "value": "升級本地帳本後，可使用帳本封面與最新記帳功能"
+    },
+    {
+      "name": "idx_7",
+      "value": "帳本暫時無法讀取，已有資料不會被覆蓋。請重試"
+    },
+    {
+      "name": "idx_8",
+      "value": "日常帳本"
+    },
+    {
+      "name": "idx_9",
+      "value": "請先等待帳本讀取完成"
+    },
+    {
+      "name": "idx_10",
+      "value": "帳本列表暫時無法讀取，請重試"
+    },
+    {
+      "name": "idx_11",
+      "value": "預覽樣例不修改帳本"
+    },
+    {
+      "name": "idx_12",
+      "value": "每月 "
+    },
+    {
+      "name": "idx_13",
+      "value": " 日"
+    },
+    {
+      "name": "idx_14",
+      "value": "帳本切換失敗，請返回重新整理後重試"
+    },
+    {
+      "name": "idx_15",
+      "value": "請填寫帳本名稱"
+    },
+    {
+      "name": "idx_16",
+      "value": "帳本名稱最多 40 個字元"
+    },
+    {
+      "name": "idx_17",
+      "value": "已有同名帳本，請換一個名稱"
+    },
+    {
+      "name": "idx_18",
+      "value": "已有流水、預算或預付款，不能修改帳本幣種"
+    },
+    {
+      "name": "idx_19",
+      "value": "帳本已在別處更新，請關閉後重新開啟"
+    },
+    {
+      "name": "idx_20",
+      "value": "帳本未能儲存，請稍後重試"
+    },
+    {
+      "name": "idx_21",
+      "value": "徹底刪除帳本？"
+    },
+    {
+      "name": "idx_22",
+      "value": "”及其 "
+    },
+    {
+      "name": "idx_23",
+      "value": " 筆交易、預算和專屬圖片將被刪除，無法恢復使用。帳戶當前餘額保持不變，並保留通用的餘額結轉記錄。\n本次不建立備份，刪除後無法撤銷。"
+    },
+    {
+      "name": "idx_24",
+      "value": "徹底刪除"
+    },
+    {
+      "name": "idx_25",
+      "value": "帳本已刪除，帳戶餘額未變；部分圖片待下次啟動清理"
+    },
+    {
+      "name": "idx_26",
+      "value": "帳本已徹底刪除，帳戶餘額未變"
+    },
+    {
+      "name": "idx_27",
+      "value": "請先恢復帳本，將未結清的預付款核銷或退款結清，再歸檔刪除"
+    },
+    {
+      "name": "idx_28",
+      "value": "帳本狀態或內容已變化，請重新整理後重試"
+    },
+    {
+      "name": "idx_29",
+      "value": "帳本刪除未確認，請重新整理檢查，勿重複操作"
+    },
+    {
+      "name": "idx_30",
+      "value": "歸檔這個帳本嗎？"
+    },
+    {
+      "name": "idx_31",
+      "value": "恢復使用這個帳本？"
+    },
+    {
+      "name": "idx_32",
+      "value": "帳本已歸檔"
+    },
+    {
+      "name": "idx_33",
+      "value": "至少需要保留一個未歸檔帳本"
+    },
+    {
+      "name": "idx_34",
+      "value": "帳本狀態未能儲存，請重試"
+    },
+    {
+      "name": "idx_35",
+      "value": "帳本恢復中斷，恢復前副本已保留。請退出應用並重新開啟。"
+    },
+    {
+      "name": "idx_36",
+      "value": "記帳彙總暫時無法讀取"
+    },
+    {
+      "name": "idx_37",
+      "value": "缺少 "
+    },
+    {
+      "name": "idx_38",
+      "value": " 的參考匯率，請檢查網絡後重試"
+    },
+    {
+      "name": "idx_39",
+      "value": "資產估值暫時無法完成，請重試"
+    },
+    {
+      "name": "idx_40",
+      "value": "帳戶暫時無法讀取，請重試"
+    },
+    {
+      "name": "idx_41",
+      "value": "帳戶餘額讀取失敗，請重試"
+    },
+    {
+      "name": "idx_42",
+      "value": "帳目已刪除，但列表重新整理失敗，請重試讀取"
+    },
+    {
+      "name": "idx_43",
+      "value": "升級本地帳本？"
+    },
+    {
+      "name": "idx_44",
+      "value": "先在本機備份，再升級分類歷史快照、分類刪除及空預付款專案清理支援。原帳目及餘額會保留；升級失敗會回滾，並保留升級前備份。"
+    },
+    {
+      "name": "idx_45",
+      "value": "備份並升級"
+    },
+    {
+      "name": "idx_46",
+      "value": "升級未完成，請保留本地資料後重試"
+    },
+    {
+      "name": "idx_47",
+      "value": "請先關閉預覽並等待帳戶讀取完成"
+    },
+    {
+      "name": "idx_48",
+      "value": "帳戶已變更，請重新整理後重試"
+    },
+    {
+      "name": "idx_49",
+      "value": "帳戶已儲存"
+    },
+    {
+      "name": "idx_50",
+      "value": "歸檔這個帳戶嗎？"
+    },
+    {
+      "name": "idx_51",
+      "value": "恢復使用這個帳戶？"
+    },
+    {
+      "name": "idx_52",
+      "value": "歸檔後不再用於日常記帳或資產彙總，餘額和歷史帳目會保留。"
+    },
+    {
+      "name": "idx_53",
+      "value": "恢復後可以在記帳時選擇這個帳戶，並按帳戶設定重新參與資產彙總。"
+    },
+    {
+      "name": "idx_54",
+      "value": "帳戶已歸檔"
+    },
+    {
+      "name": "idx_55",
+      "value": "帳戶已恢復"
+    },
+    {
+      "name": "idx_56",
+      "value": "帳戶已變更或暫時無法儲存，請返回重新整理後重試"
+    },
+    {
+      "name": "idx_57",
+      "value": "請先返回帳目頁，備份並升級本地帳本"
+    },
+    {
+      "name": "idx_58",
+      "value": "預覽樣例不寫入資料庫，請關閉預覽後記帳"
+    },
+    {
+      "name": "idx_59",
+      "value": "請先等待帳本讀取完成，或重試讀取"
+    },
+    {
+      "name": "idx_60",
+      "value": "預覽樣例不開啟真實帳目"
+    },
+    {
+      "name": "idx_61",
+      "value": "請在報銷與退款明細中修改這筆回款"
+    },
+    {
+      "name": "idx_62",
+      "value": "帳目可能已刪除，或暫時無法讀取。請返回或重新讀取"
+    },
+    {
+      "name": "idx_63",
+      "value": "帳目已更新"
+    },
+    {
+      "name": "idx_64",
+      "value": "已歸檔性質"
+    },
+    {
+      "name": "idx_65",
+      "value": "預覽樣例不刪除資料"
+    },
+    {
+      "name": "idx_66",
+      "value": "確定刪除這筆帳目嗎？"
+    },
+    {
+      "name": "idx_67",
+      "value": "帳目已刪除，部分資料重新整理失敗"
+    },
+    {
+      "name": "idx_68",
+      "value": "已刪除帳目"
+    },
+    {
+      "name": "idx_69",
+      "value": "預覽樣例不修改預算"
+    },
+    {
+      "name": "idx_70",
+      "value": "請輸入 0 或以上的有效金額，最多兩位小數，且不超過金額上限"
+    },
+    {
+      "name": "idx_71",
+      "value": "預算未能儲存，請稍後重試"
+    },
+    {
+      "name": "idx_72",
+      "value": "請在預付款專案中撤銷對應流水"
+    },
+    {
+      "name": "idx_73",
+      "value": "前往"
+    },
+    {
+      "name": "idx_74",
+      "value": "關閉提示"
+    },
+    {
+      "name": "idx_75",
+      "value": "橙色背景表示剩餘停留時間，五秒後自動關閉"
+    },
+    {
+      "name": "idx_76",
+      "value": "預覽樣例不搜尋真實帳單"
+    },
+    {
+      "name": "idx_77",
+      "value": "預覽樣例使用固定月份"
+    },
+    {
+      "name": "idx_78",
+      "value": "選擇帳單月份，當前"
+    },
+    {
+      "name": "idx_79",
+      "value": "本月預算超支"
+    },
+    {
+      "name": "idx_80",
+      "value": "本月預算剩餘"
+    },
+    {
+      "name": "idx_81",
+      "value": "預算 "
+    },
+    {
+      "name": "idx_82",
+      "value": "修改本月預算"
+    },
+    {
+      "name": "idx_83",
+      "value": "日平均可用 "
+    },
+    {
+      "name": "idx_84",
+      "value": "已超支"
+    },
+    {
+      "name": "idx_85",
+      "value": "預算已使用 "
+    },
+    {
+      "name": "idx_86",
+      "value": "本月收入"
+    },
+    {
+      "name": "idx_87",
+      "value": "本月支出"
+    },
+    {
+      "name": "idx_88",
+      "value": "轉出帳戶："
+    },
+    {
+      "name": "idx_89",
+      "value": "，轉入帳戶："
+    },
+    {
+      "name": "idx_90",
+      "value": "帳戶："
+    },
+    {
+      "name": "idx_91",
+      "value": "轉出 "
+    },
+    {
+      "name": "idx_92",
+      "value": "手續費 "
+    },
+    {
+      "name": "idx_93",
+      "value": "帳目圖片"
+    },
+    {
+      "name": "idx_94",
+      "value": "沒有符合條件的帳目"
+    },
+    {
+      "name": "idx_95",
+      "value": "從第一筆開始"
+    },
+    {
+      "name": "idx_96",
+      "value": "試試其他關鍵詞或篩選條件"
+    },
+    {
+      "name": "idx_97",
+      "value": "把日常收支，慢慢記清楚"
+    },
+    {
+      "name": "idx_98",
+      "value": "開始記第一筆帳"
+    },
+    {
+      "name": "idx_99",
+      "value": "篩選帳目，已生效"
+    },
+    {
+      "name": "idx_100",
+      "value": "篩選帳目"
+    },
+    {
+      "name": "idx_101",
+      "value": "支 "
+    },
+    {
+      "name": "idx_102",
+      "value": "今天"
+    },
+    {
+      "name": "idx_103",
+      "value": "標籤："
+    },
+    {
+      "name": "idx_104",
+      "value": "已刪除"
+    },
+    {
+      "name": "idx_105",
+      "value": "正在讀取帳本…"
+    },
+    {
+      "name": "idx_106",
+      "value": "備份並升級帳本"
+    },
+    {
+      "name": "idx_107",
+      "value": "重試讀取"
+    },
+    {
+      "name": "idx_108",
+      "value": "待核銷 "
+    },
+    {
+      "name": "idx_109",
+      "value": "編輯帳本"
+    },
+    {
+      "name": "idx_110",
+      "value": "歸檔帳本"
+    },
+    {
+      "name": "idx_111",
+      "value": "共 "
+    },
+    {
+      "name": "idx_112",
+      "value": " 筆交易"
+    },
+    {
+      "name": "idx_113",
+      "value": "帳本名稱"
+    },
+    {
+      "name": "idx_114",
+      "value": "如：旅行帳本"
+    },
+    {
+      "name": "idx_115",
+      "value": "帳本幣種"
+    },
+    {
+      "name": "idx_116",
+      "value": "帳本幣種 "
+    },
+    {
+      "name": "idx_117",
+      "value": "，已鎖定"
+    },
+    {
+      "name": "idx_118",
+      "value": "，點選選擇"
+    },
+    {
+      "name": "idx_119",
+      "value": "已有流水、預算或預付款，幣種已鎖定"
+    },
+    {
+      "name": "idx_120",
+      "value": "用於收支彙總、預算和帳目折算"
+    },
+    {
+      "name": "idx_121",
+      "value": "月起始日"
+    },
+    {
+      "name": "idx_122",
+      "value": "短月取月末，按開始月份命名。修改後新週期預算另設。"
+    },
+    {
+      "name": "idx_123",
+      "value": "建立新帳本"
+    },
+    {
+      "name": "idx_124",
+      "value": "收起已歸檔帳本"
+    },
+    {
+      "name": "idx_125",
+      "value": "展開已歸檔帳本"
+    },
+    {
+      "name": "idx_126",
+      "value": "新建帳本"
+    },
+    {
+      "name": "idx_127",
+      "value": "帳本管理"
+    },
+    {
+      "name": "idx_128",
+      "value": "選擇帳本"
+    },
+    {
+      "name": "idx_129",
+      "value": "微信零錢"
+    },
+    {
+      "name": "idx_130",
+      "value": "日常儲蓄卡"
+    },
+    {
+      "name": "idx_131",
+      "value": "尚未建立標籤，可在設定中管理。"
+    },
+    {
+      "name": "idx_132",
+      "value": "選擇多個標籤時，只顯示同時包含全部所選標籤的帳目。"
+    },
+    {
+      "name": "idx_133",
+      "value": "重置"
+    },
+    {
+      "name": "idx_134",
+      "value": "僅修改當前月份的預算，不改變帳目或帳戶餘額。"
+    },
+    {
+      "name": "idx_135",
+      "value": "帳戶順序已儲存"
+    },
+    {
+      "name": "recoverym_1",
+      "value": "這筆帳目關聯預付款，請到“預付款與核銷”專案中撤銷對應流水"
+    },
+    {
+      "name": "recoverym_2",
+      "value": "報銷與退款合計不能超過原支出實付金額"
+    },
+    {
+      "name": "recoverym_3",
+      "value": "請先刪除關聯的報銷和退款記錄，再刪除原支出"
+    },
+    {
+      "name": "recoverym_4",
+      "value": "到帳帳戶不可用，請重新選擇"
+    },
+    {
+      "name": "recoverym_5",
+      "value": "找不到可關聯的支出，請同時匯入原支出或核對關聯支出ID"
+    },
+    {
+      "name": "recoverym_6",
+      "value": "記錄已變化，請重新開啟後操作"
+    },
+    {
+      "name": "recoverym_7",
+      "value": "請填寫有效的正數金額、到帳日期和時間"
+    },
+    {
+      "name": "recoverym_8",
+      "value": "操作未完成，請重新讀取帳目後檢查，避免重複錄入"
+    },
+    {
+      "name": "prepaidm_1",
+      "value": "待付款"
+    },
+    {
+      "name": "prepaidm_2",
+      "value": "部分核銷"
+    },
+    {
+      "name": "prepaidm_3",
+      "value": "已到期"
+    },
+    {
+      "name": "prepaidm_4",
+      "value": "今日到期"
+    },
+    {
+      "name": "prepaidm_5",
+      "value": "金額超過預付款可用餘額，請重新整理後重試"
+    },
+    {
+      "name": "prepaidm_6",
+      "value": "專案已變化，請重新整理後重新操作"
+    },
+    {
+      "name": "prepaidm_7",
+      "value": "這是預付款關聯帳目，請到預付款專案中撤銷對應流水"
+    },
+    {
+      "name": "prepaidm_8",
+      "value": "只能撤銷最近一條有效流水；請先處理後續核銷或回款"
+    },
+    {
+      "name": "prepaidm_9",
+      "value": "請選擇可用的付款／到帳帳戶"
+    },
+    {
+      "name": "prepaidm_10",
+      "value": "請選擇有效的分類"
+    },
+    {
+      "name": "prepaidm_11",
+      "value": "該核銷已有退款或報銷，請先處理關聯回款"
+    },
+    {
+      "name": "prepaidm_12",
+      "value": "請檢查金額、幣種小數位和匯率"
+    },
+    {
+      "name": "prepaidm_13",
+      "value": "日期格式應為 YYYY-MM-DD，且須為有效日期"
+    },
+    {
+      "name": "prepaidm_14",
+      "value": "請填寫專案名稱，最多 40 字"
+    },
+    {
+      "name": "prepaidm_15",
+      "value": "操作未確認，請重新整理檢查專案流水，避免重複記錄"
+    },
+    {
+      "name": "fxquery_1",
+      "value": "缺少手動匯率"
+    },
+    {
+      "name": "calendar_1",
+      "value": "元旦"
+    },
+    {
+      "name": "calendar_2",
+      "value": "情人節"
+    },
+    {
+      "name": "calendar_3",
+      "value": "婦女節"
+    },
+    {
+      "name": "calendar_4",
+      "value": "勞動節"
+    },
+    {
+      "name": "calendar_5",
+      "value": "青年節"
+    },
+    {
+      "name": "calendar_6",
+      "value": "兒童節"
+    },
+    {
+      "name": "calendar_7",
+      "value": "教師節"
+    },
+    {
+      "name": "calendar_8",
+      "value": "國慶節"
+    },
+    {
+      "name": "calendar_9",
+      "value": "聖誕節"
+    },
+    {
+      "name": "calendar_10",
+      "value": "春節"
+    },
+    {
+      "name": "calendar_11",
+      "value": "元宵節"
+    },
+    {
+      "name": "calendar_12",
+      "value": "端午節"
+    },
+    {
+      "name": "calendar_13",
+      "value": "七夕"
+    },
+    {
+      "name": "calendar_14",
+      "value": "中秋節"
+    },
+    {
+      "name": "calendar_15",
+      "value": "重陽節"
+    },
+    {
+      "name": "calendar_16",
+      "value": "臘八節"
+    },
+    {
+      "name": "calendar_17",
+      "value": "除夕"
+    },
+    {
+      "name": "calendar_18",
+      "value": "正月"
+    },
+    {
+      "name": "calendar_19",
+      "value": "二月"
+    },
+    {
+      "name": "calendar_20",
+      "value": "三月"
+    },
+    {
+      "name": "calendar_21",
+      "value": "四月"
+    },
+    {
+      "name": "calendar_22",
+      "value": "五月"
+    },
+    {
+      "name": "calendar_23",
+      "value": "六月"
+    },
+    {
+      "name": "calendar_24",
+      "value": "七月"
+    },
+    {
+      "name": "calendar_25",
+      "value": "八月"
+    },
+    {
+      "name": "calendar_26",
+      "value": "九月"
+    },
+    {
+      "name": "calendar_27",
+      "value": "十月"
+    },
+    {
+      "name": "calendar_28",
+      "value": "冬月"
+    },
+    {
+      "name": "calendar_29",
+      "value": "臘月"
+    },
+    {
+      "name": "calendar_30",
+      "value": "閏"
+    },
+    {
+      "name": "calendar_31",
+      "value": "七"
+    },
+    {
+      "name": "calendar_32",
+      "value": "八"
+    },
+    {
+      "name": "calendar_33",
+      "value": "九"
+    },
+    {
+      "name": "calendar_34",
+      "value": "初十"
+    },
+    {
+      "name": "calendar_35",
+      "value": "二十"
+    },
+    {
+      "name": "calendar_36",
+      "value": "三十"
+    },
+    {
+      "name": "calendar_37",
+      "value": "初"
+    },
+    {
+      "name": "calendar_38",
+      "value": "十"
+    },
+    {
+      "name": "calendar_39",
+      "value": "廿"
+    },
+    {
+      "name": "calendar_40",
+      "value": "萬"
+    },
+    {
+      "name": "calendar_41",
+      "value": "億"
+    },
+    {
+      "name": "currdraft_1",
+      "value": "需填寫完整，且最多支援 "
+    },
+    {
+      "name": "currdraft_2",
+      "value": " 位小數；請調整後再切換"
+    },
+    {
+      "name": "currdraft_3",
+      "value": "抵扣金額"
+    },
+    {
+      "name": "overview_1",
+      "value": "已報銷"
+    },
+    {
+      "name": "overview_2",
+      "value": "部分報銷"
+    },
+    {
+      "name": "overview_3",
+      "value": "已退款"
+    },
+    {
+      "name": "overview_4",
+      "value": "部分退款"
+    },
+    {
+      "name": "overview_5",
+      "value": "午餐"
+    },
+    {
+      "name": "overview_6",
+      "value": "餐飲"
+    },
+    {
+      "name": "overview_7",
+      "value": "地鐵"
+    },
+    {
+      "name": "overview_8",
+      "value": "交通"
+    },
+    {
+      "name": "overview_9",
+      "value": "工資"
+    },
+    {
+      "name": "overview_10",
+      "value": "滾動驗證末項"
+    },
+    {
+      "name": "psum_1",
+      "value": "讀取失敗"
+    },
+    {
+      "name": "psum_2",
+      "value": "計算中…"
+    },
+    {
+      "name": "psum_3",
+      "value": "更新中"
+    },
+    {
+      "name": "psum_4",
+      "value": "更新失敗"
+    },
+    {
+      "name": "supportct_1",
+      "value": "不登入可以正常記帳嗎？"
+    },
+    {
+      "name": "supportct_2",
+      "value": "可以。日常記帳、帳本、帳戶、預算和本地備份可在未登入時使用。華為帳號用於連線雲備份，不會替代本機帳本。"
+    },
+    {
+      "name": "supportct_3",
+      "value": "怎樣建立或切換帳本？"
+    },
+    {
+      "name": "supportct_4",
+      "value": "在“我的 → 帳本管理”建立和管理帳本；點選帳目頁頂部的帳本名稱可切換帳本。已歸檔帳本可在帳本管理中展開檢視和恢復使用。"
+    },
+    {
+      "name": "supportct_5",
+      "value": "帳本幣種和月起始日怎麼設定？"
+    },
+    {
+      "name": "supportct_6",
+      "value": "在帳本管理中新建或編輯帳本。預設幣種為 CNY、月起始日為每月 1 日。已有流水、預算或預付款後，帳本幣種會鎖定。月份按週期開始的月份命名，不足起始日的月份取月末。"
+    },
+    {
+      "name": "supportct_7",
+      "value": "如何設定外幣和手動匯率？"
+    },
+    {
+      "name": "supportct_8",
+      "value": "進入“我的 → 匯率轉換”，可管理幣種並按當前基準設定手動匯率。手動值優先，不被線上報價覆蓋；新帳目按當前規則折算，已儲存帳目的歷史折算金額保持原樣。"
+    },
+    {
+      "name": "supportct_9",
+      "value": "預付款為什麼沒有立即計入支出？"
+    },
+    {
+      "name": "supportct_10",
+      "value": "預付款付款先保留為預付餘額，核銷時再計入支出；是否計入預算和淨資產取決於對應設定。剩餘款可在預付款專案中退款。撤銷最後一條有效流水時會提示同時刪除空專案。"
+    },
+    {
+      "name": "supportct_11",
+      "value": "怎樣備份或恢復帳本？"
+    },
+    {
+      "name": "supportct_12",
+      "value": "進入“我的 → 備份與恢復”，選擇本地備份、WebDAV 或華為雲備份。恢復前請核對預覽內容；恢復會替換當前資料，不會自動合併多個裝置的帳目。"
+    },
+    {
+      "name": "supportct_13",
+      "value": "怎樣匯入或匯出帳目？"
+    },
+    {
+      "name": "supportct_14",
+      "value": "進入“我的 → 帳目匯入”，按頁面提示選擇檔案、檢查對映和匯入預覽，確認後再匯入。進入“我的 → 帳目匯出”可選擇範圍和格式匯出，用於儲存或整理帳目，不會修改原帳目。"
+    },
+    {
+      "name": "supportct_15",
+      "value": "怎樣修改深色模式和收支顏色？"
+    },
+    {
+      "name": "supportct_16",
+      "value": "在“我的 → 設定 → 外觀”調整深色模式和收支轉帳顏色。支出和收入的紅、綠色互斥，黑色可共用；顏色會持久儲存，並隨完整備份恢復。"
+    },
+    {
+      "name": "supportct_17",
+      "value": "幫助中心"
+    },
+    {
+      "name": "supportct_18",
+      "value": "意見反饋"
+    },
+    {
+      "name": "supportct_19",
+      "value": "關於我們"
+    },
+    {
+      "name": "supportct_20",
+      "value": "小巧記帳 · 意見反饋\n\n主題："
+    },
+    {
+      "name": "supportct_21",
+      "value": "\n\n反饋內容：\n"
+    },
+    {
+      "name": "supportct_22",
+      "value": "\n\n聯絡方式："
+    },
+    {
+      "name": "supportct_23",
+      "value": "\n\n應用版本："
+    },
+    {
+      "name": "supportct_24",
+      "value": "[小巧記帳] "
+    },
+    {
+      "name": "calendar_digit_1",
+      "value": "一"
+    },
+    {
+      "name": "calendar_digit_2",
+      "value": "二"
+    },
+    {
+      "name": "calendar_digit_3",
+      "value": "三"
+    },
+    {
+      "name": "calendar_digit_4",
+      "value": "四"
+    },
+    {
+      "name": "calendar_digit_5",
+      "value": "五"
+    },
+    {
+      "name": "calendar_digit_6",
+      "value": "六"
+    },
+    {
+      "name": "calendar_digit_7",
+      "value": "七"
+    },
+    {
+      "name": "calendar_digit_8",
+      "value": "八"
+    },
+    {
+      "name": "calendar_digit_9",
+      "value": "九"
+    },
+    {
+      "name": "seed_cat_food",
+      "value": "餐飲"
+    },
+    {
+      "name": "seed_cat_transport",
+      "value": "交通"
+    },
+    {
+      "name": "seed_cat_clothes",
+      "value": "服飾"
+    },
+    {
+      "name": "seed_cat_car",
+      "value": "汽車"
+    },
+    {
+      "name": "seed_cat_fun",
+      "value": "娛樂"
+    },
+    {
+      "name": "seed_cat_care",
+      "value": "個護"
+    },
+    {
+      "name": "seed_cat_home",
+      "value": "生活"
+    },
+    {
+      "name": "seed_cat_study",
+      "value": "學習"
+    },
+    {
+      "name": "seed_cat_health",
+      "value": "醫療健康"
+    },
+    {
+      "name": "seed_cat_social",
+      "value": "人情"
+    },
+    {
+      "name": "seed_cat_charity",
+      "value": "公益"
+    },
+    {
+      "name": "seed_cat_insurance",
+      "value": "保險"
+    },
+    {
+      "name": "seed_cat_other",
+      "value": "其他"
+    },
+    {
+      "name": "seed_cat_breakfast",
+      "value": "早餐"
+    },
+    {
+      "name": "seed_cat_lunch",
+      "value": "午餐"
+    },
+    {
+      "name": "seed_cat_dinner",
+      "value": "晚餐"
+    },
+    {
+      "name": "seed_cat_late_snack",
+      "value": "夜宵"
+    },
+    {
+      "name": "seed_cat_takeout",
+      "value": "外賣"
+    },
+    {
+      "name": "seed_cat_salary",
+      "value": "工資"
+    },
+    {
+      "name": "seed_cat_bonus",
+      "value": "獎金"
+    },
+    {
+      "name": "seed_cat_sidejob",
+      "value": "兼職"
+    },
+    {
+      "name": "seed_cat_investment",
+      "value": "理財"
+    },
+    {
+      "name": "seed_cat_redpacket",
+      "value": "紅包"
+    },
+    {
+      "name": "seed_cat_other_income",
+      "value": "其他收入"
+    },
+    {
+      "name": "seed_nature_survival",
+      "value": "生存保障"
+    },
+    {
+      "name": "seed_nature_experience",
+      "value": "體驗享受"
+    },
+    {
+      "name": "seed_nature_growth",
+      "value": "成長提升"
+    },
+    {
+      "name": "seed_nature_emergency",
+      "value": "突發支出"
+    },
+    {
+      "name": "seed_book_default",
+      "value": "日常帳本"
+    },
+    {
+      "name": "seed_purpose_transfer",
+      "value": "普通轉帳"
+    },
+    {
+      "name": "seed_purpose_credit_repayment",
+      "value": "信用卡還款"
+    },
+    {
+      "name": "seed_purpose_loan_repayment",
+      "value": "借款還款"
+    },
+    {
+      "name": "seed_purpose_topup",
+      "value": "充值"
+    },
+    {
+      "name": "seed_purpose_withdrawal",
+      "value": "提現"
+    },
+    {
+      "name": "seed_no_account",
+      "value": "不使用帳戶"
+    },
+    {
+      "name": "seed_transfer_fee",
+      "value": "轉帳手續費"
+    },
+    {
+      "name": "seed_unassigned",
+      "value": "未分配"
+    },
+    {
+      "name": "seed_unknown_category",
+      "value": "未知分類"
+    },
+    {
+      "name": "seed_prepaid",
+      "value": "預付款"
+    },
+    {
+      "name": "seed_prepaid_refund",
+      "value": "預付款退款"
+    },
+    {
+      "name": "seed_prepaid_settled",
+      "value": "已結清"
+    },
+    {
+      "name": "seed_prepaid_pending",
+      "value": "待核銷"
+    },
+    {
+      "name": "accttype_cash",
+      "value": "現金"
+    },
+    {
+      "name": "accttype_debit_card",
+      "value": "儲蓄卡"
+    },
+    {
+      "name": "accttype_wechat",
+      "value": "微信零錢"
+    },
+    {
+      "name": "accttype_lingqiantong",
+      "value": "零錢通"
+    },
+    {
+      "name": "accttype_alipay",
+      "value": "支付寶餘額"
+    },
+    {
+      "name": "accttype_yuebao",
+      "value": "餘額寶"
+    },
+    {
+      "name": "accttype_unionpay",
+      "value": "雲閃付"
+    },
+    {
+      "name": "accttype_qq_wallet",
+      "value": "QQ 錢包"
+    },
+    {
+      "name": "accttype_ecny",
+      "value": "數字人民幣"
+    },
+    {
+      "name": "accttype_huawei_wallet",
+      "value": "華為錢包"
+    },
+    {
+      "name": "accttype_pdd_wallet",
+      "value": "多多錢包"
+    },
+    {
+      "name": "accttype_paypal",
+      "value": "PayPal"
+    },
+    {
+      "name": "accttype_provident",
+      "value": "公積金"
+    },
+    {
+      "name": "accttype_pension",
+      "value": "養老金"
+    },
+    {
+      "name": "accttype_medical",
+      "value": "醫保"
+    },
+    {
+      "name": "accttype_other_asset",
+      "value": "其他資金"
+    },
+    {
+      "name": "accttype_bus",
+      "value": "公交卡"
+    },
+    {
+      "name": "accttype_campus",
+      "value": "校園卡"
+    },
+    {
+      "name": "accttype_fuel",
+      "value": "加油卡"
+    },
+    {
+      "name": "accttype_meal",
+      "value": "飯卡"
+    },
+    {
+      "name": "accttype_phone",
+      "value": "話費帳戶"
+    },
+    {
+      "name": "accttype_shopping",
+      "value": "購物卡"
+    },
+    {
+      "name": "accttype_membership",
+      "value": "會員儲值卡"
+    },
+    {
+      "name": "accttype_etc",
+      "value": "ETC"
+    },
+    {
+      "name": "accttype_other_stored",
+      "value": "其他充值"
+    },
+    {
+      "name": "accttype_credit_card",
+      "value": "信用卡"
+    },
+    {
+      "name": "accttype_mybank_loan",
+      "value": "網商貸"
+    },
+    {
+      "name": "accttype_huabei",
+      "value": "花唄"
+    },
+    {
+      "name": "accttype_jiebei",
+      "value": "借唄"
+    },
+    {
+      "name": "accttype_fenfu",
+      "value": "微信分付"
+    },
+    {
+      "name": "accttype_weilidai",
+      "value": "微粒貸"
+    },
+    {
+      "name": "accttype_jd_baitiao",
+      "value": "京東白條"
+    },
+    {
+      "name": "accttype_jd_jintiao",
+      "value": "京東金條"
+    },
+    {
+      "name": "accttype_douyin_credit",
+      "value": "抖音月付"
+    },
+    {
+      "name": "accttype_meituan_credit",
+      "value": "美團月付"
+    },
+    {
+      "name": "accttype_other_credit",
+      "value": "其他信用"
+    },
+    {
+      "name": "accttype_stock",
+      "value": "股票"
+    },
+    {
+      "name": "accttype_fund",
+      "value": "基金"
+    },
+    {
+      "name": "accttype_bond",
+      "value": "債券"
+    },
+    {
+      "name": "accttype_futures",
+      "value": "期貨"
+    },
+    {
+      "name": "accttype_gold",
+      "value": "黃金"
+    },
+    {
+      "name": "accttype_investment",
+      "value": "其他投資"
+    },
+    {
+      "name": "accttype_other_property",
+      "value": "其他資產"
+    },
+    {
+      "name": "accttype_group_funds",
+      "value": "資金帳戶"
+    },
+    {
+      "name": "accttype_group_stored",
+      "value": "充值帳戶"
+    },
+    {
+      "name": "accttype_group_credit",
+      "value": "信用帳戶"
+    },
+    {
+      "name": "accttype_group_other",
+      "value": "其他帳戶"
+    },
+    {
+      "name": "keyboard_5",
+      "value": "清空"
+    },
+    {
+      "name": "recovery_max_refund",
+      "value": "本次最多可退 %1$s %2$s"
+    },
+    {
+      "name": "recovery_max_reimburse",
+      "value": "本次最多可報銷 %1$s %2$s"
+    },
+    {
+      "name": "recovery_hint_refund",
+      "value": "最多可退 %1$s %2$s"
+    },
+    {
+      "name": "recovery_hint_reimburse",
+      "value": "最多可報銷 %1$s %2$s"
+    },
+    {
+      "name": "recovery_delete_refund",
+      "value": "刪除這筆退款 %1$s %2$s？帳戶餘額、支出和預算會同步恢復。"
+    },
+    {
+      "name": "recovery_delete_reimburse",
+      "value": "刪除這筆報銷 %1$s %2$s？帳戶餘額、支出和預算會同步恢復。"
+    },
+    {
+      "name": "recovery_edit_refund",
+      "value": "編輯退款 %1$s元，%2$s，%3$s"
+    },
+    {
+      "name": "recovery_edit_reimburse",
+      "value": "編輯報銷 %1$s元，%2$s，%3$s"
+    },
+    {
+      "name": "catmgmt_count",
+      "value": "%1$d 個"
+    },
+    {
+      "name": "detail_attachments_count",
+      "value": "%1$d 張"
+    },
+    {
+      "name": "stat_entry_count",
+      "value": "%1$d 筆"
+    },
+    {
+      "name": "currency_cny",
+      "value": "人民幣"
+    },
+    {
+      "name": "currency_usd",
+      "value": "美元"
+    },
+    {
+      "name": "currency_eur",
+      "value": "歐元"
+    },
+    {
+      "name": "currency_hkd",
+      "value": "港幣"
+    },
+    {
+      "name": "currency_jpy",
+      "value": "日元"
+    },
+    {
+      "name": "currency_gbp",
+      "value": "英鎊"
+    },
+    {
+      "name": "currency_aud",
+      "value": "澳元"
+    },
+    {
+      "name": "currency_cad",
+      "value": "加拿大元"
+    },
+    {
+      "name": "currency_sgd",
+      "value": "新加坡元"
+    },
+    {
+      "name": "currency_krw",
+      "value": "韓元"
+    },
+    {
+      "name": "currency_chf",
+      "value": "瑞士法郎"
+    },
+    {
+      "name": "currency_thb",
+      "value": "泰銖"
+    },
+    {
+      "name": "currency_nzd",
+      "value": "紐西蘭元"
+    },
+    {
+      "name": "currency_myr",
+      "value": "馬來西亞林吉特"
+    },
+    {
+      "name": "currency_idr",
+      "value": "印度尼西亞盧比"
+    },
+    {
+      "name": "currency_inr",
+      "value": "印度盧比"
+    },
+    {
+      "name": "currency_php",
+      "value": "菲律賓比索"
+    },
+    {
+      "name": "currency_brl",
+      "value": "巴西雷亞爾"
+    },
+    {
+      "name": "currency_czk",
+      "value": "捷克克朗"
+    },
+    {
+      "name": "currency_dkk",
+      "value": "丹麥克朗"
+    },
+    {
+      "name": "currency_huf",
+      "value": "匈牙利福林"
+    },
+    {
+      "name": "currency_ils",
+      "value": "以色列新謝克爾"
+    },
+    {
+      "name": "currency_isk",
+      "value": "冰島克朗"
+    },
+    {
+      "name": "currency_mxn",
+      "value": "墨西哥比索"
+    },
+    {
+      "name": "currency_nok",
+      "value": "挪威克朗"
+    },
+    {
+      "name": "currency_pln",
+      "value": "波蘭茲羅提"
+    },
+    {
+      "name": "currency_ron",
+      "value": "羅馬尼亞列伊"
+    },
+    {
+      "name": "currency_sek",
+      "value": "瑞典克朗"
+    },
+    {
+      "name": "currency_try",
+      "value": "土耳其里拉"
+    },
+    {
+      "name": "currency_zar",
+      "value": "南非蘭特"
+    },
+    {
+      "name": "settings_language_traditional",
+      "value": "繁體中文"
+    },
+    {
+      "name": "idx_archive_confirm",
+      "value": "“%1$s”的帳目和預算會保留，歸檔後不出現在日常選擇中。"
+    },
+    {
+      "name": "idx_restore_confirm",
+      "value": "恢復“%1$s”後，可以重新切換和記帳。"
+    },
+    {
+      "name": "idx_delete_message",
+      "value": "%1$s・%2$s\n帳目刪除之後不能恢復，請謹慎刪除"
+    },
+    {
+      "name": "idx_a11y_book",
+      "value": "選擇帳本，當前%1$s"
+    },
+    {
+      "name": "idx_account_line",
+      "value": "帳戶：%1$s"
+    },
+    {
+      "name": "idx_page_not_ready",
+      "value": "%1$s頁面尚未接入"
+    },
+    {
+      "name": "import_rows_read",
+      "value": "已讀取 %1$d 行，請檢查表頭和欄位對映"
+    },
+    {
+      "name": "import_row_n",
+      "value": "第 %1$d 行"
+    },
+    {
+      "name": "import_header_switched",
+      "value": "表頭已切換為第 %1$d 行"
+    },
+    {
+      "name": "import_delimiter_applied",
+      "value": "已切換為%1$s分隔"
+    },
+    {
+      "name": "import_profile_applied",
+      "value": "已應用模板“%1$s”"
+    },
+    {
+      "name": "import_sheet_read",
+      "value": "已讀取工作表“%1$s”，請檢查表頭和欄位對映"
+    },
+    {
+      "name": "import_sheet_unreadable",
+      "value": "工作表“%1$s”無法讀取"
+    },
+    {
+      "name": "import_raw_preview",
+      "value": "日期 %1$s；型別 %2$s；金額 %3$s；轉帳金額 %4$s；分類 %5$s；轉出 %6$s；轉入 %7$s；用途 %8$s；狀態 %9$s"
+    },
+    {
+      "name": "import_mapped_refund",
+      "value": "對映 %1$s；%2$s；%3$s；關聯支出 %4$s；到帳 %5$s"
+    },
+    {
+      "name": "import_mapped_transfer",
+      "value": "對映 %1$s；%2$s；%3$s；%4$s → %5$s；手續費 %6$s；優惠 %7$s"
+    },
+    {
+      "name": "import_mapped_default",
+      "value": "對映 %1$s；%2$s；%3$s；%4$s；%5$s；狀態 %6$s"
+    },
+    {
+      "name": "import_new_prefix",
+      "value": "新建 %1$s"
+    },
+    {
+      "name": "import_not_filled",
+      "value": "未填寫"
+    },
+    {
+      "name": "import_amount_invalid",
+      "value": "金額無效"
+    },
+    {
+      "name": "import_status_unmapped",
+      "value": "未對映"
+    },
+    {
+      "name": "import_result_done",
+      "value": "已匯入 %1$d 筆，跳過 %2$d 筆"
+    },
+    {
+      "name": "import_result_dup",
+      "value": "（重複 %1$d 筆）"
+    },
+    {
+      "name": "import_failed_generic",
+      "value": "匯入未完成，帳目未寫入（%1$s）"
+    },
+    {
+      "name": "import_unknown_error",
+      "value": "未知錯誤"
+    },
+    {
+      "name": "import_selected_count",
+      "value": "已選擇 %1$d 筆"
+    },
+    {
+      "name": "import_issue_dup_count",
+      "value": "問題 %1$d 筆 · 重複 %2$d 筆"
+    },
+    {
+      "name": "import_create_summary",
+      "value": "將新建分類 %1$d 個 · 帳戶 %2$d 個"
+    },
+    {
+      "name": "import_skip_reasons",
+      "value": "跳過原因：%1$s"
+    },
+    {
+      "name": "import_dup_button",
+      "value": "重複 %1$d"
+    },
+    {
+      "name": "import_issue_button",
+      "value": "問題 %1$d"
+    },
+    {
+      "name": "import_location",
+      "value": "位置：緯度 %1$s，經度 %2$s"
+    },
+    {
+      "name": "import_will_create_category",
+      "value": "將新建分類“%1$s”"
+    },
+    {
+      "name": "import_will_create_account",
+      "value": "將新建帳戶“%1$s”"
+    },
+    {
+      "name": "import_will_create_to_account",
+      "value": "將新建轉入帳戶“%1$s”"
+    },
+    {
+      "name": "import_show_more",
+      "value": "再顯示 50 行（剩餘 %1$d）"
+    },
+    {
+      "name": "import_batch_counts",
+      "value": "匯入 %1$d · 跳過 %2$d · 問題 %3$d"
+    },
+    {
+      "name": "import_batch_sheet",
+      "value": "工作表：%1$s"
+    },
+    {
+      "name": "import_rows_truncated",
+      "value": "僅顯示前 50 行，共 %1$d 行"
+    },
+    {
+      "name": "export_done",
+      "value": "已匯出 %1$d 筆帳目"
+    },
+    {
+      "name": "export_done_attachments",
+      "value": "已匯出 %1$d 筆帳目及 %2$d 張圖片"
+    },
+    {
+      "name": "export_zip_button",
+      "value": "匯出含圖片 ZIP（%1$d）"
+    },
+    {
+      "name": "export_range_summary",
+      "value": "%1$s 至 %2$s · %3$s"
+    },
+    {
+      "name": "export_total_entries",
+      "value": "共 %1$d 筆帳目"
+    },
+    {
+      "name": "export_zip_suffix",
+      "value": "含圖片"
+    },
+    {
+      "name": "export_current_book",
+      "value": "當前帳本"
+    },
+    {
+      "name": "exportcol_date",
+      "value": "日期"
+    },
+    {
+      "name": "exportcol_time",
+      "value": "時間"
+    },
+    {
+      "name": "exportcol_kind",
+      "value": "型別"
+    },
+    {
+      "name": "exportcol_category",
+      "value": "收支分類"
+    },
+    {
+      "name": "exportcol_account",
+      "value": "帳戶"
+    },
+    {
+      "name": "exportcol_toAccount",
+      "value": "轉入帳戶"
+    },
+    {
+      "name": "exportcol_note",
+      "value": "備註"
+    },
+    {
+      "name": "exportcol_merchant",
+      "value": "商戶"
+    },
+    {
+      "name": "exportcol_address",
+      "value": "地址"
+    },
+    {
+      "name": "exportcol_includeInBudget",
+      "value": "計入預算"
+    },
+    {
+      "name": "exportcol_spendingNature",
+      "value": "預算分類"
+    },
+    {
+      "name": "exportcol_spendingNatureColor",
+      "value": "預算分類顏色"
+    },
+    {
+      "name": "exportcol_originalEntryId",
+      "value": "關聯支出ID"
+    },
+    {
+      "name": "exportcol_reimbursementPending",
+      "value": "待報銷"
+    },
+    {
+      "name": "exportcol_latitude",
+      "value": "緯度"
+    },
+    {
+      "name": "exportcol_longitude",
+      "value": "經度"
+    },
+    {
+      "name": "exportcol_fx",
+      "value": "多幣種快照"
+    },
+    {
+      "name": "exportcol_bookPaid",
+      "value": "人民幣折算金額"
+    },
+    {
+      "name": "exportcol_currency",
+      "value": "幣種"
+    },
+    {
+      "name": "exportcol_gross",
+      "value": "原金額"
+    },
+    {
+      "name": "exportcol_discount",
+      "value": "優惠"
+    },
+    {
+      "name": "exportcol_paid",
+      "value": "實付金額"
+    },
+    {
+      "name": "exportcol_fee",
+      "value": "轉帳手續費"
+    },
+    {
+      "name": "exportcol_coupon",
+      "value": "轉帳優惠"
+    },
+    {
+      "name": "exportcol_transferPurpose",
+      "value": "轉帳用途"
+    },
+    {
+      "name": "exportcol_feeBudget",
+      "value": "手續費計入預算"
+    },
+    {
+      "name": "exportcol_tags",
+      "value": "標籤"
+    },
+    {
+      "name": "exportcol_attachments",
+      "value": "附件數"
+    },
+    {
+      "name": "exportcol_id",
+      "value": "帳目ID"
+    },
+    {
+      "name": "webdav_files_found",
+      "value": "連線成功，找到 %1$d 份備份"
+    },
+    {
+      "name": "webdav_file_hint",
+      "value": "%1$s KiB · 點選下載並預覽"
+    },
+    {
+      "name": "backup_copy_before_restore",
+      "value": "恢復前副本"
+    },
+    {
+      "name": "backup_local_copy",
+      "value": "本地備份"
+    },
+    {
+      "name": "backup_summary_counts",
+      "value": "%1$d 個帳本 · %2$d 筆帳目 · %3$d 個帳戶 · %4$d 個資源"
+    },
+    {
+      "name": "huawei_summary_counts",
+      "value": "%1$d 個帳本 · %2$d 筆帳目 · %3$d 個帳戶"
+    },
+    {
+      "name": "tagmgmt_delete_confirm",
+      "value": "歷史帳目中的“%1$s”標籤會保留顯示，但新記帳時不再可選。標籤刪除後不能恢復。"
+    },
+    {
+      "name": "bookcover_butter",
+      "value": "鵝黃"
+    },
+    {
+      "name": "bookcover_apricot",
+      "value": "杏桃"
+    },
+    {
+      "name": "bookcover_coral",
+      "value": "珊瑚"
+    },
+    {
+      "name": "bookcover_rose",
+      "value": "玫瑰"
+    },
+    {
+      "name": "bookcover_lilac",
+      "value": "丁香"
+    },
+    {
+      "name": "bookcover_iris",
+      "value": "鳶尾"
+    },
+    {
+      "name": "bookcover_mist",
+      "value": "霧藍"
+    },
+    {
+      "name": "bookcover_lagoon",
+      "value": "湖青"
+    },
+    {
+      "name": "bookcover_mint",
+      "value": "薄荷"
+    },
+    {
+      "name": "bookcover_sage",
+      "value": "鼠尾草"
+    },
+    {
+      "name": "bookcover_oat",
+      "value": "燕麥"
+    },
+    {
+      "name": "bookcover_graphite",
+      "value": "石墨"
+    },
+    {
+      "name": "settings_language_hongkong",
+      "value": "繁體中文（香港）"
+    }
+  ]
+}

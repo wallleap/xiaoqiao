@@ -19,6 +19,7 @@ export struct AccountBankPicker {
   @State private selectedLetter: number = 0;
 
   private resetIndex(): void { this.selectedLetter = 0; }
+  private commonLetter(): string { return I18nText.get($r('app.string.bankpick_8')); }
   private commonBanks(): BankAccountStyle[] {
     const names: string[] = [I18nText.get($r('app.string.bankpick_1')), I18nText.get($r('app.string.bankpick_2')), I18nText.get($r('app.string.bankpick_3')), I18nText.get($r('app.string.bankpick_4')), I18nText.get($r('app.string.bankpick_5')), I18nText.get($r('app.string.bankpick_6')), I18nText.get($r('app.string.bankpick_7'))];
     const result: BankAccountStyle[] = [];
@@ -42,7 +43,7 @@ export struct AccountBankPicker {
     return this.query.trim().length === 0 ? [I18nText.get($r('app.string.bankpick_8'))].concat(letters.sort()) : letters.sort();
   }
   private group(letter: string): BankAccountStyle[] {
-    if (letter === '常用') { return this.commonBanks(); }
+    if (letter === this.commonLetter()) { return this.commonBanks(); }
     return this.banks().filter((item: BankAccountStyle) => item.indexLetter === letter);
   }
   private select(key: string): void {
@@ -134,13 +135,13 @@ export struct AccountBankPicker {
                         iconVariant: bank.preferredVariant || 'monochrome', brandColor: bank.color, diameter: 36 })
                       Text(bank.name).fontSize('15fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(2)
                     }.width('100%').padding(12).onClick(() => { this.select(bank.key); })
-                    if (letter === '常用' || index < this.group(letter).length - 1) {
+                    if (letter === this.commonLetter() || index < this.group(letter).length - 1) {
                       Divider().color($r('app.color.xq_app_divider_subtle')).strokeWidth(0.5).margin({ left: 60 })
                     }
                   }.width('100%')
                 }
               }, (bank: BankAccountStyle) => bank.key)
-              if (letter === '常用') {
+              if (letter === this.commonLetter()) {
                 ListItem() { this.otherBankRow() }
               }
             }

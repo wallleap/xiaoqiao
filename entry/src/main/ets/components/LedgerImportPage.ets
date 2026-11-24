@@ -94,7 +94,7 @@ export struct LedgerImportPage {
     this.importDelimiter = delimiter;
     if (resetMapping) { this.importMapping = detectCsvMapping(table.headers); }
     this.refreshImportPreview();
-    this.importMessage = `已读取 ${table.rows.length} 行，请检查表头和字段映射`;
+    this.importMessage = I18nText.format($r('app.string.import_rows_read'), table.rows.length);
     this.importError = false;
   }
 
@@ -242,7 +242,8 @@ export struct LedgerImportPage {
 
   private headerRowLabel(index: number): string {
     const values = (this.importRawRows[index] || []).filter((value: string) => value.trim().length > 0).slice(0, 3);
-    return `第 ${index + 1} 行` + (values.length > 0 ? ` · ${values.join(' / ')}` : $r('app.string.import_10'));
+    return I18nText.format($r('app.string.import_row_n'), index + 1) +
+      (values.length > 0 ? ' · ' + values.join(' / ') : I18nText.get($r('app.string.import_10')));
   }
 
   private headerRowOptions(): SelectOption[] {
@@ -255,7 +256,7 @@ export struct LedgerImportPage {
   private selectHeaderRow(index: number): void {
     if (index < 0 || index >= this.importRawRows.length) { return; }
     this.applyImportRows(this.importRawRows, index, this.importDelimiter);
-    this.importMessage = `表头已切换为第 ${index + 1} 行`;
+    this.importMessage = I18nText.format($r('app.string.import_header_switched'), index + 1);
   }
 
   private delimiterLabel(value: string): string {
@@ -275,7 +276,7 @@ export struct LedgerImportPage {
     const rows = parseCsvRows(this.importText, delimiter);
     const headerIndex = Math.min(this.importHeaderIndex, Math.max(0, rows.length - 1));
     this.applyImportRows(rows, headerIndex, delimiter);
-    this.importMessage = `已切换为${this.delimiterLabel(delimiter)}分隔`;
+    this.importMessage = I18nText.format($r('app.string.import_delimiter_applied'), this.delimiterLabel(delimiter));
   }
 
   private importProfileOptions(): SelectOption[] {
@@ -311,7 +312,7 @@ export struct LedgerImportPage {
     } else {
       this.refreshImportPreview();
     }
-    this.importMessage = `已应用模板“${profile.name}”`;
+    this.importMessage = I18nText.format($r('app.string.import_profile_applied'), profile.name);
     this.importError = false;
   }
 
@@ -438,9 +439,9 @@ export struct LedgerImportPage {
       this.importText = '';
       this.resetProfileSelection();
       this.applyImportRows(rawRows, headerIndex, ',');
-      this.importMessage = `已读取工作表“${sheet.name}”，请检查表头和字段映射`;
+      this.importMessage = I18nText.format($r('app.string.import_sheet_read'), sheet.name);
     } catch (_) {
-      this.importMessage = `工作表“${sheet.name}”无法读取`;
+      this.importMessage = I18nText.format($r('app.string.import_sheet_unreadable'), sheet.name);
       this.importError = true;
     } finally { this.importBusy = false; }
   }
@@ -460,34 +461,40 @@ export struct LedgerImportPage {
   }
 
   private rawPreview(row: CsvPreviewRow): string {
-    return `日期 ${this.rawCell(row, this.importMapping.date)}；类型 ${this.rawCell(row, this.importMapping.type)}；` +
-      `金额 ${this.rawCell(row, this.importMapping.amount)}；转账金额 ${this.rawCell(row, this.importMapping.transferAmount)}；` +
-      `分类 ${this.rawCell(row, this.importMapping.category)}；` +
-      `转出 ${this.rawCell(row, this.importMapping.account)}；转入 ${this.rawCell(row, this.importMapping.toAccount)}；` +
-      `用途 ${this.rawCell(row, this.importMapping.purpose)}；状态 ${this.rawCell(row, this.importMapping.status)}`;
+    return I18nText.format($r('app.string.import_raw_preview'),
+      this.rawCell(row, this.importMapping.date), this.rawCell(row, this.importMapping.type),
+      this.rawCell(row, this.importMapping.amount), this.rawCell(row, this.importMapping.transferAmount),
+      this.rawCell(row, this.importMapping.category), this.rawCell(row, this.importMapping.account),
+      this.rawCell(row, this.importMapping.toAccount), this.rawCell(row, this.importMapping.purpose),
+      this.rawCell(row, this.importMapping.status));
   }
 
   private mappedPreview(row: CsvPreviewRow): string {
-    const kind = row.type === 'income' ? $r('app.string.bill_30') : row.type === 'expense' ? $r('app.string.bill_29') :
-      row.type === 'transfer' ? $r('app.string.editor_103') : row.type === 'refund' ? $r('app.string.recovery_4') : row.type === 'reimbursement' ? $r('app.string.recovery_25') : $r('app.string.import_25');
-    const date = row.date.length > 0 ? row.date + (row.timeKnown ? ' ' + row.time : '') : $r('app.string.import_22');
+    const kind = I18nText.get(row.type === 'income' ? $r('app.string.bill_30') : row.type === 'expense' ? $r('app.string.bill_29') :
+      row.type === 'transfer' ? $r('app.string.editor_103') : row.type === 'refund' ? $r('app.string.recovery_4') : row.type === 'reimbursement' ? $r('app.string.recovery_25') : $r('app.string.import_25'));
+    const date = row.date.length > 0 ? row.date + (row.timeKnown ? ' ' + row.time : '') : I18nText.get($r('app.string.import_22'));
+    const newPrefix = (name: string): string => I18nText.format($r('app.string.import_new_prefix'), name);
     if (row.type === 'refund' || row.type === 'reimbursement') {
-      return `映射 ${date}；${kind}；${row.amount}；关联支出 ${row.originalEntryId || '未填写'}；到账 ${row.accountName || '不使用账户'}`;
+      return I18nText.format($r('app.string.import_mapped_refund'), date, kind, row.amount,
+        row.originalEntryId || I18nText.get($r('app.string.import_not_filled')),
+        row.accountName || I18nText.get($r('app.string.seed_no_account')));
     }
     if (row.type === 'transfer') {
-      const from = row.createAccount ? `新建 ${row.accountName}` : this.accountName(row.accountId);
-      const to = row.createToAccount === true ? `新建 ${row.toAccountName || ''}` :
+      const from = row.createAccount ? newPrefix(row.accountName) : this.accountName(row.accountId);
+      const to = row.createToAccount === true ? newPrefix(row.toAccountName || '') :
         this.accountName(row.toAccountId || '');
-      return `映射 ${date}；${transferPurposeLabel(row.transferPurpose || 'transfer')}；` +
-        `${row.amount || '金额无效'}；${from} → ${to}；` +
-        `手续费 ${row.transferFee || '0.00'}；优惠 ${row.transferCoupon || '0.00'}`;
+      return I18nText.format($r('app.string.import_mapped_transfer'), date,
+        transferPurposeLabel(row.transferPurpose || 'transfer'),
+        row.amount || I18nText.get($r('app.string.import_amount_invalid')), from, to,
+        row.transferFee || '0.00', row.transferCoupon || '0.00');
     }
-    const category = row.createCategory ? `新建 ${row.categoryName}` :
+    const category = row.createCategory ? newPrefix(row.categoryName) :
       row.categoryName || this.categoryName(row.categoryId);
-    const account = row.createAccount ? `新建 ${row.accountName}` : row.accountId.length > 0 ?
-      this.accountName(row.accountId) : $r('app.string.detail_8');
-    return `映射 ${date}；${kind}；${row.amount || '金额无效'}；${category}；${account}；` +
-      `状态 ${row.sourceStatus || '未映射'}`;
+    const account = row.createAccount ? newPrefix(row.accountName) : row.accountId.length > 0 ?
+      this.accountName(row.accountId) : I18nText.get($r('app.string.detail_8'));
+    return I18nText.format($r('app.string.import_mapped_default'), date, kind,
+      row.amount || I18nText.get($r('app.string.import_amount_invalid')), category, account,
+      row.sourceStatus || I18nText.get($r('app.string.import_status_unmapped')));
   }
 
   private async confirmImportCsv(): Promise<void> {
@@ -520,9 +527,9 @@ export struct LedgerImportPage {
           this.importTotal = total;
         }, metadata);
       this.clearImport();
-      this.importMessage = `已导入 ${count} 笔，跳过 ${skippedCount} 笔` +
-        (duplicateCount > 0 ? `（重复 ${duplicateCount} 笔）` : '') + '；' +
-        (applyBalance ? $r('app.string.import_33') : $r('app.string.import_34'));
+      this.importMessage = I18nText.format($r('app.string.import_result_done'), count, skippedCount) +
+        (duplicateCount > 0 ? I18nText.format($r('app.string.import_result_dup'), duplicateCount) : '') + '；' +
+        (applyBalance ? I18nText.get($r('app.string.import_33')) : I18nText.get($r('app.string.import_34')));
       await this.onImported();
       await this.load();
       await this.refreshImportHistory();
@@ -534,7 +541,8 @@ export struct LedgerImportPage {
         code === 'CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID' ? I18nText.get($r('app.string.import_38')) :
         code === 'IMPORT_BOOK_CURRENCY_MISMATCH' ? I18nText.get($r('app.string.import_39')) :
         code === 'CSV_NO_VALID_ROWS' ? I18nText.get($r('app.string.import_40')) :
-        `导入未完成，账目未写入（${code || '未知错误'}）`;
+        I18nText.format($r('app.string.import_failed_generic'),
+          code || I18nText.get($r('app.string.import_unknown_error')));
       this.importError = true;
     } finally { this.importBusy = false; }
   }
@@ -749,19 +757,19 @@ export struct LedgerImportPage {
           }.width('100%')
         }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
         Row() {
-          Text(`已选择 ${this.importCounts().validSelected} 笔`).fontSize('14fp')
+          Text(I18nText.format($r('app.string.import_selected_count'), this.importCounts().validSelected)).fontSize('14fp')
             .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_confirm'))
           Blank()
-          Text(`问题 ${this.importCounts().issues} 笔 · 重复 ${this.importCounts().duplicates} 笔`).fontSize('14fp')
+          Text(I18nText.format($r('app.string.import_issue_dup_count'), this.importCounts().issues, this.importCounts().duplicates)).fontSize('14fp')
             .fontColor($r('app.color.xq_warning'))
         }.width('100%')
         if (this.importCounts().newCategories > 0 || this.importCounts().newAccounts > 0) {
-          Text(`将新建分类 ${this.importCounts().newCategories} 个 · 账户 ${this.importCounts().newAccounts} 个`)
+          Text(I18nText.format($r('app.string.import_create_summary'), this.importCounts().newCategories, this.importCounts().newAccounts))
             .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
             .id('data-import-create-summary')
         }
         if (this.issueSummary().length > 0) {
-          Text(`跳过原因：${this.issueSummary()}`).fontSize('12fp').lineHeight('18fp')
+          Text(I18nText.format($r('app.string.import_skip_reasons'), this.issueSummary())).fontSize('12fp').lineHeight('18fp')
             .fontColor($r('app.color.xq_font_secondary')).width('100%')
             .id('data-import-issue-summary')
         }
@@ -770,13 +778,13 @@ export struct LedgerImportPage {
             .fontColor(this.importPreviewMode === 0 ? Color.White : $r('app.color.xq_font_primary'))
             .backgroundColor(this.importPreviewMode === 0 ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_page'))
             .onClick(() => { this.importPreviewMode = 0; this.importPreviewLimit = 20; })
-          Button(`重复 ${this.importPreview.filter((row: CsvPreviewRow) => row.duplicate).length}`,
+          Button(I18nText.format($r('app.string.import_dup_button'), this.importPreview.filter((row: CsvPreviewRow) => row.duplicate).length),
             { type: ButtonType.Capsule }).height(32).fontSize('12fp')
             .fontColor(this.importPreviewMode === 1 ? Color.White : $r('app.color.xq_font_primary'))
             .backgroundColor(this.importPreviewMode === 1 ? $r('app.color.xq_warning') : $r('app.color.xq_app_surface_page'))
             .id('data-import-preview-duplicates')
             .onClick(() => { this.importPreviewMode = 1; this.importPreviewLimit = 20; })
-          Button(`问题 ${this.importPreview.filter((row: CsvPreviewRow) => !row.valid).length}`,
+          Button(I18nText.format($r('app.string.import_issue_button'), this.importPreview.filter((row: CsvPreviewRow) => !row.valid).length),
             { type: ButtonType.Capsule }).height(32).fontSize('12fp')
             .fontColor(this.importPreviewMode === 2 ? Color.White : $r('app.color.xq_font_primary'))
             .backgroundColor(this.importPreviewMode === 2 ? $r('app.color.xq_warning') : $r('app.color.xq_app_surface_page'))
@@ -786,7 +794,7 @@ export struct LedgerImportPage {
         ForEach(this.filteredImportPreview().slice(0, this.importPreviewLimit), (row: CsvPreviewRow) => {
           Column({ space: 5 }) {
             Row() {
-              Text(`第 ${row.rowNumber} 行`).fontSize('13fp').fontWeight(FontWeight.Medium)
+              Text(I18nText.format($r('app.string.import_row_n'), row.rowNumber)).fontSize('13fp').fontWeight(FontWeight.Medium)
                 .fontColor(row.valid ? $r('app.color.xq_font_primary') : $r('app.color.xq_warning'))
               Blank()
               Text(!row.valid ? row.issues.join('、') : row.duplicate ? row.duplicateReason : $r('app.string.import_83')).fontSize('12fp')
@@ -798,14 +806,15 @@ export struct LedgerImportPage {
             Text(this.mappedPreview(row)).fontSize('11fp').lineHeight('17fp')
               .fontColor($r('app.color.xq_font_primary')).width('100%').maxLines(4)
             if (row.location !== undefined) {
-              Text(`位置：纬度 ${(row.location.latitudeE6 / 1000000).toFixed(6)}，经度 ${(row.location.longitudeE6 / 1000000).toFixed(6)}`)
+              Text(I18nText.format($r('app.string.import_location'),
+                (row.location.latitudeE6 / 1000000).toFixed(6), (row.location.longitudeE6 / 1000000).toFixed(6)))
                 .fontSize('11fp').lineHeight('17fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
             }
             if (row.valid && (row.createCategory || row.createAccount || row.createToAccount === true)) {
               Text([
-                row.createCategory ? `将新建分类“${row.categoryName}”` : '',
-                row.createAccount ? `将新建账户“${row.accountName}”` : '',
-                row.createToAccount === true ? `将新建转入账户“${row.toAccountName || ''}”` : ''
+                row.createCategory ? I18nText.format($r('app.string.import_will_create_category'), row.categoryName) : '',
+                row.createAccount ? I18nText.format($r('app.string.import_will_create_account'), row.accountName) : '',
+                row.createToAccount === true ? I18nText.format($r('app.string.import_will_create_to_account'), row.toAccountName || '') : ''
               ].filter((value: string) => value.length > 0).join('；'))
                 .fontSize('11fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
             }
@@ -819,7 +828,7 @@ export struct LedgerImportPage {
           }.padding(12).width('100%').borderRadius(12).backgroundColor($r('app.color.xq_app_surface_card'))
         }, (row: CsvPreviewRow) => `${row.rowNumber}:${row.valid}:${row.date}:${row.amount}`)
         if (this.filteredImportPreview().length > this.importPreviewLimit) {
-          Button(`再显示 50 行（剩余 ${this.filteredImportPreview().length - this.importPreviewLimit}）`,
+          Button(I18nText.format($r('app.string.import_show_more'), this.filteredImportPreview().length - this.importPreviewLimit),
             { type: ButtonType.Capsule }).width('100%').height(38).fontSize('13fp')
             .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
             .id('data-import-more-preview')
@@ -858,10 +867,10 @@ export struct LedgerImportPage {
                 Text(this.batchStatusText(batch.status)).fontSize('12fp').maxLines(1).flexShrink(0)
                   .fontColor(batch.status === 'committed' ? $r('app.color.xq_confirm') : $r('app.color.xq_warning'))
               }.width('100%')
-              Text(`导入 ${batch.selectedCount} · 跳过 ${batch.skippedCount} · 问题 ${batch.issueCount}`)
+              Text(I18nText.format($r('app.string.import_batch_counts'), batch.selectedCount, batch.skippedCount, batch.issueCount))
                 .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
               if (batch.sheetName.length > 0) {
-                Text(`工作表：${batch.sheetName}`).fontSize('11fp').maxLines(1)
+                Text(I18nText.format($r('app.string.import_batch_sheet'), batch.sheetName)).fontSize('11fp').maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .fontColor($r('app.color.xq_font_tertiary')).width('100%')
               }
@@ -872,7 +881,7 @@ export struct LedgerImportPage {
             ForEach(this.selectedBatchRows.slice(0, 50), (row: ImportBatchRowDetail) => {
               Column({ space: 3 }) {
                 Row() {
-                  Text(`第 ${row.rowNumber} 行`).fontSize('12fp').fontColor($r('app.color.xq_font_primary'))
+                  Text(I18nText.format($r('app.string.import_row_n'), row.rowNumber)).fontSize('12fp').fontColor($r('app.color.xq_font_primary'))
                   Blank()
                   Text(row.validationStatus === 'valid' ? $r('app.string.import_83') : row.validationStatus === 'duplicate' ?
                     $r('app.string.import_91') : row.validationStatus === 'invalid' ? $r('app.string.import_92') : $r('app.string.import_93')).fontSize('11fp')
@@ -887,7 +896,7 @@ export struct LedgerImportPage {
                 .borderRadius(10).backgroundColor($r('app.color.xq_app_surface_page'))
             }, (row: ImportBatchRowDetail) => `${batch.id}:${row.rowNumber}:${row.validationStatus}`)
             if (this.selectedBatchRows.length > 50) {
-              Text(`仅显示前 50 行，共 ${this.selectedBatchRows.length} 行`).fontSize('11fp')
+              Text(I18nText.format($r('app.string.import_rows_truncated'), this.selectedBatchRows.length)).fontSize('11fp')
                 .fontColor($r('app.color.xq_font_tertiary')).width('100%')
             }
           }

@@ -174,7 +174,7 @@ export struct LedgerExportPage {
       const destinations = await pickerInstance.save(options);
       if (destinations.length === 0) { return; }
       await BackupFiles.writeText(destinations[0], exportLedgerCsv(exportSnapshot, this.selectedExportKeys));
-      this.message = `已导出 ${exportSnapshot.entries.length} 笔账目`;
+      this.message = I18nText.format($r('app.string.export_done'), exportSnapshot.entries.length);
     } catch (_) {
       this.message = I18nText.get($r('app.string.export_5'));
       this.error = true;
@@ -196,7 +196,7 @@ export struct LedgerExportPage {
       if (destinations.length === 0) { return; }
       await LedgerXlsxExport.exportTo(destinations[0], exportSnapshot,
         this.getUIContext().getHostContext() as common.Context, this.selectedExportKeys);
-      this.message = `已导出 ${exportSnapshot.entries.length} 笔账目`;
+      this.message = I18nText.format($r('app.string.export_done'), exportSnapshot.entries.length);
     } catch (_) {
       this.message = I18nText.get($r('app.string.export_6'));
       this.error = true;
@@ -213,14 +213,15 @@ export struct LedgerExportPage {
     try {
       const options = new picker.DocumentSaveOptions();
       const safeBook = (exportSnapshot.bookName || I18nText.get($r('app.string.detail_16'))).replace(/[\\/:*?"<>|]/g, '_');
-      options.newFileNames = [`${safeBook}-${this.exportStartDate}-${this.exportEndDate}-含图片.zip`];
+      options.newFileNames = [`${safeBook}-${this.exportStartDate}-${this.exportEndDate}-` +
+        I18nText.get($r('app.string.export_zip_suffix')) + '.zip'];
       const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
       const destinations = await pickerInstance.save(options);
       if (destinations.length === 0) { return; }
       await LedgerAttachmentZipExport.exportTo(destinations[0], exportSnapshot,
         exportLedgerCsv(exportSnapshot, this.selectedExportKeys), workspace.backup.resources.root,
         this.getUIContext().getHostContext() as common.Context);
-      this.message = `已导出 ${exportSnapshot.entries.length} 笔账目及 ${this.exportAttachmentCount()} 张图片`;
+      this.message = I18nText.format($r('app.string.export_done_attachments'), exportSnapshot.entries.length, this.exportAttachmentCount());
     } catch (_) {
       this.message = I18nText.get($r('app.string.export_7'));
       this.error = true;
@@ -230,6 +231,27 @@ export struct LedgerExportPage {
   private exportAttachmentCount(): number {
     return (this.exportSnapshot?.entries || []).reduce((count: number, entry: SavedLedgerEntry) =>
       count + (entry.attachments || []).length, 0);
+  }
+
+  private exportColumnLabel(key: string): Resource {
+    const labels: Record<string, Resource> = {
+      'date': $r('app.string.exportcol_date'), 'time': $r('app.string.exportcol_time'),
+      'kind': $r('app.string.exportcol_kind'), 'category': $r('app.string.exportcol_category'),
+      'account': $r('app.string.exportcol_account'), 'toAccount': $r('app.string.exportcol_toAccount'),
+      'note': $r('app.string.exportcol_note'), 'merchant': $r('app.string.exportcol_merchant'),
+      'address': $r('app.string.exportcol_address'), 'includeInBudget': $r('app.string.exportcol_includeInBudget'),
+      'spendingNature': $r('app.string.exportcol_spendingNature'), 'spendingNatureColor': $r('app.string.exportcol_spendingNatureColor'),
+      'originalEntryId': $r('app.string.exportcol_originalEntryId'), 'reimbursementPending': $r('app.string.exportcol_reimbursementPending'),
+      'latitude': $r('app.string.exportcol_latitude'), 'longitude': $r('app.string.exportcol_longitude'),
+      'fx': $r('app.string.exportcol_fx'), 'bookPaid': $r('app.string.exportcol_bookPaid'),
+      'currency': $r('app.string.exportcol_currency'), 'gross': $r('app.string.exportcol_gross'),
+      'discount': $r('app.string.exportcol_discount'), 'paid': $r('app.string.exportcol_paid'),
+      'fee': $r('app.string.exportcol_fee'), 'coupon': $r('app.string.exportcol_coupon'),
+      'transferPurpose': $r('app.string.exportcol_transferPurpose'), 'feeBudget': $r('app.string.exportcol_feeBudget'),
+      'tags': $r('app.string.exportcol_tags'), 'attachments': $r('app.string.exportcol_attachments'),
+      'id': $r('app.string.exportcol_id')
+    };
+    return labels[key] ?? $r('app.string.exportcol_id');
   }
 
   private toggleExportKey(key: string): void {
@@ -244,8 +266,9 @@ export struct LedgerExportPage {
           Column({ space: 12 }) {
             Text($r('app.string.export_8')).fontSize('20fp').fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.xq_font_primary')).width('100%')
-            Text(`${this.dateText(this.exportStartDate)} 至 ${this.dateText(this.exportEndDate)} · ` +
-              `${this.exportSnapshot?.bookName || this.snapshot?.bookName || '当前账本'}`).fontSize('14fp')
+            Text(I18nText.format($r('app.string.export_range_summary'), this.dateText(this.exportStartDate),
+              this.dateText(this.exportEndDate),
+              this.exportSnapshot?.bookName || this.snapshot?.bookName || I18nText.get($r('app.string.export_current_book')))).fontSize('14fp')
               .fontColor($r('app.color.xq_font_secondary')).width('100%')
             Row({ space: 12 }) {
               Column({ space: 6 }) {
@@ -289,7 +312,7 @@ export struct LedgerExportPage {
                 .backgroundColor($r('app.color.xq_app_surface_page')).height(40).layoutWeight(1)
                 .id('data-export-account').onSelect((index: number) => { this.selectExportAccount(index); })
             }.width('100%')
-            Text(this.loading ? $r('app.string.export_10') : `共 ${this.exportSnapshot?.entries.length || 0} 笔账目`)
+            Text(this.loading ? $r('app.string.export_10') : I18nText.format($r('app.string.export_total_entries'), this.exportSnapshot?.entries.length || 0))
               .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%')
             Button(this.busy ? $r('app.string.export_11') : $r('app.string.export_12'), { type: ButtonType.Capsule }).width('100%').height(48)
               .fontSize('16fp').fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
@@ -301,7 +324,7 @@ export struct LedgerExportPage {
               .enabled(!this.loading && !this.busy && (this.exportSnapshot?.entries.length || 0) > 0 &&
                 this.selectedExportKeys.length > 0)
               .id('data-export-xlsx').onClick(() => { this.exportXlsx(); })
-            Button(this.busy ? $r('app.string.export_11') : `导出含图片 ZIP（${this.exportAttachmentCount()}）`,
+            Button(this.busy ? $r('app.string.export_11') : I18nText.format($r('app.string.export_zip_button'), this.exportAttachmentCount()),
               { type: ButtonType.Capsule }).width('100%').height(46)
               .fontSize('15fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
               .enabled(!this.loading && !this.busy && this.exportAttachmentCount() > 0 &&
@@ -317,7 +340,7 @@ export struct LedgerExportPage {
               .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(LEDGER_EXPORT_COLUMNS, (column: LedgerExportColumn) => {
-                Button(column.label, { type: ButtonType.Capsule }).height(32).fontSize('12fp')
+                Button(this.exportColumnLabel(column.key), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
                   .fontColor(this.selectedExportKeys.includes(column.key) ?
                     Color.White : $r('app.color.xq_font_primary'))
                   .backgroundColor(this.selectedExportKeys.includes(column.key) ?
