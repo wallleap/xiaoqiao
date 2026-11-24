@@ -6,6 +6,8 @@ import { LEDGER_USAGE_ROWS_SQL } from './LedgerUsageQuery';
 import { matchImportedAccount } from '../../domain/model/ImportedAccountMatch';
 import { LedgerSearchCursor, LedgerSearchPageResult, LedgerFlowQuery, LedgerFlowPage } from '../../domain/model/LedgerSearch';
 import { RdbLedgerSearch } from './RdbLedgerSearch';
+import { RdbAccountStatement } from './RdbAccountStatement';
+import { AccountStatementCursor, AccountStatementPage, AccountStatementQuery } from '../../domain/model/AccountStatement';
 import { RdbPrepaidRepository } from './RdbPrepaidRepository';
 import { PrepaidProject, PrepaidDetail, PrepaidProjectCommand, PrepaidEventCommand, prepaidEntryContext } from '../../domain/model/Prepaid';
 import { FxConversion } from '../../core/money/FxConversion';
@@ -1523,6 +1525,14 @@ export class LedgerWorkspace {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<LedgerFlowPage> => {
       const bookId = await this.activeBookFromMeta(db);
       return RdbLedgerSearch.flow(db, bookId, query, cursor);
+    });
+  }
+
+  /** 账户详情流水跨账本汇总，与账户余额同源（有效账户变动）。 */
+  async accountStatement(query: AccountStatementQuery,
+    cursor: AccountStatementCursor | undefined = undefined): Promise<AccountStatementPage> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<AccountStatementPage> => {
+      return RdbAccountStatement.page(db, query, cursor);
     });
   }
 

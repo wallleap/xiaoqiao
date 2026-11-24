@@ -6063,6 +6063,106 @@
     {
       "name": "settings_language_korean",
       "value": "한국어"
-    }
+    },
+    {
+      "name": "acctdetail_1",
+      "value": "계정 상세"
+    },
+    {
+      "name": "acctdetail_2",
+      "value": "편집"
+    },
+    {
+      "name": "acctdetail_3",
+      "value": "삭제"
+    },
+    {
+      "name": "acctdetail_4",
+      "value": "현재 잔액"
+    },
+    {
+      "name": "acctdetail_5",
+      "value": "유입"
+    },
+    {
+      "name": "acctdetail_6",
+      "value": "유출"
+    },
+    {
+      "name": "acctdetail_7",
+      "value": "계정 내역"
+    },
+    {
+      "name": "acctdetail_8",
+      "value": "아직 계정 내역이 없습니다"
+    },
+    {
+      "name": "acctdetail_9",
+      "value": "환급금 입금"
+    },
+    {
+      "name": "acctdetail_10",
+      "value": "환불"
+    },
+    {
+      "name": "acctdetail_11",
+      "value": "선불금"
+    },
+    {
+      "name": "acctdetail_12",
+      "value": "선불금 환불"
+    },
+    {
+      "name": "acctdetail_13",
+      "value": "기초 잔액"
+    },
+    {
+      "name": "acctdetail_14",
+      "value": "잔액 조정"
+    },
+    {
+      "name": "acctdetail_15",
+      "value": "계정 삭제"
+    },
+    {
+      "name": "acctdetail_16",
+      "value": "계정이 목록에서 삭제되며 기록은 유지됩니다."
+    },
+    {
+      "name": "acctdetail_17",
+      "value": "계정 내역을 불러오지 못했습니다"
+    },
+    {
+      "name": "acctdetail_18",
+      "value": "다시 시도"
+    },
+    {
+      "name": "acctdetail_19",
+      "value": "자산"
+    },
+    {
+      "name": "acctdetail_20",
+      "value": "부채"
+    },
+    {
+      "name": "acctdetail_21",
+      "value": "잔액"
+    },
+    {
+      "name": "acctdetail_22",
+      "value": "기간 선택"
+    },
+    { "name": "acctdetail_26", "value": "1월" },
+    { "name": "acctdetail_27", "value": "2월" },
+    { "name": "acctdetail_28", "value": "3월" },
+    { "name": "acctdetail_29", "value": "4월" },
+    { "name": "acctdetail_30", "value": "5월" },
+    { "name": "acctdetail_31", "value": "6월" },
+    { "name": "acctdetail_32", "value": "7월" },
+    { "name": "acctdetail_33", "value": "8월" },
+    { "name": "acctdetail_34", "value": "9월" },
+    { "name": "acctdetail_35", "value": "10월" },
+    { "name": "acctdetail_36", "value": "11월" },
+    { "name": "acctdetail_37", "value": "12월" }
   ]
 }

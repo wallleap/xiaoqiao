@@ -1,0 +1,109 @@
+import { relationalStore } from '@kit.ArkData';
+import { AccountStatementCursor, AccountStatementItem, AccountStatementKind, AccountStatementPage,
+  AccountStatementQuery, AccountStatementTotals } from '../../domain/model/AccountStatement';
+import { Diag } from '../Diag';
+
+// 账户级流水：交易账户腿 + 报销/退款 + 预付款 + 余额调整。金额均已是账户币种。
+const TRANSACTIONS = `SELECT CAST(m.id AS TEXT) AS id,m.occurred_at_ms AS sort_ms,t.occurred_local_date AS local_date,
+ t.occurred_offset_minutes AS offset_minutes,
+ CASE m.leg WHEN 'transfer_in' THEN 'transfer_in' WHEN 'income' THEN 'income' WHEN 'transfer_out' THEN 'transfer_out' ELSE 'expense' END AS kind,
+ CAST(m.delta_minor AS TEXT) AS delta_minor,COALESCE(t.id,'') AS transaction_id,
+ CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款'
+   WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' ELSE '转账' END ELSE COALESCE(c.name,'') END AS title,
+ COALESCE(t.note,'') AS note,
+ CASE WHEN m.leg='transfer_in' THEN COALESCE(af.name,'') ELSE COALESCE(at.name,'') END AS counterparty,
+ CASE WHEN t.kind='transfer' THEN 'transfer' ELSE COALESCE(c.icon_key,'other') END AS icon_key
+ FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id
+ LEFT JOIN v_historical_categories c ON c.id=t.category_id
+ LEFT JOIN v_transfer_details d ON d.transaction_id=t.id
+ LEFT JOIN accounts af ON af.id=d.from_account_id LEFT JOIN accounts at ON at.id=d.to_account_id
+ WHERE m.account_id=? AND t.include_in_assets=1 AND t.balance_mode='apply'
+ AND m.leg IN ('expense','income','transfer_out','transfer_in')`;
+
+const RECOVERIES = `SELECT r.id AS id,r.occurred_at_ms AS sort_ms,r.local_date AS local_date,r.offset_minutes AS offset_minutes,
+ CASE r.kind WHEN 'refund' THEN 'recovery_refund' ELSE 'recovery_reimbursement' END AS kind,
+ CAST(r.account_minor AS TEXT) AS delta_minor,COALESCE(r.transaction_id,'') AS transaction_id,
+ COALESCE(c.name,'') AS title,COALESCE(r.note,'') AS note,'' AS counterparty,COALESCE(c.icon_key,'other') AS icon_key
+ FROM v_expense_recoveries r LEFT JOIN v_historical_categories c ON c.id=r.category_id
+ WHERE r.account_id=? AND r.balance_mode='apply'`;
+
+const PREPAID = `SELECT e.id AS id,e.occurred_at_ms AS sort_ms,e.local_date AS local_date,e.offset_minutes AS offset_minutes,
+ CASE e.kind WHEN 'refund' THEN 'prepaid_refund' ELSE 'prepaid_fund' END AS kind,
+ CAST(CASE WHEN e.kind='refund' THEN e.cash_minor ELSE -e.cash_minor END AS TEXT) AS delta_minor,'' AS transaction_id,
+ COALESCE(p.name,'') AS title,COALESCE(e.note,'') AS note,'' AS counterparty,'receipt' AS icon_key
+ FROM v_prepaid_events e JOIN v_prepaid_balances p ON p.id=e.project_id
+ WHERE e.account_id=? AND e.kind IN ('fund','refund')`;
+
+const ADJUSTMENTS = `SELECT a.id AS id,a.occurred_at_ms AS sort_ms,date(a.occurred_at_ms/1000,'unixepoch','localtime') AS local_date,0 AS offset_minutes,
+ CASE a.kind WHEN 'opening' THEN 'adjustment_opening' ELSE 'adjustment_calibration' END AS kind,
+ CAST(a.delta_minor AS TEXT) AS delta_minor,'' AS transaction_id,
+ COALESCE(a.reason,'') AS title,'' AS note,'' AS counterparty,'sliders' AS icon_key
+ FROM balance_adjustments a WHERE a.account_id=? AND a.posting_state='posted'`;
+
+export class RdbAccountStatement {
+  static async page(db: relationalStore.RdbStore, query: AccountStatementQuery,
+    cursor: AccountStatementCursor | undefined = undefined): Promise<AccountStatementPage> {
+    try {
+      if (!query.accountId ||
+        (query.startDate !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(query.startDate)) ||
+        (query.endDateExclusive !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(query.endDateExclusive)) ||
+        (query.startDate && query.endDateExclusive && query.startDate >= query.endDateExclusive) ||
+        (cursor !== undefined && (!Number.isSafeInteger(cursor.occurredAtMs) || !cursor.id))) {
+        throw new Error('INVALID_ACCOUNT_STATEMENT_QUERY');
+      }
+      // 运行余额必须在日期过滤之前累计，才能包含区间之外更早的历史变动。
+      const cte = 'WITH entries AS (' + TRANSACTIONS + ' UNION ALL ' + RECOVERIES + ' UNION ALL ' +
+        PREPAID + ' UNION ALL ' + ADJUSTMENTS + '),running AS (SELECT entries.*,' +
+        'SUM(CAST(delta_minor AS INTEGER)) OVER (ORDER BY sort_ms ASC,id ASC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)' +
+        ' AS balance_after FROM entries) ';
+      const args: relationalStore.ValueType[] = [query.accountId, query.accountId, query.accountId, query.accountId];
+      let where = ' WHERE 1=1';
+      if (query.startDate) { where += ' AND local_date>=?'; args.push(query.startDate); }
+      if (query.endDateExclusive) { where += ' AND local_date<?'; args.push(query.endDateExclusive); }
+
+      const totals: AccountStatementTotals = { inflowMinor: '0', outflowMinor: '0' };
+      if (cursor === undefined) {
+        const sumRows = await db.querySql(cte +
+          'SELECT CAST(COALESCE(SUM(CASE WHEN CAST(delta_minor AS INTEGER)>0 THEN CAST(delta_minor AS INTEGER) ELSE 0 END),0) AS TEXT),' +
+          'CAST(COALESCE(SUM(CASE WHEN CAST(delta_minor AS INTEGER)<0 THEN -CAST(delta_minor AS INTEGER) ELSE 0 END),0) AS TEXT)' +
+          ' FROM entries' + where, args);
+        try {
+          if (sumRows.goToFirstRow()) {
+            totals.inflowMinor = sumRows.getString(0);
+            totals.outflowMinor = sumRows.getString(1);
+          }
+        } finally { sumRows.close(); }
+      }
+
+      const pageArgs = args.slice();
+      let after = '';
+      if (cursor !== undefined) {
+        after = ' AND (sort_ms<? OR (sort_ms=? AND id<?))';
+        pageArgs.push(cursor.occurredAtMs, cursor.occurredAtMs, cursor.id);
+      }
+      const items: AccountStatementItem[] = [];
+      const rows = await db.querySql(cte + 'SELECT id,sort_ms,local_date,offset_minutes,kind,delta_minor,transaction_id,title,note,counterparty,icon_key,' +
+        'CAST(balance_after AS TEXT) FROM running' + where + after + ' ORDER BY sort_ms DESC,id DESC LIMIT 51', pageArgs);
+      try {
+        while (rows.goToNextRow()) {
+          items.push({
+            id: rows.getString(0), occurredAtMs: rows.getLong(1), date: rows.getString(2), offsetMinutes: rows.getLong(3),
+            kind: rows.getString(4) as AccountStatementKind, deltaMinor: rows.getString(5), transactionId: rows.getString(6),
+            title: rows.getString(7), note: rows.getString(8), counterparty: rows.getString(9), iconKey: rows.getString(10),
+            balanceAfterMinor: rows.getString(11)
+          });
+        }
+      } finally { rows.close(); }
+
+      const hasMore = items.length > 50;
+      if (hasMore) { items.pop(); }
+      const result: AccountStatementPage = { items: items, totals: totals, hasMore: hasMore };
+      const last = items[items.length - 1];
+      if (hasMore && last !== undefined) { result.nextCursor = { occurredAtMs: last.occurredAtMs, id: last.id }; }
+      return result;
+    } catch (error) {
+      Diag.error('RdbAccountStatement.page', error);
+      throw error as Error;
+    }
+  }
+}

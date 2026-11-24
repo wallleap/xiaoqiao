@@ -18,7 +18,7 @@ export struct AccountAdjustmentHistoryPage {
   @State private error: string = '';
   @State private next: AdjustmentCursor | undefined = undefined;
   private readonly scroller: Scroller = new Scroller();
-  private get currency(): CurrencyUnit { return currencyUnit(this.account?.currencyId || 'CNY'); }
+  private amountCurrency(): CurrencyUnit { return currencyUnit(this.account?.currencyId || 'CNY'); }
 
   aboutToAppear(): void { this.load(false); }
   private async load(more: boolean): Promise<void> {
@@ -31,7 +31,7 @@ export struct AccountAdjustmentHistoryPage {
     } catch (_) { this.error = I18nText.get($r('app.string.adjhist_1')); }
     finally { this.loading = false; }
   }
-  private money(minor: string): string { return Money.fromMinorText(minor, this.currency).toDecimalString(); }
+  private money(minor: string): string { return Money.fromMinorText(minor, this.amountCurrency()).toDecimalString(); }
   private signed(minor: string): string { return (BigInt(minor) > BigInt(0) ? '+' : '') + this.money(minor); }
   private dateText(time: number): string {
     const date = new Date(time);

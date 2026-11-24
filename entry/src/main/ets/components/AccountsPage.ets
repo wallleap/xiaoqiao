@@ -82,7 +82,7 @@ export struct AccountsPage {
     }
   }
 
-  onEdit: (account: AccountProfile) => void = () => {};
+  onOpen: (account: AccountProfile) => void = () => {};
   onRetry: () => void = () => {};
   private readonly scroller: Scroller = new Scroller();
 
@@ -178,7 +178,7 @@ export struct AccountsPage {
                 }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '46%' })
                 Image($r('app.media.lucide_chevron_right1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
               }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
-                .id('account-row-' + account.id).onClick(() => { this.onEdit(account); })
+                .id('account-row-' + account.id).onClick(() => { this.onOpen(account); })
             }, (account: AccountProfile) => account.id + ':' + account.revision + ':' + account.balanceMinor)
             }.width('100%')
           }

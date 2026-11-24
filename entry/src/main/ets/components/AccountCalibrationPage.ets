@@ -27,7 +27,7 @@ export struct AccountCalibrationPage {
   @State private conflict: boolean = false;
   @State private error: string = '';
   private readonly operationId: string = util.generateRandomUUID();
-  private get currency(): CurrencyUnit { return currencyUnit(this.account?.currencyId || 'CNY'); }
+  private amountCurrency(): CurrencyUnit { return currencyUnit(this.account?.currencyId || 'CNY'); }
   private readonly scroller: Scroller = new Scroller();
   private readonly amountController: TextInputController = new TextInputController();
   private readonly reasonController: TextInputController = new TextInputController();
@@ -43,20 +43,20 @@ export struct AccountCalibrationPage {
       this.current = current;
       const minor = BigInt(current.balanceMinor);
       this.negative = minor < BigInt(0) || (minor === BigInt(0) && current.kind === 'liability');
-      this.amount = Money.fromMinor(minor < BigInt(0) ? -minor : minor, this.currency).toDecimalString();
+      this.amount = Money.fromMinor(minor < BigInt(0) ? -minor : minor, this.amountCurrency()).toDecimalString();
       this.conflict = false; this.error = '';
     } catch (_) { this.conflict = true; this.error = I18nText.get($r('app.string.calib_1')); }
     finally { this.busy = false; this.onBusy(false); }
   }
-  private money(minor: string): string { return Money.fromMinorText(minor, this.currency).toDecimalString(); }
+  private money(minor: string): string { return Money.fromMinorText(minor, this.amountCurrency()).toDecimalString(); }
   private after(): Money {
-    const value = ExpenseAmountInput.nonnegative(this.amount, this.currency);
+    const value = ExpenseAmountInput.nonnegative(this.amount, this.amountCurrency());
     return this.negative ? value.negate() : value;
   }
   private draft(): AccountCalibration {
     if (this.current === undefined || this.current.archived) { throw new Error('ACCOUNT_CHANGED'); }
     const command: AccountCalibrationCommand = { id: this.operationId, accountId: this.current.id,
-      expectedRevision: this.current.revision, before: Money.fromMinorText(this.current.balanceMinor, this.currency),
+      expectedRevision: this.current.revision, before: Money.fromMinorText(this.current.balanceMinor, this.amountCurrency()),
       after: this.after(), reason: this.reason };
     return new AccountCalibration(command);
   }
@@ -64,7 +64,7 @@ export struct AccountCalibrationPage {
   private afterText(): string { try { return this.after().toDecimalString(); } catch (_) { return '—'; } }
   private deltaText(): string {
     try {
-      const delta = this.after().subtract(Money.fromMinorText(this.current?.balanceMinor || '0', this.currency));
+      const delta = this.after().subtract(Money.fromMinorText(this.current?.balanceMinor || '0', this.amountCurrency()));
       return (delta.minor > BigInt(0) ? '+' : '') + delta.toDecimalString();
     } catch (_) { return '—'; }
   }
@@ -119,7 +119,7 @@ export struct AccountCalibrationPage {
           Column({ space: 16 }) {
             Column({ space: 8 }) {
               Text(this.current?.name || this.account?.name || '').fontSize('18fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).maxLines(2)
-              Text(I18nText.get($r('app.string.calib_13')) + this.currency.code).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+              Text(I18nText.get($r('app.string.calib_13')) + this.amountCurrency().code).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
               Text(this.current === undefined ? '—' : this.money(this.current.balanceMinor)).fontSize('30fp').fontFamily('XiaoQiaoDINBold')
                 .fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('18fp').maxFontSize('30fp').id('calibration-before')
             }.padding(20).width('100%').alignItems(HorizontalAlign.Start).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
@@ -131,7 +131,7 @@ export struct AccountCalibrationPage {
                 onChange: (values: number[]) => { if (values.length === 1 && !this.busy) { this.negative = this.current?.kind === 'liability' ? values[0] === 0 : values[0] === 1; } }
               }).width('100%').id('calibration-direction')
               MoneyAmountField({ value: $amount, fieldId: 'calibration-amount', fontSize: '30fp', fontFamily: 'XiaoQiaoDINBold',
-                currency: this.currency, controller: this.amountController, disabled: this.busy,
+                currency: this.amountCurrency(), controller: this.amountController, disabled: this.busy,
                 canSubmit: !this.conflict && this.valid(), submitLabel: I18nText.get($r('app.string.calib_20')), onSubmit: () => { this.confirm(); } })
               if (this.current !== undefined && this.afterText() !== '—' && !this.valid()) {
                 Text(this.afterText() === this.money(this.current.balanceMinor) ? $r('app.string.calib_21') : $r('app.string.calib_22'))

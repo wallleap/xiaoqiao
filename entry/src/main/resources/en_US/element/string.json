@@ -6063,6 +6063,106 @@
     {
       "name": "settings_language_korean",
       "value": "한국어"
-    }
+    },
+    {
+      "name": "acctdetail_1",
+      "value": "Account details"
+    },
+    {
+      "name": "acctdetail_2",
+      "value": "Edit"
+    },
+    {
+      "name": "acctdetail_3",
+      "value": "Delete"
+    },
+    {
+      "name": "acctdetail_4",
+      "value": "Current balance"
+    },
+    {
+      "name": "acctdetail_5",
+      "value": "Inflow"
+    },
+    {
+      "name": "acctdetail_6",
+      "value": "Outflow"
+    },
+    {
+      "name": "acctdetail_7",
+      "value": "Account activity"
+    },
+    {
+      "name": "acctdetail_8",
+      "value": "No account activity yet"
+    },
+    {
+      "name": "acctdetail_9",
+      "value": "Reimbursement received"
+    },
+    {
+      "name": "acctdetail_10",
+      "value": "Refund"
+    },
+    {
+      "name": "acctdetail_11",
+      "value": "Prepayment"
+    },
+    {
+      "name": "acctdetail_12",
+      "value": "Prepayment refund"
+    },
+    {
+      "name": "acctdetail_13",
+      "value": "Opening balance"
+    },
+    {
+      "name": "acctdetail_14",
+      "value": "Balance adjustment"
+    },
+    {
+      "name": "acctdetail_15",
+      "value": "Delete account"
+    },
+    {
+      "name": "acctdetail_16",
+      "value": "The account will be removed from the list; its history will be kept."
+    },
+    {
+      "name": "acctdetail_17",
+      "value": "Could not load account activity"
+    },
+    {
+      "name": "acctdetail_18",
+      "value": "Retry"
+    },
+    {
+      "name": "acctdetail_19",
+      "value": "Asset"
+    },
+    {
+      "name": "acctdetail_20",
+      "value": "Liability"
+    },
+    {
+      "name": "acctdetail_21",
+      "value": "Balance"
+    },
+    {
+      "name": "acctdetail_22",
+      "value": "Select period"
+    },
+    { "name": "acctdetail_26", "value": "Jan" },
+    { "name": "acctdetail_27", "value": "Feb" },
+    { "name": "acctdetail_28", "value": "Mar" },
+    { "name": "acctdetail_29", "value": "Apr" },
+    { "name": "acctdetail_30", "value": "May" },
+    { "name": "acctdetail_31", "value": "Jun" },
+    { "name": "acctdetail_32", "value": "Jul" },
+    { "name": "acctdetail_33", "value": "Aug" },
+    { "name": "acctdetail_34", "value": "Sep" },
+    { "name": "acctdetail_35", "value": "Oct" },
+    { "name": "acctdetail_36", "value": "Nov" },
+    { "name": "acctdetail_37", "value": "Dec" }
   ]
 }

@@ -21,6 +21,7 @@ import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
   HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountsPage } from '../components/AccountsPage';
+import { AccountDetailPage } from '../components/AccountDetailPage';
 import { LocalBackupPage } from '../components/LocalBackupPage';
 import { BackupRestorePage } from '../components/BackupRestorePage';
 import { HuaweiCloudPage } from '../components/HuaweiCloudPage';
@@ -109,6 +110,8 @@ struct Index {
   @State private personalNetMinor: string = '';
   @State private personalNetError: string = '';
   @State private showAccountEditor: boolean = false;
+  @State private showAccountDetail: boolean = false;
+  @State private detailAccountId: string = '';
   @State private editingAccount: AccountProfile | undefined = undefined;
   @State private accountSaving: boolean = false;
   @State private kind: LedgerKind = LedgerKind.All;
@@ -509,6 +512,42 @@ struct Index {
     this.editingAccount = current; this.showAccountEditor = true;
   }
 
+  private detailAccount(): AccountProfile | undefined {
+    return this.accountOverview?.accounts.find((item: AccountProfile) => item.id === this.detailAccountId);
+  }
+
+  private openAccountDetail(account: AccountProfile): void {
+    if (this.preview || this.loading || this.workspace === undefined || this.accountError.length > 0) {
+      this.notify(I18nText.get($r('app.string.idx_47'))); return;
+    }
+    const current = this.accountOverview?.accounts.find((item: AccountProfile) => item.id === account.id);
+    if (current === undefined) { this.notify(I18nText.get($r('app.string.idx_48'))); return; }
+    this.detailAccountId = current.id; this.showAccountDetail = true;
+  }
+
+  private closeAccountDetail(): void {
+    this.showAccountDetail = false; this.detailAccountId = '';
+  }
+
+  private deleteAccountFromDetail(account: AccountProfile): void {
+    if (this.accountSaving || this.workspace === undefined) { return; }
+    this.getUIContext().getPromptAction().showDialog({
+      title: $r('app.string.acctdetail_15'), message: $r('app.string.acctdetail_16'),
+      buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') },
+        { text: $r('app.string.acctdetail_3'), color: $r('app.color.xq_warning') }]
+    }).then(async (result) => {
+      if (result.index !== 1 || this.workspace === undefined) { return; }
+      this.accountSaving = true;
+      try {
+        await this.workspace.archiveAccount(account.id, account.revision, true);
+        this.closeAccountDetail();
+        await this.loadLedger();
+        this.notify(I18nText.get($r('app.string.idx_54')));
+      } catch (_) { this.notify(I18nText.get($r('app.string.idx_56'))); }
+      finally { this.accountSaving = false; }
+    }).catch(() => {});
+  }
+
   private async accountSaved(): Promise<void> {
     this.showAccountEditor = false; this.editingAccount = undefined;
     await this.loadLedger(); this.notify(I18nText.get($r('app.string.idx_49')));
@@ -539,7 +578,7 @@ struct Index {
     AccountsPage({ overview: this.accountOverview, loading: this.loading, error: this.upgradeRequired ? I18nText.get($r('app.string.idx_57')) : this.accountError,
       menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onSort: () => { if (!this.preview && !this.loading && this.workspace !== undefined && this.accountOverview !== undefined && this.accountError.length === 0) { this.showAccountSort = true; } },
-      onCreate: () => { this.openAccount(); }, onEdit: (account: AccountProfile) => { this.openAccount(account); },
+      onCreate: () => { this.openAccount(); }, onOpen: (account: AccountProfile) => { this.openAccountDetail(account); },
       onRetry: () => { this.loadLedger(); } })
   }
 
@@ -672,6 +711,19 @@ struct Index {
       monthKey: this.selectedMonth,
       onClose: () => { this.showLedgerExport = false; }
     })
+  }
+
+  @Builder
+  private accountDetailPage(account: AccountProfile | undefined) {
+    if (account !== undefined) {
+      AccountDetailPage({ workspace: this.workspace, account: account, refreshToken: this.ledgerVersion,
+        sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+        segmentMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
+        onClose: () => { this.closeAccountDetail(); },
+        onEdit: (value: AccountProfile) => { this.openAccount(value); },
+        onDelete: (value: AccountProfile) => { this.deleteAccountFromDetail(value); },
+        onOpenEntry: (transactionId: string) => { this.openDetail(transactionId); } })
+    }
   }
 
   @Builder
@@ -980,6 +1032,7 @@ struct Index {
     if (this.showAccountEditor) { if (!this.accountSaving) { this.showAccountEditor = false; this.editingAccount = undefined; } return true; }
     if (this.showExpense) { if (!this.savingExpense) { this.closeEditor(); } return true; }
     if (this.showDetail) { if (!this.deleting) { this.closeDetail(); } return true; }
+    if (this.showAccountDetail) { this.closeAccountDetail(); return true; }
     if (this.showSearchPage) {
       this.getUIContext().getFocusController().clearFocus(); this.showSearchPage = false; return true;
     }
@@ -2313,7 +2366,15 @@ struct Index {
         menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
     }
     else if (this.showSpendingNatures) { this.spendingNaturePage() }
-    else if (this.showAccountEditor) { this.accountEditorPage() }
+    else if (this.showAccountEditor && !this.showAccountDetail) { this.accountEditorPage() }
+    else if (this.showAccountDetail) {
+      Stack() {
+        Column() { this.accountDetailPage(this.detailAccount()) }.width('100%').height('100%')
+          .visibility(this.showDetail || this.showAccountEditor ? Visibility.Hidden : Visibility.Visible)
+        if (this.showDetail) { this.detailPage() }
+        if (this.showAccountEditor) { this.accountEditorPage() }
+      }.width('100%').height('100%')
+    }
     else if (this.showBillDetails) {
       Stack() {
         Column() {

@@ -6063,6 +6063,106 @@
     {
       "name": "settings_language_korean",
       "value": "한국어"
-    }
+    },
+    {
+      "name": "acctdetail_1",
+      "value": "口座詳細"
+    },
+    {
+      "name": "acctdetail_2",
+      "value": "編集"
+    },
+    {
+      "name": "acctdetail_3",
+      "value": "削除"
+    },
+    {
+      "name": "acctdetail_4",
+      "value": "現在の残高"
+    },
+    {
+      "name": "acctdetail_5",
+      "value": "入金"
+    },
+    {
+      "name": "acctdetail_6",
+      "value": "出金"
+    },
+    {
+      "name": "acctdetail_7",
+      "value": "口座明細"
+    },
+    {
+      "name": "acctdetail_8",
+      "value": "口座明細はまだありません"
+    },
+    {
+      "name": "acctdetail_9",
+      "value": "立替金の入金"
+    },
+    {
+      "name": "acctdetail_10",
+      "value": "返金"
+    },
+    {
+      "name": "acctdetail_11",
+      "value": "前払い"
+    },
+    {
+      "name": "acctdetail_12",
+      "value": "前払いの返金"
+    },
+    {
+      "name": "acctdetail_13",
+      "value": "期首残高"
+    },
+    {
+      "name": "acctdetail_14",
+      "value": "残高調整"
+    },
+    {
+      "name": "acctdetail_15",
+      "value": "口座を削除"
+    },
+    {
+      "name": "acctdetail_16",
+      "value": "アカウントは一覧から削除されます。履歴は保持されます。"
+    },
+    {
+      "name": "acctdetail_17",
+      "value": "口座明細を読み込めませんでした"
+    },
+    {
+      "name": "acctdetail_18",
+      "value": "再試行"
+    },
+    {
+      "name": "acctdetail_19",
+      "value": "資産"
+    },
+    {
+      "name": "acctdetail_20",
+      "value": "負債"
+    },
+    {
+      "name": "acctdetail_21",
+      "value": "残高"
+    },
+    {
+      "name": "acctdetail_22",
+      "value": "期間を選択"
+    },
+    { "name": "acctdetail_26", "value": "1月" },
+    { "name": "acctdetail_27", "value": "2月" },
+    { "name": "acctdetail_28", "value": "3月" },
+    { "name": "acctdetail_29", "value": "4月" },
+    { "name": "acctdetail_30", "value": "5月" },
+    { "name": "acctdetail_31", "value": "6月" },
+    { "name": "acctdetail_32", "value": "7月" },
+    { "name": "acctdetail_33", "value": "8月" },
+    { "name": "acctdetail_34", "value": "9月" },
+    { "name": "acctdetail_35", "value": "10月" },
+    { "name": "acctdetail_36", "value": "11月" },
+    { "name": "acctdetail_37", "value": "12月" }
   ]
 }
