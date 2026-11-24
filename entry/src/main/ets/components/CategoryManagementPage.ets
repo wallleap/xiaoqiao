@@ -470,7 +470,8 @@ export struct CategoryManagementPage {
           Text(SeedNames.category(item.name)).fontSize('16fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           if (this.childCount(item) > 0) {
-            Text(I18nText.format($r('app.string.catmgmt_count'), this.childCount(item)) + (this.showArchived ? $r('app.string.catmgmt_31') : $r('app.string.catmgmt_3'))).fontSize('11fp')
+            Text(I18nText.format(this.showArchived ? $r('app.string.catmgmt_archived_child_count') :
+              $r('app.string.catmgmt_child_count'), this.childCount(item))).fontSize('11fp')
               .fontColor($r('app.color.xq_font_tertiary')).maxLines(1)
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)

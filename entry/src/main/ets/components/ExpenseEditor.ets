@@ -594,6 +594,13 @@ export struct ExpenseEditor {
     } catch (_) { return '—'; }
   }
 
+  private amountSummaryText(): string {
+    const label = I18nText.get(this.isTransfer ? $r('app.string.editor_104') :
+      this.isIncome ? $r('app.string.editor_105') : $r('app.string.editor_106'));
+    const amount = this.isTransfer ? this.transferOutgoingText() : this.paidText();
+    return `${label}${amount} ${this.currencyCode}`;
+  }
+
   private canSaveAmounts(expression: string, discount: string): boolean {
     try {
       if (this.isTransfer) { this.transferOutgoing(expression); }
@@ -1963,7 +1970,8 @@ export struct ExpenseEditor {
                 .onWillDelete((): boolean => { this.press('⌫'); return false; })
             }.height(48).width('100%')
             Row({ space: 6 }) {
-              Text((this.isTransfer ? I18nText.get($r('app.string.editor_104')) + this.transferOutgoingText() : (this.isIncome ? $r('app.string.editor_105') : $r('app.string.editor_106')) + this.paidText()) + ' ' + this.currencyCode).fontSize('12fp').fontFamily('XiaoQiaoDINRegular').fontColor(this.transactionColor(this.isTransfer ? 'transfer' : this.isIncome ? 'income' : 'expense')).id('expense-paid')
+              Text(this.amountSummaryText()).fontSize('12fp').fontFamily('XiaoQiaoDINRegular')
+                .fontColor($r('app.color.xq_font_secondary')).id('expense-paid')
                 .flexShrink(1).height(24).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Start)
                 .accessibilityDescription(this.isIncome ? $r('app.string.editor_107') : $r('app.string.editor_108')).onClick(() => { this.focusAmountFromPaid(); })
               if (this.currencyCode !== this.bookCurrencyId) {

@@ -5533,6 +5533,14 @@
       "value": "编辑报销 %1$s元，%2$s，%3$s"
     },
     {
+      "name": "catmgmt_child_count",
+      "value": "%1$d 个子分类"
+    },
+    {
+      "name": "catmgmt_archived_child_count",
+      "value": "%1$d 个子分类入口"
+    },
+    {
       "name": "catmgmt_count",
       "value": "%1$d 个"
     },

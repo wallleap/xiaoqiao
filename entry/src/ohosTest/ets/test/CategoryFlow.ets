@@ -25,6 +25,9 @@ export default function categoryFlowTest() {
       await (await settingsScroll.scrollSearch(ON.id('settings-categories'))).click();
       await driver.waitForComponent(ON.id('category-management-page'), 5000);
       await driver.waitForComponent(ON.text('餐饮'), 5000);
+      const childCount = await driver.waitForComponent(
+        ON.text('5 个子分类').within(ON.id('category-row-expense-food')), 5000);
+      expect(childCount !== null).assertTrue();
       await driver.waitForComponent(ON.text('交通'), 5000);
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-categories.png')).assertTrue();
       await (await driver.findComponent(ON.id('category-create'))).click();

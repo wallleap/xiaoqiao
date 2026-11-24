@@ -5533,6 +5533,14 @@
       "value": "Edit reimbursement %1$s, %2$s, %3$s"
     },
     {
+      "name": "catmgmt_child_count",
+      "value": "Subcategories: %1$d"
+    },
+    {
+      "name": "catmgmt_archived_child_count",
+      "value": "Subcategory entries: %1$d"
+    },
+    {
       "name": "catmgmt_count",
       "value": "%1$d "
     },

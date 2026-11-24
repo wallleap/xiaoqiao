@@ -5533,6 +5533,14 @@
       "value": "정산 %1$s원, %2$s, %3$s 편집"
     },
     {
+      "name": "catmgmt_child_count",
+      "value": "하위 카테고리 %1$d개"
+    },
+    {
+      "name": "catmgmt_archived_child_count",
+      "value": "하위 카테고리 항목 %1$d개"
+    },
+    {
       "name": "catmgmt_count",
       "value": "%1$d개"
     },

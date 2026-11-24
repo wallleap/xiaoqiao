@@ -228,6 +228,7 @@ export default function expenseFlowTest() {
       const nativeKeyboard = await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
       expect(nativeKeyboard !== null).assertTrue();
       expect(await driver.findComponent(ON.id('expense-navigation')) !== null).assertTrue();
+      expect(await (await driver.findComponent(ON.id('expense-paid'))).getText()).assertEqual('实付 0.00 CNY');
       const keyboardBounds = await nativeKeyboard.getBounds();
       const navigationBounds = await (await driver.findComponent(ON.id('expense-navigation'))).getBounds();
       expect(Math.abs(keyboardBounds.left - navigationBounds.left) <= 2).assertTrue();
@@ -349,7 +350,7 @@ export default function expenseFlowTest() {
       for (const key of ['1', '2', '+', '3', '−', '2']) {
         await (await driver.findComponent(ON.id('expense-key-' + key))).click();
       }
-      await driver.waitForComponent(ON.text('实付 ¥13.00'), 3000);
+      await driver.waitForComponent(ON.id('expense-paid').text('实付 13.00 CNY'), 3000);
       const discountControl = await driver.findComponent(ON.id('expense-discount-control'));
       const discountBefore = await discountControl.getBounds();
       await discountControl.click();
@@ -390,7 +391,7 @@ export default function expenseFlowTest() {
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('12+3−2');
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-discount-expression.png')).assertTrue();
       await (await driver.findComponent(ON.id('expense-amount'))).click();
-      await driver.waitForComponent(ON.text('实付 ¥11.00'), 3000);
+      await driver.waitForComponent(ON.id('expense-paid').text('实付 11.00 CNY'), 3000);
       await driver.waitForComponent(ON.id('expense-keyboard'), 5000);
       await driver.delayMs(600);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-input.png')).assertTrue();
@@ -414,7 +415,7 @@ export default function expenseFlowTest() {
       await (await driver.findComponent(ON.id('expense-amount'))).click();
       await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('12+3−2');
-      expect(await (await driver.findComponent(ON.id('expense-paid'))).getText()).assertEqual('实付 ¥11.00');
+      expect(await (await driver.findComponent(ON.id('expense-paid'))).getText()).assertEqual('实付 11.00 CNY');
       await (await driver.findComponent(ON.id('expense-form-scroll'))).scrollToTop(1200);
       await driver.delayMs(600);
       await (await driver.findComponent(ON.id('expense-category-expense-food'))).click();
@@ -576,7 +577,7 @@ export default function expenseFlowTest() {
       expect(await driver.findComponent(ON.id('expense-budget-rule'))).assertNull();
       expect(await (await driver.findComponent(ON.id('expense-account-label'))).getText()).assertEqual('收款账户');
       for (const key of ['1', '2', '5', '+', '7', '5']) { await (await driver.findComponent(ON.id('expense-key-' + key))).click(); }
-      expect(await (await driver.findComponent(ON.id('expense-paid'))).getText()).assertEqual('到账 ¥200.00');
+      expect(await (await driver.findComponent(ON.id('expense-paid'))).getText()).assertEqual('收入 200.00 CNY');
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-income-input.png')).assertTrue();
       await (await driver.findComponent(ON.id('expense-key-保存'))).click();
       await driver.waitForComponent(ON.text('工资'), 5000);

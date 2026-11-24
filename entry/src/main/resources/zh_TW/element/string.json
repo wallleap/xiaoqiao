@@ -5533,6 +5533,14 @@
       "value": "編輯報銷 %1$s元，%2$s，%3$s"
     },
     {
+      "name": "catmgmt_child_count",
+      "value": "%1$d 個子分類"
+    },
+    {
+      "name": "catmgmt_archived_child_count",
+      "value": "%1$d 個子分類入口"
+    },
+    {
       "name": "catmgmt_count",
       "value": "%1$d 個"
     },

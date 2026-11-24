@@ -5533,6 +5533,14 @@
       "value": "精算 %1$s円、%2$s、%3$s を編集"
     },
     {
+      "name": "catmgmt_child_count",
+      "value": "サブカテゴリ %1$d 件"
+    },
+    {
+      "name": "catmgmt_archived_child_count",
+      "value": "サブカテゴリへの入口 %1$d 件"
+    },
+    {
       "name": "catmgmt_count",
       "value": "%1$d 件"
     },

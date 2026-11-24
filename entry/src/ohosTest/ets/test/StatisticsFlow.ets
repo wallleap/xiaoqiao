@@ -40,7 +40,7 @@ function expense(workspace: LedgerWorkspace, id: string, categoryId: string, amo
 
 function income(workspace: LedgerWorkspace): IncomeCommand {
   const date = today();
-  const money = Money.parse('50', workspace.currency);
+  const money = Money.parse('10', workspace.currency);
   return { id: 'statistics-ui-income', bookId: DEFAULT_BOOK_ID, categoryId: 'income-salary',
     amount: money, bookAmount: money, includeInAssets: false, note: '统计收入',
     occurredAtMs: date.getTime(),
@@ -66,6 +66,8 @@ export default function statisticsFlowTest() {
       await driver.waitForComponent(ON.id('statistics-page'), 5000);
       await driver.waitForComponent(ON.id('statistics-category-expense-food'), 5000);
       await driver.waitForComponent(ON.id('statistics-category-expense-transport'), 5000);
+      const balance = await driver.waitForComponent(ON.id('statistics-balance').text('结余  -¥10.00'), 5000);
+      expect(balance !== null).assertTrue();
       await driver.waitForComponent(ON.id('statistics-budget-nature-survival'), 5000);
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-statistics-populated.png')).assertTrue();
 

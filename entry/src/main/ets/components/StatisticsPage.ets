@@ -319,8 +319,11 @@ export struct StatisticsPage {
     return Math.max(4, Number(amount * BigInt(52) / maximum));
   }
 
-  private balanceMinor(): string {
-    return (BigInt(this.incomeStatistics?.totalMinor || '0') - BigInt(this.statistics?.totalMinor || '0')).toString();
+  private balanceText(): string {
+    const balance = BigInt(this.incomeStatistics?.totalMinor || '0') - BigInt(this.statistics?.totalMinor || '0');
+    const negative = balance < BigInt(0);
+    return (negative ? '-' : '') + currencyDefinition(this.currencyId).symbol +
+      this.amount((negative ? -balance : balance).toString());
   }
 
   private rankedCategories(income: boolean): StatisticsCategory[] {
@@ -453,7 +456,7 @@ export struct StatisticsPage {
         this.summaryAmount(I18nText.get($r('app.string.stat_6')), this.incomeStatistics?.totalMinor || '0', true, 'statistics-income-total')
       }.width('100%')
       Row() {
-        Text(I18nText.get($r('app.string.stat_7')) + currencyDefinition(this.currencyId).symbol + this.amount(this.balanceMinor())).fontSize('14fp').fontFamily('XiaoQiaoDINMedium')
+        Text(I18nText.get($r('app.string.stat_7')) + this.balanceText()).fontSize('14fp').fontFamily('XiaoQiaoDINMedium')
           .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis }).id('statistics-balance')
         Text(this.bookName.length > 0 ? this.bookName : $r('app.string.stat_8')).fontSize('12fp')
@@ -490,7 +493,7 @@ export struct StatisticsPage {
           }.width('100%').height(124).position({ x: 0, y: 44 }).hitTestBehavior(HitTestMode.None)
           if (this.selectedBarKey.length > 0) {
             Column({ space: 2 }) {
-              Text(this.selectedBarKey + (this.selectedBarIncome ? $r('app.string.stat_12') : $r('app.string.stat_13')))
+              Text(this.selectedBarKey + I18nText.get(this.selectedBarIncome ? $r('app.string.stat_12') : $r('app.string.stat_13')))
                 .fontSize('10fp').fontColor(Color.White).maxLines(1)
               Text(currencyDefinition(this.currencyId).symbol + this.amount(this.positiveMinor(this.bucketMinor(this.selectedBarKey, this.selectedBarIncome))))
                 .fontSize('12fp').fontFamily('XiaoQiaoDINMedium').fontColor(Color.White)
@@ -664,7 +667,8 @@ export struct StatisticsPage {
             .onActionStart((event: GestureEvent) => { this.dragTrend(income, event); })
             .onActionUpdate((event: GestureEvent) => { this.dragTrend(income, event); })
             .onActionEnd((event: GestureEvent) => { this.dragTrend(income, event); }))
-          .accessibilityText((income ? $r('app.string.stat_16') : $r('app.string.stat_17')) + I18nText.get($r('app.string.stat_20')))
+          .accessibilityText(I18nText.get(income ? $r('app.string.stat_16') : $r('app.string.stat_17')) +
+            I18nText.get($r('app.string.stat_20')))
         Row() {
           Text(this.lineBuckets(income)[0]?.label || '').fontSize('10fp').fontColor($r('app.color.xq_font_tertiary')).layoutWeight(1)
           Text(this.lineBuckets(income)[Math.floor((this.lineBuckets(income).length - 1) / 2)]?.label || '')
