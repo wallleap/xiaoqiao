@@ -2,6 +2,7 @@ import { MonthlyBudget } from '../../domain/model/MonthlyBudget';
 import { currencyUnit } from '../../core/money/Currencies';
 import { Money } from '../../core/money/Money';
 import { i18n } from '@kit.LocalizationKit';
+import { I18nText } from '../../utils/I18nText';
 
 export interface BillCalendarDay {
   date: string;
@@ -19,8 +20,8 @@ export function billDateKey(date: Date): string {
 function gregorianFestival(date: Date): string {
   const key = (date.getMonth() + 1).toString() + '-' + date.getDate().toString();
   const labels: Map<string, string> = new Map([
-    ['1-1', '元旦'], ['2-14', '情人节'], ['3-8', '妇女节'], ['5-1', '劳动节'],
-    ['5-4', '青年节'], ['6-1', '儿童节'], ['9-10', '教师节'], ['10-1', '国庆节'], ['12-25', '圣诞节']
+    ['1-1', I18nText.get($r('app.string.calendar_1'))], ['2-14', I18nText.get($r('app.string.calendar_2'))], ['3-8', I18nText.get($r('app.string.calendar_3'))], ['5-1', I18nText.get($r('app.string.calendar_4'))],
+    ['5-4', I18nText.get($r('app.string.calendar_5'))], ['6-1', I18nText.get($r('app.string.calendar_6'))], ['9-10', I18nText.get($r('app.string.calendar_7'))], ['10-1', I18nText.get($r('app.string.calendar_8'))], ['12-25', I18nText.get($r('app.string.calendar_9'))]
   ]);
   return labels.get(key) || '';
 }
@@ -36,22 +37,22 @@ function lunarLabel(date: Date): string[] {
     if (solar) { return [solar, 'festival']; }
     if (!leap) {
       const festivals: Map<string, string> = new Map([
-        ['1-1', '春节'], ['1-15', '元宵节'], ['5-5', '端午节'], ['7-7', '七夕'],
-        ['8-15', '中秋节'], ['9-9', '重阳节'], ['12-8', '腊八节']
+        ['1-1', I18nText.get($r('app.string.calendar_10'))], ['1-15', I18nText.get($r('app.string.calendar_11'))], ['5-5', I18nText.get($r('app.string.calendar_12'))], ['7-7', I18nText.get($r('app.string.calendar_13'))],
+        ['8-15', I18nText.get($r('app.string.calendar_14'))], ['9-9', I18nText.get($r('app.string.calendar_15'))], ['12-8', I18nText.get($r('app.string.calendar_16'))]
       ]);
       const festival = festivals.get(month.toString() + '-' + day.toString());
       if (festival) { return [festival, 'festival']; }
       if (month === 12 && day >= 29) {
         const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 12);
         calendar.setTime(tomorrow);
-        if (calendar.get('month') === 0 && calendar.get('date') === 1) { return ['除夕', 'festival']; }
+        if (calendar.get('month') === 0 && calendar.get('date') === 1) { return [I18nText.get($r('app.string.calendar_17')), 'festival']; }
       }
     }
-    const months = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
-    if (day === 1) { return [(leap ? '闰' : '') + (months[month - 1] || ''), 'lunar']; }
-    const digits = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
-    const text = day === 10 ? '初十' : day === 20 ? '二十' : day === 30 ? '三十' :
-      (day < 10 ? '初' : day < 20 ? '十' : '廿') + (digits[(day - 1) % 10] || '');
+    const months = [I18nText.get($r('app.string.calendar_18')), I18nText.get($r('app.string.calendar_19')), I18nText.get($r('app.string.calendar_20')), I18nText.get($r('app.string.calendar_21')), I18nText.get($r('app.string.calendar_22')), I18nText.get($r('app.string.calendar_23')), I18nText.get($r('app.string.calendar_24')), I18nText.get($r('app.string.calendar_25')), I18nText.get($r('app.string.calendar_26')), I18nText.get($r('app.string.calendar_27')), I18nText.get($r('app.string.calendar_28')), I18nText.get($r('app.string.calendar_29'))];
+    if (day === 1) { return [(leap ? I18nText.get($r('app.string.calendar_30')) : '') + (months[month - 1] || ''), 'lunar']; }
+    const digits = [I18nText.get($r('app.string.calendar_digit_1')), I18nText.get($r('app.string.calendar_digit_2')), I18nText.get($r('app.string.calendar_digit_3')), I18nText.get($r('app.string.calendar_digit_4')), I18nText.get($r('app.string.calendar_digit_5')), I18nText.get($r('app.string.calendar_digit_6')), I18nText.get($r('app.string.calendar_digit_7')), I18nText.get($r('app.string.calendar_digit_8')), I18nText.get($r('app.string.calendar_digit_9'))];
+    const text = day === 10 ? I18nText.get($r('app.string.calendar_34')) : day === 20 ? I18nText.get($r('app.string.calendar_35')) : day === 30 ? I18nText.get($r('app.string.calendar_36')) :
+      (day < 10 ? I18nText.get($r('app.string.calendar_37')) : day < 20 ? I18nText.get($r('app.string.calendar_38')) : I18nText.get($r('app.string.calendar_39'))) + (digits[(day - 1) % 10] || '');
     return [text, 'lunar'];
   } catch (_) { return solar ? [solar, 'festival'] : ['', 'lunar']; }
 }
@@ -88,10 +89,13 @@ export function compactBillAmount(minor: string, digits: number = 2, code: strin
   const value = BigInt(minor); const absolute = value < BigInt(0) ? -value : value;
   const unit = BigInt(10) ** BigInt(currencyUnit(code).scale);
   if (absolute < unit * BigInt(1000)) { return trimBillDecimal(minor, code); }
-  const divisor = absolute >= unit * BigInt(100000000) ? unit * BigInt(100000000) : unit * BigInt(10000);
+  const english = I18nText.isEnglish();
+  const smallDivisor = english ? BigInt(1000) : BigInt(10000);
+  const bigDivisor = english ? BigInt(1000000) : BigInt(100000000);
+  const divisor = absolute >= unit * bigDivisor ? unit * bigDivisor : unit * smallDivisor;
   const scale = BigInt(10) ** BigInt(digits);
   const scaled = absolute * scale / divisor;
   const whole = (scaled / scale).toString();
   const fraction = digits > 0 ? (scaled % scale).toString().padStart(digits, '0').replace(/0+$/, '') : '';
-  return (value < BigInt(0) ? '−' : '') + whole + (fraction ? '.' + fraction : '') + (divisor === unit * BigInt(10000) ? '万' : '亿');
+  return (value < BigInt(0) ? '−' : '') + whole + (fraction ? '.' + fraction : '') + (divisor === unit * smallDivisor ? I18nText.get($r('app.string.calendar_40')) : I18nText.get($r('app.string.calendar_41')));
 }

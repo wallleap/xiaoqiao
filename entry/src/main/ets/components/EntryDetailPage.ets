@@ -16,6 +16,7 @@ import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { LedgerAttachment } from '../domain/model/LedgerAttachment';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct EntryDetailPage {
@@ -75,12 +76,12 @@ export struct EntryDetailPage {
   @Builder
   private moreMenu() {
     Menu() {
-      if (this.recoveryRemaining() <= BigInt(0)) { MenuItem({ content: '已全额收回' }).enabled(false) }
-      MenuItem({ content: '记报销' }).enabled(this.canManageRecovery() && this.recoveryRemaining() > BigInt(0))
+      if (this.recoveryRemaining() <= BigInt(0)) { MenuItem({ content: $r('app.string.detail_1') }).enabled(false) }
+      MenuItem({ content: $r('app.string.detail_2') }).enabled(this.canManageRecovery() && this.recoveryRemaining() > BigInt(0))
         .onClick(() => { this.requestRecovery('reimbursement'); }).id('entry-detail-menu-reimbursement')
-      MenuItem({ content: '记退款' }).enabled(this.canManageRecovery() && this.recoveryRemaining() > BigInt(0))
+      MenuItem({ content: $r('app.string.detail_3') }).enabled(this.canManageRecovery() && this.recoveryRemaining() > BigInt(0))
         .onClick(() => { this.requestRecovery('refund'); }).id('entry-detail-menu-refund')
-      MenuItem({ content: this.entry?.reimbursementPending ? '取消待报销' : '标记待报销' })
+      MenuItem({ content: this.entry?.reimbursementPending ? $r('app.string.detail_4') : $r('app.string.detail_5') })
         .enabled(this.canManageRecovery() && this.recoveryRemaining() > BigInt(0))
         .onClick(() => { this.requestRecovery('togglePending'); }).id('entry-detail-menu-pending')
     }.width(224)
@@ -92,7 +93,7 @@ export struct EntryDetailPage {
       Button({ type: ButtonType.Circle }) {
         Image($r('app.media.lucide_ellipsis1')).width(24).height(24).fillColor($r('app.color.xq_icon_primary'))
       }.width(44).height(44).padding(10).backgroundColor(Color.Transparent)
-        .enabled(this.canManageRecovery()).accessibilityText('更多操作').id('entry-detail-more')
+        .enabled(this.canManageRecovery()).accessibilityText($r('app.string.detail_6')).id('entry-detail-more')
         .bindMenu(this.moreMenu, { placement: Placement.BottomRight })
     }.width('100%').justifyContent(FlexAlign.End).padding({ right: 16 }).hitTestBehavior(HitTestMode.Transparent)
   }
@@ -142,16 +143,16 @@ export struct EntryDetailPage {
   @Builder
   private fundsAccount() {
     Row({ space: 16 }) {
-      Text('资金账户').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+      Text($r('app.string.detail_7')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
       Blank()
-      this.accountValue(this.entry?.accountId || '', this.entry?.accountName || '不使用账户', 'entry-detail-funds-account')
+      this.accountValue(this.entry?.accountId || '', this.entry?.accountName || I18nText.get($r('app.string.detail_8')), 'entry-detail-funds-account')
     }.width('100%').padding({ top: 9, bottom: 9 })
   }
 
   @Builder
   private transferAccount(outgoing: boolean) {
     Row({ space: 16 }) {
-      Text(outgoing ? '转出账户' : '转入账户').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+      Text(outgoing ? $r('app.string.detail_9') : $r('app.string.detail_10')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
       Blank()
       this.accountValue((outgoing ? this.entry?.accountId : this.entry?.toAccountId) || '',
         (outgoing ? this.entry?.accountName : this.entry?.toAccountName) || '—',
@@ -164,7 +165,7 @@ export struct EntryDetailPage {
     if ((this.entry?.attachments || []).length > 0) {
       Column({ space: 10 }) {
         Row() {
-          Text('图片附件').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.detail_11')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           Blank()
           Text(`${(this.entry?.attachments || []).length} 张`).fontSize('12fp')
             .fontColor($r('app.color.xq_font_tertiary'))
@@ -174,7 +175,7 @@ export struct EntryDetailPage {
             ForEach(this.entry?.attachments || [], (attachment: LedgerAttachment) => {
               Stack() {
                 if (this.failedAttachmentPaths.includes(attachment.filePath)) {
-                  Text('图片加载失败').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+                  Text($r('app.string.detail_12')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
                 } else {
                   Image('file://' + attachment.filePath).width(88).height(88).objectFit(ImageFit.Cover)
                     .onError(() => { this.failedAttachmentPaths = [...this.failedAttachmentPaths, attachment.filePath]; })
@@ -199,7 +200,7 @@ export struct EntryDetailPage {
   private attachmentPreview() {
     Column({ space: 16 }) {
       Row() {
-        Text('图片附件').fontSize('20fp').fontWeight(FontWeight.Bold)
+        Text($r('app.string.detail_11')).fontSize('20fp').fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.xq_font_primary'))
         Blank()
         Button({ type: ButtonType.Circle }) {
@@ -210,7 +211,7 @@ export struct EntryDetailPage {
       }.width('100%')
       if (this.previewAttachment !== undefined) {
         if (this.previewFailed) {
-          Text('图片无法加载，文件可能已缺失或损坏。请尝试从完整备份恢复。')
+          Text($r('app.string.detail_13'))
             .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
         } else {
           Image('file://' + this.previewAttachment.filePath).width('100%').layoutWeight(1)
@@ -233,7 +234,7 @@ export struct EntryDetailPage {
         Text(this.entry.kind === 'transfer' ? transferPurposeLabel(this.entry.transferPurpose || 'transfer') : this.entry.categoryName).fontSize('18fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_primary')).maxLines(2).textAlign(TextAlign.Center)
         if (this.entry.kind !== 'expense') {
-          Text(this.entry.kind === 'transfer' ? '实际转出' : '收入').fontSize('12fp')
+          Text(this.entry.kind === 'transfer' ? $r('app.string.detail_14') : $r('app.string.bill_30')).fontSize('12fp')
             .fontColor($r('app.color.xq_font_tertiary')).margin({ top: 16, bottom: 6 })
         }
         Row({ space: 4 }) {
@@ -250,7 +251,7 @@ export struct EntryDetailPage {
           Row({ space: 8 }) {
             Text(this.entry.currencySymbol + this.amount(this.entry.grossMinor)).decoration({ type: TextDecorationType.LineThrough })
               .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-            Text('优惠 ' + this.amount(this.entry.discountMinor)).id('entry-detail-discount')
+            Text(I18nText.get($r('app.string.detail_15')) + this.amount(this.entry.discountMinor)).id('entry-detail-discount')
               .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           }.margin({ top: 10 })
         }
@@ -265,51 +266,51 @@ export struct EntryDetailPage {
             Circle().width(16).height(16).fill($r('app.color.xq_app_surface_page'))
           }.width('100%').padding({ left: 0, right: 0 })
         }.width('calc(100% + 64vp)').height(16).margin({ top: 20, bottom: 8 })
-        this.field('账本', this.entry.bookName)
-        if (this.entry.prepaidLinked) { this.field('来源', '预付款核销／退款差额，请在预付款项目中撤销') }
+        this.field(I18nText.get($r('app.string.detail_16')), this.entry.bookName)
+        if (this.entry.prepaidLinked) { this.field(I18nText.get($r('app.string.detail_17')), I18nText.get($r('app.string.detail_18'))) }
         if (this.entry.currencyCode !== (this.entry.bookCurrencyId || 'CNY')) {
-          this.field('账本折算金额', Money.fromMinorText(this.entry.bookMinor,currencyUnit(this.entry.bookCurrencyId || 'CNY')).toDecimalString() + ' ' + (this.entry.bookCurrencyId || 'CNY'))
+          this.field(I18nText.get($r('app.string.detail_19')), Money.fromMinorText(this.entry.bookMinor,currencyUnit(this.entry.bookCurrencyId || 'CNY')).toDecimalString() + ' ' + (this.entry.bookCurrencyId || 'CNY'))
         }
         if (this.entry.bookFx !== undefined) {
-          this.field('入账汇率', '1 ' + this.entry.currencyCode + ' = ' + this.entry.bookFx.rate + ' ' + (this.entry.bookCurrencyId || 'CNY'))
-          this.field('汇率来源', (this.entry.bookFx.source === 'manual' ? '手动' : 'ECB 参考汇率') + ' · ' + this.entry.bookFx.date)
+          this.field(I18nText.get($r('app.string.detail_20')), '1 ' + this.entry.currencyCode + ' = ' + this.entry.bookFx.rate + ' ' + (this.entry.bookCurrencyId || 'CNY'))
+          this.field(I18nText.get($r('app.string.detail_21')), (this.entry.bookFx.source === 'manual' ? $r('app.string.detail_22') : $r('app.string.detail_23')) + ' · ' + this.entry.bookFx.date)
         }
         if (this.entry.kind !== 'transfer' && this.entry.accountCurrencyId !== undefined && this.entry.accountCurrencyId !== this.entry.currencyId && this.entry.accountMinor !== undefined) {
-          this.field('实际账户金额', this.entry.accountCurrencyId + ' ' + Money.fromMinorText(this.entry.accountMinor,currencyUnit(this.entry.accountCurrencyId)).toDecimalString())
+          this.field(I18nText.get($r('app.string.detail_24')), this.entry.accountCurrencyId + ' ' + Money.fromMinorText(this.entry.accountMinor,currencyUnit(this.entry.accountCurrencyId)).toDecimalString())
         }
         if (this.entry.kind === 'transfer') {
           this.transferAccount(true)
           this.transferAccount(false)
-          this.field('转入金额', (this.entry.accountCurrencyId || this.entry.currencyCode) + ' ' + Money.fromMinorText(this.entry.transferInMinor || this.entry.paidMinor, currencyUnit(this.entry.accountCurrencyId || this.entry.currencyCode)).toDecimalString())
-          this.field('手续费', this.entry.currencySymbol + this.amount(this.entry.transferFeeMinor || '0'), this.transactionColor('expense'))
+          this.field(I18nText.get($r('app.string.detail_25')), (this.entry.accountCurrencyId || this.entry.currencyCode) + ' ' + Money.fromMinorText(this.entry.transferInMinor || this.entry.paidMinor, currencyUnit(this.entry.accountCurrencyId || this.entry.currencyCode)).toDecimalString())
+          this.field(I18nText.get($r('app.string.detail_26')), this.entry.currencySymbol + this.amount(this.entry.transferFeeMinor || '0'), this.transactionColor('expense'))
           if (BigInt(this.entry.transferCouponMinor || '0') > BigInt(0)) {
-            this.field('还款优惠', this.entry.currencySymbol + this.amount(this.entry.transferCouponMinor || '0'))
+            this.field(I18nText.get($r('app.string.detail_27')), this.entry.currencySymbol + this.amount(this.entry.transferCouponMinor || '0'))
           }
           if (BigInt(this.entry.transferFeeMinor || '0') > BigInt(0)) {
-            this.field('手续费预算', this.entry.feeInBudget ? '计入' : '不计入')
+            this.field(I18nText.get($r('app.string.detail_28')), this.entry.feeInBudget ? I18nText.get($r('app.string.detail_29')) : I18nText.get($r('app.string.detail_30')))
           }
         } else {
-          this.field('收支分类', this.entry.categoryPath)
+          this.field(I18nText.get($r('app.string.catmgmt_2')), this.entry.categoryPath)
           if (this.entry.spendingNatureName !== undefined && this.entry.spendingNatureName.length > 0) {
-            this.field('预算分类', this.entry.spendingNatureName)
+            this.field(I18nText.get($r('app.string.detail_31')), this.entry.spendingNatureName)
           }
           this.fundsAccount()
         }
         if ((this.entry.kind === 'expense' && !this.entry.includeInBudget) || (!this.entry.includeInAssets && !this.entry.prepaidLinked)) {
           Flex({ wrap: FlexWrap.Wrap }) {
             if (this.entry.kind === 'expense' && !this.entry.includeInBudget) {
-              this.exclusionBadge('不计入预算', 'entry-detail-budget-excluded')
+              this.exclusionBadge(I18nText.get($r('app.string.detail_32')), 'entry-detail-budget-excluded')
             }
             if (!this.entry.includeInAssets && !this.entry.prepaidLinked) {
-              this.exclusionBadge('不计入资产', 'entry-detail-assets-excluded')
+              this.exclusionBadge(I18nText.get($r('app.string.detail_33')), 'entry-detail-assets-excluded')
             }
           }.width('100%').padding({ top: 4, bottom: 4 })
         }
         if ((this.entry.tags || []).length > 0) {
-          this.field('标签', (this.entry.tags || []).map((tag: TagChoice) => '#' + tag.name).join('  '))
+          this.field(I18nText.get($r('app.string.detail_34')), (this.entry.tags || []).map((tag: TagChoice) => '#' + tag.name).join('  '))
         }
-        if ((this.entry.merchantName || '').length > 0) { this.field('商户', this.entry.merchantName || '') }
-        if ((this.entry.addressText || '').length > 0) { this.field('地址', this.entry.addressText || '') }
+        if ((this.entry.merchantName || '').length > 0) { this.field(I18nText.get($r('app.string.detail_35')), this.entry.merchantName || '') }
+        if ((this.entry.addressText || '').length > 0) { this.field(I18nText.get($r('app.string.detail_36')), this.entry.addressText || '') }
         if (this.entry.location !== undefined) {
           ForEach([this.entry], (item: EntryDetail) => {
             EntryLocationMap({ location: item.location, merchantName: item.merchantName || '', addressText: item.addressText || '' })
@@ -317,12 +318,12 @@ export struct EntryDetailPage {
         }
         this.attachmentGallery()
         if (this.entry.balanceMode === 'preserve') {
-          Text('历史导入账目，不改变账户余额').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.detail_37')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
             .width('100%').padding({ top: 8, bottom: 12 })
         }
         Divider().color($r('app.color.xq_comp_background_tertiary')).margin({ top: 8 })
-        this.footerField('时间', this.dateText(), 'entry-detail-date')
-        if (this.entry.note.trim().length > 0) { this.footerField('备注', this.entry.note, 'entry-detail-note') }
+        this.footerField(I18nText.get($r('app.string.detail_38')), this.dateText(), 'entry-detail-date')
+        if (this.entry.note.trim().length > 0) { this.footerField(I18nText.get($r('app.string.detail_39')), this.entry.note, 'entry-detail-note') }
         if (this.entry.kind === 'expense' && this.entry.canEdit) {
           ForEach([this.entry], (item: EntryDetail) => {
             ExpenseRecoveryPanel({ entry: item, workspace: this.workspace, accounts: this.accounts,
@@ -350,20 +351,20 @@ export struct EntryDetailPage {
         Scroll(this.scroller) {
           Column({ space: 16 }) {
             if (this.loading) {
-              Text('正在读取账目…').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(32)
+              Text($r('app.string.detail_40')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(32)
             } else if (this.error.length > 0) {
               Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(20)
-              Button('重新读取').onClick(() => { this.onRetry(); }).id('entry-detail-retry')
+              Button($r('app.string.adjhist_8')).onClick(() => { this.onRetry(); }).id('entry-detail-retry')
             } else { this.receipt() }
           }.width('100%').padding({ left: 16, right: 16, top: 16, bottom: 16 })
         }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('entry-detail-scroll')
         if (!this.loading && this.error.length === 0 && this.entry !== undefined) {
           Row({ space: 12 }) {
-            Button('删除账目', { type: ButtonType.Capsule }).height(48).layoutWeight(1)
+            Button($r('app.string.detail_41'), { type: ButtonType.Capsule }).height(48).layoutWeight(1)
               .fontSize('16fp').fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
               .enabled(!this.busy && !this.recoveryWorking && !this.entry.prepaidLinked).onClick(() => { this.onDelete(); }).id('entry-detail-delete')
-            Button('编辑账目', { type: ButtonType.Capsule }).height(48).layoutWeight(2)
+            Button($r('app.string.detail_42'), { type: ButtonType.Capsule }).height(48).layoutWeight(2)
               .fontSize('16fp').fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
               .enabled(!this.busy && !this.recoveryWorking && this.entry.canEdit).onClick(() => { this.onEdit(); }).id('entry-detail-edit')
           }.padding({ left: 16, right: 16, top: 12, bottom: 8 }).width('100%')
@@ -373,8 +374,8 @@ export struct EntryDetailPage {
       }.width('100%').height('100%').constraintSize({ maxWidth: 720 }).align(Alignment.Top)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '账目详情' }, stackBuilder: (): void => { this.moreAction(); }, divider: { showType: DividerShowType.OFF },
-          backIcon: { componentId: 'entry-detail-close', label: '返回账目', action: () => { if (!this.busy) { this.onClose(); } } } },
+        content: { title: { mainTitle: $r('app.string.detail_43') }, stackBuilder: (): void => { this.moreAction(); }, divider: { showType: DividerShowType.OFF },
+          backIcon: { componentId: 'entry-detail-close', label: $r('app.string.detail_44'), action: () => { if (!this.busy) { this.onClose(); } } } },
         style: { systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR },
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },

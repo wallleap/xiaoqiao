@@ -1,6 +1,7 @@
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { AmountKeyboard } from './AmountKeyboard';
+import { I18nText } from '../utils/I18nText';
 
 /** A nonnegative amount draft. The containing form applies its business rules before writing. */
 @Component
@@ -14,7 +15,7 @@ export struct MoneyAmountField {
   onChange: (value: string) => void = () => {};
   fontSize: string = '28fp';
   fontFamily: string = 'XiaoQiaoDINMedium';
-  submitLabel: string = '保存';
+  submitLabel: string = I18nText.get($r('app.string.budget_6'));
   fieldHeight: number = 48;
   @Prop currency: CurrencyUnit = new CurrencyUnit('CNY', 'CNY', 2);
   controller: TextInputController = new TextInputController();
@@ -41,7 +42,7 @@ export struct MoneyAmountField {
       this.value = this.allowEmpty && (key === '清空' || (key === '⌫' && this.value.length <= 1)) ? '' :
         key === '清空' ? '0' : ExpenseAmountInput.appendNonnegative(this.value, key, this.currency);
       this.onChange(this.value);
-    } catch (_) { this.inputError = '请输入符合币种小数位的非负金额，且不能超出金额上限'; }
+    } catch (_) { this.inputError = I18nText.get($r('app.string.moneyfield_1')); }
   }
 
   @Builder

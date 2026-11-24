@@ -10,6 +10,7 @@ import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { ExchangeRateRow, queryExchangeRates, filterExchangeRates, exchangeRateRowKey } from '../presentation/exchange/ExchangeRateQuery';
 import { ApiInfo } from '../utils/ApiInfo';
 import { Diag } from '../data/Diag';
+import { I18nText } from '../utils/I18nText';
 
 const BASE_SELECTOR_ID = 'exchange-base-selector';
 
@@ -51,7 +52,7 @@ export struct ExchangeRatesPage {
       if (!enabledCurrencies().some((item: CurrencyDefinition) => item.code === this.baseCode)) { this.baseCode = 'CNY'; }
       await this.reload();
     } catch (_) {
-      if (this.active && version === this.request) { this.loading = false; this.error = '币种设置读取失败，请重试'; }
+      if (this.active && version === this.request) { this.loading = false; this.error = I18nText.get($r('app.string.fx_1')); }
     }
   }
   private today(): string {
@@ -76,26 +77,26 @@ export struct ExchangeRatesPage {
     const version = ++this.request;
     const base = this.baseCode;
     this.loading = true; this.error = '';
-    if (manual) { this.showFeedback('正在读取汇率…'); }
+    if (manual) { this.showFeedback(I18nText.get($r('app.string.fx_2'))); }
     try {
       const rows = await queryExchangeRates(base, this.today(), (from: string, to: string, date: string) => OfficialExchangeRates.quote(from, to, date));
       if (!this.active || version !== this.request || base !== this.baseCode) { return; }
       if (rows.length > 0 && rows.every((row: ExchangeRateRow) => row.rate.length === 0)) {
-        this.error = '汇率暂不可用，可检查网络或点击币种设置手动汇率';
+        this.error = I18nText.get($r('app.string.fx_3'));
         if (this.rows.length === 0) { this.rows = rows; }
       } else { this.rows = rows; }
     } catch (_) {
-      if (this.active && version === this.request) { this.error = '汇率暂时无法读取，请重试'; }
+      if (this.active && version === this.request) { this.error = I18nText.get($r('app.string.fx_4')); }
     } finally {
       if (this.active && version === this.request) {
         this.loading = false;
         if (manual) {
-          if (this.error) { this.showFeedback('汇率读取失败，请检查网络或手动汇率设置'); }
+          if (this.error) { this.showFeedback(I18nText.get($r('app.string.fx_5'))); }
           else {
             const unavailable = this.rows.filter((row: ExchangeRateRow) => !row.rate).length;
             const cached = this.rows.some((row: ExchangeRateRow) => row.cached);
-            this.showFeedback((cached ? '已读取缓存报价' : '汇率读取完成') +
-              (unavailable > 0 ? '，' + unavailable.toString() + ' 个币种暂不可用' : ''));
+            this.showFeedback((cached ? $r('app.string.fx_6') : $r('app.string.fx_7')) +
+              (unavailable > 0 ? '，' + unavailable.toString() + I18nText.get($r('app.string.fx_8')) : ''));
           }
         }
       }
@@ -198,15 +199,15 @@ export struct ExchangeRatesPage {
   @Builder
   private baseCurrencySheet() {
     Column({ space: 16 }) {
-      Text('选择基准币种').fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
+      Text($r('app.string.fx_9')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
         .width('100%').padding({ right: 48 })
-      Search({ value: this.baseKeyword, placeholder: '搜索货币名称或代码' }).height(40)
+      Search({ value: this.baseKeyword, placeholder: $r('app.string.fx_10') }).height(40)
         .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
         .backgroundColor($r('app.color.xq_app_surface_card'))
         .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
         .onChange((value: string) => { this.baseKeyword = value; }).id('exchange-base-search')
       if (this.baseChoices().length === 0) {
-        Text('没有匹配的币种').fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       }
       Grid() {
         ForEach(this.baseChoices(), (currency: CurrencyDefinition) => {
@@ -224,7 +225,7 @@ export struct ExchangeRatesPage {
               .border({ width: 1, color: this.baseCode === currency.code ? $r('app.color.xq_brand') : Color.Transparent })
               .borderRadius(14).clip(true)
               .id('exchange-base-' + currency.code)
-              .accessibilityText(currency.name + ' ' + currency.code + (this.baseCode === currency.code ? '，当前基准币种' : ''))
+              .accessibilityText(currency.name + ' ' + currency.code + (this.baseCode === currency.code ? $r('app.string.fx_12') : ''))
               .onClick(() => { this.selectBase(CURRENCIES.findIndex((item: CurrencyDefinition) => item.code === currency.code)); })
           }.height(100 + 44 * (this.baseGridFontScale - 1)).borderRadius(14).clip(true)
         }, (currency: CurrencyDefinition) => currency.code + ':' + this.configVersion.toString())
@@ -241,7 +242,7 @@ export struct ExchangeRatesPage {
   @Builder
   private baseSelector() {
     Row({ space: 12 }) {
-      Text('基准币种').fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
+      Text($r('app.string.fx_13')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
       Blank()
       if (ApiInfo.isLightSenseApiAvailable()) {
         Button({ type: ButtonType.Capsule, stateEffect: false }) {
@@ -253,7 +254,7 @@ export struct ExchangeRatesPage {
         }.height(36).padding({ left: 12, right: 12 })
           .backgroundColor(this.actionMaterial === undefined ? $r('app.color.xq_app_surface_card') : Color.Transparent)
           .systemMaterial(this.actionMaterial).onClick(() => { this.chooseBase(); })
-          .accessibilityText('选择基准币种，当前' + currencyDefinition(this.baseCode).name).id(BASE_SELECTOR_ID)
+          .accessibilityText(I18nText.get($r('app.string.fx_14')) + currencyDefinition(this.baseCode).name).id(BASE_SELECTOR_ID)
       } else {
         Button({ type: ButtonType.Capsule, stateEffect: false }) {
           Row({ space: 6 }) {
@@ -264,7 +265,7 @@ export struct ExchangeRatesPage {
         }.height(36).padding({ left: 12, right: 12 })
           .backgroundColor($r('app.color.xq_app_surface_card'))
           .onClick(() => { this.chooseBase(); })
-          .accessibilityText('选择基准币种，当前' + currencyDefinition(this.baseCode).name).id(BASE_SELECTOR_ID)
+          .accessibilityText(I18nText.get($r('app.string.fx_14')) + currencyDefinition(this.baseCode).name).id(BASE_SELECTOR_ID)
       }
     }.width('100%').height(52)
   }
@@ -281,11 +282,11 @@ export struct ExchangeRatesPage {
           .fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('12fp').maxFontSize('18fp')
           .constraintSize({ maxWidth: 200 }).textOverflow({ overflow: TextOverflow.Ellipsis })
         if (row.date) {
-          Text(row.date + (row.manual ? ' · 手动' : row.cached ? ' · 缓存报价' : '')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+          Text(row.date + (row.manual ? $r('app.string.fx_15') : row.cached ? $r('app.string.fx_16') : '')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
         }
       }.alignItems(HorizontalAlign.End)
     }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
-      .accessibilityText('1 ' + this.baseCode + ' 兑换 ' + this.converted(row) + ' ' + row.code + '，点击修改汇率')
+      .accessibilityText('1 ' + this.baseCode + I18nText.get($r('app.string.fx_17')) + this.converted(row) + ' ' + row.code + I18nText.get($r('app.string.fx_18')))
       .onClick(() => { this.manage(row.code); })
   }
   build() {
@@ -296,37 +297,37 @@ export struct ExchangeRatesPage {
         ListItem() {
           Column({ space: 12 }) {
             this.baseSelector()
-            Text('1 ' + this.baseCode + ' 可兑换').fontSize('20fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-            Text('在线报价：欧洲央行 ECB；手动汇率优先 · 点击币种修改').fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            Search({ value: this.keyword, placeholder: '搜索币种名称或代码' }).height(44)
+            Text('1 ' + this.baseCode + I18nText.get($r('app.string.fx_19'))).fontSize('20fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
+            Text($r('app.string.fx_20')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            Search({ value: this.keyword, placeholder: $r('app.string.curr_17') }).height(44)
               .backgroundColor($r('app.color.xq_app_surface_card')).textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
               .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
               .onChange((value: string) => { this.keyword = value; }).id('exchange-currency-search')
           }.width('100%').padding({ bottom: 4 })
         }
         if (this.loading) {
-          ListItem() { Text(this.rows.length > 0 ? '更新中…' : '正在读取汇率…').fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).padding(16) }
+          ListItem() { Text(this.rows.length > 0 ? $r('app.string.fx_21') : $r('app.string.fx_2')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).padding(16) }
         }
         if (this.error) {
           ListItem() {
-            Button(this.error + '，点击重试').fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
+            Button(this.error + I18nText.get($r('app.string.fx_22'))).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
               .backgroundColor(Color.Transparent).enabled(!this.loading).onClick(() => { this.openRates(); })
           }
         }
         ForEach(this.visibleRows(), (row: ExchangeRateRow) => { ListItem() { this.rateRow(row) } }, (row: ExchangeRateRow) => exchangeRateRowKey(this.baseCode, row) + ':' + this.configVersion.toString())
         if (!this.loading && !this.error && this.rows.length === 0) {
-          ListItem() { Text('没有启用的目标币种，点击右上角 ＋ 添加或开启').fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
+          ListItem() { Text($r('app.string.fx_23')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
         }
         if (!this.loading && !this.error && this.rows.length > 0 && this.visibleRows().length === 0) {
-          ListItem() { Text('没有匹配的币种').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
+          ListItem() { Text($r('app.string.fx_11')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
         }
       }.width('100%').height(LayoutPolicy.matchParent).padding({ left: 16, right: 16 }).contentStartOffset(12).contentEndOffset(24)
         .clip(false).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '汇率转换' }, backIcon: { action: () => { this.onClose(); } },
-          menu: { maxCount: 1, value: [{ content: { icon: $r('app.media.lucide_plus1'), label: '管理币种', isEnabled: this.workspace !== undefined, action: () => { this.manage(); } } }] },
+        content: { title: { mainTitle: $r('app.string.fx_24') }, backIcon: { action: () => { this.onClose(); } },
+          menu: { maxCount: 1, value: [{ content: { icon: $r('app.media.lucide_plus1'), label: $r('app.string.curr_5'), isEnabled: this.workspace !== undefined, action: () => { this.manage(); } } }] },
           divider: { showType: DividerShowType.OFF } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
           backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },

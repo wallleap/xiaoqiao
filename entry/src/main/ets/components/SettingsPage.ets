@@ -3,6 +3,7 @@ import { TransactionColorsPage } from './TransactionColorsPage';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AppearanceMode, AppearanceSettings } from '../data/settings/AppearanceSettings';
+import { AppLanguageMode, LanguageSettings } from '../data/settings/LanguageSettings';
 import { ApiInfo } from '../utils/ApiInfo';
 
 // Settings subpage opened from the profile title bar. Only the appearance module is
@@ -21,13 +22,18 @@ export struct SettingsPage {
   onClose: () => void = () => {};
   menuMaterial: SystemUiMaterial | undefined = undefined;
   @State private appearance: AppearanceMode = AppearanceMode.SYSTEM;
+  @State private language: AppLanguageMode = AppLanguageMode.SYSTEM;
   private readonly scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     this.onRegisterBack((): boolean => this.navigateBack());
     const host = this.getUIContext().getHostContext();
-    if (host !== undefined) { AppearanceSettings.initialize(host); }
+    if (host !== undefined) {
+      AppearanceSettings.initialize(host);
+      LanguageSettings.initialize(host);
+    }
     this.appearance = AppearanceSettings.mode();
+    this.language = LanguageSettings.mode();
   }
 
   aboutToDisappear(): void { this.onRegisterBack((): boolean => false); }
@@ -39,9 +45,29 @@ export struct SettingsPage {
     this.appearance = mode;
   }
 
-  private appearanceLabel(): string {
-    return this.appearance === AppearanceMode.LIGHT ? '浅色'
-      : this.appearance === AppearanceMode.DARK ? '深色' : '跟随系统';
+  private appearanceLabel(): Resource {
+    return this.appearance === AppearanceMode.LIGHT ? $r('app.string.settings_appearance_light')
+      : this.appearance === AppearanceMode.DARK ? $r('app.string.settings_appearance_dark')
+        : $r('app.string.settings_follow_system');
+  }
+
+  private languageLabel(): Resource {
+    return this.language === AppLanguageMode.CHINESE ? $r('app.string.settings_language_chinese')
+      : this.language === AppLanguageMode.ENGLISH ? $r('app.string.settings_language_english')
+        : $r('app.string.settings_follow_system');
+  }
+
+  private selectLanguage(mode: AppLanguageMode): void {
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return; }
+    LanguageSettings.apply(host, mode);
+    this.language = mode;
+  }
+
+  private resString(res: Resource): string {
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return ''; }
+    try { return host.resourceManager.getStringSync(res.id); } catch (_) { return ''; }
   }
 
   private appearanceMenuOptions(): MenuOptions {
@@ -55,16 +81,57 @@ export struct SettingsPage {
   @Builder
   private appearanceMenu() {
     Menu() {
-      MenuItem({ content: '跟随系统' })
+      MenuItem({ content: $r('app.string.settings_follow_system') })
         .contentFontColor(this.appearance === AppearanceMode.SYSTEM ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         .onClick(() => { this.selectAppearance(AppearanceMode.SYSTEM); })
-      MenuItem({ content: '浅色' })
+      MenuItem({ content: $r('app.string.settings_appearance_light') })
         .contentFontColor(this.appearance === AppearanceMode.LIGHT ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         .onClick(() => { this.selectAppearance(AppearanceMode.LIGHT); })
-      MenuItem({ content: '深色' })
+      MenuItem({ content: $r('app.string.settings_appearance_dark') })
         .contentFontColor(this.appearance === AppearanceMode.DARK ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         .onClick(() => { this.selectAppearance(AppearanceMode.DARK); })
     }.width(224)
+  }
+
+  @Builder
+  private languageMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.settings_follow_system') })
+        .contentFontColor(this.language === AppLanguageMode.SYSTEM ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectLanguage(AppLanguageMode.SYSTEM); })
+      MenuItem({ content: $r('app.string.settings_language_chinese') })
+        .contentFontColor(this.language === AppLanguageMode.CHINESE ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectLanguage(AppLanguageMode.CHINESE); })
+      MenuItem({ content: $r('app.string.settings_language_english') })
+        .contentFontColor(this.language === AppLanguageMode.ENGLISH ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectLanguage(AppLanguageMode.ENGLISH); })
+    }.width(224)
+  }
+
+  @Builder
+  private languageSection() {
+    Column({ space: 8 }) {
+      Text($r('app.string.settings_section_language')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        .width('100%').padding({ left: 8, right: 8 })
+      Column() {
+        Button({ type: ButtonType.Normal }) {
+          Row() {
+            Text($r('app.string.settings_app_language')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+              .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+            Row({ space: 4 }) {
+              Text(this.languageLabel()).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
+                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Image($r('app.media.lucide_chevron_down1')).width(12).height(12)
+                .fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
+            }.flexShrink(0)
+          }.width('100%').height('100%')
+        }.width('100%').height(52).padding({ left: 16, right: 16 }).borderRadius(0)
+          .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
+          .id('settings-app-language')
+          .accessibilityText($r('app.string.settings_app_language_acc', this.resString(this.languageLabel())))
+          .bindMenu(this.languageMenu, this.appearanceMenuOptions())
+      }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
+    }.width('100%')
   }
 
   private statusBarColor(): string {
@@ -80,12 +147,12 @@ export struct SettingsPage {
   @Builder
   private appearanceSection() {
     Column({ space: 8 }) {
-      Text('外观').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+      Text($r('app.string.settings_section_appearance')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
         .width('100%').padding({ left: 8, right: 8 })
       Column() {
         Button({ type: ButtonType.Normal }) {
           Row() {
-            Text('深色模式').fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+            Text($r('app.string.settings_dark_mode')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
               .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             Row({ space: 4 }) {
               Text(this.appearanceLabel()).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
@@ -97,14 +164,14 @@ export struct SettingsPage {
         }.width('100%').height(52).padding({ left: 16, right: 16 }).borderRadius(0)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
           .id('settings-appearance-mode')
-          .accessibilityText('深色模式：' + this.appearanceLabel())
+          .accessibilityText($r('app.string.settings_dark_mode_acc', this.resString(this.appearanceLabel())))
           .bindMenu(this.appearanceMenu, this.appearanceMenuOptions())
         Row() {
           Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
         }.width('100%').padding({ left: 16, right: 16 })
         Button({ type: ButtonType.Normal }) {
           Row({ space: 12 }) {
-            Text('收支转账颜色').fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+            Text($r('app.string.settings_transaction_colors')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
             Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary'))
           }.width('100%')
         }.width('100%').height(52).padding({ left: 16, right: 16 }).borderRadius(0)
@@ -120,12 +187,13 @@ export struct SettingsPage {
       Scroll(this.scroller) {
         Column({ space: 16 }) {
           this.appearanceSection()
+          this.languageSection()
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
       }.id('settings-page-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '设置' }, divider: { showType: DividerShowType.OFF },
+        content: { title: { mainTitle: $r('app.string.settings_title') }, divider: { showType: DividerShowType.OFF },
           backIcon: { action: () => { this.onClose(); } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },

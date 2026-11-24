@@ -4,6 +4,7 @@ import { LocalBackupPreview } from '../data/rdb/LocalLedgerBackup';
 import { DavCredentials } from '../data/webdav/DavCredentials';
 import { DavConfig, DavFile, davMessage, normalizedDav } from '../data/webdav/WebDavClient';
 import { WebDavBackup } from '../data/webdav/WebDavBackup';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct WebDavPanel {
@@ -28,7 +29,7 @@ export struct WebDavPanel {
       if (value !== undefined) {
         this.endpoint = value.endpoint; this.username = value.username; this.password = value.password; this.saved = true;
       }
-    } catch (_) { this.message = '无法读取连接信息，请重新填写并保存。'; this.error = true; }
+    } catch (_) { this.message = I18nText.get($r('app.string.webdav_1')); this.error = true; }
     finally { this.loading = false; }
   }
   private changed(): void { this.files = []; this.message = ''; }
@@ -40,21 +41,21 @@ export struct WebDavPanel {
     try {
       if (action === 'forget') {
         await this.credentials.remove(); this.endpoint = ''; this.username = ''; this.password = ''; this.files = []; this.saved = false;
-        this.message = '连接信息已移除'; return;
+        this.message = I18nText.get($r('app.string.webdav_2')); return;
       }
       const config = this.config();
       if (action === 'save') {
         await this.credentials.save(config); this.endpoint = config.endpoint; this.saved = true; this.files = [];
-        this.message = '连接信息已保存'; return;
+        this.message = I18nText.get($r('app.string.webdav_3')); return;
       }
       const service = new WebDavBackup(this.getUIContext().getHostContext() as common.Context, local, config);
       if (action === 'list') {
-        this.files = await service.list(); this.message = this.files.length === 0 ? '连接成功，文件夹中暂无小巧记账备份' : `连接成功，找到 ${this.files.length} 份备份`;
+        this.files = await service.list(); this.message = this.files.length === 0 ? I18nText.get($r('app.string.webdav_4')) : `连接成功，找到 ${this.files.length} 份备份`;
       } else if (action === 'upload') {
-        await service.upload(); this.message = '备份已上传'; this.files = [];
+        await service.upload(); this.message = I18nText.get($r('app.string.webdav_5')); this.files = [];
       } else if (file !== undefined) {
         this.onPreview(undefined); await local.discard();
-        this.onPreview(await service.prepare(file)); this.message = '备份检查通过，请在下方确认恢复';
+        this.onPreview(await service.prepare(file)); this.message = I18nText.get($r('app.string.webdav_6'));
       }
     } catch (error) { this.error = true; this.message = davMessage(error as Error); }
     finally { this.loading = false; this.onBusy(false); }
@@ -68,21 +69,21 @@ export struct WebDavPanel {
   }
   build() {
     Column({ space: 12 }) {
-      Text('WebDAV 备份').fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
-      Text('备份存到此地址下的 xiaoqiao 文件夹，不存在时自动创建。文件未加密，请使用自己的可信服务器。')
+      Text($r('app.string.webdav_7')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
+      Text($r('app.string.webdav_8'))
         .fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-      TextInput({ placeholder: 'HTTPS 父目录地址', text: this.endpoint }).maxLength(2048).type(InputType.URL)
+      TextInput({ placeholder: $r('app.string.webdav_9'), text: this.endpoint }).maxLength(2048).type(InputType.URL)
         .enabled(this.canOperate && !this.loading).id('dav-endpoint').onChange((value: string) => { this.endpoint = value; this.changed(); })
-      TextInput({ placeholder: '用户名', text: this.username }).maxLength(512)
+      TextInput({ placeholder: $r('app.string.webdav_10'), text: this.username }).maxLength(512)
         .enabled(this.canOperate && !this.loading).id('dav-username').onChange((value: string) => { this.username = value; this.changed(); })
-      TextInput({ placeholder: '密码 / 应用密码', text: this.password }).maxLength(4096).type(InputType.Password)
+      TextInput({ placeholder: $r('app.string.webdav_11'), text: this.password }).maxLength(4096).type(InputType.Password)
         .enabled(this.canOperate && !this.loading).id('dav-password').onChange((value: string) => { this.password = value; this.changed(); })
-      Row({ space: 8 }) { this.action('保存连接', 'save'); this.action('测试并读取备份', 'list'); }.width('100%')
-      Button('上传当前账本备份').width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
+      Row({ space: 8 }) { this.action(I18nText.get($r('app.string.webdav_12')), 'save'); this.action(I18nText.get($r('app.string.webdav_13')), 'list'); }.width('100%')
+      Button($r('app.string.webdav_14')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
         .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White).enabled(this.canOperate && !this.loading)
         .id('dav-upload').onClick(() => { this.run('upload'); })
       if (this.saved) {
-        Button('移除连接信息').fontSize('14fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_secondary'))
+        Button($r('app.string.webdav_15')).fontSize('14fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_secondary'))
           .enabled(this.canOperate && !this.loading).id('dav-forget').onClick(() => { this.run('forget'); })
       }
       ForEach(this.files, (file: DavFile) => {

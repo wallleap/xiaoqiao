@@ -15,6 +15,7 @@ import { tagTextColor } from '../presentation/ledger/TagStyles';
 import { currentRange, localDate, parseLocalDate, rangeTitle, shiftedRange,
   StatisticsDateRange, StatisticsRange } from '../presentation/statistics/StatisticsPeriod';
 import { Diag } from '../data/Diag';
+import { I18nText } from '../utils/I18nText';
 
 interface CategoryRingSlice {
   key: string;
@@ -55,7 +56,7 @@ export struct StatisticsPage {
   @State private range: number = 1;
   @State @Watch('rangeSelectionChanged') private rangeSelection: number[] = [1];
   @State private rangeOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
-    buttons: [{ text: '周' }, { text: '月' }, { text: '年' }, { text: '自定义' }] as ItemRestriction<SegmentButtonTextItem>,
+    buttons: [{ text: $r('app.string.bill_26') }, { text: $r('app.string.bill_9') }, { text: $r('app.string.bill_8') }, { text: $r('app.string.bill_27') }] as ItemRestriction<SegmentButtonTextItem>,
     fontSize: '13fp', selectedFontSize: '13fp',
     fontColor: $r('sys.color.font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
     backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
@@ -107,7 +108,7 @@ export struct StatisticsPage {
 
   private applyRangeMaterial(): void {
     const options = SegmentButtonOptions.tab({
-      buttons: [{ text: '周' }, { text: '月' }, { text: '年' }, { text: '自定义' }] as ItemRestriction<SegmentButtonTextItem>,
+      buttons: [{ text: $r('app.string.bill_26') }, { text: $r('app.string.bill_9') }, { text: $r('app.string.bill_8') }, { text: $r('app.string.bill_27') }] as ItemRestriction<SegmentButtonTextItem>,
       fontSize: '13fp', selectedFontSize: '13fp',
       fontColor: $r('sys.color.font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
@@ -181,7 +182,7 @@ export struct StatisticsPage {
       ]);
       if (request === this.requestId) { this.statistics = results[0]; this.incomeStatistics = results[1]; }
     } catch (_) {
-      if (request === this.requestId) { this.error = '统计数据暂时无法读取，请稍后重试'; }
+      if (request === this.requestId) { this.error = I18nText.get($r('app.string.stat_1')); }
     } finally {
       if (request === this.requestId) { this.loading = false; }
     }
@@ -235,7 +236,7 @@ export struct StatisticsPage {
 
   private applyCustomRange(): void {
     if (this.customStart > this.customEnd) {
-      this.customError = '结束日期不能早于开始日期';
+      this.customError = I18nText.get($r('app.string.stat_2'));
       return;
     }
     this.range = 3;
@@ -281,7 +282,7 @@ export struct StatisticsPage {
     try {
       this.entries = await workspace.statisticsEntries(this.dateRange.startDate, this.dateRange.endDateExclusive,
         this.kindValue(), this.selectedCategory?.key || '', this.selectedTagId);
-    } catch (_) { this.entriesError = '账目明细暂时无法读取，请稍后重试'; }
+    } catch (_) { this.entriesError = I18nText.get($r('app.string.stat_3')); }
     finally { this.entriesLoading = false; }
   }
 
@@ -362,14 +363,14 @@ export struct StatisticsPage {
             .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
         }.width(40).height(40).padding(0).backgroundColor(Color.Transparent).systemMaterial(this.rangeMaterial)
           .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
-          .accessibilityText(direction < 0 ? '上一周期' : '下一周期').onClick(() => { this.shiftPeriod(direction); })
+          .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shiftPeriod(direction); })
       } else {
         Button({ type: ButtonType.Circle }) {
           Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
             .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
         }.width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
           .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
-          .accessibilityText(direction < 0 ? '上一周期' : '下一周期').onClick(() => { this.shiftPeriod(direction); })
+          .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shiftPeriod(direction); })
       }
     } else {
       Button({ type: ButtonType.Circle }) {
@@ -377,7 +378,7 @@ export struct StatisticsPage {
           .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
       }.width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
         .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
-        .accessibilityText(direction < 0 ? '上一周期' : '下一周期').onClick(() => { this.shiftPeriod(direction); })
+        .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shiftPeriod(direction); })
     }
   }
 
@@ -388,7 +389,7 @@ export struct StatisticsPage {
       Text(this.periodTitle()).fontSize('14fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.Center).layoutWeight(1)
         .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
-        .id('statistics-period-title').accessibilityDescription(this.range === 3 ? '点击修改自定义日期范围' : '')
+        .id('statistics-period-title').accessibilityDescription(this.range === 3 ? I18nText.get($r('app.string.stat_4')) : '')
         .onClick(() => { if (this.range === 3) { this.selectRange([3]); } })
       this.periodButton(1)
     }.width('100%').constraintSize({ maxWidth: 400 })
@@ -448,30 +449,30 @@ export struct StatisticsPage {
   private trendCard() {
     Column({ space: 16 }) {
       Row() {
-        this.summaryAmount('支出总额', this.statistics?.totalMinor || '0', false, 'statistics-total')
-        this.summaryAmount('收入总额', this.incomeStatistics?.totalMinor || '0', true, 'statistics-income-total')
+        this.summaryAmount(I18nText.get($r('app.string.stat_5')), this.statistics?.totalMinor || '0', false, 'statistics-total')
+        this.summaryAmount(I18nText.get($r('app.string.stat_6')), this.incomeStatistics?.totalMinor || '0', true, 'statistics-income-total')
       }.width('100%')
       Row() {
-        Text('结余  ' + currencyDefinition(this.currencyId).symbol + this.amount(this.balanceMinor())).fontSize('14fp').fontFamily('XiaoQiaoDINMedium')
+        Text(I18nText.get($r('app.string.stat_7')) + currencyDefinition(this.currencyId).symbol + this.amount(this.balanceMinor())).fontSize('14fp').fontFamily('XiaoQiaoDINMedium')
           .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis }).id('statistics-balance')
-        Text(this.bookName.length > 0 ? this.bookName : '当前账本').fontSize('12fp')
+        Text(this.bookName.length > 0 ? this.bookName : $r('app.string.stat_8')).fontSize('12fp')
           .fontColor($r('app.color.xq_font_tertiary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           .constraintSize({ maxWidth: '35%' })
       }.width('100%')
       Row({ space: 6 }) {
         // @SuppressWarnings compatibility
         Circle().width(6).height(6).fill(this.transactionColor('expense'))
-        Text('支出').fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).margin({ right: 8 })
+        Text($r('app.string.bill_29')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).margin({ right: 8 })
         // @SuppressWarnings compatibility
         Circle().width(6).height(6).fill(this.transactionColor('income'))
-        Text('收入').fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.bill_30')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
       }.width('100%')
       if (this.rankedCategories(false).length === 0 && this.rankedCategories(true).length === 0 &&
         ![...(this.statistics?.buckets || []), ...(this.incomeStatistics?.buckets || [])].some((item: StatisticsBucket) => BigInt(item.amountMinor) !== BigInt(0))) {
         Column({ space: 10 }) {
           Image($r('app.media.lucide_chart_no_axes_column1')).width(44).height(44).fillColor($r('app.color.xq_icon_tertiary'))
-          Text('暂无收支数据').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).id('statistics-empty')
+          Text($r('app.string.stat_9')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).id('statistics-empty')
         }.width('100%').padding({ top: 18, bottom: 18 })
       } else {
         Stack({ alignContent: Alignment.TopStart }) {
@@ -483,13 +484,13 @@ export struct StatisticsPage {
                 this.trendBar(bucket.amountMinor, false)
               }.layoutWeight(1).borderRadius(4)
                 .backgroundColor(this.selectedBarKey === bucket.key ? $r('app.color.xq_app_filter_unselected') : Color.Transparent)
-                .accessibilityText(bucket.label + ' 支出 ' + this.amount(this.positiveMinor(bucket.amountMinor)) +
-                ' 收入 ' + this.amount(this.positiveMinor(this.bucketMinor(bucket.key, true)))).id('statistics-bucket-' + bucket.key)
+                .accessibilityText(bucket.label + I18nText.get($r('app.string.stat_10')) + this.amount(this.positiveMinor(bucket.amountMinor)) +
+                I18nText.get($r('app.string.stat_11')) + this.amount(this.positiveMinor(this.bucketMinor(bucket.key, true)))).id('statistics-bucket-' + bucket.key)
             }, (bucket: StatisticsBucket) => bucket.key)
           }.width('100%').height(124).position({ x: 0, y: 44 }).hitTestBehavior(HitTestMode.None)
           if (this.selectedBarKey.length > 0) {
             Column({ space: 2 }) {
-              Text(this.selectedBarKey + (this.selectedBarIncome ? ' · 收入' : ' · 支出'))
+              Text(this.selectedBarKey + (this.selectedBarIncome ? $r('app.string.stat_12') : $r('app.string.stat_13')))
                 .fontSize('10fp').fontColor(Color.White).maxLines(1)
               Text(currencyDefinition(this.currencyId).symbol + this.amount(this.positiveMinor(this.bucketMinor(this.selectedBarKey, this.selectedBarIncome))))
                 .fontSize('12fp').fontFamily('XiaoQiaoDINMedium').fontColor(Color.White)
@@ -506,14 +507,14 @@ export struct StatisticsPage {
             .onActionStart((event: GestureEvent) => { this.dragBar(event); })
             .onActionUpdate((event: GestureEvent) => { this.dragBar(event); })
             .onActionEnd((event: GestureEvent) => { this.dragBar(event); }))
-          .accessibilityText('横向拖动选择日期，上方为收入、下方为支出，也可点击查看金额')
+          .accessibilityText($r('app.string.stat_14'))
         Row() {
           Text(this.axisStartLabel()).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary')).layoutWeight(1).textAlign(TextAlign.Start)
           Text(this.axisMiddleLabel()).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary')).layoutWeight(1).textAlign(TextAlign.Center)
           Text(this.axisEndLabel()).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary')).layoutWeight(1).textAlign(TextAlign.End)
         }.width('100%').height(16)
       }
-      Text('上方为收入，下方为支出；图表仅展示正向金额，支出总额已扣除报销与退款。').fontSize('11fp')
+      Text($r('app.string.stat_15')).fontSize('11fp')
         .fontColor($r('app.color.xq_font_tertiary')).width('100%')
     }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).id('statistics-trend')
   }
@@ -617,7 +618,7 @@ export struct StatisticsPage {
   private lineTrendCard(income: boolean) {
     Column({ space: 8 }) {
       Row() {
-        Text(income ? '收入走势' : '支出走势').fontSize('18fp').fontWeight(FontWeight.Medium)
+        Text(income ? $r('app.string.stat_16') : $r('app.string.stat_17')).fontSize('18fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
         Text(currencyDefinition(this.currencyId).symbol + this.amount((income ? this.incomeStatistics : this.statistics)?.totalMinor || '0'))
           .fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
@@ -625,7 +626,7 @@ export struct StatisticsPage {
           .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).constraintSize({ maxWidth: '50%' })
       }.width('100%')
       if (!this.lineBuckets(income).some((bucket: StatisticsBucket) => BigInt(bucket.amountMinor) !== BigInt(0))) {
-        Text(income ? '这个周期暂无收入走势' : '这个周期暂无支出走势').fontSize('14fp')
+        Text(income ? $r('app.string.stat_18') : $r('app.string.stat_19')).fontSize('14fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ top: 36, bottom: 36 }).textAlign(TextAlign.Center)
       } else {
         Stack({ alignContent: Alignment.TopStart }) {
@@ -663,7 +664,7 @@ export struct StatisticsPage {
             .onActionStart((event: GestureEvent) => { this.dragTrend(income, event); })
             .onActionUpdate((event: GestureEvent) => { this.dragTrend(income, event); })
             .onActionEnd((event: GestureEvent) => { this.dragTrend(income, event); }))
-          .accessibilityText((income ? '收入走势' : '支出走势') + '，横向拖动或点击查看日期和金额')
+          .accessibilityText((income ? $r('app.string.stat_16') : $r('app.string.stat_17')) + I18nText.get($r('app.string.stat_20')))
         Row() {
           Text(this.lineBuckets(income)[0]?.label || '').fontSize('10fp').fontColor($r('app.color.xq_font_tertiary')).layoutWeight(1)
           Text(this.lineBuckets(income)[Math.floor((this.lineBuckets(income).length - 1) / 2)]?.label || '')
@@ -734,7 +735,7 @@ export struct StatisticsPage {
     if (categories.length > 5) {
       let other = BigInt(0);
       for (const category of categories.slice(5)) { other += BigInt(category.amountMinor); }
-      values.push({ key: '__ring_other__', name: '其他', iconKey: '', amountMinor: other.toString(), share: 0 });
+      values.push({ key: '__ring_other__', name: I18nText.get($r('app.string.stat_21')), iconKey: '', amountMinor: other.toString(), share: 0 });
     }
     let start = -90;
     return values.map((category: StatisticsCategory, index: number): CategoryRingSlice => {
@@ -811,7 +812,7 @@ export struct StatisticsPage {
           }, (slice: CategoryRingSlice) => slice.key + ':' + slice.amountMinor + ':' + slice.color)
           Column({ space: 4 }) {
             Text(this.rankedCategories(income).some((category: StatisticsCategory) => BigInt(category.amountMinor) < BigInt(0)) ?
-              '正净额合计' : income ? '分类收入' : '分类支出').fontSize('10fp').fontColor($r('app.color.xq_font_secondary'))
+              $r('app.string.stat_22') : income ? $r('app.string.stat_23') : $r('app.string.stat_24')).fontSize('10fp').fontColor($r('app.color.xq_font_secondary'))
             Text(this.amount(this.ringTotal(income).toString())).fontSize('14fp').fontFamily('XiaoQiaoDINMedium')
               .fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('10fp').maxFontSize('14fp')
           }.width(78).hitTestBehavior(HitTestMode.None)
@@ -832,11 +833,11 @@ export struct StatisticsPage {
             }.width('100%').constraintSize({ minHeight: 28 })
               .backgroundColor(this.selectedRingKey(income) === slice.key ? $r('app.color.xq_app_surface_page') : Color.Transparent)
               .borderRadius(6)
-              .accessibilityText(slice.name + ' ' + this.percent(slice.share) + '，选中查看金额')
+              .accessibilityText(slice.name + ' ' + this.percent(slice.share) + I18nText.get($r('app.string.stat_25')))
               .onClick(() => { this.selectRingSlice(income, slice); })
           }, (slice: CategoryRingSlice) => slice.key + ':' + slice.amountMinor + ':' + slice.color)
           if (this.ringSlices(income).length === 0) {
-            Text('暂无可绘制的正净额').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+            Text($r('app.string.stat_26')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       }.width('100%')
@@ -860,7 +861,7 @@ export struct StatisticsPage {
           .id(income ? 'statistics-income-ring-selection' : 'statistics-expense-ring-selection')
       }
       if (this.rankedCategories(income).some((category: StatisticsCategory) => BigInt(category.amountMinor) < BigInt(0))) {
-        Text('环形占比仅包含净额为正的分类，净回款分类仍保留在下方排行。').fontSize('11fp')
+        Text($r('app.string.stat_27')).fontSize('11fp')
           .fontColor($r('app.color.xq_font_tertiary')).width('100%')
       }
     }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
@@ -871,12 +872,12 @@ export struct StatisticsPage {
   private categoryRanking(income: boolean) {
     Column({ space: 10 }) {
       Row() {
-        Text(income ? '收入分类排行' : '支出分类排行').fontSize('18fp').fontWeight(FontWeight.Medium)
+        Text(income ? $r('app.string.stat_28') : $r('app.string.stat_29')).fontSize('18fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_primary'))
         Blank()
-        Text('按一级分类汇总').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.stat_30')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         if (this.rankedCategories(income).length > 5) {
-          Button((income ? this.showAllIncomeCategories : this.showAllCategories) ? '收起' : '查看全部', { type: ButtonType.Capsule })
+          Button((income ? this.showAllIncomeCategories : this.showAllCategories) ? $r('app.string.stat_31') : $r('app.string.stat_32'), { type: ButtonType.Capsule })
             .height(28).padding({ left: 8, right: 8 }).fontSize('12fp')
             .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
             .id(income ? 'statistics-income-category-toggle' : 'statistics-category-toggle')
@@ -887,7 +888,7 @@ export struct StatisticsPage {
         }
       }.width('100%').padding({ left: 8, right: 8 })
       if (this.rankedCategories(income).length === 0) {
-        Text(income ? '这个周期还没有收入' : '这个周期还没有支出').fontSize('14fp')
+        Text(income ? $r('app.string.stat_33') : $r('app.string.stat_34')).fontSize('14fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8, top: 20, bottom: 20 })
       } else {
         this.categoryRing(income)
@@ -928,10 +929,10 @@ export struct StatisticsPage {
     if ((this.statistics?.budgetCategories || []).length > 0) {
       Column({ space: 10 }) {
         Row() {
-          Text('预算分类排行').fontSize('18fp').fontWeight(FontWeight.Medium)
+          Text($r('app.string.stat_35')).fontSize('18fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary'))
           Blank()
-          Text('仅统计计入预算的支出').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.stat_36')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         }.width('100%').padding({ left: 8, right: 8 })
         ForEach((this.statistics?.budgetCategories || []).slice(0, 5), (category: StatisticsBudgetCategory) => {
           this.budgetRow(category)
@@ -948,7 +949,7 @@ export struct StatisticsPage {
       Column({ space: 4 }) {
         Text('#' + tag.name).fontSize('16fp')
           .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text((kind === 'income' ? '收入 · ' : '支出 · ') + `${tag.entryCount} 笔`).fontSize('12fp')
+        Text((kind === 'income' ? $r('app.string.stat_37') : $r('app.string.stat_38')) + `${tag.entryCount} 笔`).fontSize('12fp')
           .fontColor($r('app.color.xq_font_secondary'))
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       Text(currencyDefinition(this.currencyId).symbol + this.amount(tag.amountMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
@@ -965,10 +966,10 @@ export struct StatisticsPage {
     if (this.rankedTags().length > 0) {
       Column({ space: 10 }) {
         Row() {
-          Text('标签排行').fontSize('18fp').fontWeight(FontWeight.Medium)
+          Text($r('app.string.stat_39')).fontSize('18fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary'))
           Blank()
-          Text('多标签账目分别计入').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.stat_40')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         }.width('100%').padding({ left: 8, right: 8 })
         Column() {
           ForEach(this.rankedTags().slice(0, 5), (item: TagRankingItem, index: number) => {
@@ -985,20 +986,20 @@ export struct StatisticsPage {
   @Builder
   private customSheet() {
     Column({ space: 18 }) {
-      Text('自定义统计范围').fontSize('20fp').fontWeight(FontWeight.Bold)
+      Text($r('app.string.stat_41')).fontSize('20fp').fontWeight(FontWeight.Bold)
         .fontColor($r('app.color.xq_font_primary')).width('100%')
-      Text('选择起止日期，结束日期当天会包含在统计中。').fontSize('12fp')
+      Text($r('app.string.stat_42')).fontSize('12fp')
         .fontColor($r('app.color.xq_font_secondary')).width('100%')
       Row({ space: 12 }) {
         Column({ space: 6 }) {
-          Text('开始日期').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.bill_4')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           Button(this.customStart.replace(/-/g, '/'), { type: ButtonType.Normal }).width('100%').height(48)
             .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
             .backgroundColor($r('app.color.xq_app_surface_page')).id('statistics-custom-start')
             .onClick(() => { this.pickCustomDate(true); })
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         Column({ space: 6 }) {
-          Text('结束日期').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.bill_5')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           Button(this.customEnd.replace(/-/g, '/'), { type: ButtonType.Normal }).width('100%').height(48)
             .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
             .backgroundColor($r('app.color.xq_app_surface_page')).id('statistics-custom-end')
@@ -1009,10 +1010,10 @@ export struct StatisticsPage {
         Text(this.customError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
       }
       Row({ space: 12 }) {
-        Button('取消', { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+        Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_page'))
           .onClick(() => { this.showSheet = false; })
-        Button('查看统计', { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+        Button($r('app.string.stat_43'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
           .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).id('statistics-custom-apply')
           .onClick(() => { this.applyCustomRange(); })
       }.width('100%')
@@ -1052,9 +1053,9 @@ export struct StatisticsPage {
     Column({ space: 12 }) {
       Row() {
         Column({ space: 4 }) {
-          Text(this.selectedSheetTitle || '账目明细').fontSize('20fp').fontWeight(FontWeight.Bold)
+          Text(this.selectedSheetTitle || $r('app.string.stat_44')).fontSize('20fp').fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.xq_font_primary'))
-          Text(this.periodTitle() + ' · ' + (this.kind === 1 ? '收入' : '支出'))
+          Text(this.periodTitle() + ' · ' + (this.kind === 1 ? $r('app.string.bill_30') : $r('app.string.bill_29')))
             .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         Text(currencyDefinition(this.currencyId).symbol + this.amount(this.selectedSheetAmount)).fontSize('18fp')
@@ -1062,11 +1063,11 @@ export struct StatisticsPage {
       }.width('100%').padding({ right: 40 })
       Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
       if (this.entriesLoading) {
-        Text('正在读取明细…').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.stat_45')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           .padding(24).width('100%').textAlign(TextAlign.Center)
       } else if (this.entriesError.length > 0) {
         Text(this.entriesError).fontSize('14fp').fontColor($r('app.color.xq_warning')).width('100%')
-        Button('重试').onClick(() => { this.loadEntries(); })
+        Button($r('app.string.map_4')).onClick(() => { this.loadEntries(); })
       } else {
         List() {
           ForEach(this.entries, (entry: StatisticsEntry) => {
@@ -1074,7 +1075,7 @@ export struct StatisticsPage {
           }, (entry: StatisticsEntry) => entry.id)
         }.layoutWeight(1).width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         if (this.entries.length === 0) {
-          Text('当前条件下没有明细').fontSize('14fp')
+          Text($r('app.string.stat_46')).fontSize('14fp')
             .fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24)
         }
       }
@@ -1105,12 +1106,12 @@ export struct StatisticsPage {
     Scroll(this.scroller) {
       Column({ space: 16 }) {
         if (this.loading && this.statistics === undefined) {
-          Text('正在汇总账目…').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.stat_47')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
             .width('100%').padding(32).textAlign(TextAlign.Center)
         } else if (this.error.length > 0) {
           Column({ space: 12 }) {
             Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning'))
-            Button('重新读取').onClick(() => { this.load(); }).id('statistics-retry')
+            Button($r('app.string.adjhist_8')).onClick(() => { this.load(); }).id('statistics-retry')
           }.width('100%').padding(24)
         } else {
           this.trendCard()
@@ -1120,7 +1121,7 @@ export struct StatisticsPage {
           this.categoryRanking(true)
           this.tagRanking()
           this.budgetRanking()
-          Text('标签排行中，多标签账目会在每个标签分别计入；转账本金不计入收支和标签金额。')
+          Text($r('app.string.stat_48'))
             .fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).lineHeight('18fp')
             .width('100%').padding({ left: 8, right: 8 })
         }
@@ -1136,7 +1137,7 @@ export struct StatisticsPage {
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI).hideBackButton(true)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true, avoidLayoutSafeArea: true,
-        content: { title: { mainTitle: '统计' }, stackBuilder: (): void => { this.rangeAction(); },
+        content: { title: { mainTitle: $r('app.string.stat_49') }, stackBuilder: (): void => { this.rangeAction(); },
           bottomBuilder: { builder: (): void => { this.fixedPeriodNavigator(); }, height: 56 },
           divider: { showType: DividerShowType.OFF } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') } } },

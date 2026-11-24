@@ -12,6 +12,7 @@ import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportPrev
   countImportPreview, ImportProfile } from '../data/exchange/ImportProfile';
 import { LedgerSnapshot } from '../domain/model/LedgerSnapshot';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct LedgerImportPage {
@@ -110,7 +111,7 @@ export struct LedgerImportPage {
     try {
       const options = new picker.DocumentSelectOptions();
       options.maxSelectNumber = 1;
-      options.fileSuffixFilters = ['CSV 表格|.csv'];
+      options.fileSuffixFilters = [I18nText.get($r('app.string.import_1'))];
       const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
       const sources = await pickerInstance.select(options);
       if (sources.length === 0) { return; }
@@ -129,7 +130,7 @@ export struct LedgerImportPage {
       this.resetProfileSelection();
       this.applyImportRows(rawRows, headerIndex, delimiter);
     } catch (_) {
-      this.importMessage = 'CSV 无法读取，请检查文件编码、引号和表头';
+      this.importMessage = I18nText.get($r('app.string.import_2'));
       this.importError = true;
     } finally { this.importBusy = false; }
   }
@@ -142,7 +143,7 @@ export struct LedgerImportPage {
     try {
       const options = new picker.DocumentSelectOptions();
       options.maxSelectNumber = 1;
-      options.fileSuffixFilters = ['Excel 工作簿|.xlsx'];
+      options.fileSuffixFilters = [I18nText.get($r('app.string.import_3'))];
       const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
       const sources = await pickerInstance.select(options);
       if (sources.length === 0) { return; }
@@ -165,7 +166,7 @@ export struct LedgerImportPage {
       this.resetProfileSelection();
       this.applyImportRows(rawRows, headerIndex, ',');
     } catch (_) {
-      this.importMessage = 'Excel 文件无法读取，请检查工作簿和工作表';
+      this.importMessage = I18nText.get($r('app.string.import_4'));
       this.importError = true;
     } finally { this.importBusy = false; }
   }
@@ -192,17 +193,17 @@ export struct LedgerImportPage {
   }
 
   private mappingLabel(index: number): string {
-    return index >= 0 && index < this.importHeaders.length ? this.importHeaders[index] : '不映射';
+    return index >= 0 && index < this.importHeaders.length ? this.importHeaders[index] : I18nText.get($r('app.string.import_5'));
   }
 
   private importSourceLabel(): string {
-    if (/微信|wechat|weixin/i.test(this.importFileName)) { return '微信账单'; }
-    if (/支付宝|alipay/i.test(this.importFileName)) { return '支付宝账单'; }
-    return /\.xlsx$/i.test(this.importFileName) ? 'Excel 工作簿' : 'CSV 文件';
+    if (/微信|wechat|weixin/i.test(this.importFileName)) { return I18nText.get($r('app.string.import_6')); }
+    if (/支付宝|alipay/i.test(this.importFileName)) { return I18nText.get($r('app.string.import_7')); }
+    return /\.xlsx$/i.test(this.importFileName) ? I18nText.get($r('app.string.import_8')) : I18nText.get($r('app.string.import_9'));
   }
 
   private mappingOptions(): SelectOption[] {
-    const values: SelectOption[] = [{ value: '不映射' }];
+    const values: SelectOption[] = [{ value: $r('app.string.import_5') }];
     for (const header of this.importHeaders) { values.push({ value: header }); }
     return values;
   }
@@ -241,7 +242,7 @@ export struct LedgerImportPage {
 
   private headerRowLabel(index: number): string {
     const values = (this.importRawRows[index] || []).filter((value: string) => value.trim().length > 0).slice(0, 3);
-    return `第 ${index + 1} 行` + (values.length > 0 ? ` · ${values.join(' / ')}` : ' · 空行');
+    return `第 ${index + 1} 行` + (values.length > 0 ? ` · ${values.join(' / ')}` : $r('app.string.import_10'));
   }
 
   private headerRowOptions(): SelectOption[] {
@@ -258,11 +259,11 @@ export struct LedgerImportPage {
   }
 
   private delimiterLabel(value: string): string {
-    return value === '\t' ? '制表符' : value === ';' ? '分号' : '逗号';
+    return value === '\t' ? I18nText.get($r('app.string.import_11')) : value === ';' ? I18nText.get($r('app.string.import_12')) : I18nText.get($r('app.string.import_13'));
   }
 
   private delimiterOptions(): SelectOption[] {
-    return [{ value: '逗号' }, { value: '制表符' }, { value: '分号' }];
+    return [{ value: $r('app.string.import_13') }, { value: $r('app.string.import_11') }, { value: $r('app.string.import_12') }];
   }
 
   private selectedDelimiterIndex(): number {
@@ -278,7 +279,7 @@ export struct LedgerImportPage {
   }
 
   private importProfileOptions(): SelectOption[] {
-    const values: SelectOption[] = [{ value: '选择已保存模板' }];
+    const values: SelectOption[] = [{ value: $r('app.string.import_14') }];
     for (const profile of this.importProfiles) { values.push({ value: profile.name }); }
     return values;
   }
@@ -324,10 +325,10 @@ export struct LedgerImportPage {
           createMissingAccounts: this.createMissingAccounts, feeInBudget: this.importFeeInBudget });
       this.selectedImportProfileId = id;
       this.importProfiles = await this.workspace.importProfiles();
-      this.importMessage = '字段映射模板已保存';
+      this.importMessage = I18nText.get($r('app.string.import_15'));
       this.importError = false;
     } catch (_) {
-      this.importMessage = '请填写模板名称后再保存';
+      this.importMessage = I18nText.get($r('app.string.import_16'));
       this.importError = true;
     }
   }
@@ -335,17 +336,17 @@ export struct LedgerImportPage {
   private async deleteImportProfile(): Promise<void> {
     if (this.workspace === undefined || this.selectedImportProfileId.length === 0) { return; }
     const result = await this.getUIContext().getPromptAction().showDialog({
-      title: '删除这个字段映射模板？',
-      message: '模板删除后不能恢复，之后可以重新保存。',
-      buttons: [{ text: '取消', color: $r('app.color.xq_font_secondary') },
-        { text: '删除', color: $r('app.color.xq_warning') }]
+      title: $r('app.string.import_17'),
+      message: $r('app.string.import_18'),
+      buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_secondary') },
+        { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
     }).catch(() => undefined);
     if (result?.index !== 1 || this.workspace === undefined) { return; }
     await this.workspace.deleteImportProfile(this.selectedImportProfileId);
     this.selectedImportProfileId = '';
     this.importProfileName = '';
     this.importProfiles = await this.workspace.importProfiles();
-    this.importMessage = '字段映射模板已删除';
+    this.importMessage = I18nText.get($r('app.string.import_19'));
     this.importError = false;
   }
 
@@ -373,12 +374,12 @@ export struct LedgerImportPage {
   }
 
   private issueCategory(issue: string): string {
-    if (issue.startsWith('交易状态') || issue === '不计收支，已跳过') { return '交易状态跳过'; }
-    if (issue.includes('账户')) { return '账户未匹配'; }
-    if (issue.includes('日期')) { return '日期无效'; }
-    if (issue.includes('金额') || issue.includes('优惠')) { return '金额异常'; }
-    if (issue.includes('分类')) { return '分类未匹配'; }
-    if (issue.includes('类型')) { return '类型未识别'; }
+    if (issue.startsWith('交易状态') || issue === '不计收支，已跳过') { return I18nText.get($r('app.string.import_20')); }
+    if (issue.includes('账户')) { return I18nText.get($r('app.string.import_21')); }
+    if (issue.includes('日期')) { return I18nText.get($r('app.string.import_22')); }
+    if (issue.includes('金额') || issue.includes('优惠')) { return I18nText.get($r('app.string.import_23')); }
+    if (issue.includes('分类')) { return I18nText.get($r('app.string.import_24')); }
+    if (issue.includes('类型')) { return I18nText.get($r('app.string.import_25')); }
     return issue;
   }
 
@@ -400,8 +401,8 @@ export struct LedgerImportPage {
   }
 
   private batchStatusText(status: string): string {
-    return status === 'committed' ? '已完成' : status === 'committing' ? '导入中' :
-      status === 'failed' ? '失败' : status === 'validated' ? '已校验' : '待确认';
+    return status === 'committed' ? I18nText.get($r('app.string.import_26')) : status === 'committing' ? I18nText.get($r('app.string.import_27')) :
+      status === 'failed' ? I18nText.get($r('app.string.import_28')) : status === 'validated' ? I18nText.get($r('app.string.import_29')) : I18nText.get($r('app.string.import_30'));
   }
 
   private clearImport(): void {
@@ -455,7 +456,7 @@ export struct LedgerImportPage {
   }
 
   private rawCell(row: CsvPreviewRow, column: number): string {
-    return column >= 0 ? (row.raw[column] || '').trim() || '空' : '未映射';
+    return column >= 0 ? (row.raw[column] || '').trim() || I18nText.get($r('app.string.import_31')) : I18nText.get($r('app.string.import_32'));
   }
 
   private rawPreview(row: CsvPreviewRow): string {
@@ -467,9 +468,9 @@ export struct LedgerImportPage {
   }
 
   private mappedPreview(row: CsvPreviewRow): string {
-    const kind = row.type === 'income' ? '收入' : row.type === 'expense' ? '支出' :
-      row.type === 'transfer' ? '转账' : row.type === 'refund' ? '退款' : row.type === 'reimbursement' ? '报销到账' : '类型未识别';
-    const date = row.date.length > 0 ? row.date + (row.timeKnown ? ' ' + row.time : '') : '日期无效';
+    const kind = row.type === 'income' ? $r('app.string.bill_30') : row.type === 'expense' ? $r('app.string.bill_29') :
+      row.type === 'transfer' ? $r('app.string.editor_103') : row.type === 'refund' ? $r('app.string.recovery_4') : row.type === 'reimbursement' ? $r('app.string.recovery_25') : $r('app.string.import_25');
+    const date = row.date.length > 0 ? row.date + (row.timeKnown ? ' ' + row.time : '') : $r('app.string.import_22');
     if (row.type === 'refund' || row.type === 'reimbursement') {
       return `映射 ${date}；${kind}；${row.amount}；关联支出 ${row.originalEntryId || '未填写'}；到账 ${row.accountName || '不使用账户'}`;
     }
@@ -484,7 +485,7 @@ export struct LedgerImportPage {
     const category = row.createCategory ? `新建 ${row.categoryName}` :
       row.categoryName || this.categoryName(row.categoryId);
     const account = row.createAccount ? `新建 ${row.accountName}` : row.accountId.length > 0 ?
-      this.accountName(row.accountId) : '不使用账户';
+      this.accountName(row.accountId) : $r('app.string.detail_8');
     return `映射 ${date}；${kind}；${row.amount || '金额无效'}；${category}；${account}；` +
       `状态 ${row.sourceStatus || '未映射'}`;
   }
@@ -521,18 +522,18 @@ export struct LedgerImportPage {
       this.clearImport();
       this.importMessage = `已导入 ${count} 笔，跳过 ${skippedCount} 笔` +
         (duplicateCount > 0 ? `（重复 ${duplicateCount} 笔）` : '') + '；' +
-        (applyBalance ? '账户余额已按记录更新' : '当前账户余额未改变');
+        (applyBalance ? $r('app.string.import_33') : $r('app.string.import_34'));
       await this.onImported();
       await this.load();
       await this.refreshImportHistory();
     } catch (error) {
       const code = (error as Error).message;
-      this.importMessage = code.includes('RECOVERY_') || code.includes('ACCOUNT_UNAVAILABLE') ? recoveryError(error as Error) : code.startsWith('CSV_CATEGORY_INVALID') ? '导入未完成：分类与收支类型不匹配' :
-        code === 'CSV_ACCOUNT_INVALID' ? '导入未完成：账户不可用' :
-        code === 'CSV_TRANSFER_ACCOUNT_INVALID' ? '导入未完成：转账的转出、转入账户无效' :
-        code === 'CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID' ? '导入未完成：还款的转入账户必须是负债账户' :
-        code === 'IMPORT_BOOK_CURRENCY_MISMATCH' ? '文件中的账本币种与当前账本不同，请切换到相同币种的账本后导入' :
-        code === 'CSV_NO_VALID_ROWS' ? '没有可导入的有效行' :
+      this.importMessage = code.includes('RECOVERY_') || code.includes('ACCOUNT_UNAVAILABLE') ? recoveryError(error as Error) : code.startsWith('CSV_CATEGORY_INVALID') ? I18nText.get($r('app.string.import_35')) :
+        code === 'CSV_ACCOUNT_INVALID' ? I18nText.get($r('app.string.import_36')) :
+        code === 'CSV_TRANSFER_ACCOUNT_INVALID' ? I18nText.get($r('app.string.import_37')) :
+        code === 'CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID' ? I18nText.get($r('app.string.import_38')) :
+        code === 'IMPORT_BOOK_CURRENCY_MISMATCH' ? I18nText.get($r('app.string.import_39')) :
+        code === 'CSV_NO_VALID_ROWS' ? I18nText.get($r('app.string.import_40')) :
         `导入未完成，账目未写入（${code || '未知错误'}）`;
       this.importError = true;
     } finally { this.importBusy = false; }
@@ -541,7 +542,7 @@ export struct LedgerImportPage {
   private categoryName(id: string): string {
     if (id.length === 0) { return '—'; }
     return this.snapshot?.categories.find((item) => item.id === id)?.name ||
-      this.snapshot?.incomeCategories.find((item) => item.id === id)?.name || '未匹配';
+      this.snapshot?.incomeCategories.find((item) => item.id === id)?.name || I18nText.get($r('app.string.import_41'));
   }
 
   private togglePreviewSelection(rowNumber: number): void {
@@ -561,8 +562,8 @@ export struct LedgerImportPage {
   }
 
   private accountName(id: string): string {
-    if (id.length === 0) { return '不使用账户'; }
-    return this.snapshot?.accounts.find((item) => item.id === id)?.name || '未匹配';
+    if (id.length === 0) { return I18nText.get($r('app.string.detail_8')); }
+    return this.snapshot?.accounts.find((item) => item.id === id)?.name || I18nText.get($r('app.string.import_41'));
   }
 
   @Builder
@@ -583,16 +584,16 @@ export struct LedgerImportPage {
   private importSection() {
     Column({ space: 16 }) {
       Column({ space: 10 }) {
-        Text('导入账目').fontSize('20fp').fontWeight(FontWeight.Bold)
+        Text($r('app.string.import_42')).fontSize('20fp').fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.xq_font_primary')).width('100%')
-        Text('默认只补历史账目，不改变当前账户余额。未匹配分类归入“其它”；未匹配账户按不使用账户导入。')
+        Text($r('app.string.import_43'))
           .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
         Row({ space: 10 }) {
-          Button(this.importBusy ? '正在读取' : '选择 CSV', { type: ButtonType.Capsule }).layoutWeight(1).height(46)
+          Button(this.importBusy ? $r('app.string.import_44') : $r('app.string.import_45'), { type: ButtonType.Capsule }).layoutWeight(1).height(46)
             .fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
             .enabled(!this.loading && !this.importBusy)
             .id('data-import-csv').onClick(() => { this.chooseImportCsv(); })
-          Button(this.importBusy ? '正在读取' : '选择 Excel', { type: ButtonType.Capsule }).layoutWeight(1).height(46)
+          Button(this.importBusy ? $r('app.string.import_44') : $r('app.string.import_46'), { type: ButtonType.Capsule }).layoutWeight(1).height(46)
             .fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
             .enabled(!this.loading && !this.importBusy)
             .id('data-import-xlsx').onClick(() => { this.chooseImportXlsx(); })
@@ -601,7 +602,7 @@ export struct LedgerImportPage {
       if (this.importHeaders.length > 0) {
         Column({ space: 10 }) {
           Row() {
-            Text('字段映射').fontSize('16fp').fontWeight(FontWeight.Medium)
+            Text($r('app.string.import_47')).fontSize('16fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_primary'))
             Blank()
             Text(this.importSourceLabel()).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
@@ -611,10 +612,10 @@ export struct LedgerImportPage {
           }.width('100%')
           if (this.xlsxSheets.length > 1) {
             Row({ space: 12 }) {
-              Text('工作表').fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+              Text($r('app.string.import_48')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
               Blank()
               Select(this.sheetOptions()).selected(this.selectedSheetIndex())
-                .value(this.xlsxSheets[this.selectedSheetIndex()]?.name || '工作表')
+                .value(this.xlsxSheets[this.selectedSheetIndex()]?.name || $r('app.string.import_48'))
                 .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
                 .optionFontColor($r('app.color.xq_font_primary'))
                 .backgroundColor($r('app.color.xq_app_surface_page')).height(40)
@@ -623,7 +624,7 @@ export struct LedgerImportPage {
             }.width('100%')
           }
           Row({ space: 12 }) {
-            Text('表头行').fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
+            Text($r('app.string.import_49')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
             Select(this.headerRowOptions()).selected(this.importHeaderIndex).value(this.headerRowLabel(this.importHeaderIndex))
               .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
               .optionFontColor($r('app.color.xq_font_primary'))
@@ -633,7 +634,7 @@ export struct LedgerImportPage {
           }.width('100%')
           if (this.importText.length > 0) {
             Row({ space: 12 }) {
-              Text('分隔符').fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
+              Text($r('app.string.import_50')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
               Select(this.delimiterOptions()).selected(this.selectedDelimiterIndex())
                 .value(this.delimiterLabel(this.importDelimiter))
                 .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
@@ -646,65 +647,65 @@ export struct LedgerImportPage {
           Column({ space: 8 }) {
             Row({ space: 10 }) {
               Select(this.importProfileOptions()).selected(this.selectedImportProfileIndex())
-                .value(this.selectedImportProfileId.length > 0 ? this.importProfileName : '选择已保存模板')
+                .value(this.selectedImportProfileId.length > 0 ? this.importProfileName : $r('app.string.import_14'))
                 .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
                 .optionFontColor($r('app.color.xq_font_primary'))
                 .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
                 .backgroundColor($r('app.color.xq_app_surface_page')).height(40).layoutWeight(1)
                 .id('data-import-profile').onSelect((index: number) => { this.applyImportProfile(index); })
-              TextInput({ text: this.importProfileName, placeholder: '模板名称' })
+              TextInput({ text: this.importProfileName, placeholder: $r('app.string.import_51') })
                 .fontSize('13fp').fontColor($r('app.color.xq_font_primary'))
                 .backgroundColor($r('app.color.xq_app_surface_page')).height(40).layoutWeight(1)
                 .id('data-import-profile-name')
                 .onChange((value: string) => { this.importProfileName = value; })
             }.width('100%')
             Row({ space: 10 }) {
-              Button(this.selectedImportProfileId.length > 0 ? '更新模板' : '保存模板',
+              Button(this.selectedImportProfileId.length > 0 ? $r('app.string.import_52') : $r('app.string.import_53'),
                 { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('12fp')
                 .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
                 .enabled(this.importProfileName.trim().length > 0 &&
                   this.importMapping.date >= 0 && this.importMapping.amount >= 0)
                 .id('data-import-profile-save').onClick(() => { this.saveImportProfile(); })
               if (this.selectedImportProfileId.length > 0) {
-                Button('删除模板', { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('12fp')
+                Button($r('app.string.import_54'), { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('12fp')
                   .fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_page'))
                   .id('data-import-profile-delete').onClick(() => { this.deleteImportProfile(); })
               }
             }.width('100%')
           }.padding(10).width('100%').borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page'))
-          this.mappingRow('日期', 'date', this.importMapping.date)
-          this.mappingRow('时间', 'time', this.importMapping.time)
-          this.mappingRow('类型', 'type', this.importMapping.type)
-          this.mappingRow('金额', 'amount', this.importMapping.amount)
-          this.mappingRow('转账金额', 'transferAmount', this.importMapping.transferAmount)
-          this.mappingRow('分类', 'category', this.importMapping.category)
-          this.mappingRow('账户', 'account', this.importMapping.account)
-          this.mappingRow('转入账户', 'toAccount', this.importMapping.toAccount)
-          this.mappingRow('转账用途', 'purpose', this.importMapping.purpose)
-          this.mappingRow('手续费', 'fee', this.importMapping.fee)
-          this.mappingRow('转账优惠', 'coupon', this.importMapping.coupon)
-          this.mappingRow('费入预算', 'feeBudget', this.importMapping.feeBudget)
-          this.mappingRow('备注', 'note', this.importMapping.note)
-          this.mappingRow('来源编号', 'sourceId', this.importMapping.sourceId)
-          this.mappingRow('商户', 'merchant', this.importMapping.merchant)
-          this.mappingRow('地址', 'address', this.importMapping.address)
-          this.mappingRow('纬度', 'latitude', this.importMapping.latitude ?? -1)
-          this.mappingRow('经度', 'longitude', this.importMapping.longitude ?? -1)
-          Text('经纬度使用十进制度数，须同时填写或同时留空；没有坐标也可导入地址文字。')
+          this.mappingRow(I18nText.get($r('app.string.import_55')), 'date', this.importMapping.date)
+          this.mappingRow(I18nText.get($r('app.string.detail_38')), 'time', this.importMapping.time)
+          this.mappingRow(I18nText.get($r('app.string.import_56')), 'type', this.importMapping.type)
+          this.mappingRow(I18nText.get($r('app.string.import_57')), 'amount', this.importMapping.amount)
+          this.mappingRow(I18nText.get($r('app.string.editor_17')), 'transferAmount', this.importMapping.transferAmount)
+          this.mappingRow(I18nText.get($r('app.string.import_58')), 'category', this.importMapping.category)
+          this.mappingRow(I18nText.get($r('app.string.acctedit_1')), 'account', this.importMapping.account)
+          this.mappingRow(I18nText.get($r('app.string.detail_10')), 'toAccount', this.importMapping.toAccount)
+          this.mappingRow(I18nText.get($r('app.string.editor_89')), 'purpose', this.importMapping.purpose)
+          this.mappingRow(I18nText.get($r('app.string.detail_26')), 'fee', this.importMapping.fee)
+          this.mappingRow(I18nText.get($r('app.string.import_59')), 'coupon', this.importMapping.coupon)
+          this.mappingRow(I18nText.get($r('app.string.import_60')), 'feeBudget', this.importMapping.feeBudget)
+          this.mappingRow(I18nText.get($r('app.string.detail_39')), 'note', this.importMapping.note)
+          this.mappingRow(I18nText.get($r('app.string.import_61')), 'sourceId', this.importMapping.sourceId)
+          this.mappingRow(I18nText.get($r('app.string.detail_35')), 'merchant', this.importMapping.merchant)
+          this.mappingRow(I18nText.get($r('app.string.detail_36')), 'address', this.importMapping.address)
+          this.mappingRow(I18nText.get($r('app.string.import_62')), 'latitude', this.importMapping.latitude ?? -1)
+          this.mappingRow(I18nText.get($r('app.string.import_63')), 'longitude', this.importMapping.longitude ?? -1)
+          Text($r('app.string.import_64'))
             .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
-          this.mappingRow('计入预算', 'includeInBudget', this.importMapping.includeInBudget ?? -1)
-          this.mappingRow('预算分类', 'spendingNature', this.importMapping.spendingNature ?? -1)
-          this.mappingRow('预算分类颜色', 'spendingNatureColor', this.importMapping.spendingNatureColor ?? -1)
-          this.mappingRow('关联支出ID', 'originalEntryId', this.importMapping.originalEntryId ?? -1)
-          this.mappingRow('待报销', 'reimbursementPending', this.importMapping.reimbursementPending ?? -1)
-          Text('报销、退款按正数金额导入，必须关联原支出；按到账日期冲减支出。找不到关联记录时整批不写入。').fontSize('12fp').width('100%')
-          this.mappingRow('交易状态', 'status', this.importMapping.status)
-          Text('分类和账户默认使用兜底或不使用账户；需要保留原始名称时可开启自动创建。')
+          this.mappingRow(I18nText.get($r('app.string.import_65')), 'includeInBudget', this.importMapping.includeInBudget ?? -1)
+          this.mappingRow(I18nText.get($r('app.string.detail_31')), 'spendingNature', this.importMapping.spendingNature ?? -1)
+          this.mappingRow(I18nText.get($r('app.string.import_66')), 'spendingNatureColor', this.importMapping.spendingNatureColor ?? -1)
+          this.mappingRow(I18nText.get($r('app.string.import_67')), 'originalEntryId', this.importMapping.originalEntryId ?? -1)
+          this.mappingRow(I18nText.get($r('app.string.editor_86')), 'reimbursementPending', this.importMapping.reimbursementPending ?? -1)
+          Text($r('app.string.import_68')).fontSize('12fp').width('100%')
+          this.mappingRow(I18nText.get($r('app.string.import_69')), 'status', this.importMapping.status)
+          Text($r('app.string.import_70'))
             .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
           Row() {
             Column({ space: 3 }) {
-              Text('自动创建缺失分类').fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              Text(this.createMissingCategories ? '未匹配分类会按文件原名称创建' : '未匹配分类归入“其它/其他”')
+              Text($r('app.string.import_71')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+              Text(this.createMissingCategories ? $r('app.string.import_72') : $r('app.string.import_73'))
                 .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
             }.alignItems(HorizontalAlign.Start)
             Blank()
@@ -714,8 +715,8 @@ export struct LedgerImportPage {
           }.width('100%')
           Row() {
             Column({ space: 3 }) {
-              Text('自动创建缺失账户').fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              Text(this.createMissingAccounts ? '未匹配账户会按名称创建' : '未匹配账户按不使用账户导入')
+              Text($r('app.string.import_74')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+              Text(this.createMissingAccounts ? $r('app.string.import_75') : $r('app.string.import_76'))
                 .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
             }.alignItems(HorizontalAlign.Start)
             Blank()
@@ -725,8 +726,8 @@ export struct LedgerImportPage {
           }.width('100%')
           Row() {
             Column({ space: 3 }) {
-              Text('按记录更新余额').fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              Text(this.importApplyBalance ? '提交后将改变所选账户余额' : '默认只补账目，不改变当前余额')
+              Text($r('app.string.import_77')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+              Text(this.importApplyBalance ? $r('app.string.import_78') : $r('app.string.import_79'))
                 .fontSize('11fp').fontColor(this.importApplyBalance ?
                   $r('app.color.xq_warning') : $r('app.color.xq_font_secondary'))
             }.alignItems(HorizontalAlign.Start)
@@ -737,8 +738,8 @@ export struct LedgerImportPage {
           }.width('100%')
           Row() {
             Column({ space: 3 }) {
-              Text('转账手续费计入预算').fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              Text(this.importFeeInBudget ? '手续费会进入预算统计' : '手续费仍计入支出，但不占用预算')
+              Text($r('app.string.import_80')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+              Text(this.importFeeInBudget ? $r('app.string.import_81') : $r('app.string.import_82'))
                 .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
             }.alignItems(HorizontalAlign.Start)
             Blank()
@@ -765,7 +766,7 @@ export struct LedgerImportPage {
             .id('data-import-issue-summary')
         }
         Row({ space: 8 }) {
-          Button('全部', { type: ButtonType.Capsule }).height(32).fontSize('12fp')
+          Button($r('app.string.bill_25'), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
             .fontColor(this.importPreviewMode === 0 ? Color.White : $r('app.color.xq_font_primary'))
             .backgroundColor(this.importPreviewMode === 0 ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_page'))
             .onClick(() => { this.importPreviewMode = 0; this.importPreviewLimit = 20; })
@@ -788,11 +789,11 @@ export struct LedgerImportPage {
               Text(`第 ${row.rowNumber} 行`).fontSize('13fp').fontWeight(FontWeight.Medium)
                 .fontColor(row.valid ? $r('app.color.xq_font_primary') : $r('app.color.xq_warning'))
               Blank()
-              Text(!row.valid ? row.issues.join('、') : row.duplicate ? row.duplicateReason : '可导入').fontSize('12fp')
+              Text(!row.valid ? row.issues.join('、') : row.duplicate ? row.duplicateReason : $r('app.string.import_83')).fontSize('12fp')
                 .fontColor(row.valid && !row.duplicate ? $r('app.color.xq_confirm') : $r('app.color.xq_warning'))
                 .maxLines(2)
             }.width('100%')
-            Text('原始：' + this.rawPreview(row)).fontSize('11fp').lineHeight('17fp')
+            Text(I18nText.get($r('app.string.import_84')) + this.rawPreview(row)).fontSize('11fp').lineHeight('17fp')
               .fontColor($r('app.color.xq_font_tertiary')).width('100%').maxLines(4)
             Text(this.mappedPreview(row)).fontSize('11fp').lineHeight('17fp')
               .fontColor($r('app.color.xq_font_primary')).width('100%').maxLines(4)
@@ -809,7 +810,7 @@ export struct LedgerImportPage {
                 .fontSize('11fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
             }
             if (row.duplicate) {
-              Button(row.selected ? '取消导入此重复项' : '仍然导入此重复项', { type: ButtonType.Capsule })
+              Button(row.selected ? $r('app.string.import_85') : $r('app.string.import_86'), { type: ButtonType.Capsule })
                 .height(32).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
                 .backgroundColor($r('app.color.xq_comp_emphasize_tertiary'))
                 .id('csv-duplicate-toggle-' + row.rowNumber)
@@ -825,10 +826,10 @@ export struct LedgerImportPage {
             .onClick(() => { this.importPreviewLimit += 50; })
         }
         Row({ space: 12 }) {
-          Button('取消导入', { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+          Button($r('app.string.import_87'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
             .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card'))
             .enabled(!this.importBusy).onClick(() => { this.clearImport(); })
-          Button(this.importBusy ? '导入中' : '确认导入', { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+          Button(this.importBusy ? $r('app.string.import_27') : $r('app.string.import_88'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
             .fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.importBusy && this.importPreview.some((row: CsvPreviewRow) => row.valid && row.selected))
             .id('data-import-confirm').onClick(() => { this.confirmImportCsv(); })
@@ -840,10 +841,10 @@ export struct LedgerImportPage {
   @Builder
   private importHistorySection() {
     Column({ space: 12 }) {
-      Text('导入记录').fontSize('16fp').fontWeight(FontWeight.Medium)
+      Text($r('app.string.import_89')).fontSize('16fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).width('100%')
       if (this.importBatches.length === 0) {
-        Text('完成导入后会在这里保留批次和问题行记录。').fontSize('12fp')
+        Text($r('app.string.import_90')).fontSize('12fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%')
       }
       ForEach(this.importBatches, (batch: ImportBatchSummary) => {
@@ -873,11 +874,11 @@ export struct LedgerImportPage {
                 Row() {
                   Text(`第 ${row.rowNumber} 行`).fontSize('12fp').fontColor($r('app.color.xq_font_primary'))
                   Blank()
-                  Text(row.validationStatus === 'valid' ? '可导入' : row.validationStatus === 'duplicate' ?
-                    '重复' : row.validationStatus === 'invalid' ? '问题' : '待校验').fontSize('11fp')
+                  Text(row.validationStatus === 'valid' ? $r('app.string.import_83') : row.validationStatus === 'duplicate' ?
+                    $r('app.string.import_91') : row.validationStatus === 'invalid' ? $r('app.string.import_92') : $r('app.string.import_93')).fontSize('11fp')
                     .fontColor(row.validationStatus === 'valid' ? $r('app.color.xq_confirm') : $r('app.color.xq_warning'))
                 }.width('100%')
-                Text(row.rawPreview || '无原始内容').fontSize('11fp').lineHeight('17fp')
+                Text(row.rawPreview || $r('app.string.import_94')).fontSize('11fp').lineHeight('17fp')
                   .fontColor($r('app.color.xq_font_secondary')).width('100%').maxLines(2)
                 if (row.issues.length > 0) {
                   Text(row.issues.join('、')).fontSize('11fp').fontColor($r('app.color.xq_warning')).width('100%')
@@ -909,7 +910,7 @@ export struct LedgerImportPage {
           if (this.importBusy && this.importTotal > 0) {
             Column({ space: 8 }) {
               Row() {
-                Text('正在写入账目').fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
+                Text($r('app.string.import_95')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
                 Blank()
                 Text(`${this.importCompleted} / ${this.importTotal}`).fontSize('13fp')
                   .fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
@@ -927,7 +928,7 @@ export struct LedgerImportPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '账目导入' }, divider: { showType: DividerShowType.OFF },
+        content: { title: { mainTitle: $r('app.string.import_96') }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'ledger-import-close', action: () => { if (!this.importBusy) { this.onClose(); } } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },

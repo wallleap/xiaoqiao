@@ -7,6 +7,7 @@ import { adaptiveColumns, gridColumnsTemplate } from '../presentation/layout/Ada
 import { CurrencyFlagBadge } from './CurrencyFlagBadge';
 import { ExchangeRateField } from './ExchangeRateField';
 import { Diag } from '../data/Diag';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct CurrencyManagerSheet {
@@ -49,8 +50,8 @@ export struct CurrencyManagerSheet {
     return now.getFullYear().toString() + '-' + (now.getMonth()+1).toString().padStart(2,'0') + '-' + now.getDate().toString().padStart(2,'0');
   }
   private title(): string {
-    return this.mode === 'flags' ? '选择旗帜' : this.mode === 'rate' ? '手动汇率' : this.mode === 'edit' ?
-      (this.original === undefined ? '新增币种' : '编辑币种') : '管理币种';
+    return this.mode === 'flags' ? I18nText.get($r('app.string.curr_1')) : this.mode === 'rate' ? I18nText.get($r('app.string.curr_2')) : this.mode === 'edit' ?
+      (this.original === undefined ? I18nText.get($r('app.string.curr_3')) : I18nText.get($r('app.string.curr_4'))) : I18nText.get($r('app.string.curr_5'));
   }
   private edit(profile: CurrencyProfile | undefined, rateOnly: boolean = false): void {
     this.original = profile; this.error = ''; this.keyword = ''; this.focusedField = '';
@@ -94,7 +95,7 @@ export struct CurrencyManagerSheet {
       if (this.alive && this.selectionVersions.get(profile.code) === version) {
         const saved = currencyProfiles().find((item: CurrencyProfile) => item.code === profile.code);
         this.setSelection(profile.code, saved?.enabled ?? profile.enabled);
-        this.error = '启用状态保存失败，请重试；人民币需保持启用';
+        this.error = I18nText.get($r('app.string.curr_6'));
       }
     }
   }
@@ -113,13 +114,13 @@ export struct CurrencyManagerSheet {
     if (this.working || this.workspace === undefined) { return; }
     const code = this.code.trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(code) || !this.name.trim() || !this.symbol.trim() || !/^[0-4]$/.test(this.minorDigits)) {
-      this.error = '请填写三位大写字母代码、名称、符号，小数位为 0～4'; return;
+      this.error = I18nText.get($r('app.string.curr_7')); return;
     }
     if (this.original === undefined && this.profiles.some((item: CurrencyProfile) => item.code === code)) {
-      this.error = '此币种代码已存在，请编辑已有币种'; return;
+      this.error = I18nText.get($r('app.string.curr_8')); return;
     }
     if (code !== this.baseCode && ((this.original === undefined || this.mode === 'rate') && !validManualRate(this.rate) ||
-      this.rate.length > 0 && !validManualRate(this.rate))) { this.error = '请输入大于 0 的汇率，最多 12 位小数'; return; }
+      this.rate.length > 0 && !validManualRate(this.rate))) { this.error = I18nText.get($r('app.string.curr_9')); return; }
     const settings = currencySettings();
     if (this.mode !== 'rate') {
       settings.flags = settings.flags.filter((item: CurrencyFlagChoice) => item.code !== code);
@@ -134,7 +135,7 @@ export struct CurrencyManagerSheet {
       enabled: this.original?.enabled ?? true, custom: this.original?.custom ?? true };
     this.working = true; this.error = '';
     try { await this.workspace.currencySettings.save(profile, settings); await this.changed(); }
-    catch (_) { if (this.alive) { this.error = '保存失败，请检查名称、符号长度和汇率后重试'; } }
+    catch (_) { if (this.alive) { this.error = I18nText.get($r('app.string.curr_10')); } }
     finally { if (this.alive) { this.working = false; } }
   }
   private canRestoreOnline(): boolean {
@@ -148,14 +149,14 @@ export struct CurrencyManagerSheet {
       !((item.from === this.baseCode && item.to === this.code) || (item.to === this.baseCode && item.from === this.code)));
     this.working = true;
     try { await this.workspace.currencySettings.save(undefined, settings); await this.changed(); }
-    catch (_) { if (this.alive) { this.error = '恢复自动汇率失败，请重试'; } }
+    catch (_) { if (this.alive) { this.error = I18nText.get($r('app.string.curr_11')); } }
     finally { if (this.alive) { this.working = false; } }
   }
   private async remove(): Promise<void> {
     if (this.working || this.workspace === undefined || !this.original?.custom) { return; }
     try {
-      const result = await this.getUIContext().getPromptAction().showDialog({ title: '删除币种', message: '仅未被账户或历史数据使用的自定义币种可以删除。',
-        buttons: [{ text: '取消', color: '#808080' }, { text: '删除', color: '#D94838' }] });
+      const result = await this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.curr_12'), message: $r('app.string.curr_13'),
+        buttons: [{ text: $r('app.string.calib_9'), color: '#808080' }, { text: $r('app.string.catmgmt_13'), color: '#D94838' }] });
       if (!this.alive || result.index !== 1) { return; }
     } catch (error) { Diag.error('CurrencyManagerSheet.remove', error); return; }
     const settings = currencySettings();
@@ -163,7 +164,7 @@ export struct CurrencyManagerSheet {
     settings.flags = settings.flags.filter((item: CurrencyFlagChoice) => item.code !== this.code);
     this.working = true;
     try { await this.workspace.currencySettings.save(undefined, settings, this.code); await this.changed(); }
-    catch (_) { if (this.alive) { this.error = '删除失败；已被使用的币种请改为停用'; } }
+    catch (_) { if (this.alive) { this.error = I18nText.get($r('app.string.curr_14')); } }
     finally { if (this.alive) { this.working = false; } }
   }
   private profileKey(profile: CurrencyProfile): string {
@@ -197,7 +198,7 @@ export struct CurrencyManagerSheet {
     Row() {
       Text(label).fontSize('13fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
       Blank()
-      if (locked) { Text('不可修改').fontSize('11fp').fontColor($r('app.color.xq_font_tertiary')) }
+      if (locked) { Text($r('app.string.curr_15')).fontSize('11fp').fontColor($r('app.color.xq_font_tertiary')) }
     }.width('100%')
   }
   @Builder
@@ -205,16 +206,16 @@ export struct CurrencyManagerSheet {
     if (this.showBack()) {
       Button({ type: ButtonType.Circle, stateEffect: false }) {
         Image($r('app.media.lucide_chevron_left1')).width(22).height(22).fillColor($r('app.color.xq_icon_primary'))
-      }.width(40).height(40).padding(0).flexShrink(0).backgroundColor(Color.Transparent).accessibilityText('返回')
+      }.width(40).height(40).padding(0).flexShrink(0).backgroundColor(Color.Transparent).accessibilityText($r('app.string.curr_16'))
         .enabled(!this.working).onClick(() => { this.setMode(this.mode === 'flags' ? 'edit' : 'list'); this.keyword = ''; this.error = ''; })
     }
   }
   @Builder
   private management() {
-    Search({ value: this.keyword, placeholder: '搜索币种名称或代码' }).height(40)
+    Search({ value: this.keyword, placeholder: $r('app.string.curr_17') }).height(40)
       .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
       .backgroundColor($r('app.color.xq_app_surface_keyboard')).onChange((value: string) => { this.keyword = value; })
-    Button('＋ 新增币种').stateEffect(false).width('100%').height(44).backgroundColor($r('app.color.xq_exchange_currency_card_background'))
+    Button($r('app.string.curr_18')).stateEffect(false).width('100%').height(44).backgroundColor($r('app.color.xq_exchange_currency_card_background'))
       .fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working).onClick(() => { this.edit(undefined); })
     List({ space: 8 }) {
       ForEach(this.visibleProfiles(), (profile: CurrencyProfile) => {
@@ -239,11 +240,11 @@ export struct CurrencyManagerSheet {
               }.layoutWeight(1).alignItems(HorizontalAlign.Start).hitTestBehavior(HitTestMode.None)
             }.layoutWeight(1).padding(12).constraintSize({ minHeight: 64 }).backgroundColor(Color.Transparent)
               .hitTestBehavior(HitTestMode.None)
-            Button('编辑').stateEffect(false).fontSize('12fp').padding(8).backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize'))
+            Button($r('app.string.catmgmt_33')).stateEffect(false).fontSize('12fp').padding(8).backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize'))
               .enabled(!this.working).monopolizeEvents(true).onClick(() => { this.editFromCard(profile); })
           }.width('100%').padding({ right: 12 }).borderRadius(14).backgroundColor($r('app.color.xq_exchange_currency_card_background'))
             .hoverEffect(HoverEffect.None).accessibilityLevel('yes')
-            .accessibilityText(this.profileName(profile.code) + (profile.code === 'CNY' ? '，固定开启' : this.isSelected(profile.code) ? '，已开启，点击取消' : '，未开启，点击开启'))
+            .accessibilityText(this.profileName(profile.code) + (profile.code === 'CNY' ? $r('app.string.curr_19') : this.isSelected(profile.code) ? $r('app.string.curr_20') : $r('app.string.curr_21')))
             .onClick(() => { this.toggleSelection(profile); })
         }
       }, (profile: CurrencyProfile) => this.profileKey(profile))
@@ -256,13 +257,13 @@ export struct CurrencyManagerSheet {
       Column({ space: 20 }) {
         if (this.mode === 'edit') {
           Column({ space: 8 }) {
-            this.fieldLabel('币种代码', this.original !== undefined)
+            this.fieldLabel(I18nText.get($r('app.string.curr_22')), this.original !== undefined)
             if (this.original !== undefined) {
               Text(this.code).fontSize('16fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
                 .height(48).padding({ left: 14, right: 14 })
                 .backgroundColor($r('app.color.xq_exchange_form_readonly_background')).border({ width: 1, color: $r('app.color.xq_exchange_form_readonly_border') }).borderRadius(12)
             } else {
-              TextInput({ text: this.code, placeholder: '输入三位字母，如 ABC' }).maxLength(3).fontSize('16fp').height(48)
+              TextInput({ text: this.code, placeholder: $r('app.string.curr_23') }).maxLength(3).fontSize('16fp').height(48)
                 .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
                 .backgroundColor($r('app.color.xq_exchange_form_field_background')).caretColor($r('app.color.xq_brand'))
                 .padding({ left: 14, right: 14 }).border({ width: 1, color: this.fieldBorder('code') }).borderRadius(12)
@@ -271,8 +272,8 @@ export struct CurrencyManagerSheet {
             }
           }.width('100%')
           Column({ space: 8 }) {
-            this.fieldLabel('货币名称')
-            TextInput({ text: this.name, placeholder: '输入货币名称，如：美元' }).maxLength(40).fontSize('16fp').height(48)
+            this.fieldLabel(I18nText.get($r('app.string.curr_24')))
+            TextInput({ text: this.name, placeholder: $r('app.string.curr_25') }).maxLength(40).fontSize('16fp').height(48)
               .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
               .backgroundColor($r('app.color.xq_exchange_form_field_background')).caretColor($r('app.color.xq_brand'))
               .padding({ left: 14, right: 14 }).border({ width: 1, color: this.fieldBorder('name') }).borderRadius(12)
@@ -280,8 +281,8 @@ export struct CurrencyManagerSheet {
               .onFocus(() => { this.focusedField = 'name'; }).onBlur(() => { this.focusedField = ''; }).id('currency-name')
           }.width('100%')
           Column({ space: 8 }) {
-            this.fieldLabel('货币符号')
-            TextInput({ text: this.symbol, placeholder: '输入符号，如：$、¥' }).maxLength(12).fontSize('16fp').height(48)
+            this.fieldLabel(I18nText.get($r('app.string.curr_26')))
+            TextInput({ text: this.symbol, placeholder: $r('app.string.curr_27') }).maxLength(12).fontSize('16fp').height(48)
               .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
               .backgroundColor($r('app.color.xq_exchange_form_field_background')).caretColor($r('app.color.xq_brand'))
               .padding({ left: 14, right: 14 }).border({ width: 1, color: this.fieldBorder('symbol') }).borderRadius(12)
@@ -289,15 +290,15 @@ export struct CurrencyManagerSheet {
               .onFocus(() => { this.focusedField = 'symbol'; }).onBlur(() => { this.focusedField = ''; }).id('currency-symbol')
           }.width('100%')
           Column({ space: 8 }) {
-            this.fieldLabel('小数位数', this.original !== undefined)
+            this.fieldLabel(I18nText.get($r('app.string.curr_28')), this.original !== undefined)
             if (this.original !== undefined) {
-              Text(this.minorDigits + ' 位').fontSize('16fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              Text(this.minorDigits + I18nText.get($r('app.string.curr_29'))).fontSize('16fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
                 .height(48).padding({ left: 14, right: 14 })
                 .backgroundColor($r('app.color.xq_exchange_form_readonly_background')).border({ width: 1, color: $r('app.color.xq_exchange_form_readonly_border') }).borderRadius(12)
             } else {
               Button({ type: ButtonType.Normal, stateEffect: false }) {
                 Row() {
-                  Text(this.minorDigits + ' 位').fontSize('16fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
+                  Text(this.minorDigits + I18nText.get($r('app.string.curr_29'))).fontSize('16fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
                   Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
                 }.width('100%')
               }.width('100%').height(48).padding({ left: 14, right: 14 })
@@ -306,15 +307,15 @@ export struct CurrencyManagerSheet {
             }
           }.width('100%')
           Column({ space: 8 }) {
-            this.fieldLabel('旗帜')
+            this.fieldLabel(I18nText.get($r('app.string.curr_30')))
             Button({ type: ButtonType.Normal, stateEffect: false }) {
               Row({ space: 10 }) {
                 if (regionFlag(this.region) !== undefined) {
                   Image(regionFlag(this.region) || $r('app.media.lucide_globe1')).width(32).height(24).objectFit(ImageFit.Contain).draggable(false)
                 }
-                Text(this.region ? this.region.toUpperCase() : '使用货币代码占位').fontSize('15fp').fontColor($r('app.color.xq_font_primary'))
+                Text(this.region ? this.region.toUpperCase() : $r('app.string.curr_31')).fontSize('15fp').fontColor($r('app.color.xq_font_primary'))
                   .layoutWeight(1).textAlign(TextAlign.Start)
-                Text('更换').fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
+                Text($r('app.string.curr_32')).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
                 Image($r('app.media.lucide_chevron_right1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
               }.width('100%')
             }.width('100%').height(52).padding({ left: 14, right: 14 })
@@ -324,21 +325,21 @@ export struct CurrencyManagerSheet {
         }
         if (this.code !== this.baseCode) {
           Column({ space: 8 }) {
-            this.fieldLabel('兑换汇率')
-            Text('1 ' + this.baseCode + ' 可兑换的 ' + (this.code || '目标币种') + ' 数量')
+            this.fieldLabel(I18nText.get($r('app.string.curr_33')))
+            Text('1 ' + this.baseCode + I18nText.get($r('app.string.curr_34')) + (this.code || $r('app.string.curr_35')) + I18nText.get($r('app.string.curr_36')))
               .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
             ExchangeRateField({ value: $rate, disabled: this.working })
-            Text('手动设置后保留此汇率，不被在线报价覆盖。').fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            Text($r('app.string.curr_37')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
           }.width('100%')
         }
-        Button(this.working ? '保存中…' : this.mode === 'rate' ? '保存汇率' : '保存币种').stateEffect(false).width('100%').height(46)
+        Button(this.working ? $r('app.string.accksort_9') : this.mode === 'rate' ? $r('app.string.curr_38') : $r('app.string.curr_39')).stateEffect(false).width('100%').height(46)
           .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White).enabled(!this.working).onClick(() => { this.save(); })
         if (this.canRestoreOnline()) {
-          Button('恢复自动汇率').stateEffect(false).width('100%').height(40).backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize'))
+          Button($r('app.string.curr_40')).stateEffect(false).width('100%').height(40).backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize'))
             .enabled(!this.working).onClick(() => { this.resetRate(); })
         }
         if (this.mode === 'edit' && this.original?.custom) {
-          Button('删除未使用的币种').stateEffect(false).width('100%').height(40).backgroundColor(Color.Transparent).fontColor($r('app.color.xq_warning'))
+          Button($r('app.string.curr_41')).stateEffect(false).width('100%').height(40).backgroundColor(Color.Transparent).fontColor($r('app.color.xq_warning'))
             .enabled(!this.working).onClick(() => { this.remove(); })
         }
       }.width('100%').padding(12).justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
@@ -348,14 +349,14 @@ export struct CurrencyManagerSheet {
   }
   @Builder
   private flagPicker() {
-    Search({ value: this.keyword, placeholder: '搜索地区代码或英文名称，如 CN、China' }).height(40)
+    Search({ value: this.keyword, placeholder: $r('app.string.curr_42') }).height(40)
       .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
       .backgroundColor($r('app.color.xq_app_surface_keyboard')).onChange((value: string) => { this.keyword = value; })
     Button({ type: ButtonType.Normal, stateEffect: false }) {
       Row({ space: 12 }) {
         Text(this.code || 'ABC').fontSize('12fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_secondary'))
           .width(42).height(32).textAlign(TextAlign.Center).borderRadius(6).backgroundColor($r('app.color.xq_exchange_form_field_background'))
-        Text('使用货币代码占位').fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
+        Text($r('app.string.curr_31')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
         if (!this.region) { Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_brand')) }
       }.width('100%')
     }.width('100%').height(52).padding({ left: 14, right: 14 })

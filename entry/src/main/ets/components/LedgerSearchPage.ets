@@ -9,6 +9,7 @@ import { LedgerEntry, presentEntry, displayAmount } from '../presentation/ledger
 import { Money } from '../core/money/Money';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { ApiInfo } from '../utils/ApiInfo';
+import { I18nText } from '../utils/I18nText';
 
 const SEARCH_INPUT_ID = 'ledger-search-input';
 const ACCOUNT_FILTER_ID = 'search-account-filter';
@@ -83,7 +84,7 @@ export struct LedgerSearchPage {
         this.cursor = page.nextCursor; this.hasMore = page.hasMore;
       }
     } catch (_) {
-      if (this.active && request === this.request) { this.error = '搜索暂时失败，请重试'; }
+      if (this.active && request === this.request) { this.error = I18nText.get($r('app.string.search_1')); }
     } finally { if (this.active && request === this.request) { this.loading = false; } }
   }
   private amount(entry: LedgerEntry): string {
@@ -113,7 +114,7 @@ export struct LedgerSearchPage {
   private titleSearch() {
     Row() {
       if (ApiInfo.isLightSenseApiAvailable()) {
-        Search({ value: this.keyword, placeholder: '搜索备注、收支分类、账户或标签', controller: this.controller })
+        Search({ value: this.keyword, placeholder: $r('app.string.bill_28'), controller: this.controller })
             .id(SEARCH_INPUT_ID).width('100%').height(44).borderRadius(22)
             .backgroundColor(this.chipMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
             .systemMaterial(this.chipMaterial).textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
@@ -125,7 +126,7 @@ export struct LedgerSearchPage {
             .maxLength(200).onChange((value: string) => { this.keyword = value; this.queueSearch(); })
             .onSubmit(() => { this.controller.stopEditing(); this.reload(); })
       } else {
-        Search({ value: this.keyword, placeholder: '搜索备注、收支分类、账户或标签', controller: this.controller })
+        Search({ value: this.keyword, placeholder: $r('app.string.bill_28'), controller: this.controller })
             .id(SEARCH_INPUT_ID).width('100%').height(44).borderRadius(22)
             .backgroundColor($r('app.color.xq_app_surface_card'))
             .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
@@ -155,11 +156,11 @@ export struct LedgerSearchPage {
   @Builder
   private accountMenu() {
     Menu() {
-      MenuItem({ content: this.accountId ? '全部账户' : '✓ 全部账户' })
+      MenuItem({ content: this.accountId ? $r('app.string.export_4') : $r('app.string.search_2') })
         .contentFontColor(!this.accountId ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         .onClick(() => { this.selectAccount(''); })
       ForEach(this.accounts, (account: AccountProfile) => {
-        MenuItem({ content: (this.accountId === account.id ? '✓ ' : '') + account.name + ' · ' + account.currencyId + (account.archived ? '（已归档）' : '') })
+        MenuItem({ content: (this.accountId === account.id ? '✓ ' : '') + account.name + ' · ' + account.currencyId + (account.archived ? $r('app.string.recovery_1') : '') })
           .contentFontColor(this.accountId === account.id ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
           .onClick(() => { this.selectAccount(account.id); })
       }, (account: AccountProfile) => account.id)
@@ -171,7 +172,7 @@ export struct LedgerSearchPage {
       if (ApiInfo.isLightSenseApiAvailable()) {
         Button({ type: ButtonType.Capsule }) {
           Row({ space: 6 }) {
-            Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || '已选账户' : '全部账户')
+            Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || $r('app.string.search_3') : $r('app.string.export_4'))
               .fontSize('13fp').fontColor(this.accountId ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
               .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             Image($r('app.media.lucide_chevron_down1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary'))
@@ -184,7 +185,7 @@ export struct LedgerSearchPage {
       } else {
         Button({ type: ButtonType.Capsule }) {
           Row({ space: 6 }) {
-            Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || '已选账户' : '全部账户')
+            Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || $r('app.string.search_3') : $r('app.string.export_4'))
               .fontSize('13fp').fontColor(this.accountId ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
               .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             Image($r('app.media.lucide_chevron_down1')).width(12).height(12).fillColor($r('app.color.xq_icon_secondary'))
@@ -205,17 +206,17 @@ export struct LedgerSearchPage {
       // the component safe area reserves both the title and bottomBuilder.
       List({ space: 12, scroller: this.scroller }) {
         if (!this.keyword.trim()) {
-          ListItem() { Text('输入关键词搜索全部账单').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
+          ListItem() { Text($r('app.string.search_4')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
         } else {
           ForEach(this.entries, (entry: LedgerEntry) => { ListItem() { this.resultRow(entry) } }, (entry: LedgerEntry) => entry.id)
-          if (this.loading) { ListItem() { Text('正在搜索…').fontSize('14fp').padding(24) } }
+          if (this.loading) { ListItem() { Text($r('app.string.search_5')).fontSize('14fp').padding(24) } }
           else if (this.error) {
-            ListItem() { Button(this.error + ' · 重试').fontSize('14fp').onClick(() => { if (this.entries.length > 0) { this.fetchPage(true); } else { this.reload(); } }) }
+            ListItem() { Button(this.error + I18nText.get($r('app.string.bill_34'))).fontSize('14fp').onClick(() => { if (this.entries.length > 0) { this.fetchPage(true); } else { this.reload(); } }) }
           } else if (this.entries.length === 0) {
-            ListItem() { Text('没有找到相关账单').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
+            ListItem() { Text($r('app.string.search_6')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
           } else if (!this.hasMore) {
             ListItem() {
-              Text('没有更多了').fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+              Text($r('app.string.bill_40')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
                 .width('100%').textAlign(TextAlign.Center).padding({ top: 24, bottom: 16 })
             }
           }

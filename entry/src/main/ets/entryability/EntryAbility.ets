@@ -2,6 +2,8 @@ import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { AppearanceSettings } from '../data/settings/AppearanceSettings';
+import { LanguageSettings } from '../data/settings/LanguageSettings';
+import { I18nText } from '../utils/I18nText';
 
 const DOMAIN = 0x0000;
 
@@ -9,6 +11,8 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
     AppearanceSettings.initialize(this.context);
+    I18nText.initialize(this.context);
+    LanguageSettings.initialize(this.context);
   }
 
   onDestroy(): void {

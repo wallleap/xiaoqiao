@@ -11,6 +11,5114 @@
     {
       "name": "EntryAbility_label",
       "value": "小巧记账"
+    },
+    {
+      "name": "settings_title",
+      "value": "设置"
+    },
+    {
+      "name": "settings_section_appearance",
+      "value": "外观"
+    },
+    {
+      "name": "settings_dark_mode",
+      "value": "深色模式"
+    },
+    {
+      "name": "settings_follow_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "settings_appearance_light",
+      "value": "浅色"
+    },
+    {
+      "name": "settings_appearance_dark",
+      "value": "深色"
+    },
+    {
+      "name": "settings_dark_mode_acc",
+      "value": "深色模式：%1$s"
+    },
+    {
+      "name": "settings_transaction_colors",
+      "value": "收支转账颜色"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "语言"
+    },
+    {
+      "name": "settings_app_language",
+      "value": "应用语言"
+    },
+    {
+      "name": "settings_app_language_acc",
+      "value": "应用语言：%1$s"
+    },
+    {
+      "name": "settings_language_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "settings_language_english",
+      "value": "English"
+    },
+    {
+      "name": "my_menu_settings",
+      "value": "设置"
+    },
+    {
+      "name": "my_login_incomplete",
+      "value": "登录未完成，请稍后重试"
+    },
+    {
+      "name": "my_login_cancelled",
+      "value": "已取消登录"
+    },
+    {
+      "name": "my_login_identity_failed",
+      "value": "应用身份校验未通过，暂时无法登录华为账号"
+    },
+    {
+      "name": "my_login_network_unavailable",
+      "value": "网络不可用，请连接网络后重试"
+    },
+    {
+      "name": "my_stat_days",
+      "value": "记账天数"
+    },
+    {
+      "name": "my_stat_entries",
+      "value": "记账笔数"
+    },
+    {
+      "name": "my_stat_net_assets",
+      "value": "净资产"
+    },
+    {
+      "name": "my_member_center",
+      "value": "会员中心"
+    },
+    {
+      "name": "my_open_membership",
+      "value": "开通会员"
+    },
+    {
+      "name": "my_member_center_acc",
+      "value": "VIP，会员中心"
+    },
+    {
+      "name": "my_open_membership_acc",
+      "value": "VIP，开通会员"
+    },
+    {
+      "name": "my_huawei_account_user",
+      "value": "华为账号用户"
+    },
+    {
+      "name": "my_not_signed_in",
+      "value": "未登录"
+    },
+    {
+      "name": "my_signing_in",
+      "value": "正在登录…"
+    },
+    {
+      "name": "my_tap_to_sign_in",
+      "value": "点击使用华为账号登录"
+    },
+    {
+      "name": "my_view_account_cloud",
+      "value": "查看华为账号与云备份"
+    },
+    {
+      "name": "my_sign_in_huawei",
+      "value": "登录华为账号"
+    },
+    {
+      "name": "my_usage_error_retry",
+      "value": "%1$s，点击重试"
+    },
+    {
+      "name": "my_net_assets_error_retry",
+      "value": "净资产：%1$s，点击重试"
+    },
+    {
+      "name": "my_shortcut_books",
+      "value": "账本管理"
+    },
+    {
+      "name": "my_shortcut_categories",
+      "value": "分类设置"
+    },
+    {
+      "name": "my_shortcut_spending_natures",
+      "value": "预算分类"
+    },
+    {
+      "name": "my_shortcut_budget",
+      "value": "修改预算"
+    },
+    {
+      "name": "my_shortcut_records",
+      "value": "账单明细"
+    },
+    {
+      "name": "my_shortcut_tags",
+      "value": "自定义标签"
+    },
+    {
+      "name": "my_shortcut_exchange_rates",
+      "value": "汇率转换"
+    },
+    {
+      "name": "my_nav_import",
+      "value": "账目导入"
+    },
+    {
+      "name": "my_nav_export",
+      "value": "账目导出"
+    },
+    {
+      "name": "my_nav_backup_restore",
+      "value": "备份与恢复"
+    },
+    {
+      "name": "my_nav_help",
+      "value": "帮助中心"
+    },
+    {
+      "name": "my_nav_feedback",
+      "value": "意见反馈"
+    },
+    {
+      "name": "my_nav_about",
+      "value": "关于我们"
+    },
+    {
+      "name": "adjhist_1",
+      "value": "调整记录暂时无法读取，请重试"
+    },
+    {
+      "name": "adjhist_2",
+      "value": "记录期初余额和历次校准，不计入收支和预算。"
+    },
+    {
+      "name": "adjhist_3",
+      "value": "期初余额"
+    },
+    {
+      "name": "adjhist_4",
+      "value": "余额校准"
+    },
+    {
+      "name": "adjhist_5",
+      "value": "调整前"
+    },
+    {
+      "name": "adjhist_6",
+      "value": "调整后"
+    },
+    {
+      "name": "adjhist_7",
+      "value": "正在读取…"
+    },
+    {
+      "name": "adjhist_8",
+      "value": "重新读取"
+    },
+    {
+      "name": "adjhist_9",
+      "value": "暂无调整记录"
+    },
+    {
+      "name": "adjhist_10",
+      "value": "加载更多"
+    },
+    {
+      "name": "adjhist_11",
+      "value": "余额调整记录"
+    },
+    {
+      "name": "bankpick_1",
+      "value": "工商银行"
+    },
+    {
+      "name": "bankpick_2",
+      "value": "农业银行"
+    },
+    {
+      "name": "bankpick_3",
+      "value": "中国银行"
+    },
+    {
+      "name": "bankpick_4",
+      "value": "建设银行"
+    },
+    {
+      "name": "bankpick_5",
+      "value": "交通银行"
+    },
+    {
+      "name": "bankpick_6",
+      "value": "中国邮政储蓄银行"
+    },
+    {
+      "name": "bankpick_7",
+      "value": "招商银行"
+    },
+    {
+      "name": "bankpick_8",
+      "value": "常用"
+    },
+    {
+      "name": "bankpick_9",
+      "value": "其他银行"
+    },
+    {
+      "name": "bankpick_10",
+      "value": "搜索银行名称或简称"
+    },
+    {
+      "name": "bankpick_11",
+      "value": "没有匹配的银行"
+    },
+    {
+      "name": "bankpick_12",
+      "value": "选择发卡行"
+    },
+    {
+      "name": "calib_1",
+      "value": "账户已归档、删除或暂时无法读取，请刷新余额或返回"
+    },
+    {
+      "name": "calib_2",
+      "value": "账户已归档、删除或暂时无法读取，请返回账户列表"
+    },
+    {
+      "name": "calib_3",
+      "value": "请填写有效且不同于当前余额的金额，小数位须符合账户币种"
+    },
+    {
+      "name": "calib_4",
+      "value": "确认校准余额？"
+    },
+    {
+      "name": "calib_5",
+      "value": "\n当前余额 "
+    },
+    {
+      "name": "calib_6",
+      "value": "\n校准后余额 "
+    },
+    {
+      "name": "calib_7",
+      "value": "\n调整差额 "
+    },
+    {
+      "name": "calib_8",
+      "value": "\n不计入收支和预算，历史账目保持原样。"
+    },
+    {
+      "name": "calib_9",
+      "value": "取消"
+    },
+    {
+      "name": "calib_10",
+      "value": "确认校准"
+    },
+    {
+      "name": "calib_11",
+      "value": "账户或余额已变化，请刷新预览后重新确认"
+    },
+    {
+      "name": "calib_12",
+      "value": "校准未确认，请先刷新余额并检查调整记录，避免重复操作"
+    },
+    {
+      "name": "calib_13",
+      "value": "当前账面余额 · "
+    },
+    {
+      "name": "calib_14",
+      "value": "实际待还或溢缴金额"
+    },
+    {
+      "name": "calib_15",
+      "value": "实际余额或透支金额"
+    },
+    {
+      "name": "calib_16",
+      "value": "待还金额"
+    },
+    {
+      "name": "calib_17",
+      "value": "可用余额"
+    },
+    {
+      "name": "calib_18",
+      "value": "溢缴余额"
+    },
+    {
+      "name": "calib_19",
+      "value": "透支金额"
+    },
+    {
+      "name": "calib_20",
+      "value": "预览"
+    },
+    {
+      "name": "calib_21",
+      "value": "金额与当前余额相同"
+    },
+    {
+      "name": "calib_22",
+      "value": "调整差额超出允许范围"
+    },
+    {
+      "name": "calib_23",
+      "value": "调整原因（可选）"
+    },
+    {
+      "name": "calib_24",
+      "value": "校准后余额"
+    },
+    {
+      "name": "calib_25",
+      "value": "调整差额"
+    },
+    {
+      "name": "calib_26",
+      "value": "待还、透支以负余额记录；不计收支和预算，也不改写期初与历史账目。"
+    },
+    {
+      "name": "calib_27",
+      "value": "读取中"
+    },
+    {
+      "name": "calib_28",
+      "value": "刷新余额"
+    },
+    {
+      "name": "calib_29",
+      "value": "处理中"
+    },
+    {
+      "name": "calib_30",
+      "value": "预览并校准"
+    },
+    {
+      "name": "calib_31",
+      "value": "校准余额"
+    },
+    {
+      "name": "acctedit_1",
+      "value": "账户"
+    },
+    {
+      "name": "acctedit_2",
+      "value": "信用卡"
+    },
+    {
+      "name": "acctedit_3",
+      "value": "储蓄卡"
+    },
+    {
+      "name": "acctedit_4",
+      "value": "选择账户类型"
+    },
+    {
+      "name": "acctedit_5",
+      "value": "添加"
+    },
+    {
+      "name": "acctedit_6",
+      "value": "编辑账户"
+    },
+    {
+      "name": "acctedit_7",
+      "value": "请填写账户名称"
+    },
+    {
+      "name": "acctedit_8",
+      "value": "卡号尾号请填写 4 位数字，或留空"
+    },
+    {
+      "name": "acctedit_9",
+      "value": "请选择发卡行"
+    },
+    {
+      "name": "acctedit_10",
+      "value": "请检查期初金额：须为完整的非负金额，"
+    },
+    {
+      "name": "acctedit_11",
+      "value": " 最多支持 "
+    },
+    {
+      "name": "acctedit_12",
+      "value": " 位小数，且不能超出金额上限"
+    },
+    {
+      "name": "acctedit_13",
+      "value": "账户已变更，请返回刷新后再编辑"
+    },
+    {
+      "name": "acctedit_14",
+      "value": "保存未确认，请返回检查账户，避免重复添加"
+    },
+    {
+      "name": "acctedit_15",
+      "value": "可更改信用账户类型，已有余额保持不变"
+    },
+    {
+      "name": "acctedit_16",
+      "value": "可更改资产账户类型，已有余额保持不变"
+    },
+    {
+      "name": "acctedit_17",
+      "value": "账户名称，如：微信零钱"
+    },
+    {
+      "name": "acctedit_18",
+      "value": "币种 · "
+    },
+    {
+      "name": "acctedit_19",
+      "value": "账户类型 · "
+    },
+    {
+      "name": "acctedit_20",
+      "value": "资产账户"
+    },
+    {
+      "name": "acctedit_21",
+      "value": "负债账户"
+    },
+    {
+      "name": "acctedit_22",
+      "value": "发卡行 · "
+    },
+    {
+      "name": "acctedit_23",
+      "value": "卡号后 4 位（选填）"
+    },
+    {
+      "name": "acctedit_24",
+      "value": "备注（选填）"
+    },
+    {
+      "name": "acctedit_25",
+      "value": "期初待还金额 · "
+    },
+    {
+      "name": "acctedit_26",
+      "value": "期初余额 · "
+    },
+    {
+      "name": "acctedit_27",
+      "value": "当前余额 · "
+    },
+    {
+      "name": "acctedit_28",
+      "value": "输入待还金额，按负余额计入净资产"
+    },
+    {
+      "name": "acctedit_29",
+      "value": "期初余额不计入收入或预算"
+    },
+    {
+      "name": "acctedit_30",
+      "value": "余额随记账变化，校准会单独保留调整记录"
+    },
+    {
+      "name": "acctedit_31",
+      "value": "调整记录"
+    },
+    {
+      "name": "acctedit_32",
+      "value": "请先保存账户信息，再校准余额"
+    },
+    {
+      "name": "acctedit_33",
+      "value": "计入总资产"
+    },
+    {
+      "name": "acctedit_34",
+      "value": "控制资产页的净资产汇总"
+    },
+    {
+      "name": "acctedit_35",
+      "value": "恢复使用"
+    },
+    {
+      "name": "acctedit_36",
+      "value": "归档账户"
+    },
+    {
+      "name": "acctedit_37",
+      "value": "保存中"
+    },
+    {
+      "name": "acctedit_38",
+      "value": "保存账户"
+    },
+    {
+      "name": "accksort_1",
+      "value": "放弃本次排序？"
+    },
+    {
+      "name": "accksort_2",
+      "value": "账户顺序尚未保存，离开后将保留原顺序。"
+    },
+    {
+      "name": "accksort_3",
+      "value": "继续排序"
+    },
+    {
+      "name": "accksort_4",
+      "value": "放弃"
+    },
+    {
+      "name": "accksort_5",
+      "value": "排序未保存，账户可能已变更。请返回后重新进入排序再试。"
+    },
+    {
+      "name": "accksort_6",
+      "value": "长按账户拖动排序，保存后用于资产列表和记账选账户。"
+    },
+    {
+      "name": "accksort_7",
+      "value": "，长按拖动排序"
+    },
+    {
+      "name": "accksort_8",
+      "value": "至少两个使用中的账户才需要排序"
+    },
+    {
+      "name": "accksort_9",
+      "value": "保存中…"
+    },
+    {
+      "name": "accksort_10",
+      "value": "保存排序"
+    },
+    {
+      "name": "accksort_11",
+      "value": "账户排序"
+    },
+    {
+      "name": "accounts_1",
+      "value": "排序"
+    },
+    {
+      "name": "accounts_2",
+      "value": "使用中"
+    },
+    {
+      "name": "accounts_3",
+      "value": "已归档"
+    },
+    {
+      "name": "accounts_4",
+      "value": "菜单暂时无法打开，请重试"
+    },
+    {
+      "name": "accounts_5",
+      "value": "总资产"
+    },
+    {
+      "name": "accounts_6",
+      "value": "总负债"
+    },
+    {
+      "name": "accounts_7",
+      "value": "正在读取账户…"
+    },
+    {
+      "name": "accounts_8",
+      "value": "净资产 · CNY"
+    },
+    {
+      "name": "accounts_9",
+      "value": " · 参考汇率估值"
+    },
+    {
+      "name": "accounts_10",
+      "value": "外币汇率暂不可用，净资产待估值："
+    },
+    {
+      "name": "accounts_11",
+      "value": "已归档账户"
+    },
+    {
+      "name": "accounts_12",
+      "value": "我的账户"
+    },
+    {
+      "name": "accounts_13",
+      "value": "暂无归档账户"
+    },
+    {
+      "name": "accounts_14",
+      "value": "添加你的第一个账户"
+    },
+    {
+      "name": "accounts_15",
+      "value": "归档后的账户会显示在这里"
+    },
+    {
+      "name": "accounts_16",
+      "value": "把现金、银行卡和待还金额记清楚"
+    },
+    {
+      "name": "accounts_17",
+      "value": " · 不计总资产"
+    },
+    {
+      "name": "accounts_18",
+      "value": "资产"
+    },
+    {
+      "name": "accounts_19",
+      "value": "添加账户"
+    },
+    {
+      "name": "accounts_20",
+      "value": "更多"
+    },
+    {
+      "name": "keyboard_1",
+      "value": "收起键盘"
+    },
+    {
+      "name": "keyboard_2",
+      "value": "加"
+    },
+    {
+      "name": "keyboard_3",
+      "value": "减"
+    },
+    {
+      "name": "keyboard_4",
+      "value": "删除一位"
+    },
+    {
+      "name": "amounttext_1",
+      "value": "完整金额"
+    },
+    {
+      "name": "amounttext_2",
+      "value": "知道了"
+    },
+    {
+      "name": "backup_1",
+      "value": "正在保存备份…"
+    },
+    {
+      "name": "backup_2",
+      "value": "恢复前副本已保存"
+    },
+    {
+      "name": "backup_3",
+      "value": "本地备份已保存"
+    },
+    {
+      "name": "backup_4",
+      "value": "备份文件大小或资源数量不符合限制，支持非空文件、完整包最多 32 MiB、资源最多 2046 个。"
+    },
+    {
+      "name": "backup_5",
+      "value": "未能保存完整备份，请检查存储空间后重试。"
+    },
+    {
+      "name": "backup_6",
+      "value": "小巧记账备份|.xqbackup"
+    },
+    {
+      "name": "backup_7",
+      "value": "正在检查备份…"
+    },
+    {
+      "name": "backup_8",
+      "value": "无法读取这份备份。请选择完整且与当前账本版本兼容的备份文件。"
+    },
+    {
+      "name": "backup_9",
+      "value": "用这份备份替换当前账本？"
+    },
+    {
+      "name": "backup_10",
+      "value": "当前账本将被备份中的数据替换。应用会先保留恢复前副本。"
+    },
+    {
+      "name": "backup_11",
+      "value": "替换并恢复"
+    },
+    {
+      "name": "backup_12",
+      "value": "正在恢复账本…"
+    },
+    {
+      "name": "backup_13",
+      "value": "恢复中断。恢复前副本已保留，请退出应用并重新打开以恢复原账本。"
+    },
+    {
+      "name": "backup_14",
+      "value": "恢复未完成，已还原原账本。"
+    },
+    {
+      "name": "backup_15",
+      "value": "未能开始恢复，请重新选择备份。"
+    },
+    {
+      "name": "backup_16",
+      "value": "账本已恢复"
+    },
+    {
+      "name": "backup_17",
+      "value": "账本已恢复，部分页面读取失败，请返回重试。"
+    },
+    {
+      "name": "backup_18",
+      "value": "华为账号与云备份"
+    },
+    {
+      "name": "backup_19",
+      "value": "本地备份与恢复"
+    },
+    {
+      "name": "backup_20",
+      "value": "将账本、图片和自定义图标一起备份，或从备份包恢复。完整包上限 32 MiB，图片与图标合计最多 2046 个。"
+    },
+    {
+      "name": "backup_21",
+      "value": "保存本地备份"
+    },
+    {
+      "name": "backup_22",
+      "value": "选择备份文件"
+    },
+    {
+      "name": "backup_23",
+      "value": "导出恢复前副本"
+    },
+    {
+      "name": "backup_24",
+      "value": "恢复预览"
+    },
+    {
+      "name": "backup_25",
+      "value": "恢复会替换当前账本。"
+    },
+    {
+      "name": "backup_26",
+      "value": "继续恢复"
+    },
+    {
+      "name": "backup_27",
+      "value": "取消预览"
+    },
+    {
+      "name": "backup_28",
+      "value": "请先在账目页完成账本读取或升级。"
+    },
+    {
+      "name": "backup_29",
+      "value": "备份与恢复"
+    },
+    {
+      "name": "bill_1",
+      "value": "流水"
+    },
+    {
+      "name": "bill_2",
+      "value": "日历"
+    },
+    {
+      "name": "bill_3",
+      "value": "自定义日期"
+    },
+    {
+      "name": "bill_4",
+      "value": "开始日期"
+    },
+    {
+      "name": "bill_5",
+      "value": "结束日期"
+    },
+    {
+      "name": "bill_6",
+      "value": "确定"
+    },
+    {
+      "name": "bill_7",
+      "value": "流水暂时无法读取，请重试"
+    },
+    {
+      "name": "bill_8",
+      "value": "年"
+    },
+    {
+      "name": "bill_9",
+      "value": "月"
+    },
+    {
+      "name": "bill_10",
+      "value": " 起"
+    },
+    {
+      "name": "bill_11",
+      "value": "全部时间"
+    },
+    {
+      "name": "bill_12",
+      "value": "账单暂时无法读取，请重试"
+    },
+    {
+      "name": "bill_13",
+      "value": "，收入"
+    },
+    {
+      "name": "bill_14",
+      "value": "，支出"
+    },
+    {
+      "name": "bill_15",
+      "value": "一"
+    },
+    {
+      "name": "bill_16",
+      "value": "二"
+    },
+    {
+      "name": "bill_17",
+      "value": "三"
+    },
+    {
+      "name": "bill_18",
+      "value": "四"
+    },
+    {
+      "name": "bill_19",
+      "value": "五"
+    },
+    {
+      "name": "bill_20",
+      "value": "六"
+    },
+    {
+      "name": "bill_21",
+      "value": "日"
+    },
+    {
+      "name": "bill_22",
+      "value": "搜索账单"
+    },
+    {
+      "name": "bill_23",
+      "value": "上一周期"
+    },
+    {
+      "name": "bill_24",
+      "value": "下一周期"
+    },
+    {
+      "name": "bill_25",
+      "value": "全部"
+    },
+    {
+      "name": "bill_26",
+      "value": "周"
+    },
+    {
+      "name": "bill_27",
+      "value": "自定义"
+    },
+    {
+      "name": "bill_28",
+      "value": "搜索备注、收支分类、账户或标签"
+    },
+    {
+      "name": "bill_29",
+      "value": "支出"
+    },
+    {
+      "name": "bill_30",
+      "value": "收入"
+    },
+    {
+      "name": "bill_31",
+      "value": "+ 笔"
+    },
+    {
+      "name": "bill_32",
+      "value": " 笔"
+    },
+    {
+      "name": "bill_33",
+      "value": "正在读取账单…"
+    },
+    {
+      "name": "bill_34",
+      "value": " · 重试"
+    },
+    {
+      "name": "bill_35",
+      "value": "暂无符合条件的账单"
+    },
+    {
+      "name": "bill_36",
+      "value": "收 "
+    },
+    {
+      "name": "bill_37",
+      "value": "  支 "
+    },
+    {
+      "name": "bill_38",
+      "value": "正在加载…"
+    },
+    {
+      "name": "bill_39",
+      "value": "加载失败，点击重试"
+    },
+    {
+      "name": "bill_40",
+      "value": "没有更多了"
+    },
+    {
+      "name": "bill_41",
+      "value": "账单明细"
+    },
+    {
+      "name": "coverpick_1",
+      "value": "账本封面"
+    },
+    {
+      "name": "coverpick_2",
+      "value": "图标与封面同色，自动适配深色模式"
+    },
+    {
+      "name": "coverpick_3",
+      "value": "配色"
+    },
+    {
+      "name": "coverpick_4",
+      "value": "，已选中"
+    },
+    {
+      "name": "coverpick_5",
+      "value": "图标"
+    },
+    {
+      "name": "coverpick_6",
+      "value": "搜索 Lucide 图标英文名称，如 house、plane"
+    },
+    {
+      "name": "coverpick_7",
+      "value": "没有匹配的图标"
+    },
+    {
+      "name": "coverpick_8",
+      "value": "显示更多图标"
+    },
+    {
+      "name": "budget_1",
+      "value": "预算暂时无法读取，请返回后重试"
+    },
+    {
+      "name": "budget_2",
+      "value": "总预算不能低于已分配的分类预算，请先调整分类额度"
+    },
+    {
+      "name": "budget_3",
+      "value": "分类额度不能超过总预算与其它分类额度之和"
+    },
+    {
+      "name": "budget_4",
+      "value": "预算"
+    },
+    {
+      "name": "budget_5",
+      "value": "设置该预算分类本月可使用的额度；修改不会改变已发生账目。"
+    },
+    {
+      "name": "budget_6",
+      "value": "保存"
+    },
+    {
+      "name": "budget_7",
+      "value": "未设额度"
+    },
+    {
+      "name": "budget_8",
+      "value": "已用 "
+    },
+    {
+      "name": "budget_9",
+      "value": "仅计入未分配"
+    },
+    {
+      "name": "budget_10",
+      "value": "已超分类额度"
+    },
+    {
+      "name": "budget_11",
+      "value": "分类预算内"
+    },
+    {
+      "name": "budget_12",
+      "value": "本月总预算"
+    },
+    {
+      "name": "budget_13",
+      "value": "分类预算合计"
+    },
+    {
+      "name": "budget_14",
+      "value": "未分配"
+    },
+    {
+      "name": "budget_15",
+      "value": "分类预算"
+    },
+    {
+      "name": "budget_16",
+      "value": "点击设置额度"
+    },
+    {
+      "name": "budget_17",
+      "value": "正在读取预算…"
+    },
+    {
+      "name": "budget_18",
+      "value": "分类额度合计不能超过总预算；没有预算分类的支出只计入总预算的未分配部分。"
+    },
+    {
+      "name": "budget_19",
+      "value": "修改月预算"
+    },
+    {
+      "name": "catmgmt_1",
+      "value": "分类暂时无法读取，请返回后重试"
+    },
+    {
+      "name": "catmgmt_2",
+      "value": "收支分类"
+    },
+    {
+      "name": "catmgmt_3",
+      "value": "子分类"
+    },
+    {
+      "name": "catmgmt_4",
+      "value": "排序未完成，已恢复原顺序，请刷新后重试"
+    },
+    {
+      "name": "catmgmt_5",
+      "value": "无父分类"
+    },
+    {
+      "name": "catmgmt_6",
+      "value": "同一级下已有同名分类"
+    },
+    {
+      "name": "catmgmt_7",
+      "value": "不能把分类移动到自己的下级"
+    },
+    {
+      "name": "catmgmt_8",
+      "value": "分类已更新，请关闭后重新打开"
+    },
+    {
+      "name": "catmgmt_9",
+      "value": "保存失败，请检查名称和父分类"
+    },
+    {
+      "name": "catmgmt_10",
+      "value": "删除分类？"
+    },
+    {
+      "name": "catmgmt_11",
+      "value": "删除“"
+    },
+    {
+      "name": "catmgmt_12",
+      "value": "”后不可再用于新账目，历史账单保留原分类名称、图标和统计。此操作不能恢复；有子分类、预算或预付款引用时需先处理。"
+    },
+    {
+      "name": "catmgmt_13",
+      "value": "删除"
+    },
+    {
+      "name": "catmgmt_14",
+      "value": "请先处理该分类下的子分类"
+    },
+    {
+      "name": "catmgmt_15",
+      "value": "该分类仍有关联预算，请先处理预算额度"
+    },
+    {
+      "name": "catmgmt_16",
+      "value": "该分类仍被预付款项目或核销记录引用，暂不能删除"
+    },
+    {
+      "name": "catmgmt_17",
+      "value": "同类至少保留一个可用分类"
+    },
+    {
+      "name": "catmgmt_18",
+      "value": "分类已变化，请刷新后重试"
+    },
+    {
+      "name": "catmgmt_19",
+      "value": "删除未确认，请刷新分类检查后再操作"
+    },
+    {
+      "name": "catmgmt_20",
+      "value": "关联项目已变化，请重新尝试删除分类"
+    },
+    {
+      "name": "catmgmt_21",
+      "value": "该分类仍被预付款项目或核销记录引用，关联项目读取失败，请重试"
+    },
+    {
+      "name": "catmgmt_22",
+      "value": "新增分类"
+    },
+    {
+      "name": "catmgmt_23",
+      "value": "编辑分类"
+    },
+    {
+      "name": "catmgmt_24",
+      "value": "支出分类"
+    },
+    {
+      "name": "catmgmt_25",
+      "value": "收入分类"
+    },
+    {
+      "name": "catmgmt_26",
+      "value": "分类名称"
+    },
+    {
+      "name": "catmgmt_27",
+      "value": "父分类"
+    },
+    {
+      "name": "catmgmt_28",
+      "value": "分类图标 "
+    },
+    {
+      "name": "catmgmt_29",
+      "value": "已选中"
+    },
+    {
+      "name": "catmgmt_30",
+      "value": "未选中"
+    },
+    {
+      "name": "catmgmt_31",
+      "value": "子分类入口"
+    },
+    {
+      "name": "catmgmt_32",
+      "value": "，查看子分类"
+    },
+    {
+      "name": "catmgmt_33",
+      "value": "编辑"
+    },
+    {
+      "name": "catmgmt_34",
+      "value": "归档分类不可排序"
+    },
+    {
+      "name": "catmgmt_35",
+      "value": "长按拖动排序"
+    },
+    {
+      "name": "catmgmt_36",
+      "value": "新增子分类"
+    },
+    {
+      "name": "catmgmt_37",
+      "value": "正在读取分类…"
+    },
+    {
+      "name": "catmgmt_38",
+      "value": "暂无分类"
+    },
+    {
+      "name": "catmgmt_39",
+      "value": "”的关联项目"
+    },
+    {
+      "name": "catmgmt_40",
+      "value": " 条关联记录（含预设、草稿或已撤销记录）"
+    },
+    {
+      "name": "catmgmt_41",
+      "value": "前往查看"
+    },
+    {
+      "name": "catmgmt_42",
+      "value": "刷新分类"
+    },
+    {
+      "name": "curr_1",
+      "value": "选择旗帜"
+    },
+    {
+      "name": "curr_2",
+      "value": "手动汇率"
+    },
+    {
+      "name": "curr_3",
+      "value": "新增币种"
+    },
+    {
+      "name": "curr_4",
+      "value": "编辑币种"
+    },
+    {
+      "name": "curr_5",
+      "value": "管理币种"
+    },
+    {
+      "name": "curr_6",
+      "value": "启用状态保存失败，请重试；人民币需保持启用"
+    },
+    {
+      "name": "curr_7",
+      "value": "请填写三位大写字母代码、名称、符号，小数位为 0～4"
+    },
+    {
+      "name": "curr_8",
+      "value": "此币种代码已存在，请编辑已有币种"
+    },
+    {
+      "name": "curr_9",
+      "value": "请输入大于 0 的汇率，最多 12 位小数"
+    },
+    {
+      "name": "curr_10",
+      "value": "保存失败，请检查名称、符号长度和汇率后重试"
+    },
+    {
+      "name": "curr_11",
+      "value": "恢复自动汇率失败，请重试"
+    },
+    {
+      "name": "curr_12",
+      "value": "删除币种"
+    },
+    {
+      "name": "curr_13",
+      "value": "仅未被账户或历史数据使用的自定义币种可以删除。"
+    },
+    {
+      "name": "curr_14",
+      "value": "删除失败；已被使用的币种请改为停用"
+    },
+    {
+      "name": "curr_15",
+      "value": "不可修改"
+    },
+    {
+      "name": "curr_16",
+      "value": "返回"
+    },
+    {
+      "name": "curr_17",
+      "value": "搜索币种名称或代码"
+    },
+    {
+      "name": "curr_18",
+      "value": "＋ 新增币种"
+    },
+    {
+      "name": "curr_19",
+      "value": "，固定开启"
+    },
+    {
+      "name": "curr_20",
+      "value": "，已开启，点击取消"
+    },
+    {
+      "name": "curr_21",
+      "value": "，未开启，点击开启"
+    },
+    {
+      "name": "curr_22",
+      "value": "币种代码"
+    },
+    {
+      "name": "curr_23",
+      "value": "输入三位字母，如 ABC"
+    },
+    {
+      "name": "curr_24",
+      "value": "货币名称"
+    },
+    {
+      "name": "curr_25",
+      "value": "输入货币名称，如：美元"
+    },
+    {
+      "name": "curr_26",
+      "value": "货币符号"
+    },
+    {
+      "name": "curr_27",
+      "value": "输入符号，如：$、¥"
+    },
+    {
+      "name": "curr_28",
+      "value": "小数位数"
+    },
+    {
+      "name": "curr_29",
+      "value": " 位"
+    },
+    {
+      "name": "curr_30",
+      "value": "旗帜"
+    },
+    {
+      "name": "curr_31",
+      "value": "使用货币代码占位"
+    },
+    {
+      "name": "curr_32",
+      "value": "更换"
+    },
+    {
+      "name": "curr_33",
+      "value": "兑换汇率"
+    },
+    {
+      "name": "curr_34",
+      "value": " 可兑换的 "
+    },
+    {
+      "name": "curr_35",
+      "value": "目标币种"
+    },
+    {
+      "name": "curr_36",
+      "value": " 数量"
+    },
+    {
+      "name": "curr_37",
+      "value": "手动设置后保留此汇率，不被在线报价覆盖。"
+    },
+    {
+      "name": "curr_38",
+      "value": "保存汇率"
+    },
+    {
+      "name": "curr_39",
+      "value": "保存币种"
+    },
+    {
+      "name": "curr_40",
+      "value": "恢复自动汇率"
+    },
+    {
+      "name": "curr_41",
+      "value": "删除未使用的币种"
+    },
+    {
+      "name": "curr_42",
+      "value": "搜索地区代码或英文名称，如 CN、China"
+    },
+    {
+      "name": "detail_1",
+      "value": "已全额收回"
+    },
+    {
+      "name": "detail_2",
+      "value": "记报销"
+    },
+    {
+      "name": "detail_3",
+      "value": "记退款"
+    },
+    {
+      "name": "detail_4",
+      "value": "取消待报销"
+    },
+    {
+      "name": "detail_5",
+      "value": "标记待报销"
+    },
+    {
+      "name": "detail_6",
+      "value": "更多操作"
+    },
+    {
+      "name": "detail_7",
+      "value": "资金账户"
+    },
+    {
+      "name": "detail_8",
+      "value": "不使用账户"
+    },
+    {
+      "name": "detail_9",
+      "value": "转出账户"
+    },
+    {
+      "name": "detail_10",
+      "value": "转入账户"
+    },
+    {
+      "name": "detail_11",
+      "value": "图片附件"
+    },
+    {
+      "name": "detail_12",
+      "value": "图片加载失败"
+    },
+    {
+      "name": "detail_13",
+      "value": "图片无法加载，文件可能已缺失或损坏。请尝试从完整备份恢复。"
+    },
+    {
+      "name": "detail_14",
+      "value": "实际转出"
+    },
+    {
+      "name": "detail_15",
+      "value": "优惠 "
+    },
+    {
+      "name": "detail_16",
+      "value": "账本"
+    },
+    {
+      "name": "detail_17",
+      "value": "来源"
+    },
+    {
+      "name": "detail_18",
+      "value": "预付款核销／退款差额，请在预付款项目中撤销"
+    },
+    {
+      "name": "detail_19",
+      "value": "账本折算金额"
+    },
+    {
+      "name": "detail_20",
+      "value": "入账汇率"
+    },
+    {
+      "name": "detail_21",
+      "value": "汇率来源"
+    },
+    {
+      "name": "detail_22",
+      "value": "手动"
+    },
+    {
+      "name": "detail_23",
+      "value": "ECB 参考汇率"
+    },
+    {
+      "name": "detail_24",
+      "value": "实际账户金额"
+    },
+    {
+      "name": "detail_25",
+      "value": "转入金额"
+    },
+    {
+      "name": "detail_26",
+      "value": "手续费"
+    },
+    {
+      "name": "detail_27",
+      "value": "还款优惠"
+    },
+    {
+      "name": "detail_28",
+      "value": "手续费预算"
+    },
+    {
+      "name": "detail_29",
+      "value": "计入"
+    },
+    {
+      "name": "detail_30",
+      "value": "不计入"
+    },
+    {
+      "name": "detail_31",
+      "value": "预算分类"
+    },
+    {
+      "name": "detail_32",
+      "value": "不计入预算"
+    },
+    {
+      "name": "detail_33",
+      "value": "不计入资产"
+    },
+    {
+      "name": "detail_34",
+      "value": "标签"
+    },
+    {
+      "name": "detail_35",
+      "value": "商户"
+    },
+    {
+      "name": "detail_36",
+      "value": "地址"
+    },
+    {
+      "name": "detail_37",
+      "value": "历史导入账目，不改变账户余额"
+    },
+    {
+      "name": "detail_38",
+      "value": "时间"
+    },
+    {
+      "name": "detail_39",
+      "value": "备注"
+    },
+    {
+      "name": "detail_40",
+      "value": "正在读取账目…"
+    },
+    {
+      "name": "detail_41",
+      "value": "删除账目"
+    },
+    {
+      "name": "detail_42",
+      "value": "编辑账目"
+    },
+    {
+      "name": "detail_43",
+      "value": "账目详情"
+    },
+    {
+      "name": "detail_44",
+      "value": "返回账目"
+    },
+    {
+      "name": "map_1",
+      "value": "账目位置"
+    },
+    {
+      "name": "map_2",
+      "value": "暂时无法打开地图，地址已保留"
+    },
+    {
+      "name": "map_3",
+      "value": "地图暂不可用"
+    },
+    {
+      "name": "map_4",
+      "value": "重试"
+    },
+    {
+      "name": "map_5",
+      "value": "查看账目位置地图"
+    },
+    {
+      "name": "map_6",
+      "value": "地址已保留"
+    },
+    {
+      "name": "map_7",
+      "value": "点击查看位置"
+    },
+    {
+      "name": "map_8",
+      "value": "地图加载中…"
+    },
+    {
+      "name": "map_9",
+      "value": "打开中"
+    },
+    {
+      "name": "map_10",
+      "value": "查看地图"
+    },
+    {
+      "name": "fxfield_1",
+      "value": "完成"
+    },
+    {
+      "name": "fxfield_2",
+      "value": "点击输入汇率"
+    },
+    {
+      "name": "fx_1",
+      "value": "币种设置读取失败，请重试"
+    },
+    {
+      "name": "fx_2",
+      "value": "正在读取汇率…"
+    },
+    {
+      "name": "fx_3",
+      "value": "汇率暂不可用，可检查网络或点击币种设置手动汇率"
+    },
+    {
+      "name": "fx_4",
+      "value": "汇率暂时无法读取，请重试"
+    },
+    {
+      "name": "fx_5",
+      "value": "汇率读取失败，请检查网络或手动汇率设置"
+    },
+    {
+      "name": "fx_6",
+      "value": "已读取缓存报价"
+    },
+    {
+      "name": "fx_7",
+      "value": "汇率读取完成"
+    },
+    {
+      "name": "fx_8",
+      "value": " 个币种暂不可用"
+    },
+    {
+      "name": "fx_9",
+      "value": "选择基准币种"
+    },
+    {
+      "name": "fx_10",
+      "value": "搜索货币名称或代码"
+    },
+    {
+      "name": "fx_11",
+      "value": "没有匹配的币种"
+    },
+    {
+      "name": "fx_12",
+      "value": "，当前基准币种"
+    },
+    {
+      "name": "fx_13",
+      "value": "基准币种"
+    },
+    {
+      "name": "fx_14",
+      "value": "选择基准币种，当前"
+    },
+    {
+      "name": "fx_15",
+      "value": " · 手动"
+    },
+    {
+      "name": "fx_16",
+      "value": " · 缓存报价"
+    },
+    {
+      "name": "fx_17",
+      "value": " 兑换 "
+    },
+    {
+      "name": "fx_18",
+      "value": "，点击修改汇率"
+    },
+    {
+      "name": "fx_19",
+      "value": " 可兑换"
+    },
+    {
+      "name": "fx_20",
+      "value": "在线报价：欧洲央行 ECB；手动汇率优先 · 点击币种修改"
+    },
+    {
+      "name": "fx_21",
+      "value": "更新中…"
+    },
+    {
+      "name": "fx_22",
+      "value": "，点击重试"
+    },
+    {
+      "name": "fx_23",
+      "value": "没有启用的目标币种，点击右上角 ＋ 添加或开启"
+    },
+    {
+      "name": "fx_24",
+      "value": "汇率转换"
+    },
+    {
+      "name": "editor_1",
+      "value": "所选分类已不可用，请重新选择"
+    },
+    {
+      "name": "editor_2",
+      "value": "所选账户已不可用，请重新选择"
+    },
+    {
+      "name": "editor_3",
+      "value": "当前设备不支持地图选点，请手动填写地址。"
+    },
+    {
+      "name": "editor_4",
+      "value": "暂时无法打开地图，请手动填写地址。"
+    },
+    {
+      "name": "editor_5",
+      "value": "所选位置没有可用地址，请重新选点或手动填写。"
+    },
+    {
+      "name": "editor_6",
+      "value": "地图身份校验未通过，请检查应用地图配置。"
+    },
+    {
+      "name": "editor_7",
+      "value": "当前应用尚未开通地图服务。"
+    },
+    {
+      "name": "editor_8",
+      "value": "地图连接失败，请检查网络后重试。"
+    },
+    {
+      "name": "editor_9",
+      "value": "当前设备不支持地图选点。"
+    },
+    {
+      "name": "editor_10",
+      "value": "地图选点暂不可用，请稍后重试。"
+    },
+    {
+      "name": "editor_11",
+      "value": "已保留原内容，也可以手动填写地址。"
+    },
+    {
+      "name": "editor_12",
+      "value": "图片为空或超过 32 MiB，请选择较小的图片"
+    },
+    {
+      "name": "editor_13",
+      "value": "图片格式无法识别，请选择 PNG、JPG 或 WebP 图片"
+    },
+    {
+      "name": "editor_14",
+      "value": "图片读取或保存失败，请检查图片是否可用及设备存储空间"
+    },
+    {
+      "name": "editor_15",
+      "value": "。已添加的图片会保留，请检查后重试"
+    },
+    {
+      "name": "editor_16",
+      "value": "说明"
+    },
+    {
+      "name": "editor_17",
+      "value": "转账金额"
+    },
+    {
+      "name": "editor_18",
+      "value": "超出范围，或还款优惠大于还款金额"
+    },
+    {
+      "name": "editor_19",
+      "value": "优惠金额无法计算或超出范围，请修改输入"
+    },
+    {
+      "name": "editor_20",
+      "value": "金额无法计算或超出范围，请修改输入"
+    },
+    {
+      "name": "editor_21",
+      "value": "金额币种配置异常，请重新选择币种"
+    },
+    {
+      "name": "editor_22",
+      "value": " 位小数"
+    },
+    {
+      "name": "editor_23",
+      "value": "≈ 换算中…"
+    },
+    {
+      "name": "editor_24",
+      "value": "≈ 暂不可用"
+    },
+    {
+      "name": "editor_25",
+      "value": "选择币种"
+    },
+    {
+      "name": "editor_26",
+      "value": "，当前币种"
+    },
+    {
+      "name": "editor_27",
+      "value": "币种"
+    },
+    {
+      "name": "editor_28",
+      "value": "只读"
+    },
+    {
+      "name": "editor_29",
+      "value": "选择币种，当前"
+    },
+    {
+      "name": "editor_30",
+      "value": "历史账目的币种已锁定，保留原始金额及折算记录。"
+    },
+    {
+      "name": "editor_31",
+      "value": "预付款"
+    },
+    {
+      "name": "editor_32",
+      "value": "已保存预付款，核销时计支出；可在账目页“预付款与核销”入口管理"
+    },
+    {
+      "name": "editor_33",
+      "value": "本次付款保留为预付余额，核销时再计入支出。"
+    },
+    {
+      "name": "editor_34",
+      "value": "项目名称（选填）"
+    },
+    {
+      "name": "editor_35",
+      "value": "例如：餐费充值、课程预付"
+    },
+    {
+      "name": "editor_36",
+      "value": "核销时计入预算"
+    },
+    {
+      "name": "editor_37",
+      "value": "预付款计入净资产"
+    },
+    {
+      "name": "editor_38",
+      "value": "请选择负债账户作为还款账户"
+    },
+    {
+      "name": "editor_39",
+      "value": "优惠须小于原金额"
+    },
+    {
+      "name": "editor_40",
+      "value": "金额须大于 0"
+    },
+    {
+      "name": "editor_41",
+      "value": "请选择收支分类"
+    },
+    {
+      "name": "editor_42",
+      "value": "请选择两个不同的转出和转入账户"
+    },
+    {
+      "name": "editor_43",
+      "value": "预付款需要选择付款账户"
+    },
+    {
+      "name": "editor_44",
+      "value": "无法获取换算汇率，尚未保存。请稍后重试，或到“汇率转换”设置手动汇率"
+    },
+    {
+      "name": "editor_45",
+      "value": "请检查金额和小数位后重试"
+    },
+    {
+      "name": "editor_46",
+      "value": "预付款保存未确认，请到“预付款与核销”中检查，避免重复付款"
+    },
+    {
+      "name": "editor_47",
+      "value": "账目已变更或删除，请返回详情刷新后再编辑"
+    },
+    {
+      "name": "editor_48",
+      "value": "实付金额不能低于已经报销和退款的合计金额，请先调整回款记录"
+    },
+    {
+      "name": "editor_49",
+      "value": "保存未确认，请勿重复记账。关闭后检查首页，或稍后重试"
+    },
+    {
+      "name": "editor_50",
+      "value": "核销分类（预设）"
+    },
+    {
+      "name": "editor_51",
+      "value": "管理分类"
+    },
+    {
+      "name": "editor_52",
+      "value": "查看预算分类说明"
+    },
+    {
+      "name": "editor_53",
+      "value": "用于月度分类预算和支出目的分析；可以不选，不影响金额、账户或收支分类。"
+    },
+    {
+      "name": "editor_54",
+      "value": "清除"
+    },
+    {
+      "name": "editor_55",
+      "value": "管理"
+    },
+    {
+      "name": "editor_56",
+      "value": "暂无预算分类，可通过右上角管理入口新建。"
+    },
+    {
+      "name": "editor_57",
+      "value": "移除标签"
+    },
+    {
+      "name": "editor_58",
+      "value": "＋ 添加标签"
+    },
+    {
+      "name": "editor_59",
+      "value": "选择标签"
+    },
+    {
+      "name": "editor_60",
+      "value": "搜索标签"
+    },
+    {
+      "name": "editor_61",
+      "value": "添加标签"
+    },
+    {
+      "name": "editor_62",
+      "value": "没有匹配的标签"
+    },
+    {
+      "name": "editor_63",
+      "value": "完成（已选 "
+    },
+    {
+      "name": "editor_64",
+      "value": "查看预算说明"
+    },
+    {
+      "name": "editor_65",
+      "value": "计入后，实付金额参与预算统计；不计入则不占用预算。"
+    },
+    {
+      "name": "editor_66",
+      "value": "查看资产说明"
+    },
+    {
+      "name": "editor_67",
+      "value": "计入后，同时改变转出和转入账户余额；不计入则双方余额都不改变。"
+    },
+    {
+      "name": "editor_68",
+      "value": "计入后，影响所选账户余额；不计入或未选择账户时不影响余额。"
+    },
+    {
+      "name": "editor_69",
+      "value": "选择账户"
+    },
+    {
+      "name": "editor_70",
+      "value": "已添加的账目图片"
+    },
+    {
+      "name": "editor_71",
+      "value": "删除图片"
+    },
+    {
+      "name": "editor_72",
+      "value": "正在读取图片"
+    },
+    {
+      "name": "editor_73",
+      "value": "添加原图"
+    },
+    {
+      "name": "editor_74",
+      "value": "点击输入备注"
+    },
+    {
+      "name": "editor_75",
+      "value": "用途"
+    },
+    {
+      "name": "editor_76",
+      "value": "交换转出和转入账户"
+    },
+    {
+      "name": "editor_77",
+      "value": "还款的转入账户须为负债账户"
+    },
+    {
+      "name": "editor_78",
+      "value": "本金与还款优惠不计入收支，手续费计入支出。"
+    },
+    {
+      "name": "editor_79",
+      "value": "本金不计入收支，手续费计入支出。"
+    },
+    {
+      "name": "editor_80",
+      "value": "收款账户"
+    },
+    {
+      "name": "editor_81",
+      "value": "付款账户"
+    },
+    {
+      "name": "editor_82",
+      "value": "请选择付款账户"
+    },
+    {
+      "name": "editor_83",
+      "value": "填写商户（选填）"
+    },
+    {
+      "name": "editor_84",
+      "value": "填写地址（选填）"
+    },
+    {
+      "name": "editor_85",
+      "value": "地图选点"
+    },
+    {
+      "name": "editor_86",
+      "value": "待报销"
+    },
+    {
+      "name": "editor_87",
+      "value": "手续费计入预算"
+    },
+    {
+      "name": "editor_88",
+      "value": "余额暂不可用"
+    },
+    {
+      "name": "editor_89",
+      "value": "转账用途"
+    },
+    {
+      "name": "editor_90",
+      "value": "选择收支分类"
+    },
+    {
+      "name": "editor_91",
+      "value": "新增账户"
+    },
+    {
+      "name": "editor_92",
+      "value": "已选中父分类；关闭可保留，或继续选择子分类"
+    },
+    {
+      "name": "editor_93",
+      "value": "预付款需要付款账户，请点击上方新增账户后继续保存。"
+    },
+    {
+      "name": "editor_94",
+      "value": "暂无可选账户，请新增账户或检查转出、转入账户是否不同。"
+    },
+    {
+      "name": "editor_95",
+      "value": "暂无账户，可点击上方新增账户，也可以不使用账户记账。"
+    },
+    {
+      "name": "editor_96",
+      "value": "关闭"
+    },
+    {
+      "name": "editor_97",
+      "value": "继续输入金额"
+    },
+    {
+      "name": "editor_98",
+      "value": "优惠"
+    },
+    {
+      "name": "editor_99",
+      "value": "编辑优惠金额"
+    },
+    {
+      "name": "editor_100",
+      "value": "保存预付"
+    },
+    {
+      "name": "editor_101",
+      "value": "编辑转账"
+    },
+    {
+      "name": "editor_102",
+      "value": "编辑收入"
+    },
+    {
+      "name": "editor_103",
+      "value": "转账"
+    },
+    {
+      "name": "editor_104",
+      "value": "实际转出 "
+    },
+    {
+      "name": "editor_105",
+      "value": "收入 "
+    },
+    {
+      "name": "editor_106",
+      "value": "实付 "
+    },
+    {
+      "name": "editor_107",
+      "value": "点击编辑上方收入金额"
+    },
+    {
+      "name": "editor_108",
+      "value": "点击编辑上方原金额"
+    },
+    {
+      "name": "editor_109",
+      "value": "保存修改"
+    },
+    {
+      "name": "editor_110",
+      "value": "保存预付款"
+    },
+    {
+      "name": "editor_111",
+      "value": "保存账目"
+    },
+    {
+      "name": "editor_112",
+      "value": "关闭记一笔"
+    },
+    {
+      "name": "recovery_1",
+      "value": "（已归档）"
+    },
+    {
+      "name": "recovery_2",
+      "value": "回款已更新，页面刷新失败，请返回后重新读取"
+    },
+    {
+      "name": "recovery_3",
+      "value": "到账账户"
+    },
+    {
+      "name": "recovery_4",
+      "value": "退款"
+    },
+    {
+      "name": "recovery_5",
+      "value": "报销"
+    },
+    {
+      "name": "recovery_6",
+      "value": "请输入大于 0 的到账金额"
+    },
+    {
+      "name": "recovery_7",
+      "value": "请输入有效金额，小数位须符合原支出币种"
+    },
+    {
+      "name": "recovery_8",
+      "value": "参考汇率暂不可用，可手动填写"
+    },
+    {
+      "name": "recovery_9",
+      "value": "删除回款"
+    },
+    {
+      "name": "recovery_10",
+      "value": "，已选择"
+    },
+    {
+      "name": "recovery_11",
+      "value": "记录"
+    },
+    {
+      "name": "recovery_12",
+      "value": "本次收回原支出金额 · "
+    },
+    {
+      "name": "recovery_13",
+      "value": "全部剩余"
+    },
+    {
+      "name": "recovery_14",
+      "value": "原币 → 到账币种汇率"
+    },
+    {
+      "name": "recovery_15",
+      "value": "实际到账金额（可选）"
+    },
+    {
+      "name": "recovery_16",
+      "value": "获取官方参考汇率"
+    },
+    {
+      "name": "recovery_17",
+      "value": "选择到账账户，当前"
+    },
+    {
+      "name": "recovery_18",
+      "value": "到账时间"
+    },
+    {
+      "name": "recovery_19",
+      "value": "选择到账日期和时间"
+    },
+    {
+      "name": "recovery_20",
+      "value": "添加备注（选填）"
+    },
+    {
+      "name": "recovery_21",
+      "value": "按到账日期冲减支出和对应预算。这笔导入回款保留原账户余额，修改后仍不影响余额。"
+    },
+    {
+      "name": "recovery_22",
+      "value": "按到账日期冲减支出；原支出计入预算时，同步冲减对应预算。"
+    },
+    {
+      "name": "recovery_23",
+      "value": "确认"
+    },
+    {
+      "name": "recovery_24",
+      "value": "删除这笔"
+    },
+    {
+      "name": "recovery_25",
+      "value": "报销到账"
+    },
+    {
+      "name": "cloud_1",
+      "value": "尚未请求同步"
+    },
+    {
+      "name": "cloud_2",
+      "value": "未能确认华为账号，请重新登录"
+    },
+    {
+      "name": "cloud_3",
+      "value": "校验账号"
+    },
+    {
+      "name": "cloud_4",
+      "value": "当前设备暂不支持云文件同步"
+    },
+    {
+      "name": "cloud_5",
+      "value": "初始化云同步"
+    },
+    {
+      "name": "cloud_6",
+      "value": "请求云同步"
+    },
+    {
+      "name": "cloud_7",
+      "value": "已请求同步，等待系统完成"
+    },
+    {
+      "name": "cloud_8",
+      "value": "读取同步状态"
+    },
+    {
+      "name": "cloud_9",
+      "value": "读取备份目录"
+    },
+    {
+      "name": "cloud_10",
+      "value": "已连接华为账号；备份前请在系统云空间中开启本应用同步"
+    },
+    {
+      "name": "cloud_11",
+      "value": "已退出登录"
+    },
+    {
+      "name": "cloud_12",
+      "value": "退出登录未完成，请重试"
+    },
+    {
+      "name": "cloud_13",
+      "value": "云备份操作"
+    },
+    {
+      "name": "cloud_14",
+      "value": "列出系统云根目录"
+    },
+    {
+      "name": "cloud_15",
+      "value": "列出本账号备份目录"
+    },
+    {
+      "name": "cloud_16",
+      "value": "读取备份文件属性"
+    },
+    {
+      "name": "cloud_17",
+      "value": "华为账号已退出或发生变化，请重新连接后操作"
+    },
+    {
+      "name": "cloud_18",
+      "value": "已取消登录"
+    },
+    {
+      "name": "cloud_19",
+      "value": "应用身份校验未通过，暂时无法登录华为账号"
+    },
+    {
+      "name": "cloud_20",
+      "value": "当前设备暂不支持云文件同步，请使用本地备份或 WebDAV"
+    },
+    {
+      "name": "cloud_21",
+      "value": "云空间尚未就绪，请登录系统华为账号并开启本应用同步"
+    },
+    {
+      "name": "cloud_22",
+      "value": "网络不可用，请连接网络后重试"
+    },
+    {
+      "name": "cloud_23",
+      "value": "电量过低，请充电后重试同步"
+    },
+    {
+      "name": "cloud_24",
+      "value": "完整备份包上限为 32 MiB，请检查备份大小"
+    },
+    {
+      "name": "cloud_25",
+      "value": "备份下载未完成，请检查网络和云空间后重试"
+    },
+    {
+      "name": "cloud_26",
+      "value": "失败：文件系统拒绝访问。同步开关开启后仍可能发生目录访问异常，需进一步检查云目录挂载或文件权限"
+    },
+    {
+      "name": "cloud_27",
+      "value": "失败：当前应用没有访问权限"
+    },
+    {
+      "name": "cloud_28",
+      "value": "失败：设备可用存储空间不足"
+    },
+    {
+      "name": "cloud_29",
+      "value": "失败：无法连接系统云同步服务，请稍后重试"
+    },
+    {
+      "name": "cloud_30",
+      "value": "失败，请稍后重试"
+    },
+    {
+      "name": "cloud_31",
+      "value": "（错误码："
+    },
+    {
+      "name": "cloud_32",
+      "value": "云空间同步已完成"
+    },
+    {
+      "name": "cloud_33",
+      "value": "同步后读取备份目录"
+    },
+    {
+      "name": "cloud_34",
+      "value": "云空间不足，同步已暂停"
+    },
+    {
+      "name": "cloud_35",
+      "value": "网络不可用，同步已暂停"
+    },
+    {
+      "name": "cloud_36",
+      "value": "同步未完成，请稍后重试"
+    },
+    {
+      "name": "cloud_37",
+      "value": "同步已暂停"
+    },
+    {
+      "name": "cloud_38",
+      "value": "正在与云空间同步…"
+    },
+    {
+      "name": "cloud_39",
+      "value": "备份到华为云空间？"
+    },
+    {
+      "name": "cloud_40",
+      "value": "将完整账本、账户、分类、备注和图片附件写入当前华为账号的云空间，备份包未另设密码。请确认设备当前登录的是你的账号。"
+    },
+    {
+      "name": "cloud_41",
+      "value": "开始备份"
+    },
+    {
+      "name": "cloud_42",
+      "value": "正在生成完整备份…"
+    },
+    {
+      "name": "cloud_43",
+      "value": "备份已写入云目录，等待系统同步；可稍后查看同步状态"
+    },
+    {
+      "name": "cloud_44",
+      "value": "删除这份云备份？"
+    },
+    {
+      "name": "cloud_45",
+      "value": " MiB\n删除将同步到云端及其他设备，无法通过本应用撤销。不影响当前账本和其他备份。"
+    },
+    {
+      "name": "cloud_46",
+      "value": "删除备份"
+    },
+    {
+      "name": "cloud_47",
+      "value": "备份已从本地云目录删除，等待云端同步"
+    },
+    {
+      "name": "cloud_48",
+      "value": "备份已从本地云目录删除，但请求同步失败，请稍后刷新重试"
+    },
+    {
+      "name": "cloud_49",
+      "value": "正在下载并校验备份…"
+    },
+    {
+      "name": "cloud_50",
+      "value": "用云备份替换当前账本？"
+    },
+    {
+      "name": "cloud_51",
+      "value": "当前本地数据将被替换，应用会保留恢复前副本。多台设备的账目不会自动合并。"
+    },
+    {
+      "name": "cloud_52",
+      "value": "账本已恢复，请返回重试页面读取"
+    },
+    {
+      "name": "cloud_53",
+      "value": "恢复中断，恢复前副本已保留，请退出并重新打开应用"
+    },
+    {
+      "name": "cloud_54",
+      "value": "恢复未完成，已还原原账本"
+    },
+    {
+      "name": "cloud_55",
+      "value": "请前往系统设置 → 华为账号 → 云空间，开启本应用同步"
+    },
+    {
+      "name": "cloud_56",
+      "value": "暂无记录"
+    },
+    {
+      "name": "cloud_57",
+      "value": "登录华为账号"
+    },
+    {
+      "name": "cloud_58",
+      "value": "连接后使用云空间备份"
+    },
+    {
+      "name": "cloud_59",
+      "value": "登录后可备份和恢复账本。未登录也可正常记账和使用本地备份。"
+    },
+    {
+      "name": "cloud_60",
+      "value": "当前设备暂不支持华为账号登录组件，可继续使用本地备份。"
+    },
+    {
+      "name": "cloud_61",
+      "value": "云空间备份"
+    },
+    {
+      "name": "cloud_62",
+      "value": "最近系统同步："
+    },
+    {
+      "name": "cloud_63",
+      "value": "前往云空间设置"
+    },
+    {
+      "name": "cloud_64",
+      "value": "处理中…"
+    },
+    {
+      "name": "cloud_65",
+      "value": "立即备份"
+    },
+    {
+      "name": "cloud_66",
+      "value": "备份记录"
+    },
+    {
+      "name": "cloud_67",
+      "value": "刷新"
+    },
+    {
+      "name": "cloud_68",
+      "value": "记录来自云目录；文件写入成功不代表已上传完成，请结合系统同步状态查看。"
+    },
+    {
+      "name": "cloud_69",
+      "value": "暂无备份记录，开启同步后可刷新查看"
+    },
+    {
+      "name": "cloud_70",
+      "value": "正在读取备份记录…"
+    },
+    {
+      "name": "cloud_71",
+      "value": "备份记录尚未读取成功，请刷新重试"
+    },
+    {
+      "name": "cloud_72",
+      "value": "备份的更多操作"
+    },
+    {
+      "name": "cloud_73",
+      "value": "查看并恢复"
+    },
+    {
+      "name": "cloud_74",
+      "value": "恢复账本"
+    },
+    {
+      "name": "cloud_75",
+      "value": "退出登录"
+    },
+    {
+      "name": "cloud_76",
+      "value": "云备份包含完整账本和附件，不会自动合并多设备账目。退出登录会撤销本应用的华为账号授权，下次登录需重新同意；不会退出系统华为账号或删除已有备份。"
+    },
+    {
+      "name": "cloud_77",
+      "value": "登录不会自动创建备份，备份操作需要你手动确认。"
+    },
+    {
+      "name": "export_1",
+      "value": "账本暂时无法读取，请返回后重试"
+    },
+    {
+      "name": "export_2",
+      "value": "导出结束日期不能早于开始日期"
+    },
+    {
+      "name": "export_3",
+      "value": "导出范围读取失败，请重试"
+    },
+    {
+      "name": "export_4",
+      "value": "全部账户"
+    },
+    {
+      "name": "export_5",
+      "value": "CSV 未能保存，请检查存储空间后重试"
+    },
+    {
+      "name": "export_6",
+      "value": "Excel 文件未能保存，请检查存储空间后重试"
+    },
+    {
+      "name": "export_7",
+      "value": "附件 ZIP 未能保存，请检查图片资源后重试"
+    },
+    {
+      "name": "export_8",
+      "value": "导出账目"
+    },
+    {
+      "name": "export_9",
+      "value": "起止日期均包含，可跨月选择。"
+    },
+    {
+      "name": "export_10",
+      "value": "正在统计可导出账目…"
+    },
+    {
+      "name": "export_11",
+      "value": "正在导出"
+    },
+    {
+      "name": "export_12",
+      "value": "导出 CSV"
+    },
+    {
+      "name": "export_13",
+      "value": "导出 Excel"
+    },
+    {
+      "name": "export_14",
+      "value": "导出字段"
+    },
+    {
+      "name": "export_15",
+      "value": "可选择日期、金额、商户、地址、坐标、待报销状态及关联支出 ID 等字段。报销和退款单独导出为回款行，回导时需保留账目 ID、类型和关联支出 ID，并包含原支出或目标账本已有原支出。"
+    },
+    {
+      "name": "export_16",
+      "value": "CSV 使用 UTF-8 BOM 和标准引号转义。“导出含图片 ZIP”会附带当前筛选范围的图片；完整恢复仍使用本地或 WebDAV 备份。"
+    },
+    {
+      "name": "export_17",
+      "value": "账目导出"
+    },
+    {
+      "name": "import_1",
+      "value": "CSV 表格|.csv"
+    },
+    {
+      "name": "import_2",
+      "value": "CSV 无法读取，请检查文件编码、引号和表头"
+    },
+    {
+      "name": "import_3",
+      "value": "Excel 工作簿|.xlsx"
+    },
+    {
+      "name": "import_4",
+      "value": "Excel 文件无法读取，请检查工作簿和工作表"
+    },
+    {
+      "name": "import_5",
+      "value": "不映射"
+    },
+    {
+      "name": "import_6",
+      "value": "微信账单"
+    },
+    {
+      "name": "import_7",
+      "value": "支付宝账单"
+    },
+    {
+      "name": "import_8",
+      "value": "Excel 工作簿"
+    },
+    {
+      "name": "import_9",
+      "value": "CSV 文件"
+    },
+    {
+      "name": "import_10",
+      "value": " · 空行"
+    },
+    {
+      "name": "import_11",
+      "value": "制表符"
+    },
+    {
+      "name": "import_12",
+      "value": "分号"
+    },
+    {
+      "name": "import_13",
+      "value": "逗号"
+    },
+    {
+      "name": "import_14",
+      "value": "选择已保存模板"
+    },
+    {
+      "name": "import_15",
+      "value": "字段映射模板已保存"
+    },
+    {
+      "name": "import_16",
+      "value": "请填写模板名称后再保存"
+    },
+    {
+      "name": "import_17",
+      "value": "删除这个字段映射模板？"
+    },
+    {
+      "name": "import_18",
+      "value": "模板删除后不能恢复，之后可以重新保存。"
+    },
+    {
+      "name": "import_19",
+      "value": "字段映射模板已删除"
+    },
+    {
+      "name": "import_20",
+      "value": "交易状态跳过"
+    },
+    {
+      "name": "import_21",
+      "value": "账户未匹配"
+    },
+    {
+      "name": "import_22",
+      "value": "日期无效"
+    },
+    {
+      "name": "import_23",
+      "value": "金额异常"
+    },
+    {
+      "name": "import_24",
+      "value": "分类未匹配"
+    },
+    {
+      "name": "import_25",
+      "value": "类型未识别"
+    },
+    {
+      "name": "import_26",
+      "value": "已完成"
+    },
+    {
+      "name": "import_27",
+      "value": "导入中"
+    },
+    {
+      "name": "import_28",
+      "value": "失败"
+    },
+    {
+      "name": "import_29",
+      "value": "已校验"
+    },
+    {
+      "name": "import_30",
+      "value": "待确认"
+    },
+    {
+      "name": "import_31",
+      "value": "空"
+    },
+    {
+      "name": "import_32",
+      "value": "未映射"
+    },
+    {
+      "name": "import_33",
+      "value": "账户余额已按记录更新"
+    },
+    {
+      "name": "import_34",
+      "value": "当前账户余额未改变"
+    },
+    {
+      "name": "import_35",
+      "value": "导入未完成：分类与收支类型不匹配"
+    },
+    {
+      "name": "import_36",
+      "value": "导入未完成：账户不可用"
+    },
+    {
+      "name": "import_37",
+      "value": "导入未完成：转账的转出、转入账户无效"
+    },
+    {
+      "name": "import_38",
+      "value": "导入未完成：还款的转入账户必须是负债账户"
+    },
+    {
+      "name": "import_39",
+      "value": "文件中的账本币种与当前账本不同，请切换到相同币种的账本后导入"
+    },
+    {
+      "name": "import_40",
+      "value": "没有可导入的有效行"
+    },
+    {
+      "name": "import_41",
+      "value": "未匹配"
+    },
+    {
+      "name": "import_42",
+      "value": "导入账目"
+    },
+    {
+      "name": "import_43",
+      "value": "默认只补历史账目，不改变当前账户余额。未匹配分类归入“其它”；未匹配账户按不使用账户导入。"
+    },
+    {
+      "name": "import_44",
+      "value": "正在读取"
+    },
+    {
+      "name": "import_45",
+      "value": "选择 CSV"
+    },
+    {
+      "name": "import_46",
+      "value": "选择 Excel"
+    },
+    {
+      "name": "import_47",
+      "value": "字段映射"
+    },
+    {
+      "name": "import_48",
+      "value": "工作表"
+    },
+    {
+      "name": "import_49",
+      "value": "表头行"
+    },
+    {
+      "name": "import_50",
+      "value": "分隔符"
+    },
+    {
+      "name": "import_51",
+      "value": "模板名称"
+    },
+    {
+      "name": "import_52",
+      "value": "更新模板"
+    },
+    {
+      "name": "import_53",
+      "value": "保存模板"
+    },
+    {
+      "name": "import_54",
+      "value": "删除模板"
+    },
+    {
+      "name": "import_55",
+      "value": "日期"
+    },
+    {
+      "name": "import_56",
+      "value": "类型"
+    },
+    {
+      "name": "import_57",
+      "value": "金额"
+    },
+    {
+      "name": "import_58",
+      "value": "分类"
+    },
+    {
+      "name": "import_59",
+      "value": "转账优惠"
+    },
+    {
+      "name": "import_60",
+      "value": "费入预算"
+    },
+    {
+      "name": "import_61",
+      "value": "来源编号"
+    },
+    {
+      "name": "import_62",
+      "value": "纬度"
+    },
+    {
+      "name": "import_63",
+      "value": "经度"
+    },
+    {
+      "name": "import_64",
+      "value": "经纬度使用十进制度数，须同时填写或同时留空；没有坐标也可导入地址文字。"
+    },
+    {
+      "name": "import_65",
+      "value": "计入预算"
+    },
+    {
+      "name": "import_66",
+      "value": "预算分类颜色"
+    },
+    {
+      "name": "import_67",
+      "value": "关联支出ID"
+    },
+    {
+      "name": "import_68",
+      "value": "报销、退款按正数金额导入，必须关联原支出；按到账日期冲减支出。找不到关联记录时整批不写入。"
+    },
+    {
+      "name": "import_69",
+      "value": "交易状态"
+    },
+    {
+      "name": "import_70",
+      "value": "分类和账户默认使用兜底或不使用账户；需要保留原始名称时可开启自动创建。"
+    },
+    {
+      "name": "import_71",
+      "value": "自动创建缺失分类"
+    },
+    {
+      "name": "import_72",
+      "value": "未匹配分类会按文件原名称创建"
+    },
+    {
+      "name": "import_73",
+      "value": "未匹配分类归入“其它/其他”"
+    },
+    {
+      "name": "import_74",
+      "value": "自动创建缺失账户"
+    },
+    {
+      "name": "import_75",
+      "value": "未匹配账户会按名称创建"
+    },
+    {
+      "name": "import_76",
+      "value": "未匹配账户按不使用账户导入"
+    },
+    {
+      "name": "import_77",
+      "value": "按记录更新余额"
+    },
+    {
+      "name": "import_78",
+      "value": "提交后将改变所选账户余额"
+    },
+    {
+      "name": "import_79",
+      "value": "默认只补账目，不改变当前余额"
+    },
+    {
+      "name": "import_80",
+      "value": "转账手续费计入预算"
+    },
+    {
+      "name": "import_81",
+      "value": "手续费会进入预算统计"
+    },
+    {
+      "name": "import_82",
+      "value": "手续费仍计入支出，但不占用预算"
+    },
+    {
+      "name": "import_83",
+      "value": "可导入"
+    },
+    {
+      "name": "import_84",
+      "value": "原始："
+    },
+    {
+      "name": "import_85",
+      "value": "取消导入此重复项"
+    },
+    {
+      "name": "import_86",
+      "value": "仍然导入此重复项"
+    },
+    {
+      "name": "import_87",
+      "value": "取消导入"
+    },
+    {
+      "name": "import_88",
+      "value": "确认导入"
+    },
+    {
+      "name": "import_89",
+      "value": "导入记录"
+    },
+    {
+      "name": "import_90",
+      "value": "完成导入后会在这里保留批次和问题行记录。"
+    },
+    {
+      "name": "import_91",
+      "value": "重复"
+    },
+    {
+      "name": "import_92",
+      "value": "问题"
+    },
+    {
+      "name": "import_93",
+      "value": "待校验"
+    },
+    {
+      "name": "import_94",
+      "value": "无原始内容"
+    },
+    {
+      "name": "import_95",
+      "value": "正在写入账目"
+    },
+    {
+      "name": "import_96",
+      "value": "账目导入"
+    },
+    {
+      "name": "search_1",
+      "value": "搜索暂时失败，请重试"
+    },
+    {
+      "name": "search_2",
+      "value": "✓ 全部账户"
+    },
+    {
+      "name": "search_3",
+      "value": "已选账户"
+    },
+    {
+      "name": "search_4",
+      "value": "输入关键词搜索全部账单"
+    },
+    {
+      "name": "search_5",
+      "value": "正在搜索…"
+    },
+    {
+      "name": "search_6",
+      "value": "没有找到相关账单"
+    },
+    {
+      "name": "swipe_1",
+      "value": "核销"
+    },
+    {
+      "name": "swipe_2",
+      "value": "追加付款"
+    },
+    {
+      "name": "swipe_3",
+      "value": "编辑项目"
+    },
+    {
+      "name": "swipe_4",
+      "value": "查看流水"
+    },
+    {
+      "name": "swipe_5",
+      "value": "查看"
+    },
+    {
+      "name": "moneyfield_1",
+      "value": "请输入符合币种小数位的非负金额，且不能超出金额上限"
+    },
+    {
+      "name": "prepaid_1",
+      "value": "新增预付款"
+    },
+    {
+      "name": "prepaid_2",
+      "value": "编辑预付款"
+    },
+    {
+      "name": "prepaid_3",
+      "value": "核销预付款"
+    },
+    {
+      "name": "prepaid_4",
+      "value": "退回剩余款"
+    },
+    {
+      "name": "prepaid_5",
+      "value": "预付"
+    },
+    {
+      "name": "prepaid_6",
+      "value": "已到期 · 请核销或联系退款"
+    },
+    {
+      "name": "prepaid_7",
+      "value": "今天到期"
+    },
+    {
+      "name": "prepaid_8",
+      "value": " 天后到期"
+    },
+    {
+      "name": "prepaid_9",
+      "value": "核销或退款不能超过剩余金额，请刷新后再操作"
+    },
+    {
+      "name": "prepaid_10",
+      "value": "项目还有有效流水或未完成草稿，不能删除，请刷新后查看"
+    },
+    {
+      "name": "prepaid_11",
+      "value": "这已是最后一条流水，请刷新后确认撤销并删除项目"
+    },
+    {
+      "name": "prepaid_12",
+      "value": "关联账目仍有其他引用，请先处理后再删除"
+    },
+    {
+      "name": "prepaid_13",
+      "value": "空项目清理校验未通过，操作已回滚，请刷新后重试"
+    },
+    {
+      "name": "prepaid_14",
+      "value": "项目已变化，请刷新后再操作；只能撤销最近一条流水"
+    },
+    {
+      "name": "prepaid_15",
+      "value": "付款／到账账户不可用，请重新选择"
+    },
+    {
+      "name": "prepaid_16",
+      "value": "关联支出已有退款或报销，请先处理关联回款"
+    },
+    {
+      "name": "prepaid_17",
+      "value": "请选择有效的收支分类和预算分类"
+    },
+    {
+      "name": "prepaid_18",
+      "value": "请检查金额、日期、币种和汇率后重试"
+    },
+    {
+      "name": "prepaid_19",
+      "value": "预付款暂时无法读取，请重试"
+    },
+    {
+      "name": "prepaid_20",
+      "value": "当前没有可核销或退款的余额"
+    },
+    {
+      "name": "prepaid_21",
+      "value": "预付款币种"
+    },
+    {
+      "name": "prepaid_22",
+      "value": "请先在“资产账户”中添加付款／到账账户"
+    },
+    {
+      "name": "prepaid_23",
+      "value": "请先添加对应的收支分类"
+    },
+    {
+      "name": "prepaid_24",
+      "value": "选择分类"
+    },
+    {
+      "name": "prepaid_25",
+      "value": "不设置"
+    },
+    {
+      "name": "prepaid_26",
+      "value": "请先选择有效日期"
+    },
+    {
+      "name": "prepaid_27",
+      "value": "参考汇率暂不可用，可手动填写汇率"
+    },
+    {
+      "name": "prepaid_28",
+      "value": "图片暂未添加，可重新选择"
+    },
+    {
+      "name": "prepaid_29",
+      "value": "已保存"
+    },
+    {
+      "name": "prepaid_30",
+      "value": "已保存，汇总刷新失败，请返回后重新读取"
+    },
+    {
+      "name": "prepaid_31",
+      "value": "撤销并删除项目？"
+    },
+    {
+      "name": "prepaid_32",
+      "value": "撤销最近一条流水？"
+    },
+    {
+      "name": "prepaid_33",
+      "value": "\n关联的预付款余额、账户流水和支出将一起撤回。"
+    },
+    {
+      "name": "prepaid_34",
+      "value": "\n这是最后一条有效流水，撤销后将同时删除“"
+    },
+    {
+      "name": "prepaid_35",
+      "value": "”项目及已撤销记录，无法恢复。存在未完成草稿时不会删除，本次撤销也不会执行。"
+    },
+    {
+      "name": "prepaid_36",
+      "value": "撤销并删除项目"
+    },
+    {
+      "name": "prepaid_37",
+      "value": "撤销流水"
+    },
+    {
+      "name": "prepaid_38",
+      "value": "已撤销"
+    },
+    {
+      "name": "prepaid_39",
+      "value": "已删除空项目"
+    },
+    {
+      "name": "prepaid_40",
+      "value": "项目已删除，汇总刷新失败，请返回后重新读取"
+    },
+    {
+      "name": "prepaid_41",
+      "value": "删除空项目？"
+    },
+    {
+      "name": "prepaid_42",
+      "value": "将彻底删除“"
+    },
+    {
+      "name": "prepaid_43",
+      "value": "”及已撤销记录，账户余额保持不变，无法恢复。存在有效流水或未完成草稿时禁止删除。"
+    },
+    {
+      "name": "prepaid_44",
+      "value": "删除空项目"
+    },
+    {
+      "name": "prepaid_45",
+      "value": "项目名称"
+    },
+    {
+      "name": "prepaid_46",
+      "value": "项目名称，例如：健身课程、储值卡"
+    },
+    {
+      "name": "prepaid_47",
+      "value": "商户（选填）"
+    },
+    {
+      "name": "prepaid_48",
+      "value": "到期日期"
+    },
+    {
+      "name": "prepaid_49",
+      "value": "清除到期日期"
+    },
+    {
+      "name": "prepaid_50",
+      "value": "计入净资产"
+    },
+    {
+      "name": "prepaid_51",
+      "value": "项目备注（选填）"
+    },
+    {
+      "name": "prepaid_52",
+      "value": "本次预付金额"
+    },
+    {
+      "name": "prepaid_53",
+      "value": "本次核销金额"
+    },
+    {
+      "name": "prepaid_54",
+      "value": "本次退回原余额"
+    },
+    {
+      "name": "prepaid_55",
+      "value": "确认核销"
+    },
+    {
+      "name": "prepaid_56",
+      "value": "确认退款"
+    },
+    {
+      "name": "prepaid_57",
+      "value": "保存付款"
+    },
+    {
+      "name": "prepaid_58",
+      "value": "剩余 "
+    },
+    {
+      "name": "prepaid_59",
+      "value": "参考汇率：1 "
+    },
+    {
+      "name": "prepaid_60",
+      "value": "结算汇率：1 "
+    },
+    {
+      "name": "prepaid_61",
+      "value": "实际账户金额 "
+    },
+    {
+      "name": "prepaid_62",
+      "value": "（选填）"
+    },
+    {
+      "name": "prepaid_63",
+      "value": "获取参考汇率"
+    },
+    {
+      "name": "prepaid_64",
+      "value": "欧洲中央银行 ECB · 官网免费参考汇率"
+    },
+    {
+      "name": "prepaid_65",
+      "value": "退款差额支出分类"
+    },
+    {
+      "name": "prepaid_66",
+      "value": "退款差额收入分类"
+    },
+    {
+      "name": "prepaid_67",
+      "value": "按历史付款成本计支出，不会再次扣付款账户"
+    },
+    {
+      "name": "prepaid_68",
+      "value": "本次流水备注（选填）"
+    },
+    {
+      "name": "prepaid_69",
+      "value": "移除待保存图片"
+    },
+    {
+      "name": "prepaid_70",
+      "value": "添加原图附件"
+    },
+    {
+      "name": "prepaid_71",
+      "value": "点击待保存图片可移除"
+    },
+    {
+      "name": "prepaid_72",
+      "value": "预付 "
+    },
+    {
+      "name": "prepaid_73",
+      "value": " · 核销 "
+    },
+    {
+      "name": "prepaid_74",
+      "value": " · 退款 "
+    },
+    {
+      "name": "prepaid_75",
+      "value": "到期 "
+    },
+    {
+      "name": "prepaid_76",
+      "value": "剩余历史成本 ¥"
+    },
+    {
+      "name": "prepaid_77",
+      "value": " · 计入净资产"
+    },
+    {
+      "name": "prepaid_78",
+      "value": " · 不计入净资产"
+    },
+    {
+      "name": "prepaid_79",
+      "value": "流水记录"
+    },
+    {
+      "name": "prepaid_80",
+      "value": " · 历史成本 ¥"
+    },
+    {
+      "name": "prepaid_81",
+      "value": "付款 "
+    },
+    {
+      "name": "prepaid_82",
+      "value": "到账 "
+    },
+    {
+      "name": "prepaid_83",
+      "value": "退款差额 "
+    },
+    {
+      "name": "prepaid_84",
+      "value": "，已单独记录收支"
+    },
+    {
+      "name": "prepaid_85",
+      "value": "核销分类预设 · "
+    },
+    {
+      "name": "prepaid_86",
+      "value": "撤销最近一条流水"
+    },
+    {
+      "name": "prepaid_87",
+      "value": "预付时转为资产，核销时计支出；到期不会自动清零"
+    },
+    {
+      "name": "prepaid_88",
+      "value": "待核销"
+    },
+    {
+      "name": "prepaid_89",
+      "value": "已结清"
+    },
+    {
+      "name": "prepaid_90",
+      "value": "暂无"
+    },
+    {
+      "name": "prepaid_91",
+      "value": "预付款与核销"
+    },
+    {
+      "name": "nature_1",
+      "value": "预算分类暂时无法读取，请返回后重试"
+    },
+    {
+      "name": "nature_2",
+      "value": "已有同名预算分类"
+    },
+    {
+      "name": "nature_3",
+      "value": "预算分类已更新，请关闭后重新打开"
+    },
+    {
+      "name": "nature_4",
+      "value": "请填写名称"
+    },
+    {
+      "name": "nature_5",
+      "value": "保存失败，请稍后重试"
+    },
+    {
+      "name": "nature_6",
+      "value": "归档这个预算分类？"
+    },
+    {
+      "name": "nature_7",
+      "value": "恢复这个预算分类？"
+    },
+    {
+      "name": "nature_8",
+      "value": "历史账目和预算继续保留该分类，新记账时不再显示。"
+    },
+    {
+      "name": "nature_9",
+      "value": "恢复后可重新用于新支出和分类预算。"
+    },
+    {
+      "name": "nature_10",
+      "value": "归档"
+    },
+    {
+      "name": "nature_11",
+      "value": "恢复"
+    },
+    {
+      "name": "nature_12",
+      "value": "至少保留一个使用中的预算分类"
+    },
+    {
+      "name": "nature_13",
+      "value": "无法更新状态，请重试"
+    },
+    {
+      "name": "nature_14",
+      "value": "内置"
+    },
+    {
+      "name": "nature_15",
+      "value": "的更多操作"
+    },
+    {
+      "name": "nature_16",
+      "value": "请输入不透明颜色，格式为 #RRGGBB"
+    },
+    {
+      "name": "nature_17",
+      "value": "使用此颜色"
+    },
+    {
+      "name": "nature_18",
+      "value": "新增预算分类"
+    },
+    {
+      "name": "nature_19",
+      "value": "编辑预算分类"
+    },
+    {
+      "name": "nature_20",
+      "value": "点击输入分类名称，例如：健康投入"
+    },
+    {
+      "name": "nature_21",
+      "value": "颜色"
+    },
+    {
+      "name": "nature_22",
+      "value": "自定义颜色"
+    },
+    {
+      "name": "nature_23",
+      "value": "分类颜色"
+    },
+    {
+      "name": "nature_24",
+      "value": "历史账目和预算会保留。"
+    },
+    {
+      "name": "nature_25",
+      "value": "按支出目的分类，用于分配月度预算。"
+    },
+    {
+      "name": "nature_26",
+      "value": "暂无归档的预算分类"
+    },
+    {
+      "name": "nature_27",
+      "value": "暂无使用中的预算分类"
+    },
+    {
+      "name": "nature_28",
+      "value": "新增自定义预算分类"
+    },
+    {
+      "name": "stat_1",
+      "value": "统计数据暂时无法读取，请稍后重试"
+    },
+    {
+      "name": "stat_2",
+      "value": "结束日期不能早于开始日期"
+    },
+    {
+      "name": "stat_3",
+      "value": "账目明细暂时无法读取，请稍后重试"
+    },
+    {
+      "name": "stat_4",
+      "value": "点击修改自定义日期范围"
+    },
+    {
+      "name": "stat_5",
+      "value": "支出总额"
+    },
+    {
+      "name": "stat_6",
+      "value": "收入总额"
+    },
+    {
+      "name": "stat_7",
+      "value": "结余  "
+    },
+    {
+      "name": "stat_8",
+      "value": "当前账本"
+    },
+    {
+      "name": "stat_9",
+      "value": "暂无收支数据"
+    },
+    {
+      "name": "stat_10",
+      "value": " 支出 "
+    },
+    {
+      "name": "stat_11",
+      "value": " 收入 "
+    },
+    {
+      "name": "stat_12",
+      "value": " · 收入"
+    },
+    {
+      "name": "stat_13",
+      "value": " · 支出"
+    },
+    {
+      "name": "stat_14",
+      "value": "横向拖动选择日期，上方为收入、下方为支出，也可点击查看金额"
+    },
+    {
+      "name": "stat_15",
+      "value": "上方为收入，下方为支出；图表仅展示正向金额，支出总额已扣除报销与退款。"
+    },
+    {
+      "name": "stat_16",
+      "value": "收入走势"
+    },
+    {
+      "name": "stat_17",
+      "value": "支出走势"
+    },
+    {
+      "name": "stat_18",
+      "value": "这个周期暂无收入走势"
+    },
+    {
+      "name": "stat_19",
+      "value": "这个周期暂无支出走势"
+    },
+    {
+      "name": "stat_20",
+      "value": "，横向拖动或点击查看日期和金额"
+    },
+    {
+      "name": "stat_21",
+      "value": "其他"
+    },
+    {
+      "name": "stat_22",
+      "value": "正净额合计"
+    },
+    {
+      "name": "stat_23",
+      "value": "分类收入"
+    },
+    {
+      "name": "stat_24",
+      "value": "分类支出"
+    },
+    {
+      "name": "stat_25",
+      "value": "，选中查看金额"
+    },
+    {
+      "name": "stat_26",
+      "value": "暂无可绘制的正净额"
+    },
+    {
+      "name": "stat_27",
+      "value": "环形占比仅包含净额为正的分类，净回款分类仍保留在下方排行。"
+    },
+    {
+      "name": "stat_28",
+      "value": "收入分类排行"
+    },
+    {
+      "name": "stat_29",
+      "value": "支出分类排行"
+    },
+    {
+      "name": "stat_30",
+      "value": "按一级分类汇总"
+    },
+    {
+      "name": "stat_31",
+      "value": "收起"
+    },
+    {
+      "name": "stat_32",
+      "value": "查看全部"
+    },
+    {
+      "name": "stat_33",
+      "value": "这个周期还没有收入"
+    },
+    {
+      "name": "stat_34",
+      "value": "这个周期还没有支出"
+    },
+    {
+      "name": "stat_35",
+      "value": "预算分类排行"
+    },
+    {
+      "name": "stat_36",
+      "value": "仅统计计入预算的支出"
+    },
+    {
+      "name": "stat_37",
+      "value": "收入 · "
+    },
+    {
+      "name": "stat_38",
+      "value": "支出 · "
+    },
+    {
+      "name": "stat_39",
+      "value": "标签排行"
+    },
+    {
+      "name": "stat_40",
+      "value": "多标签账目分别计入"
+    },
+    {
+      "name": "stat_41",
+      "value": "自定义统计范围"
+    },
+    {
+      "name": "stat_42",
+      "value": "选择起止日期，结束日期当天会包含在统计中。"
+    },
+    {
+      "name": "stat_43",
+      "value": "查看统计"
+    },
+    {
+      "name": "stat_44",
+      "value": "账目明细"
+    },
+    {
+      "name": "stat_45",
+      "value": "正在读取明细…"
+    },
+    {
+      "name": "stat_46",
+      "value": "当前条件下没有明细"
+    },
+    {
+      "name": "stat_47",
+      "value": "正在汇总账目…"
+    },
+    {
+      "name": "stat_48",
+      "value": "标签排行中，多标签账目会在每个标签分别计入；转账本金不计入收支和标签金额。"
+    },
+    {
+      "name": "stat_49",
+      "value": "统计"
+    },
+    {
+      "name": "support_1",
+      "value": "读取中…"
+    },
+    {
+      "name": "support_2",
+      "value": "暂不可用"
+    },
+    {
+      "name": "support_3",
+      "value": "版本信息读取失败"
+    },
+    {
+      "name": "support_4",
+      "value": "离开意见反馈？"
+    },
+    {
+      "name": "support_5",
+      "value": "离开后会清空当前页面填写的内容。你可以继续编辑，或先复制内容。"
+    },
+    {
+      "name": "support_6",
+      "value": "继续编辑"
+    },
+    {
+      "name": "support_7",
+      "value": "离开"
+    },
+    {
+      "name": "support_8",
+      "value": "请填写反馈主题"
+    },
+    {
+      "name": "support_9",
+      "value": "请填写反馈内容"
+    },
+    {
+      "name": "support_10",
+      "value": "已打开邮件草稿，请在邮件应用中确认发送。"
+    },
+    {
+      "name": "support_11",
+      "value": "未能打开邮件应用。请复制反馈内容，发送至 "
+    },
+    {
+      "name": "support_12",
+      "value": "收件人："
+    },
+    {
+      "name": "support_13",
+      "value": "已复制反馈内容和收件邮箱，请粘贴到邮件中发送。"
+    },
+    {
+      "name": "support_14",
+      "value": "复制失败，请长按选择需要的内容后重试"
+    },
+    {
+      "name": "support_15",
+      "value": "搜索常见问题"
+    },
+    {
+      "name": "support_16",
+      "value": "，收起"
+    },
+    {
+      "name": "support_17",
+      "value": "，展开"
+    },
+    {
+      "name": "support_18",
+      "value": "没有匹配的问题，请换个关键词。"
+    },
+    {
+      "name": "support_19",
+      "value": "收件邮箱："
+    },
+    {
+      "name": "support_20",
+      "value": "主题"
+    },
+    {
+      "name": "support_21",
+      "value": "简要描述问题或建议"
+    },
+    {
+      "name": "support_22",
+      "value": "反馈内容"
+    },
+    {
+      "name": "support_23",
+      "value": "请说明操作步骤、实际结果和期望结果"
+    },
+    {
+      "name": "support_24",
+      "value": "联系方式（选填）"
+    },
+    {
+      "name": "support_25",
+      "value": "方便回复你的联系方式"
+    },
+    {
+      "name": "support_26",
+      "value": "将填写内容和应用版本带入邮件草稿，请在邮件应用内确认发送。"
+    },
+    {
+      "name": "support_27",
+      "value": "打开邮件应用"
+    },
+    {
+      "name": "support_28",
+      "value": "复制反馈内容"
+    },
+    {
+      "name": "support_29",
+      "value": "记录收支、管理账户与预算。"
+    },
+    {
+      "name": "support_30",
+      "value": "当前版本"
+    },
+    {
+      "name": "support_31",
+      "value": "反馈邮箱"
+    },
+    {
+      "name": "support_32",
+      "value": "重新读取版本"
+    },
+    {
+      "name": "tag_1",
+      "value": "标签暂时无法读取，请返回后重试"
+    },
+    {
+      "name": "tag_2",
+      "value": "已有同名标签"
+    },
+    {
+      "name": "tag_3",
+      "value": "标签已更新，请关闭后重新打开"
+    },
+    {
+      "name": "tag_4",
+      "value": "请填写标签名称"
+    },
+    {
+      "name": "tag_5",
+      "value": "删除这个标签？"
+    },
+    {
+      "name": "tag_6",
+      "value": "标签已变更或暂时无法删除，请刷新后重试"
+    },
+    {
+      "name": "tag_7",
+      "value": "请选择不透明颜色，格式为 #RRGGBB"
+    },
+    {
+      "name": "tag_8",
+      "value": "新增标签"
+    },
+    {
+      "name": "tag_9",
+      "value": "编辑标签"
+    },
+    {
+      "name": "tag_10",
+      "value": "标签名称"
+    },
+    {
+      "name": "tag_11",
+      "value": "点击输入标签名称，例如：旅行"
+    },
+    {
+      "name": "tag_12",
+      "value": "自定义标签颜色"
+    },
+    {
+      "name": "tag_13",
+      "value": "标签颜色"
+    },
+    {
+      "name": "tag_14",
+      "value": "自定义颜色：#RRGGBB"
+    },
+    {
+      "name": "tag_15",
+      "value": "为账目添加补充标记，可选择多个。"
+    },
+    {
+      "name": "tag_16",
+      "value": "我的标签"
+    },
+    {
+      "name": "tag_17",
+      "value": "＋ 新增标签"
+    },
+    {
+      "name": "tag_18",
+      "value": "还没有标签"
+    },
+    {
+      "name": "tag_19",
+      "value": "新增后可在记账时多选。"
+    },
+    {
+      "name": "tcolor_1",
+      "value": "颜色未保存，请重新选择后再试"
+    },
+    {
+      "name": "tcolor_2",
+      "value": "，另一收支类型已使用，不可选"
+    },
+    {
+      "name": "tcolor_3",
+      "value": "效果预览"
+    },
+    {
+      "name": "tcolor_4",
+      "value": "支出颜色"
+    },
+    {
+      "name": "tcolor_5",
+      "value": "收入颜色"
+    },
+    {
+      "name": "tcolor_6",
+      "value": "转账颜色"
+    },
+    {
+      "name": "tcolor_7",
+      "value": "红色、绿色不能同时用于支出和收入，已使用的颜色会在另一项禁用。黑色可共用，深色模式下随主题适配。"
+    },
+    {
+      "name": "tcolor_8",
+      "value": "恢复默认"
+    },
+    {
+      "name": "tcolor_9",
+      "value": "收支转账颜色"
+    },
+    {
+      "name": "webdav_1",
+      "value": "无法读取连接信息，请重新填写并保存。"
+    },
+    {
+      "name": "webdav_2",
+      "value": "连接信息已移除"
+    },
+    {
+      "name": "webdav_3",
+      "value": "连接信息已保存"
+    },
+    {
+      "name": "webdav_4",
+      "value": "连接成功，文件夹中暂无小巧记账备份"
+    },
+    {
+      "name": "webdav_5",
+      "value": "备份已上传"
+    },
+    {
+      "name": "webdav_6",
+      "value": "备份检查通过，请在下方确认恢复"
+    },
+    {
+      "name": "webdav_7",
+      "value": "WebDAV 备份"
+    },
+    {
+      "name": "webdav_8",
+      "value": "备份存到此地址下的 xiaoqiao 文件夹，不存在时自动创建。文件未加密，请使用自己的可信服务器。"
+    },
+    {
+      "name": "webdav_9",
+      "value": "HTTPS 父目录地址"
+    },
+    {
+      "name": "webdav_10",
+      "value": "用户名"
+    },
+    {
+      "name": "webdav_11",
+      "value": "密码 / 应用密码"
+    },
+    {
+      "name": "webdav_12",
+      "value": "保存连接"
+    },
+    {
+      "name": "webdav_13",
+      "value": "测试并读取备份"
+    },
+    {
+      "name": "webdav_14",
+      "value": "上传当前账本备份"
+    },
+    {
+      "name": "webdav_15",
+      "value": "移除连接信息"
+    },
+    {
+      "name": "webdavc_1",
+      "value": "请填写有效的 HTTPS 文件夹地址、用户名和密码。"
+    },
+    {
+      "name": "webdavc_2",
+      "value": "连接信息合计不能超过 1024 字节，请缩短地址或使用应用密码。"
+    },
+    {
+      "name": "webdavc_3",
+      "value": "认证失败或没有访问权限，请检查账号和应用密码。"
+    },
+    {
+      "name": "webdavc_4",
+      "value": "服务器发生重定向，请填写最终 HTTPS 文件夹地址。"
+    },
+    {
+      "name": "webdavc_5",
+      "value": "无法读取 xiaoqiao 文件夹，请检查父目录地址、权限及同名项是否为文件。"
+    },
+    {
+      "name": "webdavc_6",
+      "value": "无法创建 xiaoqiao 文件夹，请确认父目录存在并允许创建目录。"
+    },
+    {
+      "name": "webdavc_7",
+      "value": "此备份超出 WebDAV 支持的 32 MiB 上限，请减少资源体积后重试。"
+    },
+    {
+      "name": "webdavc_8",
+      "value": "远端已存在同名文件，请重试生成新的备份。"
+    },
+    {
+      "name": "webdavc_9",
+      "value": "操作未完成，请检查网络、服务器和备份文件后重试。"
+    },
+    {
+      "name": "idx_1",
+      "value": "搜索账目"
+    },
+    {
+      "name": "idx_2",
+      "value": "账目"
+    },
+    {
+      "name": "idx_3",
+      "value": "记一笔"
+    },
+    {
+      "name": "idx_4",
+      "value": "我的"
+    },
+    {
+      "name": "idx_5",
+      "value": "2026年10月"
+    },
+    {
+      "name": "idx_6",
+      "value": "升级本地账本后，可使用账本封面与最新记账功能"
+    },
+    {
+      "name": "idx_7",
+      "value": "账本暂时无法读取，已有数据不会被覆盖。请重试"
+    },
+    {
+      "name": "idx_8",
+      "value": "日常账本"
+    },
+    {
+      "name": "idx_9",
+      "value": "请先等待账本读取完成"
+    },
+    {
+      "name": "idx_10",
+      "value": "账本列表暂时无法读取，请重试"
+    },
+    {
+      "name": "idx_11",
+      "value": "预览样例不修改账本"
+    },
+    {
+      "name": "idx_12",
+      "value": "每月 "
+    },
+    {
+      "name": "idx_13",
+      "value": " 日"
+    },
+    {
+      "name": "idx_14",
+      "value": "账本切换失败，请返回刷新后重试"
+    },
+    {
+      "name": "idx_15",
+      "value": "请填写账本名称"
+    },
+    {
+      "name": "idx_16",
+      "value": "账本名称最多 40 个字符"
+    },
+    {
+      "name": "idx_17",
+      "value": "已有同名账本，请换一个名称"
+    },
+    {
+      "name": "idx_18",
+      "value": "已有流水、预算或预付款，不能修改账本币种"
+    },
+    {
+      "name": "idx_19",
+      "value": "账本已在别处更新，请关闭后重新打开"
+    },
+    {
+      "name": "idx_20",
+      "value": "账本未能保存，请稍后重试"
+    },
+    {
+      "name": "idx_21",
+      "value": "彻底删除账本？"
+    },
+    {
+      "name": "idx_22",
+      "value": "”及其 "
+    },
+    {
+      "name": "idx_23",
+      "value": " 笔交易、预算和专属图片将被删除，无法恢复使用。账户当前余额保持不变，并保留通用的余额结转记录。\n本次不创建备份，删除后无法撤销。"
+    },
+    {
+      "name": "idx_24",
+      "value": "彻底删除"
+    },
+    {
+      "name": "idx_25",
+      "value": "账本已删除，账户余额未变；部分图片待下次启动清理"
+    },
+    {
+      "name": "idx_26",
+      "value": "账本已彻底删除，账户余额未变"
+    },
+    {
+      "name": "idx_27",
+      "value": "请先恢复账本，将未结清的预付款核销或退款结清，再归档删除"
+    },
+    {
+      "name": "idx_28",
+      "value": "账本状态或内容已变化，请刷新后重试"
+    },
+    {
+      "name": "idx_29",
+      "value": "账本删除未确认，请刷新检查，勿重复操作"
+    },
+    {
+      "name": "idx_30",
+      "value": "归档这个账本吗？"
+    },
+    {
+      "name": "idx_31",
+      "value": "恢复使用这个账本？"
+    },
+    {
+      "name": "idx_32",
+      "value": "账本已归档"
+    },
+    {
+      "name": "idx_33",
+      "value": "至少需要保留一个未归档账本"
+    },
+    {
+      "name": "idx_34",
+      "value": "账本状态未能保存，请重试"
+    },
+    {
+      "name": "idx_35",
+      "value": "账本恢复中断，恢复前副本已保留。请退出应用并重新打开。"
+    },
+    {
+      "name": "idx_36",
+      "value": "记账汇总暂时无法读取"
+    },
+    {
+      "name": "idx_37",
+      "value": "缺少 "
+    },
+    {
+      "name": "idx_38",
+      "value": " 的参考汇率，请检查网络后重试"
+    },
+    {
+      "name": "idx_39",
+      "value": "资产估值暂时无法完成，请重试"
+    },
+    {
+      "name": "idx_40",
+      "value": "账户暂时无法读取，请重试"
+    },
+    {
+      "name": "idx_41",
+      "value": "账户余额读取失败，请重试"
+    },
+    {
+      "name": "idx_42",
+      "value": "账目已删除，但列表刷新失败，请重试读取"
+    },
+    {
+      "name": "idx_43",
+      "value": "升级本地账本？"
+    },
+    {
+      "name": "idx_44",
+      "value": "先在本机备份，再升级分类历史快照、分类删除及空预付款项目清理支持。原账目及余额会保留；升级失败会回滚，并保留升级前备份。"
+    },
+    {
+      "name": "idx_45",
+      "value": "备份并升级"
+    },
+    {
+      "name": "idx_46",
+      "value": "升级未完成，请保留本地数据后重试"
+    },
+    {
+      "name": "idx_47",
+      "value": "请先关闭预览并等待账户读取完成"
+    },
+    {
+      "name": "idx_48",
+      "value": "账户已变更，请刷新后重试"
+    },
+    {
+      "name": "idx_49",
+      "value": "账户已保存"
+    },
+    {
+      "name": "idx_50",
+      "value": "归档这个账户吗？"
+    },
+    {
+      "name": "idx_51",
+      "value": "恢复使用这个账户？"
+    },
+    {
+      "name": "idx_52",
+      "value": "归档后不再用于日常记账或资产汇总，余额和历史账目会保留。"
+    },
+    {
+      "name": "idx_53",
+      "value": "恢复后可以在记账时选择这个账户，并按账户设置重新参与资产汇总。"
+    },
+    {
+      "name": "idx_54",
+      "value": "账户已归档"
+    },
+    {
+      "name": "idx_55",
+      "value": "账户已恢复"
+    },
+    {
+      "name": "idx_56",
+      "value": "账户已变更或暂时无法保存，请返回刷新后重试"
+    },
+    {
+      "name": "idx_57",
+      "value": "请先返回账目页，备份并升级本地账本"
+    },
+    {
+      "name": "idx_58",
+      "value": "预览样例不写入数据库，请关闭预览后记账"
+    },
+    {
+      "name": "idx_59",
+      "value": "请先等待账本读取完成，或重试读取"
+    },
+    {
+      "name": "idx_60",
+      "value": "预览样例不打开真实账目"
+    },
+    {
+      "name": "idx_61",
+      "value": "请在报销与退款明细中修改这笔回款"
+    },
+    {
+      "name": "idx_62",
+      "value": "账目可能已删除，或暂时无法读取。请返回或重新读取"
+    },
+    {
+      "name": "idx_63",
+      "value": "账目已更新"
+    },
+    {
+      "name": "idx_64",
+      "value": "已归档性质"
+    },
+    {
+      "name": "idx_65",
+      "value": "预览样例不删除数据"
+    },
+    {
+      "name": "idx_66",
+      "value": "确定删除这笔账目吗？"
+    },
+    {
+      "name": "idx_67",
+      "value": "账目已删除，部分数据刷新失败"
+    },
+    {
+      "name": "idx_68",
+      "value": "已删除账目"
+    },
+    {
+      "name": "idx_69",
+      "value": "预览样例不修改预算"
+    },
+    {
+      "name": "idx_70",
+      "value": "请输入 0 或以上的有效金额，最多两位小数，且不超过金额上限"
+    },
+    {
+      "name": "idx_71",
+      "value": "预算未能保存，请稍后重试"
+    },
+    {
+      "name": "idx_72",
+      "value": "请在预付款项目中撤销对应流水"
+    },
+    {
+      "name": "idx_73",
+      "value": "前往"
+    },
+    {
+      "name": "idx_74",
+      "value": "关闭提示"
+    },
+    {
+      "name": "idx_75",
+      "value": "橙色背景表示剩余停留时间，五秒后自动关闭"
+    },
+    {
+      "name": "idx_76",
+      "value": "预览样例不搜索真实账单"
+    },
+    {
+      "name": "idx_77",
+      "value": "预览样例使用固定月份"
+    },
+    {
+      "name": "idx_78",
+      "value": "选择账单月份，当前"
+    },
+    {
+      "name": "idx_79",
+      "value": "本月预算超支"
+    },
+    {
+      "name": "idx_80",
+      "value": "本月预算剩余"
+    },
+    {
+      "name": "idx_81",
+      "value": "预算 "
+    },
+    {
+      "name": "idx_82",
+      "value": "修改本月预算"
+    },
+    {
+      "name": "idx_83",
+      "value": "日平均可用 "
+    },
+    {
+      "name": "idx_84",
+      "value": "已超支"
+    },
+    {
+      "name": "idx_85",
+      "value": "预算已使用 "
+    },
+    {
+      "name": "idx_86",
+      "value": "本月收入"
+    },
+    {
+      "name": "idx_87",
+      "value": "本月支出"
+    },
+    {
+      "name": "idx_88",
+      "value": "转出账户："
+    },
+    {
+      "name": "idx_89",
+      "value": "，转入账户："
+    },
+    {
+      "name": "idx_90",
+      "value": "账户："
+    },
+    {
+      "name": "idx_91",
+      "value": "转出 "
+    },
+    {
+      "name": "idx_92",
+      "value": "手续费 "
+    },
+    {
+      "name": "idx_93",
+      "value": "账目图片"
+    },
+    {
+      "name": "idx_94",
+      "value": "没有符合条件的账目"
+    },
+    {
+      "name": "idx_95",
+      "value": "从第一笔开始"
+    },
+    {
+      "name": "idx_96",
+      "value": "试试其他关键词或筛选条件"
+    },
+    {
+      "name": "idx_97",
+      "value": "把日常收支，慢慢记清楚"
+    },
+    {
+      "name": "idx_98",
+      "value": "开始记第一笔账"
+    },
+    {
+      "name": "idx_99",
+      "value": "筛选账目，已生效"
+    },
+    {
+      "name": "idx_100",
+      "value": "筛选账目"
+    },
+    {
+      "name": "idx_101",
+      "value": "支 "
+    },
+    {
+      "name": "idx_102",
+      "value": "今天"
+    },
+    {
+      "name": "idx_103",
+      "value": "标签："
+    },
+    {
+      "name": "idx_104",
+      "value": "已删除"
+    },
+    {
+      "name": "idx_105",
+      "value": "正在读取账本…"
+    },
+    {
+      "name": "idx_106",
+      "value": "备份并升级账本"
+    },
+    {
+      "name": "idx_107",
+      "value": "重试读取"
+    },
+    {
+      "name": "idx_108",
+      "value": "待核销 "
+    },
+    {
+      "name": "idx_109",
+      "value": "编辑账本"
+    },
+    {
+      "name": "idx_110",
+      "value": "归档账本"
+    },
+    {
+      "name": "idx_111",
+      "value": "共 "
+    },
+    {
+      "name": "idx_112",
+      "value": " 笔交易"
+    },
+    {
+      "name": "idx_113",
+      "value": "账本名称"
+    },
+    {
+      "name": "idx_114",
+      "value": "如：旅行账本"
+    },
+    {
+      "name": "idx_115",
+      "value": "账本币种"
+    },
+    {
+      "name": "idx_116",
+      "value": "账本币种 "
+    },
+    {
+      "name": "idx_117",
+      "value": "，已锁定"
+    },
+    {
+      "name": "idx_118",
+      "value": "，点击选择"
+    },
+    {
+      "name": "idx_119",
+      "value": "已有流水、预算或预付款，币种已锁定"
+    },
+    {
+      "name": "idx_120",
+      "value": "用于收支汇总、预算和账目折算"
+    },
+    {
+      "name": "idx_121",
+      "value": "月起始日"
+    },
+    {
+      "name": "idx_122",
+      "value": "短月取月末，按开始月份命名。修改后新周期预算另设。"
+    },
+    {
+      "name": "idx_123",
+      "value": "创建新账本"
+    },
+    {
+      "name": "idx_124",
+      "value": "收起已归档账本"
+    },
+    {
+      "name": "idx_125",
+      "value": "展开已归档账本"
+    },
+    {
+      "name": "idx_126",
+      "value": "新建账本"
+    },
+    {
+      "name": "idx_127",
+      "value": "账本管理"
+    },
+    {
+      "name": "idx_128",
+      "value": "选择账本"
+    },
+    {
+      "name": "idx_129",
+      "value": "微信零钱"
+    },
+    {
+      "name": "idx_130",
+      "value": "日常储蓄卡"
+    },
+    {
+      "name": "idx_131",
+      "value": "尚未创建标签，可在设置中管理。"
+    },
+    {
+      "name": "idx_132",
+      "value": "选择多个标签时，只显示同时包含全部所选标签的账目。"
+    },
+    {
+      "name": "idx_133",
+      "value": "重置"
+    },
+    {
+      "name": "idx_134",
+      "value": "仅修改当前月份的预算，不改变账目或账户余额。"
+    },
+    {
+      "name": "idx_135",
+      "value": "账户顺序已保存"
+    },
+    {
+      "name": "recoverym_1",
+      "value": "这笔账目关联预付款，请到“预付款与核销”项目中撤销对应流水"
+    },
+    {
+      "name": "recoverym_2",
+      "value": "报销与退款合计不能超过原支出实付金额"
+    },
+    {
+      "name": "recoverym_3",
+      "value": "请先删除关联的报销和退款记录，再删除原支出"
+    },
+    {
+      "name": "recoverym_4",
+      "value": "到账账户不可用，请重新选择"
+    },
+    {
+      "name": "recoverym_5",
+      "value": "找不到可关联的支出，请同时导入原支出或核对关联支出ID"
+    },
+    {
+      "name": "recoverym_6",
+      "value": "记录已变化，请重新打开后操作"
+    },
+    {
+      "name": "recoverym_7",
+      "value": "请填写有效的正数金额、到账日期和时间"
+    },
+    {
+      "name": "recoverym_8",
+      "value": "操作未完成，请重新读取账目后检查，避免重复录入"
+    },
+    {
+      "name": "prepaidm_1",
+      "value": "待付款"
+    },
+    {
+      "name": "prepaidm_2",
+      "value": "部分核销"
+    },
+    {
+      "name": "prepaidm_3",
+      "value": "已到期"
+    },
+    {
+      "name": "prepaidm_4",
+      "value": "今日到期"
+    },
+    {
+      "name": "prepaidm_5",
+      "value": "金额超过预付款可用余额，请刷新后重试"
+    },
+    {
+      "name": "prepaidm_6",
+      "value": "项目已变化，请刷新后重新操作"
+    },
+    {
+      "name": "prepaidm_7",
+      "value": "这是预付款关联账目，请到预付款项目中撤销对应流水"
+    },
+    {
+      "name": "prepaidm_8",
+      "value": "只能撤销最近一条有效流水；请先处理后续核销或回款"
+    },
+    {
+      "name": "prepaidm_9",
+      "value": "请选择可用的付款／到账账户"
+    },
+    {
+      "name": "prepaidm_10",
+      "value": "请选择有效的分类"
+    },
+    {
+      "name": "prepaidm_11",
+      "value": "该核销已有退款或报销，请先处理关联回款"
+    },
+    {
+      "name": "prepaidm_12",
+      "value": "请检查金额、币种小数位和汇率"
+    },
+    {
+      "name": "prepaidm_13",
+      "value": "日期格式应为 YYYY-MM-DD，且须为有效日期"
+    },
+    {
+      "name": "prepaidm_14",
+      "value": "请填写项目名称，最多 40 字"
+    },
+    {
+      "name": "prepaidm_15",
+      "value": "操作未确认，请刷新检查项目流水，避免重复记录"
+    },
+    {
+      "name": "fxquery_1",
+      "value": "缺少手动汇率"
+    },
+    {
+      "name": "calendar_1",
+      "value": "元旦"
+    },
+    {
+      "name": "calendar_2",
+      "value": "情人节"
+    },
+    {
+      "name": "calendar_3",
+      "value": "妇女节"
+    },
+    {
+      "name": "calendar_4",
+      "value": "劳动节"
+    },
+    {
+      "name": "calendar_5",
+      "value": "青年节"
+    },
+    {
+      "name": "calendar_6",
+      "value": "儿童节"
+    },
+    {
+      "name": "calendar_7",
+      "value": "教师节"
+    },
+    {
+      "name": "calendar_8",
+      "value": "国庆节"
+    },
+    {
+      "name": "calendar_9",
+      "value": "圣诞节"
+    },
+    {
+      "name": "calendar_10",
+      "value": "春节"
+    },
+    {
+      "name": "calendar_11",
+      "value": "元宵节"
+    },
+    {
+      "name": "calendar_12",
+      "value": "端午节"
+    },
+    {
+      "name": "calendar_13",
+      "value": "七夕"
+    },
+    {
+      "name": "calendar_14",
+      "value": "中秋节"
+    },
+    {
+      "name": "calendar_15",
+      "value": "重阳节"
+    },
+    {
+      "name": "calendar_16",
+      "value": "腊八节"
+    },
+    {
+      "name": "calendar_17",
+      "value": "除夕"
+    },
+    {
+      "name": "calendar_18",
+      "value": "正月"
+    },
+    {
+      "name": "calendar_19",
+      "value": "二月"
+    },
+    {
+      "name": "calendar_20",
+      "value": "三月"
+    },
+    {
+      "name": "calendar_21",
+      "value": "四月"
+    },
+    {
+      "name": "calendar_22",
+      "value": "五月"
+    },
+    {
+      "name": "calendar_23",
+      "value": "六月"
+    },
+    {
+      "name": "calendar_24",
+      "value": "七月"
+    },
+    {
+      "name": "calendar_25",
+      "value": "八月"
+    },
+    {
+      "name": "calendar_26",
+      "value": "九月"
+    },
+    {
+      "name": "calendar_27",
+      "value": "十月"
+    },
+    {
+      "name": "calendar_28",
+      "value": "冬月"
+    },
+    {
+      "name": "calendar_29",
+      "value": "腊月"
+    },
+    {
+      "name": "calendar_30",
+      "value": "闰"
+    },
+    {
+      "name": "calendar_31",
+      "value": "七"
+    },
+    {
+      "name": "calendar_32",
+      "value": "八"
+    },
+    {
+      "name": "calendar_33",
+      "value": "九"
+    },
+    {
+      "name": "calendar_34",
+      "value": "初十"
+    },
+    {
+      "name": "calendar_35",
+      "value": "二十"
+    },
+    {
+      "name": "calendar_36",
+      "value": "三十"
+    },
+    {
+      "name": "calendar_37",
+      "value": "初"
+    },
+    {
+      "name": "calendar_38",
+      "value": "十"
+    },
+    {
+      "name": "calendar_39",
+      "value": "廿"
+    },
+    {
+      "name": "calendar_40",
+      "value": "万"
+    },
+    {
+      "name": "calendar_41",
+      "value": "亿"
+    },
+    {
+      "name": "currdraft_1",
+      "value": "需填写完整，且最多支持 "
+    },
+    {
+      "name": "currdraft_2",
+      "value": " 位小数；请调整后再切换"
+    },
+    {
+      "name": "currdraft_3",
+      "value": "抵扣金额"
+    },
+    {
+      "name": "overview_1",
+      "value": "已报销"
+    },
+    {
+      "name": "overview_2",
+      "value": "部分报销"
+    },
+    {
+      "name": "overview_3",
+      "value": "已退款"
+    },
+    {
+      "name": "overview_4",
+      "value": "部分退款"
+    },
+    {
+      "name": "overview_5",
+      "value": "午餐"
+    },
+    {
+      "name": "overview_6",
+      "value": "餐饮"
+    },
+    {
+      "name": "overview_7",
+      "value": "地铁"
+    },
+    {
+      "name": "overview_8",
+      "value": "交通"
+    },
+    {
+      "name": "overview_9",
+      "value": "工资"
+    },
+    {
+      "name": "overview_10",
+      "value": "滚动验证末项"
+    },
+    {
+      "name": "psum_1",
+      "value": "读取失败"
+    },
+    {
+      "name": "psum_2",
+      "value": "计算中…"
+    },
+    {
+      "name": "psum_3",
+      "value": "更新中"
+    },
+    {
+      "name": "psum_4",
+      "value": "更新失败"
+    },
+    {
+      "name": "supportct_1",
+      "value": "不登录可以正常记账吗？"
+    },
+    {
+      "name": "supportct_2",
+      "value": "可以。日常记账、账本、账户、预算和本地备份可在未登录时使用。华为账号用于连接云备份，不会替代本机账本。"
+    },
+    {
+      "name": "supportct_3",
+      "value": "怎样创建或切换账本？"
+    },
+    {
+      "name": "supportct_4",
+      "value": "在“我的 → 账本管理”创建和管理账本；点击账目页顶部的账本名称可切换账本。已归档账本可在账本管理中展开查看和恢复使用。"
+    },
+    {
+      "name": "supportct_5",
+      "value": "账本币种和月起始日怎么设置？"
+    },
+    {
+      "name": "supportct_6",
+      "value": "在账本管理中新建或编辑账本。默认币种为 CNY、月起始日为每月 1 日。已有流水、预算或预付款后，账本币种会锁定。月份按周期开始的月份命名，不足起始日的月份取月末。"
+    },
+    {
+      "name": "supportct_7",
+      "value": "如何设置外币和手动汇率？"
+    },
+    {
+      "name": "supportct_8",
+      "value": "进入“我的 → 汇率转换”，可管理币种并按当前基准设置手动汇率。手动值优先，不被在线报价覆盖；新账目按当前规则折算，已保存账目的历史折算金额保持原样。"
+    },
+    {
+      "name": "supportct_9",
+      "value": "预付款为什么没有立即计入支出？"
+    },
+    {
+      "name": "supportct_10",
+      "value": "预付款付款先保留为预付余额，核销时再计入支出；是否计入预算和净资产取决于对应设置。剩余款可在预付款项目中退款。撤销最后一条有效流水时会提示同时删除空项目。"
+    },
+    {
+      "name": "supportct_11",
+      "value": "怎样备份或恢复账本？"
+    },
+    {
+      "name": "supportct_12",
+      "value": "进入“我的 → 备份与恢复”，选择本地备份、WebDAV 或华为云备份。恢复前请核对预览内容；恢复会替换当前数据，不会自动合并多个设备的账目。"
+    },
+    {
+      "name": "supportct_13",
+      "value": "怎样导入或导出账目？"
+    },
+    {
+      "name": "supportct_14",
+      "value": "进入“我的 → 账目导入”，按页面提示选择文件、检查映射和导入预览，确认后再导入。进入“我的 → 账目导出”可选择范围和格式导出，用于保存或整理账目，不会修改原账目。"
+    },
+    {
+      "name": "supportct_15",
+      "value": "怎样修改深色模式和收支颜色？"
+    },
+    {
+      "name": "supportct_16",
+      "value": "在“我的 → 设置 → 外观”调整深色模式和收支转账颜色。支出和收入的红、绿色互斥，黑色可共用；颜色会持久保存，并随完整备份恢复。"
+    },
+    {
+      "name": "supportct_17",
+      "value": "帮助中心"
+    },
+    {
+      "name": "supportct_18",
+      "value": "意见反馈"
+    },
+    {
+      "name": "supportct_19",
+      "value": "关于我们"
+    },
+    {
+      "name": "supportct_20",
+      "value": "小巧记账 · 意见反馈\n\n主题："
+    },
+    {
+      "name": "supportct_21",
+      "value": "\n\n反馈内容：\n"
+    },
+    {
+      "name": "supportct_22",
+      "value": "\n\n联系方式："
+    },
+    {
+      "name": "supportct_23",
+      "value": "\n\n应用版本："
+    },
+    {
+      "name": "supportct_24",
+      "value": "[小巧记账] "
+    },
+    {
+      "name": "calendar_digit_1",
+      "value": "一"
+    },
+    {
+      "name": "calendar_digit_2",
+      "value": "二"
+    },
+    {
+      "name": "calendar_digit_3",
+      "value": "三"
+    },
+    {
+      "name": "calendar_digit_4",
+      "value": "四"
+    },
+    {
+      "name": "calendar_digit_5",
+      "value": "五"
+    },
+    {
+      "name": "calendar_digit_6",
+      "value": "六"
+    },
+    {
+      "name": "calendar_digit_7",
+      "value": "七"
+    },
+    {
+      "name": "calendar_digit_8",
+      "value": "八"
+    },
+    {
+      "name": "calendar_digit_9",
+      "value": "九"
     }
   ]
 }

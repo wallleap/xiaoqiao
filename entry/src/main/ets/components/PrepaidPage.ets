@@ -16,6 +16,7 @@ import { Money } from '../core/money/Money';
 import { CurrencyDefinition, currencyUnit, crossRate } from '../core/money/Currencies';
 import { ExchangeRate } from '../core/money/ExchangeRate';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct PrepaidPage {
@@ -87,31 +88,31 @@ export struct PrepaidPage {
   private bookCode(): string { return this.workspace?.bookCurrency.id || 'CNY'; }
   private money(minor: string, code: string = this.bookCode()): string { return Money.fromMinorText(minor,currencyUnit(code)).toDecimalString(); }
   private title(): string {
-    if (this.action==='create') { return '新增预付款'; }
-    if (this.action==='edit') { return '编辑预付款'; }
-    if (this.action==='fund') { return '追加付款'; }
-    return this.action==='consume' ? '核销预付款' : '退回剩余款';
+    if (this.action==='create') { return I18nText.get($r('app.string.prepaid_1')); }
+    if (this.action==='edit') { return I18nText.get($r('app.string.prepaid_2')); }
+    if (this.action==='fund') { return I18nText.get($r('app.string.swipe_2')); }
+    return this.action==='consume' ? I18nText.get($r('app.string.prepaid_3')) : I18nText.get($r('app.string.prepaid_4'));
   }
-  private label(kind: string): string { return kind==='fund' ? '预付' : kind==='consume' ? '核销' : '退款'; }
+  private label(kind: string): string { return kind==='fund' ? I18nText.get($r('app.string.prepaid_5')) : kind==='consume' ? I18nText.get($r('app.string.swipe_1')) : I18nText.get($r('app.string.recovery_4')); }
   private due(project: PrepaidProject): string {
     if (!project.expiryDate || BigInt(project.remainingMinor)<=BigInt(0)) { return ''; }
     const days = (Date.parse(project.expiryDate+'T00:00:00Z')-Date.parse(prepaidToday()+'T00:00:00Z'))/86400000;
-    return days<0 ? '已到期 · 请核销或联系退款' : days===0 ? '今天到期' : days<=7 ? days.toString()+' 天后到期' : '';
+    return days<0 ? I18nText.get($r('app.string.prepaid_6')) : days===0 ? I18nText.get($r('app.string.prepaid_7')) : days<=7 ? days.toString()+I18nText.get($r('app.string.prepaid_8')) : '';
   }
   private visible(): PrepaidProject[] { return this.projects.filter((item: PrepaidProject) => this.filter==='all' || (this.filter==='closed' ? BigInt(item.remainingMinor)===BigInt(0) && BigInt(item.fundedMinor)>BigInt(0) : BigInt(item.remainingMinor)>BigInt(0) || BigInt(item.fundedMinor)===BigInt(0))); }
   private timeline(): PrepaidEvent[] { return this.detail?.events.slice().reverse() || []; }
   private errorText(error: Error): string {
     const code=error.message || '';
-    if (code.includes('PREPAID_EXCEEDS_REMAINING') || code.includes('PREPAID_ALLOCATION')) { return '核销或退款不能超过剩余金额，请刷新后再操作'; }
-    if (code.includes('PREPAID_NOT_EMPTY')) { return '项目还有有效流水或未完成草稿，不能删除，请刷新后查看'; }
-    if (code.includes('PREPAID_EMPTY_CONFIRMATION_REQUIRED')) { return '这已是最后一条流水，请刷新后确认撤销并删除项目'; }
-    if (code.includes('PREPAID_LINKED_HISTORY')) { return '关联账目仍有其他引用，请先处理后再删除'; }
-    if (code.includes('PREPAID_CLEANUP')) { return '空项目清理校验未通过，操作已回滚，请刷新后重试'; }
-    if (code.includes('PREPAID_CHANGED') || code.includes('PREPAID_UNDO_ORDER')) { return '项目已变化，请刷新后再操作；只能撤销最近一条流水'; }
-    if (code.includes('ACCOUNT_UNAVAILABLE')) { return '付款／到账账户不可用，请重新选择'; }
-    if (code.includes('EXPENSE_HAS_RECOVERIES')) { return '关联支出已有退款或报销，请先处理关联回款'; }
-    if (code.includes('PREPAID_CATEGORY')) { return '请选择有效的收支分类和预算分类'; }
-    return '请检查金额、日期、币种和汇率后重试';
+    if (code.includes('PREPAID_EXCEEDS_REMAINING') || code.includes('PREPAID_ALLOCATION')) { return I18nText.get($r('app.string.prepaid_9')); }
+    if (code.includes('PREPAID_NOT_EMPTY')) { return I18nText.get($r('app.string.prepaid_10')); }
+    if (code.includes('PREPAID_EMPTY_CONFIRMATION_REQUIRED')) { return I18nText.get($r('app.string.prepaid_11')); }
+    if (code.includes('PREPAID_LINKED_HISTORY')) { return I18nText.get($r('app.string.prepaid_12')); }
+    if (code.includes('PREPAID_CLEANUP')) { return I18nText.get($r('app.string.prepaid_13')); }
+    if (code.includes('PREPAID_CHANGED') || code.includes('PREPAID_UNDO_ORDER')) { return I18nText.get($r('app.string.prepaid_14')); }
+    if (code.includes('ACCOUNT_UNAVAILABLE')) { return I18nText.get($r('app.string.prepaid_15')); }
+    if (code.includes('EXPENSE_HAS_RECOVERIES')) { return I18nText.get($r('app.string.prepaid_16')); }
+    if (code.includes('PREPAID_CATEGORY')) { return I18nText.get($r('app.string.prepaid_17')); }
+    return I18nText.get($r('app.string.prepaid_18'));
   }
   private async reload(id: string = ''): Promise<void> {
     if (this.workspace===undefined) { return; }
@@ -121,7 +122,7 @@ export struct PrepaidPage {
       const current=id || this.detail?.project.id || '';
       const detail=current ? await this.workspace.prepaidDetail(current) : undefined;
       if (this.active && version===this.request) { this.projects=list; this.detail=detail; }
-    } catch (_) { if (this.active && version===this.request) { this.error='预付款暂时无法读取，请重试'; } }
+    } catch (_) { if (this.active && version===this.request) { this.error=I18nText.get($r('app.string.prepaid_19')); } }
     finally { if (this.active && version===this.request) { this.loading=false; } }
   }
   private async openProject(project: PrepaidProject): Promise<void> {
@@ -133,7 +134,7 @@ export struct PrepaidPage {
     const project=this.detail?.project;
     if (action!=='create' && project===undefined) { return; }
     if ((action==='consume' || action==='refund') && BigInt(project?.remainingMinor || '0')<=BigInt(0)) {
-      this.message='当前没有可核销或退款的余额'; return;
+      this.message=I18nText.get($r('app.string.prepaid_20')); return;
     }
     this.action=action; this.formProjectId=action==='create' ? util.generateRandomUUID() : project?.id || '';
     this.eventId=util.generateRandomUUID(); this.formRevision=project?.revision || 1;
@@ -160,22 +161,22 @@ export struct PrepaidPage {
   }
   private chooseCurrency(): void {
     const choices = enabledCurrencies();
-    this.choose('预付款币种', choices.map((item: CurrencyDefinition) => item.code+' · '+item.name),Math.max(0,choices.findIndex((item: CurrencyDefinition) => item.code===this.currencyCode)),
+    this.choose(I18nText.get($r('app.string.prepaid_21')), choices.map((item: CurrencyDefinition) => item.code+' · '+item.name),Math.max(0,choices.findIndex((item: CurrencyDefinition) => item.code===this.currencyCode)),
       (index: number) => { this.currencyCode=choices[index].code; this.amountText=''; this.resetRates(); });
   }
   private chooseAccount(): void {
-    if (this.accounts.length===0) { this.formError='请先在“资产账户”中添加付款／到账账户'; return; }
-    this.choose('选择账户',this.accounts.map((item: LedgerAccount) => item.name+' · '+item.currencyId),this.accounts.findIndex((item: LedgerAccount) => item.id===this.accountId),
+    if (this.accounts.length===0) { this.formError=I18nText.get($r('app.string.prepaid_22')); return; }
+    this.choose(I18nText.get($r('app.string.editor_69')),this.accounts.map((item: LedgerAccount) => item.name+' · '+item.currencyId),this.accounts.findIndex((item: LedgerAccount) => item.id===this.accountId),
       (index: number) => { this.accountId=this.accounts[index].id; this.resetRates(); });
   }
   private chooseCategory(income: boolean = false): void {
     const values=income ? this.incomeCategories : this.categories;
-    if (values.length===0) { this.formError='请先添加对应的收支分类'; return; }
-    this.choose('选择分类',values.map((item: ExpenseCategory) => item.name),values.findIndex((item: ExpenseCategory) => item.id===(income ? this.incomeCategoryId : this.categoryId)),
+    if (values.length===0) { this.formError=I18nText.get($r('app.string.prepaid_23')); return; }
+    this.choose(I18nText.get($r('app.string.prepaid_24')),values.map((item: ExpenseCategory) => item.name),values.findIndex((item: ExpenseCategory) => item.id===(income ? this.incomeCategoryId : this.categoryId)),
       (index: number) => { if (income) { this.incomeCategoryId=values[index].id; } else { this.categoryId=values[index].id; } });
   }
   private chooseNature(): void {
-    this.choose('预算分类',['不设置',...this.spendingNatures.map((item: SpendingNatureChoice) => item.name)],this.spendingNatures.findIndex((item: SpendingNatureChoice) => item.id===this.natureId)+1,
+    this.choose(I18nText.get($r('app.string.detail_31')),[I18nText.get($r('app.string.prepaid_25')),...this.spendingNatures.map((item: SpendingNatureChoice) => item.name)],this.spendingNatures.findIndex((item: SpendingNatureChoice) => item.id===this.natureId)+1,
       (index: number) => { this.natureId=index===0 ? '' : this.spendingNatures[index-1].id; });
   }
   private chooseDate(expiry: boolean): void {
@@ -188,7 +189,7 @@ export struct PrepaidPage {
   }
   private async loadRates(): Promise<void> {
     if (this.working) { return; }
-    if (!validPrepaidDate(this.dateText)) { this.formError='请先选择有效日期'; return; }
+    if (!validPrepaidDate(this.dateText)) { this.formError=I18nText.get($r('app.string.prepaid_26')); return; }
     this.setWorking(true); this.formError='';
     try {
       const book=await OfficialExchangeRates.quote(this.currencyCode,this.bookCode(),this.dateText);
@@ -197,7 +198,7 @@ export struct PrepaidPage {
         this.bookRate=book.rate; this.cashRate=cash.rate; this.quoteDate=book.source==='same_currency' ? cash.date : book.date;
         this.quoteSource=book.source==='manual' || cash.source==='manual' ? 'manual' : book.source==='ECB_CACHE' || cash.source==='ECB_CACHE' ? 'ECB_CACHE' : 'ECB';
       }
-    } catch (_) { if (this.active) { this.formError='参考汇率暂不可用，可手动填写汇率'; } }
+    } catch (_) { if (this.active) { this.formError=I18nText.get($r('app.string.prepaid_27')); } }
     finally { if (this.active) { this.setWorking(false); } }
   }
   private async chooseImages(): Promise<void> {
@@ -212,7 +213,7 @@ export struct PrepaidPage {
         if (!this.active) { await this.workspace.discardUnpersistedImage(draft); return; }
         if (!this.images.some((item: LedgerAttachmentDraft) => item.sha256===draft.sha256)) { this.images=[...this.images,draft]; }
       }
-    } catch (_) { if (this.active) { this.formError='图片暂未添加，可重新选择'; } }
+    } catch (_) { if (this.active) { this.formError=I18nText.get($r('app.string.prepaid_28')); } }
     finally { if (this.active) { this.setWorking(false); } }
   }
   private discardImages(): void {
@@ -246,9 +247,9 @@ export struct PrepaidPage {
       else if (this.action==='create') { await this.workspace.createPrepaid(this.projectCommand(),this.eventCommand()); }
       else { await this.workspace.savePrepaidEvent(this.eventCommand()); }
       this.images=[]; this.showForm=false;
-      this.message='已保存';
+      this.message=I18nText.get($r('app.string.prepaid_29'));
       await this.reload(this.formProjectId);
-      try { await this.onChanged(); } catch (_) { this.error='已保存，汇总刷新失败，请返回后重新读取'; }
+      try { await this.onChanged(); } catch (_) { this.error=I18nText.get($r('app.string.prepaid_30')); }
     } catch (error) { this.formError=this.errorText(error as Error); }
     finally { if (this.active) { this.setWorking(false); } }
   }
@@ -258,19 +259,19 @@ export struct PrepaidPage {
     this.setWorking(true); this.error=''; this.message='';
     try {
       const last = events.length === 1;
-      const result=await this.getUIContext().getPromptAction().showDialog({title:last ? '撤销并删除项目？' : '撤销最近一条流水？',message:this.label(latest.kind)+' '+this.money(latest.amountMinor,project.currencyId)+' '+project.currencyId+'\n关联的预付款余额、账户流水和支出将一起撤回。'+(last ? '\n这是最后一条有效流水，撤销后将同时删除“'+project.name+'”项目及已撤销记录，无法恢复。存在未完成草稿时不会删除，本次撤销也不会执行。' : ''),
-        buttons:[{text:'取消',color:$r('app.color.xq_font_primary')},{text:last ? '撤销并删除项目' : '撤销流水',color:$r('app.color.xq_warning')}]});
+      const result=await this.getUIContext().getPromptAction().showDialog({title:last ? $r('app.string.prepaid_31') : $r('app.string.prepaid_32'),message:this.label(latest.kind)+' '+this.money(latest.amountMinor,project.currencyId)+' '+project.currencyId+I18nText.get($r('app.string.prepaid_33'))+(last ? I18nText.get($r('app.string.prepaid_34'))+project.name+I18nText.get($r('app.string.prepaid_35')) : ''),
+        buttons:[{text:$r('app.string.calib_9'),color:$r('app.color.xq_font_primary')},{text:last ? $r('app.string.prepaid_36') : $r('app.string.prepaid_37'),color:$r('app.color.xq_warning')}]});
       if (result.index!==1) { return; }
       const deleted = await this.workspace.undoPrepaid(project.id,latest.id,project.revision,last);
       if (deleted) { await this.projectDeleted(); }
-      else { this.message='已撤销'; await this.reload(project.id); await this.onChanged(); }
+      else { this.message=I18nText.get($r('app.string.prepaid_38')); await this.reload(project.id); await this.onChanged(); }
     } catch (error) { this.error=this.errorText(error as Error); }
     finally { if (this.active) { this.setWorking(false); } }
   }
   private async projectDeleted(): Promise<void> {
-    this.detail=undefined; this.message='已删除空项目';
+    this.detail=undefined; this.message=I18nText.get($r('app.string.prepaid_39'));
     await this.reload();
-    try { await this.onChanged(); } catch (_) { this.error='项目已删除，汇总刷新失败，请返回后重新读取'; }
+    try { await this.onChanged(); } catch (_) { this.error=I18nText.get($r('app.string.prepaid_40')); }
     if (this.returnToCaller) { this.setWorking(false); this.onClose(); }
   }
   private async deleteEmptyProject(): Promise<void> {
@@ -278,9 +279,9 @@ export struct PrepaidPage {
     if (this.working || this.loading || project===undefined || this.workspace===undefined || (this.detail?.events.length || 0)>0) { return; }
     this.setWorking(true); this.error='';
     try {
-      const result=await this.getUIContext().getPromptAction().showDialog({title:'删除空项目？',
-        message:'将彻底删除“'+project.name+'”及已撤销记录，账户余额保持不变，无法恢复。存在有效流水或未完成草稿时禁止删除。',
-        buttons:[{text:'取消',color:$r('app.color.xq_font_primary')},{text:'删除空项目',color:$r('app.color.xq_warning')}]});
+      const result=await this.getUIContext().getPromptAction().showDialog({title:$r('app.string.prepaid_41'),
+        message:I18nText.get($r('app.string.prepaid_42'))+project.name+I18nText.get($r('app.string.prepaid_43')),
+        buttons:[{text:$r('app.string.calib_9'),color:$r('app.color.xq_font_primary')},{text:$r('app.string.prepaid_44'),color:$r('app.color.xq_warning')}]});
       if (result.index!==1) { return; }
       await this.workspace.deleteEmptyPrepaid(project.id,project.revision);
       await this.projectDeleted();
@@ -326,58 +327,58 @@ export struct PrepaidPage {
         Column({space:14}) {
           if (this.action==='create' || this.action==='edit') {
             Column({space:12}) {
-            Text('项目名称').fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            TextInput({text:this.nameText,placeholder:'项目名称，例如：健身课程、储值卡'}).fontSize('15fp').height(48).padding({left:14,right:14}).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page')).maxLength(40).enabled(!this.working).onChange((value:string)=>{this.nameText=value;})
-            TextInput({text:this.merchantText,placeholder:'商户（选填）'}).fontSize('14fp').height(48).padding({left:14,right:14}).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page')).maxLength(100).enabled(!this.working).onChange((value:string)=>{this.merchantText=value;})
-            if (this.action==='create') { this.choice('币种',this.currencyCode,()=>{this.chooseCurrency();}) }
-            this.choice('到期日期',this.expiryText || '不设置',()=>{this.chooseDate(true);})
-            if (this.expiryText) { Button('清除到期日期').fontSize('12fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_secondary')).enabled(!this.working).onClick(()=>{this.expiryText='';}) }
-            Row() { Text('计入净资产').fontSize('14fp').layoutWeight(1); Toggle({type:ToggleType.Switch,isOn:this.includeNet}).selectedColor($r('app.color.xq_brand')).enabled(!this.working).onChange((value:boolean)=>{this.includeNet=value;}) }.width('100%')
-            TextArea({text:this.projectNote,placeholder:'项目备注（选填）'}).fontSize('14fp').height(88).padding(12).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).enabled(!this.working).maxLength(2000).onChange((value:string)=>{this.projectNote=value;})
+            Text($r('app.string.prepaid_45')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            TextInput({text:this.nameText,placeholder:$r('app.string.prepaid_46')}).fontSize('15fp').height(48).padding({left:14,right:14}).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page')).maxLength(40).enabled(!this.working).onChange((value:string)=>{this.nameText=value;})
+            TextInput({text:this.merchantText,placeholder:$r('app.string.prepaid_47')}).fontSize('14fp').height(48).padding({left:14,right:14}).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page')).maxLength(100).enabled(!this.working).onChange((value:string)=>{this.merchantText=value;})
+            if (this.action==='create') { this.choice(I18nText.get($r('app.string.editor_27')),this.currencyCode,()=>{this.chooseCurrency();}) }
+            this.choice(I18nText.get($r('app.string.prepaid_48')),this.expiryText || I18nText.get($r('app.string.prepaid_25')),()=>{this.chooseDate(true);})
+            if (this.expiryText) { Button($r('app.string.prepaid_49')).fontSize('12fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_secondary')).enabled(!this.working).onClick(()=>{this.expiryText='';}) }
+            Row() { Text($r('app.string.prepaid_50')).fontSize('14fp').layoutWeight(1); Toggle({type:ToggleType.Switch,isOn:this.includeNet}).selectedColor($r('app.color.xq_brand')).enabled(!this.working).onChange((value:boolean)=>{this.includeNet=value;}) }.width('100%')
+            TextArea({text:this.projectNote,placeholder:$r('app.string.prepaid_51')}).fontSize('14fp').height(88).padding(12).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).enabled(!this.working).maxLength(2000).onChange((value:string)=>{this.projectNote=value;})
             }.padding(16).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
           }
           if (this.action!=='edit') {
             Column({space:8}) {
-            Text((this.action==='create' || this.action==='fund' ? '本次预付金额' : this.action==='consume' ? '本次核销金额' : '本次退回原余额')+' · '+this.currencyCode).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            Text((this.action==='create' || this.action==='fund' ? $r('app.string.prepaid_52') : this.action==='consume' ? $r('app.string.prepaid_53') : $r('app.string.prepaid_54'))+' · '+this.currencyCode).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
             MoneyAmountField({value:$amountText,fieldId:'prepaid-amount',currency:currencyUnit(this.currencyCode),
               fontSize:'36fp',fieldHeight:64,placeholder:currencyUnit(this.currencyCode).scale===0 ? '0' : '0.00',
-              disabled:this.working,submitLabel:this.action==='consume' ? '确认核销' : this.action==='refund' ? '确认退款' : '保存付款',
+              disabled:this.working,submitLabel:this.action==='consume' ? I18nText.get($r('app.string.prepaid_55')) : this.action==='refund' ? I18nText.get($r('app.string.prepaid_56')) : I18nText.get($r('app.string.prepaid_57')),
               onChange:()=>{this.formError='';},onSubmit:()=>{this.save();}})
             if (this.action==='consume' || this.action==='refund') {
               Row() {
-                Text('剩余 '+this.money(this.detail?.project.remainingMinor || '0',this.currencyCode)+' '+this.currencyCode).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
-                Button('全部剩余', {type:ButtonType.Capsule}).height(30).padding({left:10,right:10}).fontSize('12fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working).onClick(()=>{this.amountText=this.money(this.detail?.project.remainingMinor || '0',this.currencyCode);})
+                Text(I18nText.get($r('app.string.prepaid_58'))+this.money(this.detail?.project.remainingMinor || '0',this.currencyCode)+' '+this.currencyCode).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+                Button($r('app.string.recovery_13'), {type:ButtonType.Capsule}).height(30).padding({left:10,right:10}).fontSize('12fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working).onClick(()=>{this.amountText=this.money(this.detail?.project.remainingMinor || '0',this.currencyCode);})
               }.width('100%')
             }
             }.padding(16).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             Column({space:4}) {
-            this.choice('日期',this.dateText,()=>{this.chooseDate(false);})
+            this.choice(I18nText.get($r('app.string.import_55')),this.dateText,()=>{this.chooseDate(false);})
             if (this.action!=='consume') {
-              this.choice(this.action==='refund' ? '到账账户' : '付款账户',this.accounts.find((item:LedgerAccount)=>item.id===this.accountId)?.name || '选择账户',()=>{this.chooseAccount();})
-              if (this.currencyCode!==this.bookCode()) { TextInput({text:this.bookRate,placeholder:'参考汇率：1 '+this.currencyCode+' = ? ' + this.bookCode()}).fontSize('14fp').type(InputType.NUMBER_DECIMAL).enabled(!this.working).onChange((value:string)=>{this.bookRate=value;this.quoteSource='manual';this.quoteDate=this.dateText;}) }
+              this.choice(this.action==='refund' ? I18nText.get($r('app.string.recovery_3')) : I18nText.get($r('app.string.editor_81')),this.accounts.find((item:LedgerAccount)=>item.id===this.accountId)?.name || I18nText.get($r('app.string.editor_69')),()=>{this.chooseAccount();})
+              if (this.currencyCode!==this.bookCode()) { TextInput({text:this.bookRate,placeholder:I18nText.get($r('app.string.prepaid_59'))+this.currencyCode+' = ? ' + this.bookCode()}).fontSize('14fp').type(InputType.NUMBER_DECIMAL).enabled(!this.working).onChange((value:string)=>{this.bookRate=value;this.quoteSource='manual';this.quoteDate=this.dateText;}) }
               if (this.accountCode()!==this.currencyCode) {
-                TextInput({text:this.cashRate,placeholder:'结算汇率：1 '+this.currencyCode+' = ? '+this.accountCode()}).fontSize('14fp').type(InputType.NUMBER_DECIMAL).enabled(!this.working).onChange((value:string)=>{this.cashRate=value;this.quoteSource='manual';this.quoteDate=this.dateText;})
+                TextInput({text:this.cashRate,placeholder:I18nText.get($r('app.string.prepaid_60'))+this.currencyCode+' = ? '+this.accountCode()}).fontSize('14fp').type(InputType.NUMBER_DECIMAL).enabled(!this.working).onChange((value:string)=>{this.cashRate=value;this.quoteSource='manual';this.quoteDate=this.dateText;})
                 MoneyAmountField({value:$actualCash,fieldId:'prepaid-actual-cash',currency:currencyUnit(this.accountCode()),
-                  fontSize:'14fp',allowEmpty:true,placeholder:'实际账户金额 '+this.accountCode()+'（选填）',disabled:this.working,
+                  fontSize:'14fp',allowEmpty:true,placeholder:I18nText.get($r('app.string.prepaid_61'))+this.accountCode()+I18nText.get($r('app.string.prepaid_62')),disabled:this.working,
                   onChange:()=>{this.formError='';}})
               }
               if (this.currencyCode!==this.bookCode() || this.accountCode()!==this.currencyCode) {
-                Button('获取参考汇率').fontSize('13fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working).onClick(()=>{this.loadRates();})
-                Text((this.quoteDate ? this.quoteDate+' · ' : '')+(this.quoteSource==='manual' ? '手动汇率' : '欧洲中央银行 ECB · 官网免费参考汇率')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
+                Button($r('app.string.prepaid_63')).fontSize('13fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working).onClick(()=>{this.loadRates();})
+                Text((this.quoteDate ? this.quoteDate+' · ' : '')+(this.quoteSource==='manual' ? $r('app.string.curr_2') : $r('app.string.prepaid_64'))).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
               }
             }
             if (this.action==='consume' || this.action==='refund') {
-              this.choice(this.action==='consume' ? '支出分类' : '退款差额支出分类',this.categories.find((item:ExpenseCategory)=>item.id===this.categoryId)?.name || '选择分类',()=>{this.chooseCategory();})
-              if (this.action==='refund') { this.choice('退款差额收入分类',this.incomeCategories.find((item:ExpenseCategory)=>item.id===this.incomeCategoryId)?.name || '选择分类',()=>{this.chooseCategory(true);}) }
+              this.choice(this.action==='consume' ? I18nText.get($r('app.string.catmgmt_24')) : I18nText.get($r('app.string.prepaid_65')),this.categories.find((item:ExpenseCategory)=>item.id===this.categoryId)?.name || I18nText.get($r('app.string.prepaid_24')),()=>{this.chooseCategory();})
+              if (this.action==='refund') { this.choice(I18nText.get($r('app.string.prepaid_66')),this.incomeCategories.find((item:ExpenseCategory)=>item.id===this.incomeCategoryId)?.name || I18nText.get($r('app.string.prepaid_24')),()=>{this.chooseCategory(true);}) }
             }
             if (this.action==='consume') {
-              this.choice('预算分类',this.spendingNatures.find((item:SpendingNatureChoice)=>item.id===this.natureId)?.name || '不设置',()=>{this.chooseNature();})
-              Row() { Text('计入预算').fontSize('14fp').layoutWeight(1); Toggle({type:ToggleType.Switch,isOn:this.includeBudget}).selectedColor($r('app.color.xq_brand')).enabled(!this.working).onChange((value:boolean)=>{this.includeBudget=value;}) }.width('100%')
-              Text('按历史付款成本计支出，不会再次扣付款账户').fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              this.choice(I18nText.get($r('app.string.detail_31')),this.spendingNatures.find((item:SpendingNatureChoice)=>item.id===this.natureId)?.name || I18nText.get($r('app.string.prepaid_25')),()=>{this.chooseNature();})
+              Row() { Text($r('app.string.import_65')).fontSize('14fp').layoutWeight(1); Toggle({type:ToggleType.Switch,isOn:this.includeBudget}).selectedColor($r('app.color.xq_brand')).enabled(!this.working).onChange((value:boolean)=>{this.includeBudget=value;}) }.width('100%')
+              Text($r('app.string.prepaid_67')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
             }
             }.padding({left:16,right:16,top:8,bottom:12}).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             Column({space:14}) {
-            TextArea({text:this.noteText,placeholder:'本次流水备注（选填）'}).fontSize('14fp').height(88).padding(12).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).maxLength(2000).enabled(!this.working).onChange((value:string)=>{this.noteText=value;})
+            TextArea({text:this.noteText,placeholder:$r('app.string.prepaid_68')}).fontSize('14fp').height(88).padding(12).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).maxLength(2000).enabled(!this.working).onChange((value:string)=>{this.noteText=value;})
             this.imageDrafts()
             }.padding(16).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
           }
@@ -385,7 +386,7 @@ export struct PrepaidPage {
         }.width('100%').padding({bottom:16}).justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
       }.layoutWeight(1).width('100%').align(Alignment.Top).scrollable(ScrollDirection.Vertical)
         .scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-      Button(this.working ? '处理中…' : this.action==='edit' ? '保存修改' : this.action==='consume' ? '确认核销' : this.action==='refund' ? '确认退款' : '保存付款')
+      Button(this.working ? $r('app.string.cloud_64') : this.action==='edit' ? $r('app.string.editor_109') : this.action==='consume' ? $r('app.string.prepaid_55') : this.action==='refund' ? $r('app.string.prepaid_56') : $r('app.string.prepaid_57'))
         .height(48).width('100%').borderRadius(24).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working).onClick(()=>{this.save();})
     }.padding({left:20,right:20,top:20,bottom:24}).width('100%').height('100%')
       .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
@@ -393,15 +394,15 @@ export struct PrepaidPage {
   @Builder
   private imageDrafts() {
     Column({space:8}) {
-      Row() { Text('图片附件').fontSize('14fp').layoutWeight(1); Text(this.images.length.toString()+' / 9').fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')) }.width('100%')
+      Row() { Text($r('app.string.detail_11')).fontSize('14fp').layoutWeight(1); Text(this.images.length.toString()+' / 9').fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')) }.width('100%')
       Flex({wrap:FlexWrap.Wrap}) {
         ForEach(this.images,(image:LedgerAttachmentDraft)=>{
           Image((this.workspace?.backup.resources.root || '')+'/'+image.relativePath).width(68).height(68).objectFit(ImageFit.Cover).borderRadius(10).margin({right:8,bottom:8})
-            .accessibilityText('移除待保存图片').enabled(!this.working).onClick(()=>{this.images=this.images.filter((item:LedgerAttachmentDraft)=>item.sha256!==image.sha256);this.workspace?.discardUnpersistedImage(image).catch(()=>{});})
+            .accessibilityText($r('app.string.prepaid_69')).enabled(!this.working).onClick(()=>{this.images=this.images.filter((item:LedgerAttachmentDraft)=>item.sha256!==image.sha256);this.workspace?.discardUnpersistedImage(image).catch(()=>{});})
         },(image:LedgerAttachmentDraft)=>image.sha256)
-        if (this.images.length<9) { Button('+').width(68).height(68).fontSize('28fp').borderRadius(10).backgroundColor($r('app.color.xq_app_surface_page')).enabled(!this.working).accessibilityText('添加原图附件').onClick(()=>{this.chooseImages();}) }
+        if (this.images.length<9) { Button('+').width(68).height(68).fontSize('28fp').borderRadius(10).backgroundColor($r('app.color.xq_app_surface_page')).enabled(!this.working).accessibilityText($r('app.string.prepaid_70')).onClick(()=>{this.chooseImages();}) }
       }.width('100%')
-      if (this.images.length>0) { Text('点击待保存图片可移除').fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%') }
+      if (this.images.length>0) { Text($r('app.string.prepaid_71')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%') }
     }.width('100%')
   }
   @Builder
@@ -411,45 +412,45 @@ export struct PrepaidPage {
         Text(project.name).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         Text(prepaidStatus(project)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
       }.width('100%')
-      Text('剩余 '+this.money(project.remainingMinor,project.currencyId)+' '+project.currencyId).fontSize('24fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary')).width('100%')
-      Text('预付 '+this.money(project.fundedMinor,project.currencyId)+' · 核销 '+this.money(project.consumedMinor,project.currencyId)+' · 退款 '+this.money(project.refundedMinor,project.currencyId)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Text(I18nText.get($r('app.string.prepaid_58'))+this.money(project.remainingMinor,project.currencyId)+' '+project.currencyId).fontSize('24fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary')).width('100%')
+      Text(I18nText.get($r('app.string.prepaid_72'))+this.money(project.fundedMinor,project.currencyId)+I18nText.get($r('app.string.prepaid_73'))+this.money(project.consumedMinor,project.currencyId)+I18nText.get($r('app.string.prepaid_74'))+this.money(project.refundedMinor,project.currencyId)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       if (project.merchant) { Text(project.merchant).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
       if (this.due(project)) { Text(this.due(project)).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
-      else if (project.expiryDate) { Text('到期 '+project.expiryDate).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%') }
+      else if (project.expiryDate) { Text(I18nText.get($r('app.string.prepaid_75'))+project.expiryDate).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%') }
     }.padding(18).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).onClick(()=>{this.openProject(project);})
   }
   @Builder
   private detailBody() {
     if (this.detail!==undefined) {
       this.projectCard(this.detail.project)
-      Text('剩余历史成本 ¥'+this.money(this.detail.project.remainingBookMinor)+(this.detail.project.includeInNetAssets ? ' · 计入净资产' : ' · 不计入净资产')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Text(I18nText.get($r('app.string.prepaid_76'))+this.money(this.detail.project.remainingBookMinor)+(this.detail.project.includeInNetAssets ? $r('app.string.prepaid_77') : $r('app.string.prepaid_78'))).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       if (this.detail.project.note) { Text(this.detail.project.note).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%') }
       Row({space:8}) {
-        Button('追加付款', {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading).onClick(()=>{this.openForm('fund');})
-        Button('核销', {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading&&BigInt(this.detail?.project.remainingMinor || '0')>BigInt(0)).onClick(()=>{this.openForm('consume');})
-        Button('退款', {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading&&BigInt(this.detail?.project.remainingMinor || '0')>BigInt(0)).onClick(()=>{this.openForm('refund');})
+        Button($r('app.string.swipe_2'), {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading).onClick(()=>{this.openForm('fund');})
+        Button($r('app.string.swipe_1'), {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading&&BigInt(this.detail?.project.remainingMinor || '0')>BigInt(0)).onClick(()=>{this.openForm('consume');})
+        Button($r('app.string.recovery_4'), {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading&&BigInt(this.detail?.project.remainingMinor || '0')>BigInt(0)).onClick(()=>{this.openForm('refund');})
       }.width('100%')
-      Button('编辑项目', {type:ButtonType.Capsule}).height(32).fontSize('13fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working&&!this.loading).onClick(()=>{this.openForm('edit');})
+      Button($r('app.string.swipe_3'), {type:ButtonType.Capsule}).height(32).fontSize('13fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working&&!this.loading).onClick(()=>{this.openForm('edit');})
       if (this.detail.events.length===0) {
-        Button('删除空项目', {type:ButtonType.Capsule}).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
+        Button($r('app.string.prepaid_44'), {type:ButtonType.Capsule}).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
           .enabled(!this.working&&!this.loading).onClick(()=>{this.deleteEmptyProject();}).id('prepaid-delete-empty')
       }
-      Text('流水记录').fontSize('18fp').fontWeight(FontWeight.Medium).width('100%')
+      Text($r('app.string.prepaid_79')).fontSize('18fp').fontWeight(FontWeight.Medium).width('100%')
       ForEach(this.timeline(),(event:PrepaidEvent)=>{
         Column({space:8}) {
           Row() { Text(this.label(event.kind)).fontSize('15fp').layoutWeight(1); Text(this.money(event.amountMinor,this.detail?.project.currencyId || 'CNY')+' '+(this.detail?.project.currencyId || '')).fontSize('17fp').fontFamily('XiaoQiaoDINMedium').fontColor(this.transactionColor(event.kind === 'refund' ? 'income' : event.kind === 'consume' ? 'expense' : 'transfer')) }.width('100%')
-          Text(event.localDate+' · 历史成本 ¥'+this.money(event.bookMinor)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-          if (event.accountId) { Text(event.accountName+' · '+(event.kind==='fund' ? '付款 ' : '到账 ')+this.money(event.cashMinor,event.accountCurrencyId)+' '+event.accountCurrencyId).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
-          if (event.kind==='refund'&&event.cashBookMinor!==event.bookMinor) { Text('退款差额 '+this.money((BigInt(event.cashBookMinor)-BigInt(event.bookMinor)).toString())+' '+this.bookCode()+'，已单独记录收支').fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
-          if (event.entryContext?.categoryName) { Text('核销分类预设 · '+event.entryContext.categoryName).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
+          Text(event.localDate+I18nText.get($r('app.string.prepaid_80'))+this.money(event.bookMinor)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+          if (event.accountId) { Text(event.accountName+' · '+(event.kind==='fund' ? $r('app.string.prepaid_81') : $r('app.string.prepaid_82'))+this.money(event.cashMinor,event.accountCurrencyId)+' '+event.accountCurrencyId).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
+          if (event.kind==='refund'&&event.cashBookMinor!==event.bookMinor) { Text(I18nText.get($r('app.string.prepaid_83'))+this.money((BigInt(event.cashBookMinor)-BigInt(event.bookMinor)).toString())+' '+this.bookCode()+I18nText.get($r('app.string.prepaid_84'))).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
+          if (event.entryContext?.categoryName) { Text(I18nText.get($r('app.string.prepaid_85'))+event.entryContext.categoryName).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
           if (event.entryContext?.addressText) { Text(event.entryContext.addressText).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
           if ((event.entryContext?.tagNames.length || 0)>0) { Text((event.entryContext?.tagNames || []).join(' · ')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
           if (event.note) { Text(event.note).fontSize('13fp').width('100%') }
           Flex({wrap:FlexWrap.Wrap}) { ForEach(event.attachments,(image:LedgerAttachmentDraft)=>{Image((this.workspace?.backup.resources.root || '')+'/'+image.relativePath).width(68).height(68).objectFit(ImageFit.Cover).borderRadius(10).margin({right:8,bottom:8})},(image:LedgerAttachmentDraft)=>image.sha256) }.width('100%')
         }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
       },(event:PrepaidEvent)=>event.id)
-      if (this.detail.events.length>0) { Button('撤销最近一条流水', {type:ButtonType.Capsule}).height(40).fontSize('13fp').width('100%').fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading).onClick(()=>{this.undo();}) }
+      if (this.detail.events.length>0) { Button($r('app.string.prepaid_86'), {type:ButtonType.Capsule}).height(40).fontSize('13fp').width('100%').fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading).onClick(()=>{this.undo();}) }
     }
   }
   build() {
@@ -457,24 +458,24 @@ export struct PrepaidPage {
       Scroll(this.scroller) {
         Column({space:16}) {
           if (this.detail===undefined) {
-            Text('预付时转为资产，核销时计支出；到期不会自动清零').fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            Text($r('app.string.prepaid_87')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
             Row({space:8}) {
-              Button('待核销').layoutWeight(1).fontSize('13fp').fontColor(this.filter==='open' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='open' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='open';})
-              Button('已结清').layoutWeight(1).fontSize('13fp').fontColor(this.filter==='closed' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='closed' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='closed';})
-              Button('全部').layoutWeight(1).fontSize('13fp').fontColor(this.filter==='all' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='all' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='all';})
+              Button($r('app.string.prepaid_88')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='open' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='open' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='open';})
+              Button($r('app.string.prepaid_89')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='closed' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='closed' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='closed';})
+              Button($r('app.string.bill_25')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='all' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='all' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='all';})
             }.width('100%')
             ForEach(this.visible(),(project:PrepaidProject)=>{this.projectCard(project)},(project:PrepaidProject)=>project.id+':'+project.revision.toString())
-            if (!this.loading&&!this.error&&this.visible().length===0) { Text('暂无'+(this.filter==='closed' ? '已结清' : '')+'预付款').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(24) }
-            Button('新增预付款').width('100%').height(44).fontSize('15fp').fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading).onClick(()=>{this.onCreate();})
+            if (!this.loading&&!this.error&&this.visible().length===0) { Text(I18nText.get($r('app.string.prepaid_90'))+(this.filter==='closed' ? $r('app.string.prepaid_89') : '')+I18nText.get($r('app.string.editor_31'))).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(24) }
+            Button($r('app.string.prepaid_1')).width('100%').height(44).fontSize('15fp').fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading).onClick(()=>{this.onCreate();})
           } else { this.detailBody() }
-          if (this.loading) { Text('正在读取…').fontSize('13fp').fontColor($r('app.color.xq_font_secondary')) }
+          if (this.loading) { Text($r('app.string.adjhist_7')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')) }
           if (this.message) { Text(this.message).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
           if (this.error) { Text(this.error).fontSize('13fp').fontColor($r('app.color.xq_warning')).width('100%') }
-          Button('刷新').fontSize('13fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent).enabled(!this.working&&!this.loading).onClick(()=>{this.reload();})
+          Button($r('app.string.cloud_67')).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent).enabled(!this.working&&!this.loading).onClick(()=>{this.reload();})
         }.width('100%').padding({left:16,right:16,top:12,bottom:32})
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
-      .titleBar({enableComponentSafeArea:true,content:{title:{mainTitle:this.detail===undefined ? '预付款与核销' : this.detail.project.name},divider:{showType:DividerShowType.OFF},backIcon:{action:()=>{this.closePage();}}},style:{
+      .titleBar({enableComponentSafeArea:true,content:{title:{mainTitle:this.detail===undefined ? $r('app.string.prepaid_91') : this.detail.project.name},divider:{showType:DividerShowType.OFF},backIcon:{action:()=>{this.closePage();}}},style:{
         originalStyle:{contentStyle:{titleStyle:{mainTitleColor:$r('app.color.xq_font_primary')},backIconStyle:{ backgroundColor: ImmersiveUtil.iconBackground(),iconColor:$r('app.color.xq_icon_primary')}}},
         scrollEffectStyle:{contentStyle:{titleStyle:{mainTitleColor:$r('app.color.xq_font_primary')},backIconStyle:{ backgroundColor: ImmersiveUtil.iconBackground(),iconColor:$r('app.color.xq_icon_primary')}}},
         systemMaterialEffect:{materialType:ImmersiveUtil.materialType(),materialLevel:hdsMaterial.MaterialLevel.ADAPTIVE},

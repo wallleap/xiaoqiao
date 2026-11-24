@@ -1,5 +1,6 @@
 import { MonthlyBudget } from '../../domain/model/MonthlyBudget';
 import { StatisticsBucketUnit } from '../../domain/model/LedgerStatistics';
+import { I18nText } from '../../utils/I18nText';
 
 export type StatisticsRange = 'week' | 'month' | 'year' | 'custom';
 
@@ -73,8 +74,8 @@ export function shiftedRange(range: StatisticsRange, current: StatisticsDateRang
 
 export function rangeTitle(range: StatisticsRange, value: StatisticsDateRange): string {
   if (range === 'week') { return `${value.startDate.substring(5)} — ${lastInclusive(value).substring(5)}`; }
-  if (range === 'month') { return value.startDate.substring(0, 7).replace('-', '年') + '月'; }
-  if (range === 'year') { return value.startDate.substring(0, 4) + '年'; }
+  if (range === 'month') { return value.startDate.substring(0, 7).replace('-', I18nText.get($r('app.string.bill_8'))) + I18nText.get($r('app.string.bill_9')); }
+  if (range === 'year') { return value.startDate.substring(0, 4) + I18nText.get($r('app.string.bill_8')); }
   return `${value.startDate.substring(5)} — ${lastInclusive(value).substring(5)}`;
 }
 

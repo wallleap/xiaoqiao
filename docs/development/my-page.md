@@ -211,3 +211,13 @@ HdsNavigation 保留 MINI 标题栏、enableComponentSafeArea、avoidLayoutSafeA
 ## 帮助、反馈与关于入口
 
 新增独立服务卡片，放在导入导出／备份恢复卡片下，三行分别打开帮助中心、意见反馈、关于我们子页面。未登录和账本未就绪时可用，备份恢复忙碌时仍阻止跳转。反馈邮箱为用户提供的 vonnelu@163.com，通过系统邮件草稿提交；细节、返回保护与验证边界见 [帮助、反馈与关于页面](support-pages.md)。
+
+## 2026-11-23：多语言基础设施与设置页语言切换
+
+新增多语言资源体系：`resources/base/element/string.json` 保留中文默认值，新增 `resources/en_US/element/string.json` 提供 English 翻译，页面通过 `$r('app.string.*')` 引用，跟随系统语言自动匹配。应用内切换通过 `i18n.System.setAppPreferredLanguage`（'zh-Hans'／'en-US'／'default'）实现：新增 `data/settings/LanguageSettings.ets` 持久化选择（preferences 键 preferred_language：system／zh-Hans／en-US），模式与 AppearanceSettings 一致；EntryAbility.onCreate 初始化并应用。选择"跟随系统"（default）后需重启应用生效，中文／English 切换立即生效。
+
+设置页新增"语言"模块：分组标题"语言"、单行"应用语言"卡片行，布局、bindMenu 菜单与"外观"模块完全一致（Menu 宽 224vp、当前项 xq_font_emphasize 区分、复用 menuMaterial 沉浸光感），三项为跟随系统／简体中文／English。
+
+本轮迁移完成 SettingsPage 与 LocalBackupPage 全部用户可见字符串（标题、外观、语言、快捷入口、导航 Cell、登录提示、会员标识、汇总标签、错误重试按钮、无障碍文案）；带占位符的文案使用资源格式化参数（如 my_usage_error_retry "%1$s，点击重试"）。`shortcut`／`navigationCell` 的 label 参数类型由 string 改为 Resource。Index 注入的 usageError／netError 等动态错误文本暂保持原文，随后续批次迁移。
+
+后续分批计划：Index.ets（182 处）→ LedgerImportPage／LedgerExportPage／ExpenseEditor／PrepaidPage → 数据层（BankAccountStyles、LedgerCsvImport、AccountTypes 等）→ 其余页面。应用名 EntryAbility_label 在 English 语言下暂保留"小巧记账"，英文名待用户确定。

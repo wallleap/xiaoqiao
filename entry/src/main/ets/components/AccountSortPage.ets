@@ -3,6 +3,7 @@ import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountProfile, AccountOrderItem } from '../domain/model/AccountProfile';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { AccountAvatar } from './AccountAvatar';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct AccountSortPage {
@@ -39,9 +40,9 @@ export struct AccountSortPage {
     if (!this.dirty()) { this.onClose(); return; }
     this.confirming = true;
     try {
-      const result = await this.getUIContext().getPromptAction().showDialog({ title: '放弃本次排序？',
-        message: '账户顺序尚未保存，离开后将保留原顺序。',
-        buttons: [{ text: '继续排序', color: $r('app.color.xq_font_primary') }, { text: '放弃', color: $r('app.color.xq_warning') }] });
+      const result = await this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.accksort_1'),
+        message: $r('app.string.accksort_2'),
+        buttons: [{ text: $r('app.string.accksort_3'), color: $r('app.color.xq_font_primary') }, { text: $r('app.string.accksort_4'), color: $r('app.color.xq_warning') }] });
       if (result.index === 1 && this.active) { this.onClose(); }
     } catch (_) { /* Dismissing keeps the local order. */ }
     finally { if (this.active) { this.confirming = false; } }
@@ -52,7 +53,7 @@ export struct AccountSortPage {
     try {
       await this.workspace.reorderAccounts(this.rows.map((item: AccountProfile): AccountOrderItem => ({ id: item.id, revision: item.revision })));
     } catch (_) {
-      if (this.active) { this.error = '排序未保存，账户可能已变更。请返回后重新进入排序再试。'; this.saving = false; }
+      if (this.active) { this.error = I18nText.get($r('app.string.accksort_5')); this.saving = false; }
       return;
     }
     if (this.active) { this.saving = false; this.onSaved(); }
@@ -69,7 +70,7 @@ export struct AccountSortPage {
   build() {
     HdsNavigation() {
       Column({ space: 12 }) {
-        Text('长按账户拖动排序，保存后用于资产列表和记账选账户。').fontSize('13fp')
+        Text($r('app.string.accksort_6')).fontSize('13fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
         List({ space: 12, scroller: this.scroller }) {
           ForEach(this.rows, (item: AccountProfile) => {
@@ -82,22 +83,22 @@ export struct AccountSortPage {
                 }.layoutWeight(1).alignItems(HorizontalAlign.Start)
                 Image($r('app.media.lucide_grip_vertical1')).width(20).height(24).fillColor($r('app.color.xq_icon_secondary'))
               }.width('100%').padding(16).constraintSize({ minHeight: 72 }).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
-            }.id('account-sort-row-' + item.id).accessibilityText(item.name + '，长按拖动排序')
+            }.id('account-sort-row-' + item.id).accessibilityText(item.name + I18nText.get($r('app.string.accksort_7')))
           }, (item: AccountProfile) => item.id)
             .onMove((from: number, to: number) => { this.move(from, to); }, {
               onDragStart: () => { this.dragging = true; }, onDrop: () => { this.dragging = false; }
             })
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off).clip(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).enabled(!this.saving && !this.confirming)
-        if (this.rows.length < 2) { Text('至少两个使用中的账户才需要排序').fontSize('13fp').fontColor($r('app.color.xq_font_secondary')) }
+        if (this.rows.length < 2) { Text($r('app.string.accksort_8')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')) }
         if (this.error.length > 0) { Text(this.error).fontSize('13fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 }) }
-        Button(this.saving ? '保存中…' : '保存排序', { type: ButtonType.Capsule }).width('100%').height(48)
+        Button(this.saving ? $r('app.string.accksort_9') : $r('app.string.accksort_10'), { type: ButtonType.Capsule }).width('100%').height(48)
           .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
           .enabled(this.rows.some((item: AccountProfile, index: number) => item.id !== this.originalIds[index]) && !this.saving && !this.dragging && !this.confirming && this.workspace !== undefined)
           .onClick(() => { this.save(); }).id('account-sort-save')
       }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 32 })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
-      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: '账户排序' }, divider: { showType: DividerShowType.OFF },
+      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: $r('app.string.accksort_11') }, divider: { showType: DividerShowType.OFF },
         backIcon: { action: () => { this.closePage(); } } }, style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },

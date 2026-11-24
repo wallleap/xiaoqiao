@@ -5,6 +5,7 @@ import { picker } from '@kit.CoreFileKit';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LocalBackupPreview } from '../data/rdb/LocalLedgerBackup';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct BackupRestorePage {
@@ -59,13 +60,13 @@ export struct BackupRestorePage {
       options.newFileNames = [`小巧记账-${previous ? '恢复前副本' : '本地备份'}-${date}.xqbackup`];
       const destinations = await this.filePicker().save(options);
       if (destinations.length === 0) { return; }
-      this.progress = '正在保存备份…';
+      this.progress = I18nText.get($r('app.string.backup_1'));
       await backup.exportTo(destinations[0], previous);
-      this.feedback(previous ? '恢复前副本已保存' : '本地备份已保存');
+      this.feedback(previous ? I18nText.get($r('app.string.backup_2')) : I18nText.get($r('app.string.backup_3')));
     } catch (error) {
       this.feedback((error as Error).message === 'PACKAGE_SIZE' ?
-        '备份文件大小或资源数量不符合限制，支持非空文件、完整包最多 32 MiB、资源最多 2046 个。' :
-        '未能保存完整备份，请检查存储空间后重试。', true);
+        I18nText.get($r('app.string.backup_4')) :
+        I18nText.get($r('app.string.backup_5')), true);
     }
     finally { this.setBusy(false); }
   }
@@ -78,13 +79,13 @@ export struct BackupRestorePage {
     try {
       const options = new picker.DocumentSelectOptions();
       options.maxSelectNumber = 1;
-      options.fileSuffixFilters = ['小巧记账备份|.xqbackup'];
+      options.fileSuffixFilters = [I18nText.get($r('app.string.backup_6'))];
       const sources = await this.filePicker().select(options);
       if (sources.length === 0) { return; }
       this.preview = undefined;
-      this.progress = '正在检查备份…';
+      this.progress = I18nText.get($r('app.string.backup_7'));
       this.preview = await backup.prepare(sources[0]);
-    } catch (_) { this.feedback('无法读取这份备份。请选择完整且与当前账本版本兼容的备份文件。', true); }
+    } catch (_) { this.feedback(I18nText.get($r('app.string.backup_8')), true); }
     finally { this.setBusy(false); }
   }
 
@@ -100,27 +101,27 @@ export struct BackupRestorePage {
     this.feedback('');
     try {
       const result = await this.getUIContext().getPromptAction().showDialog({
-        title: '用这份备份替换当前账本？',
-        message: '当前账本将被备份中的数据替换。应用会先保留恢复前副本。',
-        buttons: [{ text: '取消', color: $r('app.color.xq_font_primary') },
-          { text: '替换并恢复', color: $r('app.color.xq_warning') }]
+        title: $r('app.string.backup_9'),
+        message: $r('app.string.backup_10'),
+        buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') },
+          { text: $r('app.string.backup_11'), color: $r('app.color.xq_warning') }]
       }).catch(() => undefined);
       if (result?.index !== 1) { return; }
-      this.progress = '正在恢复账本…';
+      this.progress = I18nText.get($r('app.string.backup_12'));
       this.preview = undefined;
       try { await backup.restore(); }
       catch (error) {
         const code = (error as Error).message;
         this.recoveryRequired = code === 'BACKUP_RECOVERY_REQUIRED';
         if (this.recoveryRequired) { this.onRecoveryRequired(); }
-        this.feedback(this.recoveryRequired ? '恢复中断。恢复前副本已保留，请退出应用并重新打开以恢复原账本。' :
-          code === 'BACKUP_RESTORE_ROLLED_BACK' ? '恢复未完成，已还原原账本。' : '未能开始恢复，请重新选择备份。', true);
+        this.feedback(this.recoveryRequired ? I18nText.get($r('app.string.backup_13')) :
+          code === 'BACKUP_RESTORE_ROLLED_BACK' ? I18nText.get($r('app.string.backup_14')) : I18nText.get($r('app.string.backup_15')), true);
         await this.refreshPrevious();
         return;
       }
       const refreshed = await this.onRestored();
       await this.refreshPrevious();
-      this.feedback(refreshed ? '账本已恢复' : '账本已恢复，部分页面读取失败，请返回重试。', !refreshed);
+      this.feedback(refreshed ? I18nText.get($r('app.string.backup_16')) : I18nText.get($r('app.string.backup_17')), !refreshed);
     } finally { this.setBusy(false); }
   }
 
@@ -138,23 +139,23 @@ export struct BackupRestorePage {
     HdsNavigation() {
       Scroll(this.scroller) {
         Column({ space: 16 }) {
-          Button('华为账号与云备份', { type: ButtonType.Capsule }).width('100%').height(48).fontSize('16fp')
+          Button($r('app.string.backup_18'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('16fp')
             .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))
             .enabled(this.ready && !this.busy && !this.recoveryRequired).id('settings-huawei-cloud')
             .onClick(() => { this.onOpenHuaweiCloud(); })
           Column({ space: 12 }) {
-            Text('本地备份与恢复').fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
-            Text('将账本、图片和自定义图标一起备份，或从备份包恢复。完整包上限 32 MiB，图片与图标合计最多 2046 个。').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-            Button('保存本地备份').width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
+            Text($r('app.string.backup_19')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
+            Text($r('app.string.backup_20')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+            Button($r('app.string.backup_21')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
               .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White)
               .enabled(this.ready && !this.busy && !this.recoveryRequired)
               .id('local-backup-save').onClick(() => { this.save(false); })
-            Button('选择备份文件').width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
+            Button($r('app.string.backup_22')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
               .backgroundColor($r('app.color.xq_app_surface_page')).fontColor($r('app.color.xq_font_primary'))
               .enabled(this.ready && !this.busy && !this.recoveryRequired)
               .id('local-backup-select').onClick(() => { this.choose(); })
             if (this.previous) {
-              Button('导出恢复前副本').width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
+              Button($r('app.string.backup_23')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
                 .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize'))
                 .enabled(this.ready && !this.busy && !this.recoveryRequired)
                 .id('local-backup-previous').onClick(() => { this.save(true); })
@@ -167,14 +168,14 @@ export struct BackupRestorePage {
           })
           if (this.preview !== undefined) {
             Column({ space: 12 }) {
-              Text('恢复预览').fontSize('18fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
+              Text($r('app.string.backup_24')).fontSize('18fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
               Text(`${this.preview.books} 个账本 · ${this.preview.entries} 笔账目 · ${this.preview.accounts} 个账户 · ${this.preview.resources || 0} 个资源`)
                 .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).id('local-backup-preview')
-              Text('恢复会替换当前账本。').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-              Button('继续恢复').width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
+              Text($r('app.string.backup_25')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+              Button($r('app.string.backup_26')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
                 .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White)
                 .enabled(this.ready && !this.busy).id('local-backup-restore').onClick(() => { this.confirm(); })
-              Button('取消预览').width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
+              Button($r('app.string.backup_27')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
                 .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_secondary'))
                 .enabled(!this.busy).id('local-backup-discard').onClick(() => { this.discard(); })
             }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
@@ -191,14 +192,14 @@ export struct BackupRestorePage {
               .fontColor(this.error ? $r('app.color.xq_warning') : $r('app.color.xq_font_primary')).id('local-backup-feedback')
           }
           if (!this.ready) {
-            Text('请先在账目页完成账本读取或升级。').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+            Text($r('app.string.backup_28')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           }
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
       }.id('backup-restore-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '备份与恢复' }, divider: { showType: DividerShowType.OFF },
+        content: { title: { mainTitle: $r('app.string.backup_29') }, divider: { showType: DividerShowType.OFF },
           backIcon: { action: () => { if (!this.busy) { this.onClose(); } } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },

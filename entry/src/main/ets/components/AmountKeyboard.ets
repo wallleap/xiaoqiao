@@ -1,3 +1,4 @@
+import { I18nText } from '../utils/I18nText';
 @Builder
 function emptyKeyboardSlot() {}
 
@@ -28,7 +29,7 @@ export struct AmountKeyboard {
         .strokeLineCap(LineCapStyle.Round)
         .opacity(0.82)
     }.width('100%').height(40).padding(0).backgroundColor(Color.Transparent)
-      .id(this.prefix + '-hide-keyboard').accessibilityText('收起键盘')
+      .id(this.prefix + '-hide-keyboard').accessibilityText($r('app.string.keyboard_1'))
       .onClick(() => { this.onDismiss(); })
   }
 
@@ -51,7 +52,7 @@ export struct AmountKeyboard {
                   .fontColor(key === '保存' ? Color.White : $r('app.color.xq_font_primary'))
               }
             }.id(this.prefix + '-key-' + key).layoutWeight(1).height(48).borderRadius(12)
-              .accessibilityText(key === '+' ? '加' : key === '−' ? '减' : key === '⌫' ? '删除一位' : key)
+              .accessibilityText(key === '+' ? I18nText.get($r('app.string.keyboard_2')) : key === '−' ? I18nText.get($r('app.string.keyboard_3')) : key === '⌫' ? I18nText.get($r('app.string.keyboard_4')) : key)
               .backgroundColor(key === '保存' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_keyboard'))
               .fontColor(key === '保存' ? Color.White : $r('app.color.xq_font_primary'))
               .enabled(!this.disabled && (key !== '保存' || this.canSubmit))

@@ -35,6 +35,7 @@ import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 import { LedgerAttachment, LedgerAttachmentDraft } from '../domain/model/LedgerAttachment';
 import { Diag } from '../data/Diag';
+import { I18nText } from '../utils/I18nText';
 
 const EXPENSE_OPTION_MANAGE_ID = 'expense-option-manage';
 const EXPENSE_RESUME_AMOUNT_ID = 'expense-resume-amount';
@@ -229,7 +230,7 @@ export struct ExpenseEditor {
     if (this.isTransfer) { return; }
     if (this.selectedId.length > 0 && !this.activeCategories().some((item: ExpenseCategory) => item.id === this.selectedId)) {
       this.selectedId = '';
-      this.showError(ExpenseErrorField.Category, '所选分类已不可用，请重新选择');
+      this.showError(ExpenseErrorField.Category, I18nText.get($r('app.string.editor_1')));
     }
     this.categoryPage = Math.min(this.categoryPage, Math.max(0, Math.ceil(this.roots().length / this.categoryPageSize()) - 1));
   }
@@ -243,7 +244,7 @@ export struct ExpenseEditor {
     if (this.toAccountId.length > 0 && !this.accounts.some((item: LedgerAccount) => item.id === this.toAccountId)) {
       this.toAccountId = ''; removed = true;
     }
-    if (removed) { this.showError(ExpenseErrorField.Accounts, '所选账户已不可用，请重新选择'); }
+    if (removed) { this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_2'))); }
   }
 
   private natureChoicesChanged(): void {
@@ -390,10 +391,10 @@ export struct ExpenseEditor {
   private async chooseMapLocation(): Promise<void> {
     if (!this.active || this.mapBusy || this.attachmentBusy || this.saving || this.saved || this.conflicted) { return; }
     if (!canIUse('SystemCapability.Map.Core')) {
-      this.inform('当前设备不支持地图选点，请手动填写地址。'); return;
+      this.inform(I18nText.get($r('app.string.editor_3'))); return;
     }
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    if (context === undefined) { this.inform('暂时无法打开地图，请手动填写地址。'); return; }
+    if (context === undefined) { this.inform(I18nText.get($r('app.string.editor_4'))); return; }
     this.amountController.stopEditing();
     this.keyboardVisible = false;
     this.mapBusy = true;
@@ -411,7 +412,7 @@ export struct ExpenseEditor {
       const result = await sceneMap.chooseLocation(context, options);
       if (!this.active || version !== this.mapRequestVersion || !this.mapBusy) { return; }
       const address = result.address.trim();
-      if (address.length === 0) { this.inform('所选位置没有可用地址，请重新选点或手动填写。'); return; }
+      if (address.length === 0) { this.inform(I18nText.get($r('app.string.editor_5'))); return; }
       const location = locationFromDegrees(result.location.latitude, result.location.longitude);
       this.addressText = address;
       this.location = location;
@@ -422,11 +423,11 @@ export struct ExpenseEditor {
     } catch (error) {
       if (!this.active || version !== this.mapRequestVersion || !this.mapBusy) { return; }
       const code = (error as BusinessError).code;
-      const message = code === 1002600003 ? '地图身份校验未通过，请检查应用地图配置。' :
-        code === 1002600004 ? '当前应用尚未开通地图服务。' :
-        code === 1002600002 ? '地图连接失败，请检查网络后重试。' :
-        code === 801 ? '当前设备不支持地图选点。' : '地图选点暂不可用，请稍后重试。';
-      this.inform(message + '已保留原内容，也可以手动填写地址。');
+      const message = code === 1002600003 ? $r('app.string.editor_6') :
+        code === 1002600004 ? $r('app.string.editor_7') :
+        code === 1002600002 ? $r('app.string.editor_8') :
+        code === 801 ? $r('app.string.editor_9') : $r('app.string.editor_10');
+      this.inform(message + I18nText.get($r('app.string.editor_11')));
     } finally {
       if (version === this.mapRequestVersion) { this.mapBusy = false; }
     }
@@ -467,10 +468,10 @@ export struct ExpenseEditor {
     } catch (error) {
       if (!this.active) { return; }
       const message = (error as Error).message;
-      const reason = message === 'PACKAGE_SIZE' ? '图片为空或超过 32 MiB，请选择较小的图片' :
-        message === 'RESOURCE_FORMAT' ? '图片格式无法识别，请选择 PNG、JPG 或 WebP 图片' :
-        '图片读取或保存失败，请检查图片是否可用及设备存储空间';
-      this.showError(ExpenseErrorField.Attachments, reason + '。已添加的图片会保留，请检查后重试');
+      const reason = message === 'PACKAGE_SIZE' ? $r('app.string.editor_12') :
+        message === 'RESOURCE_FORMAT' ? $r('app.string.editor_13') :
+        $r('app.string.editor_14');
+      this.showError(ExpenseErrorField.Attachments, reason + I18nText.get($r('app.string.editor_15')));
     } finally { this.attachmentBusy = false; }
   }
 
@@ -602,8 +603,8 @@ export struct ExpenseEditor {
 
   private inform(message: string): void {
     try {
-      this.getUIContext().getPromptAction().showDialog({ title: '说明', message: message,
-        buttons: [{ text: '知道了', color: $r('app.color.xq_font_emphasize') }] });
+      this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.editor_16'), message: message,
+        buttons: [{ text: $r('app.string.amounttext_2'), color: $r('app.color.xq_font_emphasize') }] });
     } catch (error) { Diag.error('ExpenseEditor.inform', error); }
   }
 
@@ -632,8 +633,8 @@ export struct ExpenseEditor {
       } catch (_) {
         const field = this.transferTarget === 1 ? ExpenseErrorField.Fee :
           this.transferTarget === 2 ? ExpenseErrorField.Coupon : ExpenseErrorField.Amount;
-        const label = this.transferTarget === 1 ? '手续费' : this.transferTarget === 2 ? '还款优惠' : '转账金额';
-        this.showError(field, label + '超出范围，或还款优惠大于还款金额');
+        const label = this.transferTarget === 1 ? $r('app.string.detail_26') : this.transferTarget === 2 ? $r('app.string.detail_27') : $r('app.string.editor_17');
+        this.showError(field, label + I18nText.get($r('app.string.editor_18')));
       }
       return;
     }
@@ -646,10 +647,10 @@ export struct ExpenseEditor {
       if (this.editingDiscount) { this.discount = next; } else { this.expression = next; }
     } catch (error) {
       const code = (error as Error).message;
-      let message = this.editingDiscount ? '优惠金额无法计算或超出范围，请修改输入' : '金额无法计算或超出范围，请修改输入';
+      let message = this.editingDiscount ? I18nText.get($r('app.string.editor_19')) : I18nText.get($r('app.string.editor_20'));
       if (code === 'CURRENCY_MISMATCH' || code === 'INVALID_CURRENCY' || code === 'UNSUPPORTED_CURRENCY') {
-        message = '金额币种配置异常，请重新选择币种';
-      } else if (code === 'AMOUNT_PRECISION_EXCEEDED') { message = this.currencyCode + ' 最多支持 ' + this.amountCurrency().scale.toString() + ' 位小数'; }
+        message = I18nText.get($r('app.string.editor_21'));
+      } else if (code === 'AMOUNT_PRECISION_EXCEEDED') { message = this.currencyCode + I18nText.get($r('app.string.acctedit_11')) + this.amountCurrency().scale.toString() + I18nText.get($r('app.string.editor_22')); }
       this.showError(this.editingDiscount ? ExpenseErrorField.Discount : ExpenseErrorField.Amount, message);
     }
   }
@@ -681,8 +682,8 @@ export struct ExpenseEditor {
       const amount = this.isTransfer ? this.transferOutgoing() :
         ExpenseAmountInput.paidAmount(this.expression, this.effectiveDiscount(), this.amountCurrency());
       if (amount.minor !== BigInt(0) && this.currencyCode !== this.bookCurrencyId) {
-        if (this.previewRateLoading) { return '≈ 换算中…'; }
-        if (this.previewRateUnavailable || !this.previewRate) { return '≈ 暂不可用'; }
+        if (this.previewRateLoading) { return I18nText.get($r('app.string.editor_23')); }
+        if (this.previewRateUnavailable || !this.previewRate) { return I18nText.get($r('app.string.editor_24')); }
       }
       const target = currencyUnit(this.bookCurrencyId);
       const value = amount.minor === BigInt(0) ? Money.fromMinor(BigInt(0), target) :
@@ -776,16 +777,16 @@ export struct ExpenseEditor {
   @Builder
   private currencyPicker() {
     Column({ space: 12 }) {
-      Text('选择币种').fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
+      Text($r('app.string.editor_25')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
         .width('100%').constraintSize({ minHeight: 40 }).padding({ right: 48 })
-      Search({ value: this.currencySearch, placeholder: '搜索币种名称或代码' }).width('100%').height(40)
+      Search({ value: this.currencySearch, placeholder: $r('app.string.curr_17') }).width('100%').height(40)
         .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
         .backgroundColor($r('app.color.xq_exchange_form_field_background')).borderRadius(12)
         .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
         .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
         .onChange((value: string) => { this.currencySearch = value; }).id('expense-currency-search')
       if (this.currencyError) { Text(this.currencyError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').id('expense-currency-error') }
-      if (this.currencyChoices().length === 0) { Text('没有匹配的币种').fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
+      if (this.currencyChoices().length === 0) { Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
       List({ space: 8 }) {
         ForEach(this.currencyChoices(), (currency: CurrencyDefinition) => {
           ListItem() {
@@ -803,7 +804,7 @@ export struct ExpenseEditor {
               }.width('100%').constraintSize({ minHeight: 40 })
             }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 })
               .backgroundColor($r('app.color.xq_exchange_currency_card_background')).borderRadius(14)
-              .accessibilityText(currency.name + ' ' + currency.code + (this.currencyCode === currency.code ? '，当前币种' : ''))
+              .accessibilityText(currency.name + ' ' + currency.code + (this.currencyCode === currency.code ? $r('app.string.editor_26') : ''))
               .id('expense-currency-' + currency.code).onClick(() => { this.applyCurrency(currency.code); })
           }
         }, (currency: CurrencyDefinition) => currency.code)
@@ -839,7 +840,7 @@ export struct ExpenseEditor {
   private fxCard() {
     Column({ space: 12 }) {
       Row() {
-        Text('币种').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.editor_27')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
         Blank()
         Row({ space: 6 }) {
           CurrencyFlagBadge({ currencyCode: this.currencyCode, flagWidth: 24 })
@@ -848,16 +849,16 @@ export struct ExpenseEditor {
           if (this.editingEntry === undefined) {
             Image($r('app.media.lucide_chevron_down1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
           } else {
-            Text('只读').fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).flexShrink(0)
+            Text($r('app.string.editor_28')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).flexShrink(0)
           }
         }.constraintSize({ maxWidth: '78%' }).justifyContent(FlexAlign.End)
       }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center)
         .enabled(!this.saving && this.editingEntry === undefined && !this.quoteBusy)
-        .accessibilityText('选择币种，当前' + this.currencyCode).id('expense-currency-selector')
+        .accessibilityText(I18nText.get($r('app.string.editor_29')) + this.currencyCode).id('expense-currency-selector')
         .onClick(() => { this.selectCurrency(); })
         .bindSheet($$this.showCurrencyPicker, this.currencyPicker(), this.currencySheetOptions())
       if (this.editingEntry !== undefined) {
-        Text('历史账目的币种已锁定，保留原始金额及折算记录。').fontSize('12fp')
+        Text($r('app.string.editor_30')).fontSize('12fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%').id('expense-currency-readonly-reason')
       }
     }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 }).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
@@ -887,9 +888,9 @@ export struct ExpenseEditor {
         tagNames: this.tags.filter((item: TagChoice) => this.selectedTagIds.includes(item.id)).map((item: TagChoice) => item.name) }
     };
     await workspace.createPrepaid({ id: command.id, bookId: command.bookId,
-      name: this.prepaidName.trim() || this.merchantName.trim() || this.selected()?.name || '预付款', merchant: this.merchantName.trim(),
+      name: this.prepaidName.trim() || this.merchantName.trim() || this.selected()?.name || I18nText.get($r('app.string.editor_31')), merchant: this.merchantName.trim(),
       currencyId: this.currencyCode, expiryDate: '', note: this.note.trim(), includeInNetAssets: this.includeAssets },payment);
-    try { this.getUIContext().getPromptAction().showToast({ message: '已保存预付款，核销时计支出；可在账目页“预付款与核销”入口管理' }); }
+    try { this.getUIContext().getPromptAction().showToast({ message: $r('app.string.editor_32') }); }
     catch (error) { Diag.error('ExpenseEditor.savePrepaid', error); }
   }
 
@@ -898,7 +899,7 @@ export struct ExpenseEditor {
     if (!this.isIncome && !this.isTransfer && this.editingEntry === undefined) {
       Column({ space: 12 }) {
         Row() {
-          Text('预付款').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+          Text($r('app.string.editor_31')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
           Toggle({ type: ToggleType.Switch, isOn: this.prepaid }).selectedColor($r('app.color.xq_brand'))
             .enabled(!this.saving && !this.saved && !this.conflicted)
             .onChange((value: boolean) => {
@@ -913,12 +914,12 @@ export struct ExpenseEditor {
         }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center)
         if (this.prepaidMode()) {
           Column({ space: 12 }) {
-            Text('本次付款保留为预付余额，核销时再计入支出。').fontSize('12fp')
+            Text($r('app.string.editor_33')).fontSize('12fp')
               .fontColor($r('app.color.xq_font_secondary')).width('100%')
             Column({ space: 8 }) {
-              Text('项目名称（选填）').fontSize('14fp').fontWeight(FontWeight.Regular)
+              Text($r('app.string.editor_34')).fontSize('14fp').fontWeight(FontWeight.Regular)
                 .fontColor($r('app.color.xq_font_secondary')).width('100%')
-              TextInput({ text: this.prepaidName, placeholder: '例如：餐费充值、课程预付' })
+              TextInput({ text: this.prepaidName, placeholder: $r('app.string.editor_35') })
                 .fontSize('14fp').fontWeight(FontWeight.Regular).height(48).width('100%').maxLength(40)
                 .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
                 .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).padding({ left: 14, right: 14 })
@@ -938,8 +939,8 @@ export struct ExpenseEditor {
   @Builder
   private prepaidRules() {
     Column({space:12}) {
-      Row() { Text('核销时计入预算').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary')).layoutWeight(1); Toggle({type:ToggleType.Switch,isOn:this.includeBudget}).selectedColor($r('app.color.xq_brand')).enabled(!this.saving).onChange((value:boolean)=>{this.includeBudget=value;}) }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center)
-      Row() { Text('预付款计入净资产').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary')).layoutWeight(1); Toggle({type:ToggleType.Switch,isOn:this.includeAssets}).selectedColor($r('app.color.xq_brand')).enabled(!this.saving).onChange((value:boolean)=>{this.includeAssets=value;}) }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center)
+      Row() { Text($r('app.string.editor_36')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary')).layoutWeight(1); Toggle({type:ToggleType.Switch,isOn:this.includeBudget}).selectedColor($r('app.color.xq_brand')).enabled(!this.saving).onChange((value:boolean)=>{this.includeBudget=value;}) }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center)
+      Row() { Text($r('app.string.editor_37')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary')).layoutWeight(1); Toggle({type:ToggleType.Switch,isOn:this.includeAssets}).selectedColor($r('app.color.xq_brand')).enabled(!this.saving).onChange((value:boolean)=>{this.includeAssets=value;}) }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center)
     }.padding({ left: 16, right: 16, top: 12, bottom: 12 }).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
   }
 
@@ -951,7 +952,7 @@ export struct ExpenseEditor {
       if (this.isTransfer) {
         this.transferOutgoing();
         if (this.isRepayment() && this.accounts.find((item: LedgerAccount) => item.id === this.toAccountId)?.kind !== 'liability') {
-          this.showError(ExpenseErrorField.Accounts, '请选择负债账户作为还款账户'); return;
+          this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_38'))); return;
         }
       }
       const gross = ExpenseAmountInput.evaluate(this.expression, this.amountCurrency());
@@ -960,14 +961,14 @@ export struct ExpenseEditor {
       if (gross.minor <= BigInt(0) || reduction.minor < BigInt(0) || paid.minor <= BigInt(0)) {
         const field = !this.isIncome && !this.isTransfer && gross.minor > BigInt(0) ?
           ExpenseErrorField.Discount : ExpenseErrorField.Amount;
-        this.showError(field, field === ExpenseErrorField.Discount ? '优惠须小于原金额' : '金额须大于 0'); return;
+        this.showError(field, field === ExpenseErrorField.Discount ? I18nText.get($r('app.string.editor_39')) : I18nText.get($r('app.string.editor_40'))); return;
       }
-      if (!this.isTransfer && !this.prepaidMode() && this.selectedId.length === 0) { this.showError(ExpenseErrorField.Category, '请选择收支分类'); return; }
+      if (!this.isTransfer && !this.prepaidMode() && this.selectedId.length === 0) { this.showError(ExpenseErrorField.Category, I18nText.get($r('app.string.editor_41'))); return; }
       if (this.isTransfer && (!this.accountId || !this.toAccountId || this.accountId === this.toAccountId)) {
-        this.showError(ExpenseErrorField.Accounts, '请选择两个不同的转出和转入账户'); return;
+        this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_42'))); return;
       }
       if (this.prepaidMode() && !this.accountId) {
-        this.showError(ExpenseErrorField.Accounts, '预付款需要选择付款账户');
+        this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_43')));
         this.keyboardVisible = false;
         this.optionKind = 1;
         this.showOptions = true;
@@ -994,7 +995,7 @@ export struct ExpenseEditor {
     } catch (error) {
       if (this.saving) { this.saving = false; this.onSavingChange(false); }
       this.showError(ExpenseErrorField.Amount, (error as Error).message === 'FX_SAVE_UNAVAILABLE' ?
-        '无法获取换算汇率，尚未保存。请稍后重试，或到“汇率转换”设置手动汇率' : '请检查金额和小数位后重试');
+        I18nText.get($r('app.string.editor_44')) : I18nText.get($r('app.string.editor_45')));
       return;
     }
     try {
@@ -1029,17 +1030,17 @@ export struct ExpenseEditor {
       this.saved = true;
       this.onSaved(command.localDate);
     } catch (error) {
-      if (this.prepaidMode()) { this.showError(ExpenseErrorField.Save,'预付款保存未确认，请到“预付款与核销”中检查，避免重复付款'); return; }
+      if (this.prepaidMode()) { this.showError(ExpenseErrorField.Save,I18nText.get($r('app.string.editor_46'))); return; }
       if (this.editingEntry !== undefined && (error as Error).message === 'TRANSACTION_CHANGED') {
         this.conflicted = true;
-        this.showError(ExpenseErrorField.Save, '账目已变更或删除，请返回详情刷新后再编辑');
+        this.showError(ExpenseErrorField.Save, I18nText.get($r('app.string.editor_47')));
         return;
       }
       if ((error as Error).message.includes('RECOVERY_EXCEEDS_PAID')) {
-        this.showError(ExpenseErrorField.Save, '实付金额不能低于已经报销和退款的合计金额，请先调整回款记录'); return;
+        this.showError(ExpenseErrorField.Save, I18nText.get($r('app.string.editor_48'))); return;
       }
       // A retained id prevents a retry from recording the same command twice after an uncertain failure.
-      this.showError(ExpenseErrorField.Save, '保存未确认，请勿重复记账。关闭后检查首页，或稍后重试');
+      this.showError(ExpenseErrorField.Save, I18nText.get($r('app.string.editor_49')));
     } finally { this.saving = false; this.onSavingChange(false); }
   }
 
@@ -1071,7 +1072,7 @@ export struct ExpenseEditor {
     }.width(compact ? 56 : '25%').height(compact ? 48 : 80).justifyContent(FlexAlign.Center)
       .opacity(secondRow ? 1 - this.categoryCollapse / 80 : 1)
       .id('expense-category-' + item.id + (compact ? '-compact' : ''))
-      .accessibilityText('收支分类' + item.name).onClick(() => { this.choose(item); })
+      .accessibilityText(I18nText.get($r('app.string.catmgmt_2')) + item.name).onClick(() => { this.choose(item); })
   }
 
   @Builder
@@ -1079,10 +1080,10 @@ export struct ExpenseEditor {
     Stack({ alignContent: Alignment.TopEnd }) {
       Column() {
         Row() {
-          Text(this.prepaidMode() ? '核销分类（预设）' : this.isIncome ? '收入分类' : '支出分类').fontSize('14fp').fontWeight(FontWeight.Regular)
+          Text(this.prepaidMode() ? $r('app.string.editor_50') : this.isIncome ? $r('app.string.catmgmt_25') : $r('app.string.catmgmt_24')).fontSize('14fp').fontWeight(FontWeight.Regular)
             .fontColor($r('app.color.xq_font_secondary')).margin({ left: 8 }).id('expense-category-title')
           Blank()
-          this.managementButton('管理分类', 'categories', 'expense-manage-categories')
+          this.managementButton(I18nText.get($r('app.string.editor_51')), 'categories', 'expense-manage-categories')
         }.constraintSize({ minHeight: 32 }).width('100%').alignItems(VerticalAlign.Center)
         Swiper() {
           ForEach(Array.from({ length: Math.ceil(this.roots().length / this.categoryPageSize()) }, (_value: number, index: number) => index), (page: number) => {
@@ -1135,25 +1136,25 @@ export struct ExpenseEditor {
   private spendingNatureSelector() {
     Column({ space: 12 }) {
       Row({ space: 6 }) {
-        Text('预算分类').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.detail_31')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
         Image($r('app.media.lucide_info1')).width(16).height(16).fillColor($r('app.color.xq_icon_tertiary'))
-          .accessibilityText('查看预算分类说明')
+          .accessibilityText($r('app.string.editor_52'))
           .onClick(() => { this.activeHelp = this.activeHelp === 'nature' ? '' : 'nature'; })
           .bindPopup(this.activeHelp === 'nature', {
-            message: '用于月度分类预算和支出目的分析；可以不选，不影响金额、账户或收支分类。',
+            message: I18nText.get($r('app.string.editor_53')),
             placement: Placement.Top, autoCancel: true,
             onStateChange: (event) => { if (!event.isVisible && this.activeHelp === 'nature') { this.activeHelp = ''; } }
           })
         Blank()
         if (this.selectedNatureId.length > 0) {
-          Button('清除', { type: ButtonType.Capsule }).height(28).fontSize('12fp')
+          Button($r('app.string.editor_54'), { type: ButtonType.Capsule }).height(28).fontSize('12fp')
             .fontColor($r('app.color.xq_font_secondary')).backgroundColor(Color.Transparent)
             .id('expense-nature-clear').onClick(() => { this.selectedNatureId = ''; })
         }
-        this.managementButton('管理', 'natures', 'expense-manage-natures')
+        this.managementButton(I18nText.get($r('app.string.editor_55')), 'natures', 'expense-manage-natures')
       }.constraintSize({ minHeight: 32 }).width('100%').alignItems(VerticalAlign.Center)
       if (this.spendingNatures.length === 0) {
-        Text('暂无预算分类，可通过右上角管理入口新建。').fontSize('12fp')
+        Text($r('app.string.editor_56')).fontSize('12fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%')
       }
       Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
@@ -1205,10 +1206,10 @@ export struct ExpenseEditor {
           }
         }.height(28).padding({ left: 8, right: 8 }).margin({ right: 8, bottom: 8 })
           .backgroundColor($r('app.color.xq_app_surface_page'))
-          .accessibilityText('移除标签' + tag.name).id('expense-tag-' + tag.id)
+          .accessibilityText(I18nText.get($r('app.string.editor_57')) + tag.name).id('expense-tag-' + tag.id)
           .onClick(() => { this.toggleTag(tag.id); })
       }, (tag: TagChoice) => tag.id)
-      Button('＋ 添加标签', { type: ButtonType.Capsule }).height(28).padding({ left: 10, right: 10 })
+      Button($r('app.string.editor_58'), { type: ButtonType.Capsule }).height(28).padding({ left: 10, right: 10 })
         .margin({ right: 8, bottom: 8 }).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         .backgroundColor($r('app.color.xq_app_surface_page'))
         .id('expense-add-tags').onClick(() => { this.openTagPicker(); })
@@ -1220,11 +1221,11 @@ export struct ExpenseEditor {
   private tagPicker() {
     Column({ space: 12 }) {
       Row() {
-        Text('选择标签').fontSize('20fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+        Text($r('app.string.editor_59')).fontSize('20fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
         Blank()
-        this.managementButton('管理', 'tags', 'expense-manage-tags')
+        this.managementButton(I18nText.get($r('app.string.editor_55')), 'tags', 'expense-manage-tags')
       }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
-      TextInput({ text: this.tagSearch, placeholder: '搜索标签' }).height(40).fontSize('14fp')
+      TextInput({ text: this.tagSearch, placeholder: $r('app.string.editor_60') }).height(40).fontSize('14fp')
         .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
         .backgroundColor($r('app.color.xq_exchange_form_field_background')).borderRadius(12)
         .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).padding({ left: 14, right: 14 })
@@ -1244,15 +1245,15 @@ export struct ExpenseEditor {
             }.height(48).width('100%')
           }, (tag: TagChoice) => tag.id)
           if (this.tags.length === 0) {
-            Button('添加标签').fontSize('14fp').fontColor($r('app.color.xq_font_emphasize'))
+            Button($r('app.string.editor_61')).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize'))
               .backgroundColor(Color.Transparent).onClick(() => { this.openManagement('tags'); })
           } else if (!this.tags.some((tag: TagChoice) => tag.name.toLowerCase().includes(this.tagSearch.trim().toLowerCase()))) {
-            Text('没有匹配的标签').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(16)
+            Text($r('app.string.editor_62')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(16)
           }
         }.width('100%')
       }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       Column() {
-        Button('完成（已选 ' + this.selectedTagIds.length + '）', { type: ButtonType.Capsule })
+        Button(I18nText.get($r('app.string.editor_63')) + this.selectedTagIds.length + '）', { type: ButtonType.Capsule })
           .width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
           .id('expense-tag-done').onClick(() => { this.showTagPicker = false; })
@@ -1265,8 +1266,8 @@ export struct ExpenseEditor {
   private ruleSelect(budget: boolean) {
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) {
-        Select([{ value: '计入' }, { value: '不计入' }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
-          .value((budget ? this.includeBudget : this.includeAssets) ? '计入' : '不计入')
+        Select([{ value: $r('app.string.detail_29') }, { value: $r('app.string.detail_30') }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
+          .value((budget ? this.includeBudget : this.includeAssets) ? $r('app.string.detail_29') : $r('app.string.detail_30'))
           .font({ size: '14fp' }).fontColor($r('app.color.xq_font_primary')).height(32).width(88)
           .optionFontColor($r('app.color.xq_font_primary'))
           .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
@@ -1277,8 +1278,8 @@ export struct ExpenseEditor {
             if (budget) { this.includeBudget = index === 0; } else { this.includeAssets = index === 0; }
           })
       } else {
-        Select([{ value: '计入' }, { value: '不计入' }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
-          .value((budget ? this.includeBudget : this.includeAssets) ? '计入' : '不计入')
+        Select([{ value: $r('app.string.detail_29') }, { value: $r('app.string.detail_30') }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
+          .value((budget ? this.includeBudget : this.includeAssets) ? $r('app.string.detail_29') : $r('app.string.detail_30'))
           .font({ size: '14fp' }).fontColor($r('app.color.xq_font_primary')).height(32).width(88)
           .optionFontColor($r('app.color.xq_font_primary'))
           .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
@@ -1289,8 +1290,8 @@ export struct ExpenseEditor {
           })
       }
     } else {
-      Select([{ value: '计入' }, { value: '不计入' }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
-        .value((budget ? this.includeBudget : this.includeAssets) ? '计入' : '不计入')
+      Select([{ value: $r('app.string.detail_29') }, { value: $r('app.string.detail_30') }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
+        .value((budget ? this.includeBudget : this.includeAssets) ? $r('app.string.detail_29') : $r('app.string.detail_30'))
         .font({ size: '14fp' }).fontColor($r('app.color.xq_font_primary')).height(32).width(88)
         .optionFontColor($r('app.color.xq_font_primary'))
         .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
@@ -1306,25 +1307,25 @@ export struct ExpenseEditor {
   private rules() {
     Row({ space: 8 }) {
       if (!this.isIncome && !this.isTransfer) {
-        Text('预算').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.budget_4')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
         Image($r('app.media.lucide_info1')).width(16).height(16).fillColor($r('app.color.xq_icon_tertiary'))
-          .accessibilityText('查看预算说明')
+          .accessibilityText($r('app.string.editor_64'))
           .onClick(() => { this.activeHelp = this.activeHelp === 'budget' ? '' : 'budget'; })
           .bindPopup(this.activeHelp === 'budget', {
-            message: '计入后，实付金额参与预算统计；不计入则不占用预算。',
+            message: I18nText.get($r('app.string.editor_65')),
             placement: Placement.Top, autoCancel: true,
             onStateChange: (event) => { if (!event.isVisible && this.activeHelp === 'budget') { this.activeHelp = ''; } }
           })
         this.ruleSelect(true)
         Blank()
       }
-      Text('资产').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
+      Text($r('app.string.accounts_18')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
       Image($r('app.media.lucide_info1')).width(16).height(16).fillColor($r('app.color.xq_icon_tertiary'))
-        .accessibilityText('查看资产说明')
+        .accessibilityText($r('app.string.editor_66'))
         .onClick(() => { this.activeHelp = this.activeHelp === 'assets' ? '' : 'assets'; })
         .bindPopup(this.activeHelp === 'assets', {
-          message: this.isTransfer ? '计入后，同时改变转出和转入账户余额；不计入则双方余额都不改变。' :
-            '计入后，影响所选账户余额；不计入或未选择账户时不影响余额。',
+          message: this.isTransfer ? I18nText.get($r('app.string.editor_67')) :
+            I18nText.get($r('app.string.editor_68')),
           placement: Placement.Top, autoCancel: true,
           onStateChange: (event) => { if (!event.isVisible && this.activeHelp === 'assets') { this.activeHelp = ''; } }
         })
@@ -1378,7 +1379,7 @@ export struct ExpenseEditor {
   private transferAccountSide(outgoing: boolean) {
     Column({ space: 10 }) {
       Row() {
-        Text(outgoing ? '转出账户' : '转入账户').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+        Text(outgoing ? $r('app.string.detail_9') : $r('app.string.detail_10')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           .id(outgoing ? 'expense-account-label' : 'expense-to-account-label')
       }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center)
       Row({ space: 8 }) {
@@ -1390,7 +1391,7 @@ export struct ExpenseEditor {
             iconVariant: this.accountProfiles.find((item: AccountProfile) => item.id === (outgoing ? this.accountId : this.toAccountId))!.iconVariant,
             diameter: 18 }).flexShrink(0)
         }
-        Text(this.accounts.find((item: LedgerAccount) => item.id === (outgoing ? this.accountId : this.toAccountId))?.name || '选择账户')
+        Text(this.accounts.find((item: LedgerAccount) => item.id === (outgoing ? this.accountId : this.toAccountId))?.name || $r('app.string.editor_69'))
           .fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
           .layoutWeight(1).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
           .id(outgoing ? 'expense-account-value' : 'expense-to-account-value')
@@ -1405,7 +1406,7 @@ export struct ExpenseEditor {
   private attachmentSection() {
     Column({ space: 12 }) {
       Row() {
-        Text('图片附件').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.detail_11')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
         Blank()
         Text(`${this.attachments.length} / 9`).fontSize('12fp').fontWeight(FontWeight.Regular)
           .fontColor($r('app.color.xq_font_tertiary'))
@@ -1415,12 +1416,12 @@ export struct ExpenseEditor {
           Stack({ alignContent: Alignment.TopEnd }) {
             Image('file://' + attachment.filePath).width('100%').height('100%')
               .objectFit(ImageFit.Cover).backgroundColor($r('app.color.xq_app_surface_page'))
-              .accessibilityText('已添加的账目图片')
+              .accessibilityText($r('app.string.editor_70'))
             Button({ type: ButtonType.Circle }) {
               Image($r('app.media.lucide_x1')).width(14).height(14).fillColor(Color.White)
             }.width(24).height(24).padding(0).backgroundColor('#99000000').margin(4)
               .enabled(!this.attachmentBusy && !this.saving && !this.saved && !this.conflicted)
-              .accessibilityText('删除图片').onClick(() => { this.removeAttachment(attachment.sha256); })
+              .accessibilityText($r('app.string.editor_71')).onClick(() => { this.removeAttachment(attachment.sha256); })
           }.width(84).height(84).borderRadius(8).clip(true).margin({ right: 10, bottom: 10 })
         }, (attachment: ExpenseImageAttachment) => attachment.sha256)
         if (this.attachments.length < 9) {
@@ -1428,7 +1429,7 @@ export struct ExpenseEditor {
             Column({ space: 6 }) {
               if (this.attachmentBusy) {
                 LoadingProgress().width(24).height(24).color($r('app.color.xq_icon_secondary'))
-                Text('读取中').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+                Text($r('app.string.calib_27')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
               } else {
                 Image($r('app.media.lucide_camera1')).width(28).height(28)
                   .fillColor($r('app.color.xq_icon_tertiary'))
@@ -1437,7 +1438,7 @@ export struct ExpenseEditor {
           }.width(84).height(84).padding(0).borderRadius(8)
             .backgroundColor($r('app.color.xq_app_surface_page')).margin({ right: 10, bottom: 10 })
             .enabled(!this.attachmentBusy && !this.saving && !this.saved && !this.conflicted)
-            .accessibilityText(this.attachmentBusy ? '正在读取图片' : '添加原图')
+            .accessibilityText(this.attachmentBusy ? $r('app.string.editor_72') : $r('app.string.editor_73'))
             .id('expense-attachment-add').onClick(() => { this.chooseImages(); })
         }
       }.width('100%').id('expense-attachment-list')
@@ -1450,10 +1451,10 @@ export struct ExpenseEditor {
     Column({ space: 12 }) {
       Column({ space: 8 }) {
         Row() {
-          Text('备注（选填）').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.acctedit_24')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
             .width('100%')
         }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center)
-        TextArea({ text: this.note, placeholder: '点击输入备注' }).id('expense-note').height(112).width('100%')
+        TextArea({ text: this.note, placeholder: $r('app.string.editor_74') }).id('expense-note').height(112).width('100%')
           .fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary'))
           .placeholderFont({ size: '14fp', weight: FontWeight.Regular })
           .placeholderColor($r('app.color.xq_font_secondary'))
@@ -1478,7 +1479,7 @@ export struct ExpenseEditor {
       this.fxCard()
       if (this.isTransfer) {
         Row() {
-          Text('用途').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.editor_75')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           Blank()
           Text(transferPurposeLabel(this.transferPurpose)).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
           Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
@@ -1492,9 +1493,9 @@ export struct ExpenseEditor {
               Image($r('app.media.lucide_arrow_left_right1')).width(22).height(22).fillColor($r('app.color.xq_icon_secondary'))
             }.width(44).height(44).padding(0).backgroundColor(Color.Transparent)
               .enabled(!this.saving && !this.saved && !this.conflicted).id('transfer-swap-accounts')
-              .accessibilityText('交换转出和转入账户').onClick(() => {
+              .accessibilityText($r('app.string.editor_76')).onClick(() => {
                 if (this.isRepayment() && this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.kind !== 'liability') {
-                  this.showError(ExpenseErrorField.Accounts, '还款的转入账户须为负债账户'); return;
+                  this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_77'))); return;
                 }
                 const previous = this.accountId; this.accountId = this.toAccountId; this.toAccountId = previous;
                 this.clearFieldError(ExpenseErrorField.Accounts);
@@ -1502,7 +1503,7 @@ export struct ExpenseEditor {
             this.transferAccountSide(false)
           }.width('100%')
           if (this.errorText.length > 0 && this.errorField === ExpenseErrorField.Accounts) { this.errorMessage() }
-          Text(this.isRepayment() ? '本金与还款优惠不计入收支，手续费计入支出。' : '本金不计入收支，手续费计入支出。')
+          Text(this.isRepayment() ? $r('app.string.editor_78') : $r('app.string.editor_79'))
             .fontSize('12fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
             .width('100%').textAlign(TextAlign.Start).margin({ top: 4 }).id('transfer-accounts-help')
         }.padding({ left: 16, right: 16, top: 12, bottom: 12 }).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
@@ -1512,7 +1513,7 @@ export struct ExpenseEditor {
         if (!this.isTransfer) {
           // Direct state binding keeps account changes visible after the Sheet closes.
           Row({ space: 12 }) {
-            Text(this.isIncome ? '收款账户' : '付款账户').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+            Text(this.isIncome ? $r('app.string.editor_80') : $r('app.string.editor_81')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
               .id('expense-account-label')
             Blank()
             Row({ space: 6 }) {
@@ -1522,7 +1523,7 @@ export struct ExpenseEditor {
                   iconVariant: this.accountProfiles.find((item: AccountProfile) => item.id === this.accountId)!.iconVariant,
                   diameter: 18 }).flexShrink(0)
               }
-              Text(this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.name || (this.prepaidMode() ? '请选择付款账户' : '不使用账户'))
+              Text(this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.name || (this.prepaidMode() ? $r('app.string.editor_82') : $r('app.string.detail_8')))
                 .fontSize('14fp').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 .fontColor($r('app.color.xq_font_primary')).flexShrink(1).id('expense-account-value')
             }.constraintSize({ maxWidth: '70%' }).alignItems(VerticalAlign.Center)
@@ -1534,7 +1535,7 @@ export struct ExpenseEditor {
           Divider().color($r('app.color.xq_comp_background_tertiary'))
         }
         Row({ space: 10 }) {
-          Text('时间').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.detail_38')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           Blank()
           Text(this.occurredAtLabel).fontSize('14fp').maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.xq_font_primary'))
@@ -1543,9 +1544,9 @@ export struct ExpenseEditor {
         }.constraintSize({ minHeight: 32 }).width('100%').alignItems(VerticalAlign.Center).onClick(() => { this.pickDate(); })
         Divider().color($r('app.color.xq_comp_background_tertiary'))
         Row({ space: 12 }) {
-          Text('商户').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-          TextInput({ text: this.merchantName, placeholder: '填写商户（选填）' })
-            .id('expense-merchant').accessibilityText('商户').layoutWeight(1).height(48).fontSize('14fp')
+          Text($r('app.string.detail_35')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+          TextInput({ text: this.merchantName, placeholder: $r('app.string.editor_83') })
+            .id('expense-merchant').accessibilityText($r('app.string.detail_35')).layoutWeight(1).height(48).fontSize('14fp')
             .fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary'))
             .placeholderFont({ size: '14fp', weight: FontWeight.Regular })
             .placeholderColor($r('app.color.xq_font_secondary'))
@@ -1561,9 +1562,9 @@ export struct ExpenseEditor {
         }.width('100%').padding({ top: 8, bottom: 8 })
         Divider().color($r('app.color.xq_comp_background_tertiary'))
         Row({ space: 12 }) {
-          Text('地址').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-          TextInput({ text: this.addressText, placeholder: '填写地址（选填）' })
-            .id('expense-address').accessibilityText('地址').layoutWeight(1).height(48).fontSize('14fp')
+          Text($r('app.string.detail_36')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+          TextInput({ text: this.addressText, placeholder: $r('app.string.editor_84') })
+            .id('expense-address').accessibilityText($r('app.string.detail_36')).layoutWeight(1).height(48).fontSize('14fp')
             .fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary'))
             .placeholderFont({ size: '14fp', weight: FontWeight.Regular })
             .placeholderColor($r('app.color.xq_font_secondary'))
@@ -1576,7 +1577,7 @@ export struct ExpenseEditor {
             .onEditChange((editing: boolean) => { this.noteEditing = editing; })
             .onChange((value: string) => { this.changeAddress(value); })
             .onSubmit(() => { this.focusAmountAfterFrame(); })
-          Button(this.mapBusy ? '打开中' : '地图选点', { type: ButtonType.Capsule })
+          Button(this.mapBusy ? $r('app.string.map_9') : $r('app.string.editor_85'), { type: ButtonType.Capsule })
             .height(28).fontSize('12fp').fontWeight(FontWeight.Medium).padding({ left: 10, right: 10 })
             .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
             .enabled(!this.mapBusy && !this.attachmentBusy && !this.saving && !this.saved && !this.conflicted)
@@ -1591,7 +1592,7 @@ export struct ExpenseEditor {
             Divider().color($r('app.color.xq_app_surface_page'))
           }
           Row() {
-            Text('待报销').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
+            Text($r('app.string.editor_86')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
             Blank()
             Toggle({ type: ToggleType.Switch, isOn: this.reimbursementPending })
               .selectedColor($r('app.color.xq_brand'))
@@ -1607,7 +1608,7 @@ export struct ExpenseEditor {
       }
       if (this.isTransfer) {
         Row() {
-          Text('手续费计入预算').fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.editor_87')).fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
           Blank()
           Toggle({ type: ToggleType.Switch, isOn: this.feeBudget }).selectedColor($r('app.color.xq_brand'))
             .onChange((value: boolean) => { this.feeBudget = value; }).id('transfer-fee-budget')
@@ -1636,7 +1637,7 @@ export struct ExpenseEditor {
 
   private accountCardBalance(id: string): string {
     const profile = this.accountCardProfile(id);
-    if (profile === undefined) { return '余额暂不可用'; }
+    if (profile === undefined) { return I18nText.get($r('app.string.editor_88')); }
     const balance = Money.fromMinorText(profile.balanceMinor, currencyUnit(profile.currencyId));
     const parts = (balance.minor < BigInt(0) ? balance.negate() : balance).toDecimalString().split('.');
     return (balance.minor < BigInt(0) ? '−' : '') + parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (parts.length > 1 ? '.' + parts[1] : '') + ' ' + profile.currencyId;
@@ -1680,7 +1681,7 @@ export struct ExpenseEditor {
         id.length === 0 ? $r('app.color.xq_exchange_currency_card_background') : $r('app.color.xq_app_surface_card'))
       .enabled(!this.saving && !this.saved && !this.conflicted)
       .accessibilityText(name + (id.length > 0 ? '，' + this.accountCardBalance(id) : ''))
-      .accessibilityDescription((this.optionKind === 2 ? this.toAccountId : this.accountId) === id ? '已选中' : '未选中')
+      .accessibilityDescription((this.optionKind === 2 ? this.toAccountId : this.accountId) === id ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
       .id('expense-account-option-' + (id || 'none'))
       .onClick(() => {
         if (this.optionKind === 2) { this.toAccountId = id; } else { this.accountId = id; }
@@ -1714,7 +1715,7 @@ export struct ExpenseEditor {
   private optionSheet() {
     Column({ space: 12 }) {
       Row({ space: 8 }) {
-        Text(this.optionKind === 3 ? '转账用途' : this.optionKind === 0 ? (this.activeCategories().find((item: ExpenseCategory) => item.id === this.parentId)?.name || '选择收支分类') : (this.isTransfer ? (this.optionKind === 2 ? '转入账户' : '转出账户') : this.isIncome ? '收款账户' : '付款账户'))
+        Text(this.optionKind === 3 ? $r('app.string.editor_89') : this.optionKind === 0 ? (this.activeCategories().find((item: ExpenseCategory) => item.id === this.parentId)?.name || $r('app.string.editor_90')) : (this.isTransfer ? (this.optionKind === 2 ? $r('app.string.detail_10') : $r('app.string.detail_9')) : this.isIncome ? $r('app.string.editor_80') : $r('app.string.editor_81')))
           .fontSize('20fp').fontWeight(this.optionKind === 0 ? FontWeight.Bold : FontWeight.Medium)
           .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1722,7 +1723,7 @@ export struct ExpenseEditor {
           Button({ type: ButtonType.Capsule }) {
             Row({ space: 6 }) {
               Image($r('app.media.lucide_plus1')).width(16).height(16).fillColor($r('app.color.xq_font_emphasize'))
-              Text('新增账户').fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_emphasize'))
+              Text($r('app.string.editor_91')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_emphasize'))
             }
           }.height(36).padding({ left: 8, right: 8 })
             .backgroundColor(Color.Transparent).enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)
@@ -1746,7 +1747,7 @@ export struct ExpenseEditor {
                 }.width('100%')
               }.height(52).width('100%').padding({ left: 16, right: 16 }).borderRadius(12)
                 .backgroundColor(this.transferPurpose === item.key ? $r('app.color.xq_comp_emphasize_tertiary') : Color.Transparent)
-                .accessibilityText(item.label).accessibilityDescription(this.transferPurpose === item.key ? '已选中' : '未选中')
+                .accessibilityText(item.label).accessibilityDescription(this.transferPurpose === item.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
                 .id('transfer-purpose-option-' + item.key)
                 .onClick(() => {
                   this.transferPurpose = item.key;
@@ -1760,7 +1761,7 @@ export struct ExpenseEditor {
         }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .id('transfer-purpose-options')
       } else if (this.optionKind === 0) {
-        Text('已选中父分类；关闭可保留，或继续选择子分类').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.editor_92')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         Scroll() {
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(this.children(), (item: ExpenseCategory) => { this.categoryItem(item) }, (item: ExpenseCategory) => item.id)
@@ -1769,12 +1770,12 @@ export struct ExpenseEditor {
       } else {
         Scroll() {
           Column({ space: 8 }) {
-            if (!this.isTransfer && !this.prepaidMode()) { this.accountOption('', '不使用账户') }
+            if (!this.isTransfer && !this.prepaidMode()) { this.accountOption('', I18nText.get($r('app.string.detail_8'))) }
             ForEach(this.accountOptions(), (item: LedgerAccount) => {
               this.accountOption(item.id, item.name)
             }, (item: LedgerAccount) => item.id)
             if (this.accountOptions().length === 0) {
-              Text(this.prepaidMode() ? '预付款需要付款账户，请点击上方新增账户后继续保存。' : this.isTransfer ? '暂无可选账户，请新增账户或检查转出、转入账户是否不同。' : '暂无账户，可点击上方新增账户，也可以不使用账户记账。')
+              Text(this.prepaidMode() ? $r('app.string.editor_93') : this.isTransfer ? $r('app.string.editor_94') : $r('app.string.editor_95'))
                 .fontSize('12fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
                 .padding(12).width('100%')
             }
@@ -1784,12 +1785,12 @@ export struct ExpenseEditor {
       }
       if (this.optionKind === 0) {
         Row({ space: 12 }) {
-          Button('管理分类', { type: ButtonType.Capsule })
+          Button($r('app.string.editor_51'), { type: ButtonType.Capsule })
             .height(44).layoutWeight(1).fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)
             .id(EXPENSE_OPTION_MANAGE_ID).onClick(() => { this.openManagement('categories'); })
-          Button('关闭').layoutWeight(1).height(44).fontSize('14fp')
+          Button($r('app.string.editor_96')).layoutWeight(1).height(44).fontSize('14fp')
             .backgroundColor($r('app.color.xq_app_surface_page'))
             .fontColor($r('app.color.xq_font_primary')).onClick(() => { this.showOptions = false; })
         }.width('100%')
@@ -1807,7 +1808,7 @@ export struct ExpenseEditor {
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) {
         Row() {
-          Button('继续输入金额', { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+          Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
             .backgroundColor(Color.Transparent)
             .systemMaterial(this.sheetMaterial)
             .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
@@ -1817,7 +1818,7 @@ export struct ExpenseEditor {
           .id(EXPENSE_RESUME_SURFACE_IMMERSIVE_ID)
       } else {
         Row() {
-          Button('继续输入金额', { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+          Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
             .backgroundColor(Color.Transparent)
             .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
             .onClick(() => { this.focusAmount(); })
@@ -1828,7 +1829,7 @@ export struct ExpenseEditor {
       }
     } else {
       Row() {
-        Button('继续输入金额', { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+        Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
           .backgroundColor(Color.Transparent)
           .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
           .onClick(() => { this.focusAmount(); })
@@ -1842,7 +1843,7 @@ export struct ExpenseEditor {
   @Builder
   private transferExtraChip(target: number) {
     Row({ space: 6 }) {
-      Text(target === 1 ? '手续费' : '还款优惠').fontSize('12fp')
+      Text(target === 1 ? $r('app.string.detail_26') : $r('app.string.detail_27')).fontSize('12fp')
       Text(target === 1 ? this.transferFee : this.transferCoupon).id(target === 1 ? 'transfer-fee-expression' : 'transfer-coupon-expression').fontSize('14fp').fontColor(this.transferTarget === target ? $r('app.color.xq_font_on_primary') : this.transactionColor(target === 1 ? 'expense' : 'transfer')).fontFamily('XiaoQiaoDINMedium').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).flexShrink(1)
     }.height(32).padding({ left: 10, right: 10 }).constraintSize({ maxWidth: '38%' }).borderRadius(10)
       .backgroundColor(this.transferTarget === target ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_keyboard'))
@@ -1855,7 +1856,7 @@ export struct ExpenseEditor {
     Row({ space: 8 }) {
       if (!this.isIncome && !this.isTransfer) {
         Row({ space: 8 }) {
-          Text('优惠').fontSize('12fp').fontWeight(FontWeight.Medium)
+          Text($r('app.string.editor_98')).fontSize('12fp').fontWeight(FontWeight.Medium)
             .fontColor(this.editingDiscount ? $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_secondary'))
           Text(this.discount).id('expense-discount').maxLines(1).flexShrink(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis }).fontSize('14fp').fontFamily('XiaoQiaoDINMedium').fontWeight(FontWeight.Medium)
@@ -1863,7 +1864,7 @@ export struct ExpenseEditor {
         }.height(32).constraintSize({ maxWidth: '48%' }).flexShrink(0)
           .padding({ left: 12, right: 12 }).borderRadius(10)
           .backgroundColor(this.editingDiscount ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_keyboard'))
-          .id('expense-discount-control').accessibilityText('编辑优惠金额')
+          .id('expense-discount-control').accessibilityText($r('app.string.editor_99'))
           .onClick(() => { this.editingDiscount = !this.editingDiscount; })
       }
       if (this.isTransfer) {
@@ -1893,7 +1894,7 @@ export struct ExpenseEditor {
       prefix: 'expense',
       disabled: this.saving || this.saved || this.conflicted,
       canSubmit: !this.mapBusy && !this.attachmentBusy && this.canSaveAmounts(this.expression, this.discount),
-      submitLabel: this.saving ? '保存中' : this.prepaidMode() ? '保存预付' : '保存',
+      submitLabel: this.saving ? I18nText.get($r('app.string.acctedit_37')) : this.prepaidMode() ? I18nText.get($r('app.string.editor_100')) : I18nText.get($r('app.string.budget_6')),
       accessory: () => { this.keyboardToolbar() },
       footer: () => { this.keyboardFooter() },
       onDismiss: () => { this.amountController.stopEditing(); },
@@ -1905,12 +1906,12 @@ export struct ExpenseEditor {
   private title() {
     Row() {
       if (this.editingEntry !== undefined) {
-        Text(this.isTransfer ? '编辑转账' : this.isIncome ? '编辑收入' : '编辑账目').fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
+        Text(this.isTransfer ? $r('app.string.editor_101') : this.isIncome ? $r('app.string.editor_102') : $r('app.string.detail_42')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
           .id('expense-edit-title')
       } else if (this.chipMaterial !== undefined) {
         ChipGroup({
-          items: [{ label: { text: '支出' }, allowClose: false }, { label: { text: '收入' }, allowClose: false },
-            { label: { text: '转账' }, allowClose: false }],
+          items: [{ label: { text: I18nText.get($r('app.string.bill_29')) }, allowClose: false }, { label: { text: I18nText.get($r('app.string.bill_30')) }, allowClose: false },
+            { label: { text: I18nText.get($r('app.string.editor_103')) }, allowClose: false }],
           multiple: false, selectedIndexes: this.selectedKinds,
           itemStyle: { size: ChipSize.NORMAL, backgroundColor: $r('app.color.xq_app_filter_unselected'),
             fontColor: $r('app.color.xq_font_secondary'), selectedBackgroundColor: $r('app.color.xq_brand'),
@@ -1922,8 +1923,8 @@ export struct ExpenseEditor {
         }).width(224).id(EXPENSE_KIND_SELECTOR_ID)
       } else {
         ChipGroup({
-          items: [{ label: { text: '支出' }, allowClose: false }, { label: { text: '收入' }, allowClose: false },
-            { label: { text: '转账' }, allowClose: false }],
+          items: [{ label: { text: I18nText.get($r('app.string.bill_29')) }, allowClose: false }, { label: { text: I18nText.get($r('app.string.bill_30')) }, allowClose: false },
+            { label: { text: I18nText.get($r('app.string.editor_103')) }, allowClose: false }],
           multiple: false, selectedIndexes: this.selectedKinds,
           itemStyle: { size: ChipSize.NORMAL, backgroundColor: $r('app.color.xq_app_filter_unselected'),
             fontColor: $r('app.color.xq_font_secondary'), selectedBackgroundColor: $r('app.color.xq_brand'),
@@ -1961,9 +1962,9 @@ export struct ExpenseEditor {
                 .onWillDelete((): boolean => { this.press('⌫'); return false; })
             }.height(48).width('100%')
             Row({ space: 6 }) {
-              Text((this.isTransfer ? '实际转出 ' + this.transferOutgoingText() : (this.isIncome ? '收入 ' : '实付 ') + this.paidText()) + ' ' + this.currencyCode).fontSize('12fp').fontFamily('XiaoQiaoDINRegular').fontColor(this.transactionColor(this.isTransfer ? 'transfer' : this.isIncome ? 'income' : 'expense')).id('expense-paid')
+              Text((this.isTransfer ? I18nText.get($r('app.string.editor_104')) + this.transferOutgoingText() : (this.isIncome ? $r('app.string.editor_105') : $r('app.string.editor_106')) + this.paidText()) + ' ' + this.currencyCode).fontSize('12fp').fontFamily('XiaoQiaoDINRegular').fontColor(this.transactionColor(this.isTransfer ? 'transfer' : this.isIncome ? 'income' : 'expense')).id('expense-paid')
                 .flexShrink(1).height(24).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Start)
-                .accessibilityDescription(this.isIncome ? '点击编辑上方收入金额' : '点击编辑上方原金额').onClick(() => { this.focusAmountFromPaid(); })
+                .accessibilityDescription(this.isIncome ? $r('app.string.editor_107') : $r('app.string.editor_108')).onClick(() => { this.focusAmountFromPaid(); })
               if (this.currencyCode !== this.bookCurrencyId) {
                 Text(this.bookAmountPreview()).fontSize('12fp').fontFamily('XiaoQiaoDINRegular')
                   .fontColor($r('app.color.xq_font_secondary')).flexShrink(1).height(24).maxLines(1)
@@ -2004,7 +2005,7 @@ export struct ExpenseEditor {
               Row({ space: 12 }) {
                 Column() { this.resumeAmountButton() }.layoutWeight(1)
                 if (!this.saved && !this.conflicted && this.canSaveAmounts(this.expression, this.discount)) {
-                  Button(this.saving ? '保存中' : this.editingEntry !== undefined ? '保存修改' : this.prepaidMode() ? '保存预付款' : '保存账目',
+                  Button(this.saving ? $r('app.string.acctedit_37') : this.editingEntry !== undefined ? $r('app.string.editor_109') : this.prepaidMode() ? $r('app.string.editor_110') : $r('app.string.editor_111'),
                     { type: ButtonType.Capsule }).height(40).layoutWeight(1)
                     .fontSize('14fp').fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
@@ -2021,7 +2022,7 @@ export struct ExpenseEditor {
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: '' }, stackBuilder: (): void => { this.title(); },
-        divider: { showType: DividerShowType.OFF }, backIcon: { componentId: 'expense-close', label: '关闭记一笔', action: () => { if (!this.saving) { this.onClose(); } } } },
+        divider: { showType: DividerShowType.OFF }, backIcon: { componentId: 'expense-close', label: $r('app.string.editor_112'), action: () => { if (!this.saving) { this.onClose(); } } } },
         style: { systemMaterialEffect: {
           materialType: ImmersiveUtil.materialType(),
           materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE

@@ -3,6 +3,7 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { SupportPageKind, HelpQuestion, FeedbackDraft, FEEDBACK_EMAIL, supportTitle, searchHelp, feedbackText, feedbackMailUri } from '../presentation/support/SupportContent';
+import { I18nText } from '../utils/I18nText';
 
 /** Three local-information subpages share navigation and return handling, without requiring a ledger or login. */
 @Component
@@ -22,7 +23,7 @@ export struct SupportPage {
   @State private focusedField: string = '';
   @State private working: boolean = false;
   @State private confirming: boolean = false;
-  @State private version: string = '读取中…';
+  @State private version: string = I18nText.get($r('app.string.support_1'));
   @State private versionLoading: boolean = false;
   @State private versionError: string = '';
   private active: boolean = false;
@@ -40,7 +41,7 @@ export struct SupportPage {
     try {
       const info = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
       if (this.active) { this.version = info.versionName + ' (' + info.versionCode.toString() + ')'; }
-    } catch (_) { if (this.active) { this.version = '暂不可用'; this.versionError = '版本信息读取失败'; } }
+    } catch (_) { if (this.active) { this.version = I18nText.get($r('app.string.support_2')); this.versionError = I18nText.get($r('app.string.support_3')); } }
     finally { if (this.active) { this.versionLoading = false; } }
   }
   private hasDraft(): boolean { return !!(this.titleText.trim() || this.detailText.trim() || this.contactText.trim()); }
@@ -50,9 +51,9 @@ export struct SupportPage {
     if (this.kind !== 'feedback' || !this.hasDraft()) { this.onClose(); return; }
     this.confirming = true;
     try {
-      const result = await this.getUIContext().getPromptAction().showDialog({ title: '离开意见反馈？',
-        message: '离开后会清空当前页面填写的内容。你可以继续编辑，或先复制内容。',
-        buttons: [{ text: '继续编辑', color: $r('app.color.xq_font_primary') }, { text: '离开', color: $r('app.color.xq_warning') }] });
+      const result = await this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.support_4'),
+        message: $r('app.string.support_5'),
+        buttons: [{ text: $r('app.string.support_6'), color: $r('app.color.xq_font_primary') }, { text: $r('app.string.support_7'), color: $r('app.color.xq_warning') }] });
       if (result.index === 1 && this.active) { this.onClose(); }
     } catch (_) { /* Dismissing the dialog retains the draft. */ }
     finally { if (this.active) { this.confirming = false; } }
@@ -61,8 +62,8 @@ export struct SupportPage {
     return { title: this.titleText, detail: this.detailText, contact: this.contactText, version: this.version };
   }
   private validFeedback(): boolean {
-    this.titleError = this.titleText.trim() ? '' : '请填写反馈主题';
-    this.detailError = this.detailText.trim() ? '' : '请填写反馈内容';
+    this.titleError = this.titleText.trim() ? '' : I18nText.get($r('app.string.support_8'));
+    this.detailError = this.detailText.trim() ? '' : I18nText.get($r('app.string.support_9'));
     return !this.titleError && !this.detailError;
   }
   private async openMail(): Promise<void> {
@@ -73,9 +74,9 @@ export struct SupportPage {
       const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
       if (host === undefined) { throw new Error('CONTEXT_UNAVAILABLE'); }
       await host.startAbility({ action: 'ohos.want.action.viewData', uri: feedbackMailUri(this.draft()) });
-      if (this.active) { this.message = '已打开邮件草稿，请在邮件应用中确认发送。'; }
+      if (this.active) { this.message = I18nText.get($r('app.string.support_10')); }
     } catch (_) {
-      if (this.active) { this.message = '未能打开邮件应用。请复制反馈内容，发送至 ' + FEEDBACK_EMAIL; this.error = true; }
+      if (this.active) { this.message = I18nText.get($r('app.string.support_11')) + FEEDBACK_EMAIL; this.error = true; }
     } finally { if (this.active) { this.working = false; } }
   }
   private async copyFeedback(): Promise<void> {
@@ -83,9 +84,9 @@ export struct SupportPage {
     this.working = true; this.message = ''; this.error = false;
     try {
       await pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN,
-        '收件人：' + FEEDBACK_EMAIL + '\n\n' + feedbackText(this.draft())));
-      if (this.active) { this.message = '已复制反馈内容和收件邮箱，请粘贴到邮件中发送。'; }
-    } catch (_) { if (this.active) { this.message = '复制失败，请长按选择需要的内容后重试'; this.error = true; } }
+        I18nText.get($r('app.string.support_12')) + FEEDBACK_EMAIL + '\n\n' + feedbackText(this.draft())));
+      if (this.active) { this.message = I18nText.get($r('app.string.support_13')); }
+    } catch (_) { if (this.active) { this.message = I18nText.get($r('app.string.support_14')); this.error = true; } }
     finally { if (this.active) { this.working = false; } }
   }
   private toggleQuestion(id: string): void {
@@ -102,7 +103,7 @@ export struct SupportPage {
   }
   @Builder
   private helpContent() {
-    TextInput({ text: this.query, placeholder: '搜索常见问题' }).height(48).fontSize('14fp').padding({ left: 14, right: 14 })
+    TextInput({ text: this.query, placeholder: $r('app.string.support_15') }).height(48).fontSize('14fp').padding({ left: 14, right: 14 })
       .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
       .backgroundColor($r('app.color.xq_app_surface_card')).borderRadius(12)
       .border({ width: 1, color: this.focusedField === 'query' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
@@ -118,7 +119,7 @@ export struct SupportPage {
           }.width('100%')
         }.width('100%').constraintSize({ minHeight: 52 }).padding(16).borderRadius(0)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
-          .onClick(() => { this.toggleQuestion(item.id); }).accessibilityText(item.question + (this.expanded.includes(item.id) ? '，收起' : '，展开'))
+          .onClick(() => { this.toggleQuestion(item.id); }).accessibilityText(item.question + (this.expanded.includes(item.id) ? $r('app.string.support_16') : $r('app.string.support_17')))
           .id('help-question-' + item.id)
         if (this.expanded.includes(item.id)) {
           Text(item.answer).fontSize('14fp').lineHeight('22fp').fontColor($r('app.color.xq_font_secondary'))
@@ -127,17 +128,17 @@ export struct SupportPage {
       }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
     }, (item: HelpQuestion) => item.id)
     if (searchHelp(this.query).length === 0) {
-      Text('没有匹配的问题，请换个关键词。').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding(16)
+      Text($r('app.string.support_18')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding(16)
     }
   }
   @Builder
   private feedbackContent() {
-    Text('收件邮箱：' + FEEDBACK_EMAIL).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+    Text(I18nText.get($r('app.string.support_19')) + FEEDBACK_EMAIL).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       .padding({ left: 8, right: 8 }).copyOption(CopyOptions.LocalDevice)
     Column({ space: 16 }) {
       Column({ space: 8 }) {
-        Text('主题').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-        TextInput({ text: this.titleText, placeholder: '简要描述问题或建议' }).height(48).fontSize('14fp').padding({ left: 14, right: 14 })
+        Text($r('app.string.support_20')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        TextInput({ text: this.titleText, placeholder: $r('app.string.support_21') }).height(48).fontSize('14fp').padding({ left: 14, right: 14 })
           .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
           .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
           .border({ width: 1, color: this.focusedField === 'title' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
@@ -146,8 +147,8 @@ export struct SupportPage {
         if (this.titleError) { Text(this.titleError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
       }.width('100%')
       Column({ space: 8 }) {
-        Text('反馈内容').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-        TextArea({ text: this.detailText, placeholder: '请说明操作步骤、实际结果和期望结果' }).height(160).fontSize('14fp').padding(14)
+        Text($r('app.string.support_22')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        TextArea({ text: this.detailText, placeholder: $r('app.string.support_23') }).height(160).fontSize('14fp').padding(14)
           .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
           .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
           .border({ width: 1, color: this.focusedField === 'detail' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
@@ -156,8 +157,8 @@ export struct SupportPage {
         if (this.detailError) { Text(this.detailError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
       }.width('100%')
       Column({ space: 8 }) {
-        Text('联系方式（选填）').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-        TextInput({ text: this.contactText, placeholder: '方便回复你的联系方式' }).height(48).fontSize('14fp').padding({ left: 14, right: 14 })
+        Text($r('app.string.support_24')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        TextInput({ text: this.contactText, placeholder: $r('app.string.support_25') }).height(48).fontSize('14fp').padding({ left: 14, right: 14 })
           .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
           .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
           .border({ width: 1, color: this.focusedField === 'contact' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
@@ -165,12 +166,12 @@ export struct SupportPage {
           .onChange((value: string) => { this.contactText = value; }).maxLength(100).enabled(!this.working).id('feedback-contact')
       }.width('100%')
     }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
-    Text('将填写内容和应用版本带入邮件草稿，请在邮件应用内确认发送。').fontSize('12fp')
+    Text($r('app.string.support_26')).fontSize('12fp')
       .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
-    Button(this.working ? '处理中…' : '打开邮件应用', { type: ButtonType.Capsule }).width('100%').height(48)
+    Button(this.working ? $r('app.string.cloud_64') : $r('app.string.support_27'), { type: ButtonType.Capsule }).width('100%').height(48)
       .fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
       .enabled(!this.working && !this.versionLoading).onClick(() => { this.openMail(); }).id('feedback-open-mail')
-    Button('复制反馈内容', { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
+    Button($r('app.string.support_28'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))
       .enabled(!this.working && !this.versionLoading).onClick(() => { this.copyFeedback(); }).id('feedback-copy')
     if (this.message) { Text(this.message).fontSize('13fp').fontColor(this.error ? $r('app.color.xq_warning') : $r('app.color.xq_font_secondary')).width('100%') }
@@ -180,22 +181,22 @@ export struct SupportPage {
     Column({ space: 12 }) {
       Image($r('app.media.startIcon')).width(72).height(72).objectFit(ImageFit.Contain)
       Text($r('app.string.app_name')).fontSize('22fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
-      Text('记录收支、管理账户与预算。').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+      Text($r('app.string.support_29')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
     }.width('100%').padding(24).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
     Column({ space: 16 }) {
       Row({ space: 16 }) {
-        Text('当前版本').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+        Text($r('app.string.support_30')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
         Text(this.version).fontSize('14fp').fontFamily('XiaoQiaoDINRegular').fontColor($r('app.color.xq_font_primary'))
       }.width('100%')
       Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
       Row({ space: 16 }) {
-        Text('反馈邮箱').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+        Text($r('app.string.support_31')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
         Text(FEEDBACK_EMAIL).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).copyOption(CopyOptions.LocalDevice)
       }.width('100%')
     }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
     if (this.versionError) {
       Text(this.versionError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
-      Button('重新读取版本', { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
+      Button($r('app.string.support_32'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))
         .enabled(!this.versionLoading).onClick(() => { this.loadVersion(); })
     }

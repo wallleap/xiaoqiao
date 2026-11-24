@@ -1,6 +1,7 @@
 import { Money } from '../../core/money/Money';
 import { LedgerAttachmentDraft } from './LedgerAttachment';
 import { LedgerLocation } from './LedgerLocation';
+import { I18nText } from '../../utils/I18nText';
 
 /** Original entry form context, retained without creating an ordinary expense at payment time. */
 export interface PrepaidEntryContext {
@@ -134,25 +135,25 @@ export function prepaidToday(): string {
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 }
 export function prepaidStatus(project: PrepaidProject): string {
-  if (BigInt(project.remainingMinor) === BigInt(0)) { return BigInt(project.fundedMinor) > BigInt(0) ? '已结清' : '待付款'; }
-  return BigInt(project.consumedMinor) > BigInt(0) || BigInt(project.refundedMinor) > BigInt(0) ? '部分核销' : '待核销';
+  if (BigInt(project.remainingMinor) === BigInt(0)) { return BigInt(project.fundedMinor) > BigInt(0) ? I18nText.get($r('app.string.prepaid_89')) : I18nText.get($r('app.string.prepaidm_1')); }
+  return BigInt(project.consumedMinor) > BigInt(0) || BigInt(project.refundedMinor) > BigInt(0) ? I18nText.get($r('app.string.prepaidm_2')) : I18nText.get($r('app.string.prepaid_88'));
 }
 export function prepaidExpiry(project: PrepaidProject): string {
   if (!project.expiryDate || BigInt(project.remainingMinor) === BigInt(0)) { return ''; }
   const days = Math.round((Date.parse(project.expiryDate + 'T00:00:00Z') - Date.parse(prepaidToday() + 'T00:00:00Z')) / 86400000);
-  return days < 0 ? '已到期' : days === 0 ? '今日到期' : days <= 30 ? days.toString() + ' 天后到期' : '';
+  return days < 0 ? I18nText.get($r('app.string.prepaidm_3')) : days === 0 ? I18nText.get($r('app.string.prepaidm_4')) : days <= 30 ? days.toString() + I18nText.get($r('app.string.prepaid_8')) : '';
 }
 export function prepaidError(error: Error): string {
   const code = error.message || '';
-  if (code.includes('PREPAID_EXCEEDS') || code.includes('PREPAID_ALLOCATION')) { return '金额超过预付款可用余额，请刷新后重试'; }
-  if (code.includes('PREPAID_CHANGED')) { return '项目已变化，请刷新后重新操作'; }
-  if (code.includes('PREPAID_LINKED')) { return '这是预付款关联账目，请到预付款项目中撤销对应流水'; }
-  if (code.includes('PREPAID_UNDO')) { return '只能撤销最近一条有效流水；请先处理后续核销或回款'; }
-  if (code.includes('ACCOUNT_UNAVAILABLE')) { return '请选择可用的付款／到账账户'; }
-  if (code.includes('CATEGORY_UNAVAILABLE')) { return '请选择有效的分类'; }
-  if (code.includes('EXPENSE_HAS_RECOVERIES')) { return '该核销已有退款或报销，请先处理关联回款'; }
-  if (code.includes('PREPAID_AMOUNT') || code.includes('FX_') || code.includes('AMOUNT') || code.includes('CURRENCY')) { return '请检查金额、币种小数位和汇率'; }
-  if (code.includes('PREPAID_DATE')) { return '日期格式应为 YYYY-MM-DD，且须为有效日期'; }
-  if (code.includes('PREPAID_NAME')) { return '请填写项目名称，最多 40 字'; }
-  return '操作未确认，请刷新检查项目流水，避免重复记录';
+  if (code.includes('PREPAID_EXCEEDS') || code.includes('PREPAID_ALLOCATION')) { return I18nText.get($r('app.string.prepaidm_5')); }
+  if (code.includes('PREPAID_CHANGED')) { return I18nText.get($r('app.string.prepaidm_6')); }
+  if (code.includes('PREPAID_LINKED')) { return I18nText.get($r('app.string.prepaidm_7')); }
+  if (code.includes('PREPAID_UNDO')) { return I18nText.get($r('app.string.prepaidm_8')); }
+  if (code.includes('ACCOUNT_UNAVAILABLE')) { return I18nText.get($r('app.string.prepaidm_9')); }
+  if (code.includes('CATEGORY_UNAVAILABLE')) { return I18nText.get($r('app.string.prepaidm_10')); }
+  if (code.includes('EXPENSE_HAS_RECOVERIES')) { return I18nText.get($r('app.string.prepaidm_11')); }
+  if (code.includes('PREPAID_AMOUNT') || code.includes('FX_') || code.includes('AMOUNT') || code.includes('CURRENCY')) { return I18nText.get($r('app.string.prepaidm_12')); }
+  if (code.includes('PREPAID_DATE')) { return I18nText.get($r('app.string.prepaidm_13')); }
+  if (code.includes('PREPAID_NAME')) { return I18nText.get($r('app.string.prepaidm_14')); }
+  return I18nText.get($r('app.string.prepaidm_15'));
 }

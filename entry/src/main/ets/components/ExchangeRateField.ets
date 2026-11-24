@@ -1,5 +1,6 @@
 import { AmountKeyboard } from './AmountKeyboard';
 import { validManualRate } from '../core/money/CurrencySettings';
+import { I18nText } from '../utils/I18nText';
 
 /** Positive decimal quote, up to 12 fractional digits; uses the app's custom keypad. */
 @Component
@@ -20,11 +21,11 @@ export struct ExchangeRateField {
   @Builder
   private keypad() {
     AmountKeyboard({ prefix: 'exchange-manual-rate', disabled: this.disabled, canSubmit: validManualRate(this.value),
-      submitLabel: '完成', onDismiss: () => { this.controller.stopEditing(); },
+      submitLabel: I18nText.get($r('app.string.fxfield_1')), onDismiss: () => { this.controller.stopEditing(); },
       onKey: (key: string) => { this.press(key); } })
   }
   build() {
-    TextInput({ text: this.value, placeholder: '点击输入汇率', controller: this.controller })
+    TextInput({ text: this.value, placeholder: $r('app.string.fxfield_2'), controller: this.controller })
       .height(56).fontSize('24fp').fontFamily('XiaoQiaoDINMedium').padding({ left: 14, right: 14 })
       .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary')).caretColor($r('app.color.xq_brand'))
       .backgroundColor($r('app.color.xq_exchange_form_field_background'))

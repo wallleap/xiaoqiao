@@ -12,6 +12,7 @@ import { currentRange, shiftedRange, rangeTitle, StatisticsDateRange, Statistics
 import { Money } from '../core/money/Money';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { ApiInfo } from '../utils/ApiInfo';
+import { I18nText } from '../utils/I18nText';
 
 const TITLE_SEARCH_ID = 'bill-details-title-search';
 
@@ -36,7 +37,7 @@ export struct BillDetailsPage {
   @State private showTitleSearch: boolean = false;
   private searchBottom: number = 0;
   @State private viewOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
-    buttons: [{ text: '流水' }, { text: '日历' }] as ItemRestriction<SegmentButtonTextItem>,
+    buttons: [{ text: $r('app.string.bill_1') }, { text: $r('app.string.bill_2') }] as ItemRestriction<SegmentButtonTextItem>,
     fontSize: '13fp', selectedFontSize: '13fp',
     fontColor: $r('sys.color.font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
     backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
@@ -109,23 +110,23 @@ export struct BillDetailsPage {
   @Builder
   private customRangeSheet() {
     Column({ space: 20 }) {
-      Text('自定义日期').fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
+      Text($r('app.string.bill_3')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
         .width('100%').padding({ right: 48 })
       Row({ space: 12 }) {
         Column({ space: 8 }) {
-          Text('开始日期').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.bill_4')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           Button(this.draftStart.replace(/-/g, '/')).fontSize('14fp').height(44).width('100%')
             .backgroundColor($r('app.color.xq_app_surface_card')).fontColor($r('app.color.xq_font_primary'))
             .onClick(() => { this.pickRangeDate(true); })
         }.layoutWeight(1)
         Column({ space: 8 }) {
-          Text('结束日期').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.bill_5')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           Button(this.draftEnd.replace(/-/g, '/')).fontSize('14fp').height(44).width('100%')
             .backgroundColor($r('app.color.xq_app_surface_card')).fontColor($r('app.color.xq_font_primary'))
             .onClick(() => { this.pickRangeDate(false); })
         }.layoutWeight(1)
       }.width('100%')
-      Button('确定', { type: ButtonType.Capsule }).width('100%').height(44)
+      Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(44)
         .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
         .onClick(() => {
           this.flowPeriod = currentRange('custom', new Date(), this.draftStart, this.draftEnd);
@@ -152,7 +153,7 @@ export struct BillDetailsPage {
       this.entries = append ? this.entries.concat(page.entries.map(presentEntry)) : page.entries.map(presentEntry);
       const days: LedgerFlowDay[] = append ? this.flowDays.filter((day: LedgerFlowDay) => !page.days.some((next: LedgerFlowDay) => next.date === day.date)) : [];
       this.flowDays = days.concat(page.days); this.hasMore = page.hasMore; this.flowCursor = page.nextCursor;
-    } catch (_) { if (this.active && request === this.request) { this.error = '流水暂时无法读取，请重试'; } }
+    } catch (_) { if (this.active && request === this.request) { this.error = I18nText.get($r('app.string.bill_7')); } }
     finally { if (this.active && request === this.request) { this.loading = false; this.loadingMore = false; } }
   }
   private totals(date: string): DailyTotals {
@@ -161,8 +162,8 @@ export struct BillDetailsPage {
     return { incomeMinor: day?.incomeMinor || '0', expenseMinor: day?.expenseMinor || '0' };
   }
   private periodLabel(): string {
-    if (!this.isFlow()) { const period = MonthlyBudget.period(this.month, this.workspace?.monthStartDay || 1); return this.month.replace('-', '年') + '月' + ((this.workspace?.monthStartDay || 1) === 1 ? '' : ' · ' + period.start + ' 起'); }
-    if (this.flowRange === 0) { return '全部时间'; }
+    if (!this.isFlow()) { const period = MonthlyBudget.period(this.month, this.workspace?.monthStartDay || 1); return this.month.replace('-', I18nText.get($r('app.string.bill_8'))) + I18nText.get($r('app.string.bill_9')) + ((this.workspace?.monthStartDay || 1) === 1 ? '' : ' · ' + period.start + I18nText.get($r('app.string.bill_10'))); }
+    if (this.flowRange === 0) { return I18nText.get($r('app.string.bill_11')); }
     if (this.flowRange === 1 || this.flowRange === 2) { return rangeTitle(this.flowRangeName(), this.flowPeriod); }
     const end = parseLocalDate(this.flowPeriod.endDateExclusive); end.setDate(end.getDate() - 1);
     return this.flowPeriod.startDate.replace(/-/g, '/') + ' — ' + localDate(end).replace(/-/g, '/');
@@ -182,7 +183,7 @@ export struct BillDetailsPage {
     try {
       const snapshot = await this.workspace.snapshot(this.month);
       if (request === this.request) { this.entries = snapshot.entries.map(presentEntry); this.rebuildCalendar(); }
-    } catch (_) { if (request === this.request) { this.error = '账单暂时无法读取，请重试'; } }
+    } catch (_) { if (request === this.request) { this.error = I18nText.get($r('app.string.bill_12')); } }
     finally { if (request === this.request) { this.loading = false; } }
   }
   private visible(): LedgerEntry[] { return filterEntries(this.entries, this.kind, '', '').filter((entry: LedgerEntry) => !this.selectedDate || entry.date === this.selectedDate); }
@@ -255,14 +256,14 @@ export struct BillDetailsPage {
       .backgroundColor(this.selectedDate === cell.day.date ? $r('app.color.xq_app_surface_page') : Color.Transparent)
       .borderRadius(12).border({ width: 1, color: this.selectedDate === cell.day.date ? $r('app.color.xq_brand') : Color.Transparent })
       .opacity(cell.day.inMonth ? 1 : 0.4)
-      .accessibilityText(cell.day.date + (cell.day.inMonth && !this.loading && !this.error ? '，收入' + trimBillDecimal(cell.incomeMinor) + '，支出' + trimBillDecimal(cell.expenseMinor) : ''))
+      .accessibilityText(cell.day.date + (cell.day.inMonth && !this.loading && !this.error ? I18nText.get($r('app.string.bill_13')) + trimBillDecimal(cell.incomeMinor) + I18nText.get($r('app.string.bill_14')) + trimBillDecimal(cell.expenseMinor) : ''))
       .onClick(() => { this.selectDay(cell.day); })
   }
   @Builder
   private monthCalendar() {
     Column({ space: 3 }) {
       Row() {
-        ForEach(['一', '二', '三', '四', '五', '六', '日'], (label: string) => {
+        ForEach([$r('app.string.bill_15'), $r('app.string.bill_16'), $r('app.string.bill_17'), $r('app.string.bill_18'), $r('app.string.bill_19'), $r('app.string.bill_20'), $r('app.string.bill_21')], (label: string) => {
           Text(label).fontSize('11fp').fontColor($r('app.color.xq_font_tertiary')).layoutWeight(1).textAlign(TextAlign.Center).height(24)
         }, (label: string) => label)
       }.width('100%')
@@ -314,14 +315,14 @@ export struct BillDetailsPage {
             Image($r('app.media.lucide_search1')).width(20).height(20).fillColor($r('app.color.xq_icon_primary'))
           }.width(40).height(40).padding(0)
             .backgroundColor(this.rangeMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
-            .systemMaterial(this.rangeMaterial).accessibilityText('搜索账单')
+            .systemMaterial(this.rangeMaterial).accessibilityText($r('app.string.bill_22'))
             .onClick(() => { this.onSearch(); }).id(TITLE_SEARCH_ID)
         } else {
           Button({ type: ButtonType.Circle }) {
             Image($r('app.media.lucide_search1')).width(20).height(20).fillColor($r('app.color.xq_icon_primary'))
           }.width(40).height(40).padding(0)
             .backgroundColor($r('app.color.xq_app_surface_card'))
-            .accessibilityText('搜索账单')
+            .accessibilityText($r('app.string.bill_22'))
             .onClick(() => { this.onSearch(); }).id(TITLE_SEARCH_ID)
         }
       } else {
@@ -342,7 +343,7 @@ export struct BillDetailsPage {
         .systemMaterial(this.rangeMaterial)
         .enabled(!this.isFlow() || (this.flowRange !== 0 && this.flowRange !== 4))
         .opacity(this.isFlow() && (this.flowRange === 0 || this.flowRange === 4) ? 0.35 : 1)
-        .accessibilityText(direction < 0 ? '上一周期' : '下一周期').onClick(() => { this.shift(direction); })
+        .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shift(direction); })
     } else {
       Button({ type: ButtonType.Circle }) {
         Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1'))
@@ -351,7 +352,7 @@ export struct BillDetailsPage {
         .backgroundColor($r('app.color.xq_app_surface_card'))
         .enabled(!this.isFlow() || (this.flowRange !== 0 && this.flowRange !== 4))
         .opacity(this.isFlow() && (this.flowRange === 0 || this.flowRange === 4) ? 0.35 : 1)
-        .accessibilityText(direction < 0 ? '上一周期' : '下一周期').onClick(() => { this.shift(direction); })
+        .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shift(direction); })
     }
   }
   @Builder
@@ -378,7 +379,7 @@ export struct BillDetailsPage {
   @Builder
   private flowRangeControls() {
     Row({ space: 4 }) {
-      ForEach(['全部', '年', '月', '周', '自定义'], (label: string, index: number) => {
+      ForEach([$r('app.string.bill_25'), $r('app.string.bill_8'), $r('app.string.bill_9'), $r('app.string.bill_26'), $r('app.string.bill_27')], (label: string, index: number) => {
         if (this.flowRange === index) {
           Button(label, { type: ButtonType.Capsule }).layoutWeight(1).height(32).fontSize('12fp').padding({ left: 4, right: 4 })
             .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
@@ -409,7 +410,7 @@ export struct BillDetailsPage {
         Button({ type: ButtonType.Normal }) {
           Row({ space: 10 }) {
             Image($r('app.media.lucide_search1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
-            Text('搜索备注、收支分类、账户或标签').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+            Text($r('app.string.bill_28')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
               .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Start)
           }.width('100%')
         }.height(44).width('100%').padding({ left: 16, right: 16 }).borderRadius(22)
@@ -418,30 +419,30 @@ export struct BillDetailsPage {
             this.searchBottom = Number(area.position.y) + Number(area.height);
             this.updateTitleSearch();
           })
-          .accessibilityText('搜索账单').onClick(() => { this.onSearch(); })
+          .accessibilityText($r('app.string.bill_22')).onClick(() => { this.onSearch(); })
         Row({ space: 8 }) {
-          ForEach(['全部', '支出', '收入'], (label: string, index: number) => {
+          ForEach([$r('app.string.bill_25'), $r('app.string.bill_29'), $r('app.string.bill_30')], (label: string, index: number) => {
             Button(label, { type: ButtonType.Capsule }).height(36).fontSize('14fp')
               .backgroundColor(this.kind === index ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card'))
               .fontColor(this.kind === index ? Color.White : $r('app.color.xq_font_secondary')).onClick(() => { this.selectKind(index); })
           }, (label: string) => label)
           Blank()
-          Text(this.visible().length.toString() + (this.isFlow() && this.hasMore ? '+ 笔' : ' 笔')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text(this.visible().length.toString() + (this.isFlow() && this.hasMore ? $r('app.string.bill_31') : $r('app.string.bill_32'))).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         }.width('100%')
           }.width('100%').padding({ top: 12, bottom: 12 })
         }
-          if (this.loading) { ListItem() { Text('正在读取账单…').fontSize('14fp').padding(24) } }
+          if (this.loading) { ListItem() { Text($r('app.string.bill_33')).fontSize('14fp').padding(24) } }
           else if (this.error && this.entries.length === 0) {
-            ListItem() { Button(this.error + ' · 重试').fontSize('14fp').onClick(() => { this.reload(); }) }
+            ListItem() { Button(this.error + I18nText.get($r('app.string.bill_34'))).fontSize('14fp').onClick(() => { this.reload(); }) }
           } else if (this.visible().length === 0) {
-            ListItem() { Text('暂无符合条件的账单').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(32) }
+            ListItem() { Text($r('app.string.bill_35')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(32) }
           } else {
             ForEach(this.dates(), (date: string) => {
               ListItem() {
                 Column({ space: 0 }) {
                   Row() {
                     Text(date.replace(/-/g, '/')).fontSize('13fp').fontWeight(FontWeight.Medium).layoutWeight(1)
-                    Text('收 ' + this.bookAmount(this.totals(date).incomeMinor) + '  支 ' + this.bookAmount(this.totals(date).expenseMinor))
+                    Text(I18nText.get($r('app.string.bill_36')) + this.bookAmount(this.totals(date).incomeMinor) + I18nText.get($r('app.string.bill_37')) + this.bookAmount(this.totals(date).expenseMinor))
                       .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
                   }.width('100%').padding({ top: 24, bottom: 12 })
                   Column() {
@@ -454,12 +455,12 @@ export struct BillDetailsPage {
               }
             }, (date: string) => date)
             if (this.loadingMore) {
-              ListItem() { Text('正在加载…').fontSize('12fp').width('100%').textAlign(TextAlign.Center).padding(24) }
+              ListItem() { Text($r('app.string.bill_38')).fontSize('12fp').width('100%').textAlign(TextAlign.Center).padding(24) }
             } else if (this.error) {
-              ListItem() { Button('加载失败，点击重试').onClick(() => { this.error = ''; this.fetchFlow(true); }) }
+              ListItem() { Button($r('app.string.bill_39')).onClick(() => { this.error = ''; this.fetchFlow(true); }) }
             } else if (!this.hasMore) {
             ListItem() {
-              Text('没有更多了').fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+              Text($r('app.string.bill_40')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
                 .width('100%').textAlign(TextAlign.Center).padding({ top: 24, bottom: 16 })
             }
             }
@@ -470,7 +471,7 @@ export struct BillDetailsPage {
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).contentEndOffset(24).clip(false)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
-      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: '账单明细' },
+      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: $r('app.string.bill_41') },
         stackBuilder: (): void => { this.viewAction(); },
         bottomBuilder: { builder: (): void => { this.fixedPeriodControls(); }, height: this.isFlow() ? 104 : 56 },
         divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.onClose(); } } },

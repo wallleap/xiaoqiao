@@ -21,11 +21,11 @@ export struct BookCoverPicker {
       Row({ space: 20 }) {
         BookCoverBadge({ paletteKey: this.paletteKey, iconKey: this.iconKey, current: this.currentBook, coverWidth: 72 })
         Column({ space: 6 }) {
-          Text('账本封面').fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-          Text('图标与封面同色，自动适配深色模式').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text($r('app.string.coverpick_1')).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+          Text($r('app.string.coverpick_2')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       }.width('100%').padding({ top: 4, bottom: 4 })
-      Text('配色').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Text($r('app.string.coverpick_3')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(BOOK_PALETTES, (palette: BookPalette) => {
           Column({ space: 6 }) {
@@ -38,12 +38,12 @@ export struct BookCoverPicker {
               .height(20).width('100%').textAlign(TextAlign.Center)
           }.width('25%').padding({ top: 8, bottom: 8 }).enabled(!this.disabled)
             .onClick(() => { this.paletteKey = palette.key; })
-            .accessibilityText(palette.name + (this.paletteKey === palette.key ? '，已选中' : ''))
+            .accessibilityText(palette.name + (this.paletteKey === palette.key ? $r('app.string.coverpick_4') : ''))
             .id('book-palette-' + palette.key)
         }, (palette: BookPalette) => palette.key)
       }.width('100%')
-      Text('图标').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      Search({ value: this.query, placeholder: '搜索 Lucide 图标英文名称，如 house、plane' })
+      Text($r('app.string.coverpick_5')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Search({ value: this.query, placeholder: $r('app.string.coverpick_6') })
         .height(40).textFont({ size: '12fp' }).placeholderFont({ size: '12fp' })
         .backgroundColor($r('app.color.xq_app_surface_keyboard')).enabled(!this.disabled)
         .onChange((value: string) => { this.query = value; this.shown = 48; })
@@ -56,14 +56,14 @@ export struct BookCoverPicker {
             .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
             .backgroundColor(icon.key === this.iconKey ? bookCoverColors(this.paletteKey).cover : Color.Transparent)
             .enabled(!this.disabled).onClick(() => { this.iconKey = icon.key; })
-            .accessibilityText(icon.key.replace('lucide_', '') + (icon.key === this.iconKey ? '，已选中' : ''))
+            .accessibilityText(icon.key.replace('lucide_', '') + (icon.key === this.iconKey ? $r('app.string.coverpick_4') : ''))
             .id('book-icon-' + icon.key)
         }, (icon: BookIconChoice) => icon.key)
       }.width('100%')
       if (this.icons().length === 0) {
-        Text('没有匹配的图标').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.coverpick_7')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
       } else if (this.shown < this.icons().length) {
-        Button('显示更多图标').height(36).fontSize('13fp').backgroundColor(Color.Transparent)
+        Button($r('app.string.coverpick_8')).height(36).fontSize('13fp').backgroundColor(Color.Transparent)
           .fontColor($r('app.color.xq_font_emphasize')).enabled(!this.disabled)
           .onClick(() => { this.shown = this.icons().length; })
       }

@@ -1,5 +1,6 @@
 import { BUILTIN_CURRENCY_CODES, enabledCurrencies } from '../../core/money/CurrencySettings';
 import { CurrencyDefinition } from '../../core/money/Currencies';
+import { I18nText } from '../../utils/I18nText';
 
 export interface QueryRate { from: string; to: string; rate: string; date: string; source: string; }
 export interface ExchangeRateRow { code: string; name: string; rate: string; date: string; cached: boolean; error: string; manual?: boolean; }
@@ -17,7 +18,7 @@ export async function queryExchangeRates(base: string, date: string, query: Rate
         cached: value.source === 'ECB_CACHE', manual: value.source === 'manual', error: '' };
     } catch (error) {
       return { code: currency.code, name: currency.name, rate: '', date: '', cached: false,
-        error: (error as Error).message === 'FX_MANUAL_RATE_MISSING' ? '缺少手动汇率' : '暂不可用' };
+        error: (error as Error).message === 'FX_MANUAL_RATE_MISSING' ? I18nText.get($r('app.string.fxquery_1')) : I18nText.get($r('app.string.support_2')) };
     }
   }));
 }

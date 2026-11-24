@@ -33,15 +33,15 @@ export struct LedgerSwipeActions {
   private contextMenu() {
     Menu() {
       if (this.prepaid) {
-        MenuItem({ content: '核销' }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('consume'); })
-        MenuItem({ content: '退款' }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('refund'); })
-        MenuItem({ content: '追加付款' }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('fund'); })
-        MenuItem({ content: '编辑项目' }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('edit'); })
-        MenuItem({ content: '查看流水' }).enabled(!this.busy).onClick(() => { this.onPrepaidAction('view'); })
+        MenuItem({ content: $r('app.string.swipe_1') }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('consume'); })
+        MenuItem({ content: $r('app.string.recovery_4') }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('refund'); })
+        MenuItem({ content: $r('app.string.swipe_2') }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('fund'); })
+        MenuItem({ content: $r('app.string.swipe_3') }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('edit'); })
+        MenuItem({ content: $r('app.string.swipe_4') }).enabled(!this.busy).onClick(() => { this.onPrepaidAction('view'); })
       } else {
-      MenuItem({ content: '编辑' }).enabled(this.editable && !this.busy).id('ledger-menu-edit-' + this.entryId)
+      MenuItem({ content: $r('app.string.catmgmt_33') }).enabled(this.editable && !this.busy).id('ledger-menu-edit-' + this.entryId)
         .onClick(() => { this.onEdit(); })
-      MenuItem({ content: '删除' }).contentFontColor($r('app.color.xq_warning')).enabled(!this.busy)
+      MenuItem({ content: $r('app.string.catmgmt_13') }).contentFontColor($r('app.color.xq_warning')).enabled(!this.busy)
         .id('ledger-menu-delete-' + this.entryId).onClick(() => { this.onDelete(); })
       }
     }.width(224)
@@ -50,11 +50,11 @@ export struct LedgerSwipeActions {
   build() {
     Stack({ alignContent: Alignment.End }) {
       Row({ space: 4 }) {
-        Button(this.prepaid ? '核销' : '编辑').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        Button(this.prepaid ? $r('app.string.swipe_1') : $r('app.string.catmgmt_33')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           .backgroundColor($r('app.color.xq_background_secondary')).enabled(this.editable && !this.busy)
           .width(60).height('100%').borderRadius(12).id('ledger-edit-' + this.entryId)
           .onClick(() => { this.activeId = ''; this.settle(false); if (this.prepaid) { this.onPrepaidAction('consume'); } else { this.onEdit(); } })
-        Button(this.prepaid ? '查看' : '删除').fontSize('14fp').fontColor(Color.White)
+        Button(this.prepaid ? $r('app.string.swipe_5') : $r('app.string.catmgmt_13')).fontSize('14fp').fontColor(Color.White)
           .backgroundColor(this.prepaid ? $r('app.color.xq_brand') : $r('app.color.xq_warning')).enabled(!this.busy)
           .width(60).height('100%').borderRadius(12).id('ledger-delete-' + this.entryId)
           .onClick(() => { if (this.prepaid) { this.activeId = ''; this.settle(false); this.onPrepaidAction('view'); } else { this.onDelete(); } })

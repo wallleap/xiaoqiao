@@ -10,6 +10,7 @@ import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { Money } from '../core/money/Money';
 import { MoneyAmountField } from './MoneyAmountField';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct AccountCalibrationPage {
@@ -44,7 +45,7 @@ export struct AccountCalibrationPage {
       this.negative = minor < BigInt(0) || (minor === BigInt(0) && current.kind === 'liability');
       this.amount = Money.fromMinor(minor < BigInt(0) ? -minor : minor, this.currency).toDecimalString();
       this.conflict = false; this.error = '';
-    } catch (_) { this.conflict = true; this.error = '账户已归档、删除或暂时无法读取，请刷新余额或返回'; }
+    } catch (_) { this.conflict = true; this.error = I18nText.get($r('app.string.calib_1')); }
     finally { this.busy = false; this.onBusy(false); }
   }
   private money(minor: string): string { return Money.fromMinorText(minor, this.currency).toDecimalString(); }
@@ -76,27 +77,27 @@ export struct AccountCalibrationPage {
       if (current === undefined || current.archived) { throw new Error('ACCOUNT_CHANGED'); }
       this.current = current; this.conflict = false;
       this.error = '';
-    } catch (_) { this.conflict = true; this.error = '账户已归档、删除或暂时无法读取，请返回账户列表'; }
+    } catch (_) { this.conflict = true; this.error = I18nText.get($r('app.string.calib_2')); }
     finally { this.busy = false; this.onBusy(false); }
   }
   private async confirm(): Promise<void> {
     if (this.busy || this.conflict) { return; }
     let draft: AccountCalibration;
-    try { draft = this.draft(); } catch (_) { this.error = '请填写有效且不同于当前余额的金额，小数位须符合账户币种'; return; }
+    try { draft = this.draft(); } catch (_) { this.error = I18nText.get($r('app.string.calib_3')); return; }
     this.amountController.stopEditing(); this.reasonController.stopEditing();
     this.busy = true; this.onBusy(true); this.error = '';
     try {
-      const choice = await this.getUIContext().getPromptAction().showDialog({ title: '确认校准余额？',
-        message: (this.current?.name || '') + '\n当前余额 ' + draft.command.before.toDecimalString() + '\n校准后余额 ' + draft.command.after.toDecimalString() + '\n调整差额 ' + (draft.delta.minor > BigInt(0) ? '+' : '') + draft.delta.toDecimalString() + '\n不计入收支和预算，历史账目保持原样。',
-        buttons: [{ text: '取消', color: $r('app.color.xq_font_secondary') }, { text: '确认校准', color: $r('app.color.xq_font_emphasize') }] });
+      const choice = await this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.calib_4'),
+        message: (this.current?.name || '') + I18nText.get($r('app.string.calib_5')) + draft.command.before.toDecimalString() + I18nText.get($r('app.string.calib_6')) + draft.command.after.toDecimalString() + I18nText.get($r('app.string.calib_7')) + (draft.delta.minor > BigInt(0) ? '+' : '') + draft.delta.toDecimalString() + I18nText.get($r('app.string.calib_8')),
+        buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_secondary') }, { text: $r('app.string.calib_10'), color: $r('app.color.xq_font_emphasize') }] });
       if (choice.index !== 1) { return; }
       try {
         if (this.workspace === undefined) { throw new Error('WORKSPACE_UNAVAILABLE'); }
         await this.workspace.calibrateAccount(draft.command); this.onSaved();
       } catch (error) {
         if (['ACCOUNT_CHANGED', 'BALANCE_CHANGED'].includes((error as Error).message)) {
-          this.conflict = true; this.error = '账户或余额已变化，请刷新预览后重新确认';
-        } else { this.conflict = true; this.error = '校准未确认，请先刷新余额并检查调整记录，避免重复操作'; }
+          this.conflict = true; this.error = I18nText.get($r('app.string.calib_11'));
+        } else { this.conflict = true; this.error = I18nText.get($r('app.string.calib_12')); }
       }
     } catch (_) { /* Dismissing confirmation writes nothing. */ }
     finally { this.busy = false; this.onBusy(false); }
@@ -118,51 +119,51 @@ export struct AccountCalibrationPage {
           Column({ space: 16 }) {
             Column({ space: 8 }) {
               Text(this.current?.name || this.account?.name || '').fontSize('18fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).maxLines(2)
-              Text('当前账面余额 · ' + this.currency.code).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+              Text(I18nText.get($r('app.string.calib_13')) + this.currency.code).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
               Text(this.current === undefined ? '—' : this.money(this.current.balanceMinor)).fontSize('30fp').fontFamily('XiaoQiaoDINBold')
                 .fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('18fp').maxFontSize('30fp').id('calibration-before')
             }.padding(20).width('100%').alignItems(HorizontalAlign.Start).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             Column({ space: 16 }) {
-              Text(this.current?.kind === 'liability' ? '实际待还或溢缴金额' : '实际余额或透支金额').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-              ChipGroup({ items: [{ label: { text: this.current?.kind === 'liability' ? '待还金额' : '可用余额' } }, { label: { text: this.current?.kind === 'liability' ? '溢缴余额' : '透支金额' } }],
+              Text(this.current?.kind === 'liability' ? $r('app.string.calib_14') : $r('app.string.calib_15')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              ChipGroup({ items: [{ label: { text: this.current?.kind === 'liability' ? I18nText.get($r('app.string.calib_16')) : I18nText.get($r('app.string.calib_17')) } }, { label: { text: this.current?.kind === 'liability' ? I18nText.get($r('app.string.calib_18')) : I18nText.get($r('app.string.calib_19')) } }],
                 selectedIndexes: [this.current?.kind === 'liability' ? (this.negative ? 0 : 1) : (this.negative ? 1 : 0)],
                 itemStyle: { size: ChipSize.NORMAL, backgroundColor: $r('app.color.xq_app_filter_unselected'), selectedBackgroundColor: $r('app.color.xq_brand'), fontColor: $r('app.color.xq_font_secondary'), selectedFontColor: $r('app.color.xq_font_on_primary') },
                 onChange: (values: number[]) => { if (values.length === 1 && !this.busy) { this.negative = this.current?.kind === 'liability' ? values[0] === 0 : values[0] === 1; } }
               }).width('100%').id('calibration-direction')
               MoneyAmountField({ value: $amount, fieldId: 'calibration-amount', fontSize: '30fp', fontFamily: 'XiaoQiaoDINBold',
                 currency: this.currency, controller: this.amountController, disabled: this.busy,
-                canSubmit: !this.conflict && this.valid(), submitLabel: '预览', onSubmit: () => { this.confirm(); } })
+                canSubmit: !this.conflict && this.valid(), submitLabel: I18nText.get($r('app.string.calib_20')), onSubmit: () => { this.confirm(); } })
               if (this.current !== undefined && this.afterText() !== '—' && !this.valid()) {
-                Text(this.afterText() === this.money(this.current.balanceMinor) ? '金额与当前余额相同' : '调整差额超出允许范围')
+                Text(this.afterText() === this.money(this.current.balanceMinor) ? $r('app.string.calib_21') : $r('app.string.calib_22'))
                   .fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
               }
-              TextInput({ text: this.reason, placeholder: '调整原因（可选）', controller: this.reasonController }).fontSize('14fp').maxLength(200)
+              TextInput({ text: this.reason, placeholder: $r('app.string.calib_23'), controller: this.reasonController }).fontSize('14fp').maxLength(200)
                 .backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12).enabled(!this.busy).id('calibration-reason')
                 .onChange((value: string) => { this.reason = value; })
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             Column({ space: 12 }) {
               Row() {
-                Text('校准后余额').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                Text($r('app.string.calib_24')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
                 Blank()
                 Text(this.afterText()).fontSize('18fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary')).id('calibration-after')
               }.width('100%')
               Row() {
-                Text('调整差额').fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                Text($r('app.string.calib_25')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
                 Blank()
                 Text(this.deltaText()).fontSize('18fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary')).id('calibration-delta')
               }.width('100%')
-              Text('待还、透支以负余额记录；不计收支和预算，也不改写期初与历史账目。').fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
+              Text($r('app.string.calib_26')).fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             if (this.error) { Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning')).id('calibration-error') }
           }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 24 })
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off).clip(false).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         Column() {
           if (this.conflict) {
-            Button(this.busy ? '读取中' : '刷新余额', { type: ButtonType.Capsule }).width('100%').height(48).fontSize('16fp')
+            Button(this.busy ? $r('app.string.calib_27') : $r('app.string.calib_28'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('16fp')
               .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
               .onClick(() => { this.refresh(); }).id('calibration-refresh')
           } else {
-            Button(this.busy ? '处理中' : '预览并校准', { type: ButtonType.Capsule }).width('100%').height(48).fontSize('16fp')
+            Button(this.busy ? $r('app.string.calib_29') : $r('app.string.calib_30'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('16fp')
               .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy && this.valid())
               .onClick(() => { this.confirm(); }).id('calibration-confirm')
           }
@@ -171,7 +172,7 @@ export struct AccountCalibrationPage {
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }.width('100%').height('100%').constraintSize({ maxWidth: 720 }).align(Alignment.Top)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
-      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: '校准余额' }, divider: { showType: DividerShowType.OFF }, backIcon: { componentId: 'calibration-close', action: () => { if (!this.busy) { this.onClose(); } } } },
+      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: $r('app.string.calib_31') }, divider: { showType: DividerShowType.OFF }, backIcon: { componentId: 'calibration-close', action: () => { if (!this.busy) { this.onClose(); } } } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } }, scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })

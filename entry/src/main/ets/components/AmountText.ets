@@ -42,8 +42,8 @@ export struct AmountText {
         .accessibilityText(`${this.sign}人民币${this.amount}元`)
         .onClick(() => {
           if (this.onOpen !== undefined) { this.onOpen(); return; }
-          this.getUIContext().getPromptAction().showDialog({ title: '完整金额', message: `${this.sign}${this.currencySymbol}${this.amount}`,
-            buttons: [{ text: '知道了', color: $r('app.color.xq_font_emphasize') }] });
+          this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.amounttext_1'), message: `${this.sign}${this.currencySymbol}${this.amount}`,
+            buttons: [{ text: $r('app.string.amounttext_2'), color: $r('app.color.xq_font_emphasize') }] });
         })
     }.alignItems(VerticalAlign.Bottom)
   }

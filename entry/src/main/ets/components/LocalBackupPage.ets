@@ -111,10 +111,10 @@ export struct LocalBackupPage {
     } catch (error) {
       if (this.appeared) {
         const code = (error as BusinessError).code;
-        let message = '登录未完成，请稍后重试';
-        if (code === 1001502012 || code === 1005300001) { message = '已取消登录'; }
-        else if (code === 1001500001 || code === 1001502003) { message = '应用身份校验未通过，暂时无法登录华为账号'; }
-        else if (code === 1001502005) { message = '网络不可用，请连接网络后重试'; }
+        let message = this.resString($r('app.string.my_login_incomplete'));
+        if (code === 1001502012 || code === 1005300001) { message = this.resString($r('app.string.my_login_cancelled')); }
+        else if (code === 1001500001 || code === 1001502003) { message = this.resString($r('app.string.my_login_identity_failed')); }
+        else if (code === 1001502005) { message = this.resString($r('app.string.my_login_network_unavailable')); }
         try { this.getUIContext().getPromptAction().showToast({ message: message }); }
         catch (toastError) { Diag.error('LocalBackupPage.login', toastError); }
       }
@@ -140,6 +140,12 @@ export struct LocalBackupPage {
 
   private paidProfileCard(): boolean { return this.connected && this.paidEdition; }
 
+  private resString(res: Resource): string {
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return ''; }
+    try { return host.resourceManager.getStringSync(res.id); } catch (_) { return ''; }
+  }
+
   // Only the column kind is a builder argument. Read reactive props inside each UI expression,
   // so conditional status nodes do not retain primitive loading/error snapshots.
   @Builder
@@ -151,7 +157,7 @@ export struct LocalBackupPage {
         .fontSize('20fp').fontFamily('XiaoQiaoDINMedium').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('14fp').maxFontSize('20fp')
         .width('100%').height(30).textAlign(TextAlign.Center).textOverflow({ overflow: TextOverflow.Ellipsis })
-      Text(kind === 0 ? '记账天数' : kind === 1 ? '记账笔数' : '净资产').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+      Text(kind === 0 ? $r('app.string.my_stat_days') : kind === 1 ? $r('app.string.my_stat_entries') : $r('app.string.my_stat_net_assets')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
       if (summaryStatus(kind === 2 ? this.netMinor.length > 0 : this.usage !== undefined,
         kind === 2 ? this.netLoading : this.usageLoading, kind === 2 ? this.netError : this.usageError).length > 0) {
         Text(summaryStatus(kind === 2 ? this.netMinor.length > 0 : this.usage !== undefined,
@@ -179,7 +185,7 @@ export struct LocalBackupPage {
       Path().commands(this.memberBadgeContour(this.memberActionWidth,this.memberActionHeight))
         .width(this.memberActionWidth).height(this.memberActionHeight).fill(this.paidEdition ? '#FFD18F' : '#D6D9DF').strokeWidth(0)
         .hitTestBehavior(HitTestMode.None)
-      Text(this.paidEdition ? '会员中心' : '开通会员').fontSize('11fp').fontFamily('YouSheBiaoTiHei')
+      Text(this.paidEdition ? $r('app.string.my_member_center') : $r('app.string.my_open_membership')).fontSize('11fp').fontFamily('YouSheBiaoTiHei')
         .lineHeight('18fp').fontWeight(FontWeight.Regular).fontColor(this.paidEdition ? '#372211' : '#292D34')
         .padding({ left: 8, right: 8 }).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         .onAreaChange((_old: Area, area: Area) => {
@@ -212,7 +218,7 @@ export struct LocalBackupPage {
         .width(24).height(24).objectFit(ImageFit.Contain).position({ x: -5, y: -5 })
         .hitTestBehavior(HitTestMode.None)
     }.constraintSize({ maxWidth: '100%' }).clip(false)
-      .accessibilityText(this.paidEdition ? 'VIP，会员中心' : 'VIP，开通会员')
+      .accessibilityText(this.paidEdition ? $r('app.string.my_member_center_acc') : $r('app.string.my_open_membership_acc'))
   }
 
   // The avatar row's rest position and the scroll viewport top are both window-global vp values,
@@ -247,7 +253,7 @@ export struct LocalBackupPage {
       Row({ space: 2 }) {
         Image($r('app.media.vip_wordmark')).width(24).height(10.7).objectFit(ImageFit.Contain).flexShrink(0)
           .fillColor(this.paidEdition ? '#FFD18F' : '#D6D9DF')
-        Text(this.paidEdition ? '会员中心' : '开通会员').fontSize('10fp').fontFamily('YouSheBiaoTiHei')
+        Text(this.paidEdition ? $r('app.string.my_member_center') : $r('app.string.my_open_membership')).fontSize('10fp').fontFamily('YouSheBiaoTiHei')
           .lineHeight('15fp').fontWeight(FontWeight.Regular).fontColor(this.paidEdition ? '#372211' : '#292D34')
           .padding({ left: 6, right: 4 }).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
       }.constraintSize({ minHeight: 20, maxWidth: '100%' }).padding({ left: 16, right: 3, top: 2, bottom: 2 })
@@ -261,7 +267,7 @@ export struct LocalBackupPage {
         .width(18).height(18).objectFit(ImageFit.Contain).position({ x: -4, y: -4 })
         .hitTestBehavior(HitTestMode.None)
     }.constraintSize({ maxWidth: '100%' }).clip(false)
-      .accessibilityText(this.paidEdition ? 'VIP，会员中心' : 'VIP，开通会员')
+      .accessibilityText(this.paidEdition ? $r('app.string.my_member_center_acc') : $r('app.string.my_open_membership_acc'))
   }
 
   @Builder
@@ -270,7 +276,7 @@ export struct LocalBackupPage {
       Row() {
         Row({ space: 8 }) {
           this.compactAvatar()
-          Text(this.connected ? this.nickName || '华为账号用户' : '未登录').fontSize('16fp').fontWeight(FontWeight.Medium)
+          Text(this.connected ? this.nickName || this.resString($r('app.string.my_huawei_account_user')) : $r('app.string.my_not_signed_in')).fontSize('16fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             .constraintSize({ maxWidth: 150 })
           if (this.connected) {
@@ -279,7 +285,7 @@ export struct LocalBackupPage {
         }.margin({ left: 16, right: 64 }).alignItems(VerticalAlign.Center)
           .enabled(!this.busy && !this.loginBusy)
           .onClick(() => { if (this.connected) { this.onOpenHuaweiCloud(); } else { this.login(); } })
-          .accessibilityText(this.connected ? '查看华为账号与云备份' : '登录华为账号')
+          .accessibilityText(this.connected ? $r('app.string.my_view_account_cloud') : $r('app.string.my_sign_in_huawei'))
           .id('my-compact-profile')
       }.width('100%')
         .transition(TransitionEffect.OPACITY.animation({ duration: 180, curve: Curve.Friction }))
@@ -302,14 +308,14 @@ export struct LocalBackupPage {
           .clip(this.connected && this.avatarUri.length > 0 && !this.avatarFailed)
         Column({ space: 6 }) {
           Row({ space: 6 }) {
-            Text(this.connected ? this.nickName || '华为账号用户' : '未登录').fontSize('20fp').fontWeight(FontWeight.Medium)
+            Text(this.connected ? this.nickName || this.resString($r('app.string.my_huawei_account_user')) : $r('app.string.my_not_signed_in')).fontSize('20fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
               .flexShrink(1)
           }.width('100%').alignItems(VerticalAlign.Center)
           if (this.connected) {
             this.memberBadge()
           } else {
-            Text(this.loginBusy ? '正在登录…' : '点击使用华为账号登录').fontSize('12fp')
+            Text(this.loginBusy ? $r('app.string.my_signing_in') : $r('app.string.my_tap_to_sign_in')).fontSize('12fp')
               .fontColor($r('app.color.xq_font_secondary')).maxLines(2)
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
@@ -323,7 +329,7 @@ export struct LocalBackupPage {
             this.scroller.currentOffset().yOffset;
           this.refreshHeaderCollapse();
         })
-        .accessibilityText(this.connected ? '查看华为账号与云备份' : '登录华为账号')
+        .accessibilityText(this.connected ? $r('app.string.my_view_account_cloud') : $r('app.string.my_sign_in_huawei'))
       Row() {
         this.personalStat(0)
         Divider().vertical(true).height(28).color($r('app.color.xq_app_divider_subtle'))
@@ -332,11 +338,11 @@ export struct LocalBackupPage {
         this.personalStat(2)
       }.width('100%').alignItems(VerticalAlign.Center)
       if (this.usageError.length > 0 && !this.usageLoading) {
-        Button(this.usageError + '，点击重试').fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
+        Button($r('app.string.my_usage_error_retry', this.usageError)).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
           .backgroundColor(Color.Transparent).enabled(!this.usageLoading).onClick(() => { this.onRetryUsage(); })
       }
       if (this.netError.length > 0 && !this.netLoading) {
-        Button('净资产：' + this.netError + '，点击重试').fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
+        Button($r('app.string.my_net_assets_error_retry', this.netError)).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
           .backgroundColor(Color.Transparent).onClick(() => { this.onRetryAssets(); })
       }
     }.width('100%').padding({ left: 4, right: 4, top: 8, bottom: 24 })
@@ -344,7 +350,7 @@ export struct LocalBackupPage {
 
 
   @Builder
-  private shortcut(icon: Resource, label: string, componentId: string, action: () => void) {
+  private shortcut(icon: Resource, label: Resource, componentId: string, action: () => void) {
     Button({ type: ButtonType.Normal }) {
       Column({ space: 8 }) {
         Image(icon).width(36).height(36).objectFit(ImageFit.Contain)
@@ -358,13 +364,13 @@ export struct LocalBackupPage {
   @Builder
   private shortcuts() {
     Flex({ wrap: FlexWrap.Wrap }) {
-      this.shortcut($r('app.media.mine_icon_ledgers'), '账本管理', 'my-books', this.onOpenBooks)
-      this.shortcut($r('app.media.mine_icon_categories'), '分类设置', 'settings-categories', this.onOpenCategories)
-      this.shortcut($r('app.media.mine_icon_budget_categories'), '预算分类', 'settings-spending-natures', this.onOpenSpendingNatures)
-      this.shortcut($r('app.media.mine_icon_budgets'), '修改预算', 'my-budget', this.onOpenBudget)
-      this.shortcut($r('app.media.mine_icon_records'), '账单明细', 'my-records', this.onOpenRecords)
-      this.shortcut($r('app.media.mine_icon_tags'), '自定义标签', 'settings-tags', this.onOpenTags)
-      this.shortcut($r('app.media.mine_icon_exchange_rates'), '汇率转换', 'my-exchange-rates', this.onOpenExchangeRates)
+      this.shortcut($r('app.media.mine_icon_ledgers'), $r('app.string.my_shortcut_books'), 'my-books', this.onOpenBooks)
+      this.shortcut($r('app.media.mine_icon_categories'), $r('app.string.my_shortcut_categories'), 'settings-categories', this.onOpenCategories)
+      this.shortcut($r('app.media.mine_icon_budget_categories'), $r('app.string.my_shortcut_spending_natures'), 'settings-spending-natures', this.onOpenSpendingNatures)
+      this.shortcut($r('app.media.mine_icon_budgets'), $r('app.string.my_shortcut_budget'), 'my-budget', this.onOpenBudget)
+      this.shortcut($r('app.media.mine_icon_records'), $r('app.string.my_shortcut_records'), 'my-records', this.onOpenRecords)
+      this.shortcut($r('app.media.mine_icon_tags'), $r('app.string.my_shortcut_tags'), 'settings-tags', this.onOpenTags)
+      this.shortcut($r('app.media.mine_icon_exchange_rates'), $r('app.string.my_shortcut_exchange_rates'), 'my-exchange-rates', this.onOpenExchangeRates)
     }.width('100%').padding(12).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
       .onAreaChange((_oldArea: Area, area: Area) => {
         const ui = this.getUIContext();
@@ -375,7 +381,7 @@ export struct LocalBackupPage {
   }
 
   @Builder
-  private navigationCell(icon: Resource, label: string, componentId: string, action: () => void, requiresLedger: boolean = true) {
+  private navigationCell(icon: Resource, label: Resource, componentId: string, action: () => void, requiresLedger: boolean = true) {
     Button({ type: ButtonType.Normal }) {
       Row({ space: 12 }) {
         Image(icon).width(20).height(20).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
@@ -392,24 +398,24 @@ export struct LocalBackupPage {
   @Builder
   private navigationCells() {
     Column() {
-      this.navigationCell($r('app.media.lucide_file_input1'), '账目导入', 'settings-ledger-import', this.onOpenImport)
+      this.navigationCell($r('app.media.lucide_file_input1'), $r('app.string.my_nav_import'), 'settings-ledger-import', this.onOpenImport)
       Divider().color($r('app.color.xq_app_divider_subtle')).margin({ left: 48, right: 16 })
-      this.navigationCell($r('app.media.lucide_file_output1'), '账目导出', 'settings-ledger-export', this.onOpenExport)
+      this.navigationCell($r('app.media.lucide_file_output1'), $r('app.string.my_nav_export'), 'settings-ledger-export', this.onOpenExport)
       Divider().color($r('app.color.xq_app_divider_subtle')).margin({ left: 48, right: 16 })
-      this.navigationCell($r('app.media.lucide_database_backup1'), '备份与恢复', 'my-backup-restore', this.onOpenBackupRestore)
+      this.navigationCell($r('app.media.lucide_database_backup1'), $r('app.string.my_nav_backup_restore'), 'my-backup-restore', this.onOpenBackupRestore)
     }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
   }
 
   @Builder
   private supportCells() {
     Column() {
-      this.navigationCell($r('app.media.lucide_circle_question_mark1'), '帮助中心', 'my-help',
+      this.navigationCell($r('app.media.lucide_circle_question_mark1'), $r('app.string.my_nav_help'), 'my-help',
         () => { this.onOpenSupport('help', Math.max(0, this.scroller.currentOffset().yOffset)); }, false)
       Divider().color($r('app.color.xq_app_divider_subtle')).margin({ left: 48, right: 16 })
-      this.navigationCell($r('app.media.lucide_message_square1'), '意见反馈', 'my-feedback',
+      this.navigationCell($r('app.media.lucide_message_square1'), $r('app.string.my_nav_feedback'), 'my-feedback',
         () => { this.onOpenSupport('feedback', Math.max(0, this.scroller.currentOffset().yOffset)); }, false)
       Divider().color($r('app.color.xq_app_divider_subtle')).margin({ left: 48, right: 16 })
-      this.navigationCell($r('app.media.lucide_info1'), '关于我们', 'my-about',
+      this.navigationCell($r('app.media.lucide_info1'), $r('app.string.my_nav_about'), 'my-about',
         () => { this.onOpenSupport('about', Math.max(0, this.scroller.currentOffset().yOffset)); }, false)
     }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
   }
@@ -484,7 +490,7 @@ export struct LocalBackupPage {
         .titleBar({ enableComponentSafeArea: true, avoidLayoutSafeArea: true,
           content: { title: { mainTitle: '' }, stackBuilder: (): void => { this.compactProfileBar(); },
             divider: { showType: DividerShowType.OFF },
-            menu: { maxCount: 1, value: [{ content: { icon: $r('app.media.lucide_settings1'), label: '设置',
+            menu: { maxCount: 1, value: [{ content: { icon: $r('app.media.lucide_settings1'), label: $r('app.string.my_menu_settings'),
               action: () => { this.onOpenSettings(); } } }] } },
           style: {
             originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },

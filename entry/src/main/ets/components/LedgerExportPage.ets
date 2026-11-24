@@ -10,6 +10,7 @@ import { LedgerXlsxExport } from '../data/exchange/LedgerXlsxExport';
 import { LedgerAttachmentZipExport } from '../data/exchange/LedgerAttachmentZipExport';
 import { LedgerAccount, LedgerSnapshot, SavedLedgerEntry } from '../domain/model/LedgerSnapshot';
 import { localDate, parseLocalDate } from '../presentation/statistics/StatisticsPeriod';
+import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct LedgerExportPage {
@@ -66,7 +67,7 @@ export struct LedgerExportPage {
       }
       await this.loadExportRange();
     }
-    catch (_) { this.message = '账本暂时无法读取，请返回后重试'; this.error = true; }
+    catch (_) { this.message = I18nText.get($r('app.string.export_1')); this.error = true; }
     finally { this.loading = false; }
   }
 
@@ -76,7 +77,7 @@ export struct LedgerExportPage {
     this.exportSnapshot = undefined;
     this.exportRangeEntries = [];
     if (this.exportStartDate > this.exportEndDate) {
-      this.message = '导出结束日期不能早于开始日期';
+      this.message = I18nText.get($r('app.string.export_2'));
       this.error = true;
       return;
     }
@@ -105,7 +106,7 @@ export struct LedgerExportPage {
       this.error = false;
     } catch (_) {
       this.exportSnapshot = undefined;
-      this.message = '导出范围读取失败，请重试';
+      this.message = I18nText.get($r('app.string.export_3'));
       this.error = true;
     }
   }
@@ -120,7 +121,7 @@ export struct LedgerExportPage {
   }
 
   private exportAccountOptions(): SelectOption[] {
-    const values: SelectOption[] = [{ value: '全部账户' }];
+    const values: SelectOption[] = [{ value: $r('app.string.export_4') }];
     for (const account of this.snapshot?.accounts || []) { values.push({ value: account.name }); }
     return values;
   }
@@ -167,7 +168,7 @@ export struct LedgerExportPage {
     this.error = false;
     try {
       const options = new picker.DocumentSaveOptions();
-      const safeBook = (exportSnapshot.bookName || '账本').replace(/[\\/:*?"<>|]/g, '_');
+      const safeBook = (exportSnapshot.bookName || I18nText.get($r('app.string.detail_16'))).replace(/[\\/:*?"<>|]/g, '_');
       options.newFileNames = [`${safeBook}-${this.exportStartDate}-${this.exportEndDate}.csv`];
       const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
       const destinations = await pickerInstance.save(options);
@@ -175,7 +176,7 @@ export struct LedgerExportPage {
       await BackupFiles.writeText(destinations[0], exportLedgerCsv(exportSnapshot, this.selectedExportKeys));
       this.message = `已导出 ${exportSnapshot.entries.length} 笔账目`;
     } catch (_) {
-      this.message = 'CSV 未能保存，请检查存储空间后重试';
+      this.message = I18nText.get($r('app.string.export_5'));
       this.error = true;
     } finally { this.busy = false; }
   }
@@ -188,7 +189,7 @@ export struct LedgerExportPage {
     this.error = false;
     try {
       const options = new picker.DocumentSaveOptions();
-      const safeBook = (exportSnapshot.bookName || '账本').replace(/[\\/:*?"<>|]/g, '_');
+      const safeBook = (exportSnapshot.bookName || I18nText.get($r('app.string.detail_16'))).replace(/[\\/:*?"<>|]/g, '_');
       options.newFileNames = [`${safeBook}-${this.exportStartDate}-${this.exportEndDate}.xlsx`];
       const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
       const destinations = await pickerInstance.save(options);
@@ -197,7 +198,7 @@ export struct LedgerExportPage {
         this.getUIContext().getHostContext() as common.Context, this.selectedExportKeys);
       this.message = `已导出 ${exportSnapshot.entries.length} 笔账目`;
     } catch (_) {
-      this.message = 'Excel 文件未能保存，请检查存储空间后重试';
+      this.message = I18nText.get($r('app.string.export_6'));
       this.error = true;
     } finally { this.busy = false; }
   }
@@ -211,7 +212,7 @@ export struct LedgerExportPage {
     this.error = false;
     try {
       const options = new picker.DocumentSaveOptions();
-      const safeBook = (exportSnapshot.bookName || '账本').replace(/[\\/:*?"<>|]/g, '_');
+      const safeBook = (exportSnapshot.bookName || I18nText.get($r('app.string.detail_16'))).replace(/[\\/:*?"<>|]/g, '_');
       options.newFileNames = [`${safeBook}-${this.exportStartDate}-${this.exportEndDate}-含图片.zip`];
       const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
       const destinations = await pickerInstance.save(options);
@@ -221,7 +222,7 @@ export struct LedgerExportPage {
         this.getUIContext().getHostContext() as common.Context);
       this.message = `已导出 ${exportSnapshot.entries.length} 笔账目及 ${this.exportAttachmentCount()} 张图片`;
     } catch (_) {
-      this.message = '附件 ZIP 未能保存，请检查图片资源后重试';
+      this.message = I18nText.get($r('app.string.export_7'));
       this.error = true;
     } finally { this.busy = false; }
   }
@@ -241,66 +242,66 @@ export struct LedgerExportPage {
       Scroll(this.scroller) {
         Column({ space: 16 }) {
           Column({ space: 12 }) {
-            Text('导出账目').fontSize('20fp').fontWeight(FontWeight.Bold)
+            Text($r('app.string.export_8')).fontSize('20fp').fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.xq_font_primary')).width('100%')
             Text(`${this.dateText(this.exportStartDate)} 至 ${this.dateText(this.exportEndDate)} · ` +
               `${this.exportSnapshot?.bookName || this.snapshot?.bookName || '当前账本'}`).fontSize('14fp')
               .fontColor($r('app.color.xq_font_secondary')).width('100%')
             Row({ space: 12 }) {
               Column({ space: 6 }) {
-                Text('开始日期').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+                Text($r('app.string.bill_4')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
                 Button(this.dateText(this.exportStartDate), { type: ButtonType.Normal }).width('100%').height(44)
                   .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
                   .backgroundColor($r('app.color.xq_app_surface_page')).id('data-export-start')
                   .onClick(() => { this.pickExportDate(true); })
               }.layoutWeight(1).alignItems(HorizontalAlign.Start)
               Column({ space: 6 }) {
-                Text('结束日期').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+                Text($r('app.string.bill_5')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
                 Button(this.dateText(this.exportEndDate), { type: ButtonType.Normal }).width('100%').height(44)
                   .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
                   .backgroundColor($r('app.color.xq_app_surface_page')).id('data-export-end')
                   .onClick(() => { this.pickExportDate(false); })
               }.layoutWeight(1).alignItems(HorizontalAlign.Start)
             }.width('100%')
-            Text('起止日期均包含，可跨月选择。').fontSize('12fp')
+            Text($r('app.string.export_9')).fontSize('12fp')
               .fontColor($r('app.color.xq_font_tertiary')).width('100%')
             Row({ space: 8 }) {
-              Button('全部', { type: ButtonType.Capsule }).height(34).fontSize('12fp')
+              Button($r('app.string.bill_25'), { type: ButtonType.Capsule }).height(34).fontSize('12fp')
                 .fontColor(this.exportKind === 'all' ? Color.White : $r('app.color.xq_font_primary'))
                 .backgroundColor(this.exportKind === 'all' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_page'))
                 .id('data-export-kind-all').onClick(() => { this.selectExportKind('all'); })
-              Button('收入', { type: ButtonType.Capsule }).height(34).fontSize('12fp')
+              Button($r('app.string.bill_30'), { type: ButtonType.Capsule }).height(34).fontSize('12fp')
                 .fontColor(this.exportKind === 'income' ? Color.White : $r('app.color.xq_font_primary'))
                 .backgroundColor(this.exportKind === 'income' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_page'))
                 .id('data-export-kind-income').onClick(() => { this.selectExportKind('income'); })
-              Button('支出', { type: ButtonType.Capsule }).height(34).fontSize('12fp')
+              Button($r('app.string.bill_29'), { type: ButtonType.Capsule }).height(34).fontSize('12fp')
                 .fontColor(this.exportKind === 'expense' ? Color.White : $r('app.color.xq_font_primary'))
                 .backgroundColor(this.exportKind === 'expense' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_page'))
                 .id('data-export-kind-expense').onClick(() => { this.selectExportKind('expense'); })
             }.width('100%')
             Row({ space: 12 }) {
-              Text('账户').fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(48)
+              Text($r('app.string.acctedit_1')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(48)
               Select(this.exportAccountOptions()).selected(this.selectedExportAccountIndex())
-                .value(this.exportAccountName || '全部账户')
+                .value(this.exportAccountName || $r('app.string.export_4'))
                 .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
                 .optionFontColor($r('app.color.xq_font_primary'))
                 .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
                 .backgroundColor($r('app.color.xq_app_surface_page')).height(40).layoutWeight(1)
                 .id('data-export-account').onSelect((index: number) => { this.selectExportAccount(index); })
             }.width('100%')
-            Text(this.loading ? '正在统计可导出账目…' : `共 ${this.exportSnapshot?.entries.length || 0} 笔账目`)
+            Text(this.loading ? $r('app.string.export_10') : `共 ${this.exportSnapshot?.entries.length || 0} 笔账目`)
               .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%')
-            Button(this.busy ? '正在导出' : '导出 CSV', { type: ButtonType.Capsule }).width('100%').height(48)
+            Button(this.busy ? $r('app.string.export_11') : $r('app.string.export_12'), { type: ButtonType.Capsule }).width('100%').height(48)
               .fontSize('16fp').fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
               .enabled(!this.loading && !this.busy && (this.exportSnapshot?.entries.length || 0) > 0 &&
                 this.selectedExportKeys.length > 0)
               .id('data-export-csv').onClick(() => { this.exportCsv(); })
-            Button(this.busy ? '正在导出' : '导出 Excel', { type: ButtonType.Capsule }).width('100%').height(46)
+            Button(this.busy ? $r('app.string.export_11') : $r('app.string.export_13'), { type: ButtonType.Capsule }).width('100%').height(46)
               .fontSize('15fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
               .enabled(!this.loading && !this.busy && (this.exportSnapshot?.entries.length || 0) > 0 &&
                 this.selectedExportKeys.length > 0)
               .id('data-export-xlsx').onClick(() => { this.exportXlsx(); })
-            Button(this.busy ? '正在导出' : `导出含图片 ZIP（${this.exportAttachmentCount()}）`,
+            Button(this.busy ? $r('app.string.export_11') : `导出含图片 ZIP（${this.exportAttachmentCount()}）`,
               { type: ButtonType.Capsule }).width('100%').height(46)
               .fontSize('15fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
               .enabled(!this.loading && !this.busy && this.exportAttachmentCount() > 0 &&
@@ -308,11 +309,11 @@ export struct LedgerExportPage {
               .id('data-export-attachment-zip').onClick(() => { this.exportAttachmentZip(); })
           }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
           Column({ space: 8 }) {
-            Text('导出字段').fontSize('16fp').fontWeight(FontWeight.Medium)
+            Text($r('app.string.export_14')).fontSize('16fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_primary')).width('100%')
-            Text('可选择日期、金额、商户、地址、坐标、待报销状态及关联支出 ID 等字段。报销和退款单独导出为回款行，回导时需保留账目 ID、类型和关联支出 ID，并包含原支出或目标账本已有原支出。')
+            Text($r('app.string.export_15'))
               .fontSize('13fp').lineHeight('20fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            Text('CSV 使用 UTF-8 BOM 和标准引号转义。“导出含图片 ZIP”会附带当前筛选范围的图片；完整恢复仍使用本地或 WebDAV 备份。')
+            Text($r('app.string.export_16'))
               .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(LEDGER_EXPORT_COLUMNS, (column: LedgerExportColumn) => {
@@ -336,7 +337,7 @@ export struct LedgerExportPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '账目导出' }, divider: { showType: DividerShowType.OFF },
+        content: { title: { mainTitle: $r('app.string.export_17') }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'ledger-export-close', action: () => { if (!this.busy) { this.onClose(); } } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },

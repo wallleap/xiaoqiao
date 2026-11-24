@@ -1,0 +1,5124 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "小巧记账"
+    },
+    {
+      "name": "settings_title",
+      "value": "Settings"
+    },
+    {
+      "name": "settings_section_appearance",
+      "value": "Appearance"
+    },
+    {
+      "name": "settings_dark_mode",
+      "value": "Dark mode"
+    },
+    {
+      "name": "settings_follow_system",
+      "value": "Follow system"
+    },
+    {
+      "name": "settings_appearance_light",
+      "value": "Light"
+    },
+    {
+      "name": "settings_appearance_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "settings_dark_mode_acc",
+      "value": "Dark mode: %1$s"
+    },
+    {
+      "name": "settings_transaction_colors",
+      "value": "Transaction colors"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "Language"
+    },
+    {
+      "name": "settings_app_language",
+      "value": "App language"
+    },
+    {
+      "name": "settings_app_language_acc",
+      "value": "App language: %1$s"
+    },
+    {
+      "name": "settings_language_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "settings_language_english",
+      "value": "English"
+    },
+    {
+      "name": "my_menu_settings",
+      "value": "Settings"
+    },
+    {
+      "name": "my_login_incomplete",
+      "value": "Sign-in didn't finish. Please try again later."
+    },
+    {
+      "name": "my_login_cancelled",
+      "value": "Sign-in cancelled"
+    },
+    {
+      "name": "my_login_identity_failed",
+      "value": "App identity verification failed. Huawei account sign-in is unavailable."
+    },
+    {
+      "name": "my_login_network_unavailable",
+      "value": "Network unavailable. Connect and try again."
+    },
+    {
+      "name": "my_stat_days",
+      "value": "Days"
+    },
+    {
+      "name": "my_stat_entries",
+      "value": "Entries"
+    },
+    {
+      "name": "my_stat_net_assets",
+      "value": "Net assets"
+    },
+    {
+      "name": "my_member_center",
+      "value": "Membership"
+    },
+    {
+      "name": "my_open_membership",
+      "value": "Get VIP"
+    },
+    {
+      "name": "my_member_center_acc",
+      "value": "VIP, membership"
+    },
+    {
+      "name": "my_open_membership_acc",
+      "value": "VIP, get membership"
+    },
+    {
+      "name": "my_huawei_account_user",
+      "value": "Huawei account user"
+    },
+    {
+      "name": "my_not_signed_in",
+      "value": "Not signed in"
+    },
+    {
+      "name": "my_signing_in",
+      "value": "Signing in…"
+    },
+    {
+      "name": "my_tap_to_sign_in",
+      "value": "Tap to sign in with Huawei ID"
+    },
+    {
+      "name": "my_view_account_cloud",
+      "value": "View Huawei account and cloud backup"
+    },
+    {
+      "name": "my_sign_in_huawei",
+      "value": "Sign in with Huawei ID"
+    },
+    {
+      "name": "my_usage_error_retry",
+      "value": "%1$s — tap to retry"
+    },
+    {
+      "name": "my_net_assets_error_retry",
+      "value": "Net assets: %1$s — tap to retry"
+    },
+    {
+      "name": "my_shortcut_books",
+      "value": "Books"
+    },
+    {
+      "name": "my_shortcut_categories",
+      "value": "Categories"
+    },
+    {
+      "name": "my_shortcut_spending_natures",
+      "value": "Budget groups"
+    },
+    {
+      "name": "my_shortcut_budget",
+      "value": "Budget"
+    },
+    {
+      "name": "my_shortcut_records",
+      "value": "Records"
+    },
+    {
+      "name": "my_shortcut_tags",
+      "value": "Tags"
+    },
+    {
+      "name": "my_shortcut_exchange_rates",
+      "value": "Exchange rates"
+    },
+    {
+      "name": "my_nav_import",
+      "value": "Import ledger"
+    },
+    {
+      "name": "my_nav_export",
+      "value": "Export ledger"
+    },
+    {
+      "name": "my_nav_backup_restore",
+      "value": "Backup & restore"
+    },
+    {
+      "name": "my_nav_help",
+      "value": "Help center"
+    },
+    {
+      "name": "my_nav_feedback",
+      "value": "Feedback"
+    },
+    {
+      "name": "my_nav_about",
+      "value": "About us"
+    },
+    {
+      "name": "adjhist_1",
+      "value": "Adjustment records cannot be loaded right now. Please try again."
+    },
+    {
+      "name": "adjhist_2",
+      "value": "Records the opening balance and each calibration. Not counted as income, expenses or budget."
+    },
+    {
+      "name": "adjhist_3",
+      "value": "Opening balance"
+    },
+    {
+      "name": "adjhist_4",
+      "value": "Balance calibration"
+    },
+    {
+      "name": "adjhist_5",
+      "value": "Before adjustment"
+    },
+    {
+      "name": "adjhist_6",
+      "value": "After adjustment"
+    },
+    {
+      "name": "adjhist_7",
+      "value": "Loading…"
+    },
+    {
+      "name": "adjhist_8",
+      "value": "Reload"
+    },
+    {
+      "name": "adjhist_9",
+      "value": "No adjustment records yet"
+    },
+    {
+      "name": "adjhist_10",
+      "value": "Load more"
+    },
+    {
+      "name": "adjhist_11",
+      "value": "Balance adjustment records"
+    },
+    {
+      "name": "bankpick_1",
+      "value": "ICBC"
+    },
+    {
+      "name": "bankpick_2",
+      "value": "Agricultural Bank of China"
+    },
+    {
+      "name": "bankpick_3",
+      "value": "Bank of China"
+    },
+    {
+      "name": "bankpick_4",
+      "value": "China Construction Bank"
+    },
+    {
+      "name": "bankpick_5",
+      "value": "Bank of Communications"
+    },
+    {
+      "name": "bankpick_6",
+      "value": "Postal Savings Bank of China"
+    },
+    {
+      "name": "bankpick_7",
+      "value": "China Merchants Bank"
+    },
+    {
+      "name": "bankpick_8",
+      "value": "Frequent"
+    },
+    {
+      "name": "bankpick_9",
+      "value": "Other banks"
+    },
+    {
+      "name": "bankpick_10",
+      "value": "Search bank name or abbreviation"
+    },
+    {
+      "name": "bankpick_11",
+      "value": "No matching banks"
+    },
+    {
+      "name": "bankpick_12",
+      "value": "Choose issuer"
+    },
+    {
+      "name": "calib_1",
+      "value": "The account is archived, deleted or temporarily unavailable. Please refresh the balance or go back."
+    },
+    {
+      "name": "calib_2",
+      "value": "The account is archived, deleted or temporarily unavailable. Please return to the account list."
+    },
+    {
+      "name": "calib_3",
+      "value": "Please enter a valid amount different from the current balance, with decimals matching the account currency"
+    },
+    {
+      "name": "calib_4",
+      "value": "Confirm balance calibration?"
+    },
+    {
+      "name": "calib_5",
+      "value": "\nCurrent balance "
+    },
+    {
+      "name": "calib_6",
+      "value": "\nBalance after calibration "
+    },
+    {
+      "name": "calib_7",
+      "value": "\nAdjustment difference "
+    },
+    {
+      "name": "calib_8",
+      "value": "\nNot counted as income, expenses or budget. Historical entries stay unchanged."
+    },
+    {
+      "name": "calib_9",
+      "value": "Cancel"
+    },
+    {
+      "name": "calib_10",
+      "value": "Confirm calibration"
+    },
+    {
+      "name": "calib_11",
+      "value": "The account or balance has changed. Please refresh the preview and confirm again"
+    },
+    {
+      "name": "calib_12",
+      "value": "Calibration not confirmed. Please refresh the balance and check the adjustment records first to avoid duplicate operations"
+    },
+    {
+      "name": "calib_13",
+      "value": "Current book balance · "
+    },
+    {
+      "name": "calib_14",
+      "value": "Actual amount due or overpaid"
+    },
+    {
+      "name": "calib_15",
+      "value": "Actual balance or overdraft amount"
+    },
+    {
+      "name": "calib_16",
+      "value": "Amount due"
+    },
+    {
+      "name": "calib_17",
+      "value": "Available balance"
+    },
+    {
+      "name": "calib_18",
+      "value": "Overpaid balance"
+    },
+    {
+      "name": "calib_19",
+      "value": "Overdraft amount"
+    },
+    {
+      "name": "calib_20",
+      "value": "Preview"
+    },
+    {
+      "name": "calib_21",
+      "value": "Amount is the same as the current balance"
+    },
+    {
+      "name": "calib_22",
+      "value": "The adjustment exceeds the allowed range"
+    },
+    {
+      "name": "calib_23",
+      "value": "Adjustment reason (optional)"
+    },
+    {
+      "name": "calib_24",
+      "value": "Balance after calibration"
+    },
+    {
+      "name": "calib_25",
+      "value": "Adjustment difference"
+    },
+    {
+      "name": "calib_26",
+      "value": "Amounts due and overdrafts are recorded as negative balances; they do not count as income, expenses or budget, and do not rewrite the opening balance or historical entries."
+    },
+    {
+      "name": "calib_27",
+      "value": "Loading"
+    },
+    {
+      "name": "calib_28",
+      "value": "Refresh balance"
+    },
+    {
+      "name": "calib_29",
+      "value": "Processing"
+    },
+    {
+      "name": "calib_30",
+      "value": "Preview and calibrate"
+    },
+    {
+      "name": "calib_31",
+      "value": "Calibrate balance"
+    },
+    {
+      "name": "acctedit_1",
+      "value": "Account"
+    },
+    {
+      "name": "acctedit_2",
+      "value": "Credit card"
+    },
+    {
+      "name": "acctedit_3",
+      "value": "Debit card"
+    },
+    {
+      "name": "acctedit_4",
+      "value": "Choose account type"
+    },
+    {
+      "name": "acctedit_5",
+      "value": "Add"
+    },
+    {
+      "name": "acctedit_6",
+      "value": "Edit account"
+    },
+    {
+      "name": "acctedit_7",
+      "value": "Please enter an account name"
+    },
+    {
+      "name": "acctedit_8",
+      "value": "Enter 4 digits for the card number suffix, or leave it empty"
+    },
+    {
+      "name": "acctedit_9",
+      "value": "Please choose the issuer"
+    },
+    {
+      "name": "acctedit_10",
+      "value": "Please check the opening amount: it must be a complete non-negative amount,"
+    },
+    {
+      "name": "acctedit_11",
+      "value": " with up to "
+    },
+    {
+      "name": "acctedit_12",
+      "value": " decimal places, and must not exceed the amount limit"
+    },
+    {
+      "name": "acctedit_13",
+      "value": "The account has changed. Please go back, refresh, then edit again."
+    },
+    {
+      "name": "acctedit_14",
+      "value": "Save not confirmed. Please go back and check the account to avoid duplicates."
+    },
+    {
+      "name": "acctedit_15",
+      "value": "You can change the credit account type; the existing balance stays unchanged"
+    },
+    {
+      "name": "acctedit_16",
+      "value": "You can change the asset account type; the existing balance stays unchanged"
+    },
+    {
+      "name": "acctedit_17",
+      "value": "Account name, e.g. WeChat Cash"
+    },
+    {
+      "name": "acctedit_18",
+      "value": "Currency · "
+    },
+    {
+      "name": "acctedit_19",
+      "value": "Account type · "
+    },
+    {
+      "name": "acctedit_20",
+      "value": "Asset account"
+    },
+    {
+      "name": "acctedit_21",
+      "value": "Liability account"
+    },
+    {
+      "name": "acctedit_22",
+      "value": "Issuer · "
+    },
+    {
+      "name": "acctedit_23",
+      "value": "Last 4 digits of card number (optional)"
+    },
+    {
+      "name": "acctedit_24",
+      "value": "Note (optional)"
+    },
+    {
+      "name": "acctedit_25",
+      "value": "Opening amount due · "
+    },
+    {
+      "name": "acctedit_26",
+      "value": "Opening balance · "
+    },
+    {
+      "name": "acctedit_27",
+      "value": "Current balance · "
+    },
+    {
+      "name": "acctedit_28",
+      "value": "Enter the amount due; it counts toward net assets as a negative balance"
+    },
+    {
+      "name": "acctedit_29",
+      "value": "The opening balance does not count as income or budget"
+    },
+    {
+      "name": "acctedit_30",
+      "value": "The balance changes with entries; calibration keeps a separate adjustment record"
+    },
+    {
+      "name": "acctedit_31",
+      "value": "Adjustment records"
+    },
+    {
+      "name": "acctedit_32",
+      "value": "Save the account first, then calibrate the balance"
+    },
+    {
+      "name": "acctedit_33",
+      "value": "Include in total assets"
+    },
+    {
+      "name": "acctedit_34",
+      "value": "Controls the net asset summary on the Assets page"
+    },
+    {
+      "name": "acctedit_35",
+      "value": "Restore to use"
+    },
+    {
+      "name": "acctedit_36",
+      "value": "Archive account"
+    },
+    {
+      "name": "acctedit_37",
+      "value": "Saving"
+    },
+    {
+      "name": "acctedit_38",
+      "value": "Save account"
+    },
+    {
+      "name": "accksort_1",
+      "value": "Discard this ordering?"
+    },
+    {
+      "name": "accksort_2",
+      "value": "Account order not saved yet. The previous order will be kept if you leave."
+    },
+    {
+      "name": "accksort_3",
+      "value": "Keep ordering"
+    },
+    {
+      "name": "accksort_4",
+      "value": "Discard"
+    },
+    {
+      "name": "accksort_5",
+      "value": "Order not saved. Accounts may have changed. Please go back, re-enter ordering and try again."
+    },
+    {
+      "name": "accksort_6",
+      "value": "Press and hold an account and drag to reorder. Saved order applies to the asset list and the account picker when adding entries."
+    },
+    {
+      "name": "accksort_7",
+      "value": ", press and hold to drag and reorder"
+    },
+    {
+      "name": "accksort_8",
+      "value": "At least two active accounts are needed to reorder"
+    },
+    {
+      "name": "accksort_9",
+      "value": "Saving…"
+    },
+    {
+      "name": "accksort_10",
+      "value": "Save order"
+    },
+    {
+      "name": "accksort_11",
+      "value": "Account order"
+    },
+    {
+      "name": "accounts_1",
+      "value": "Order"
+    },
+    {
+      "name": "accounts_2",
+      "value": "Active"
+    },
+    {
+      "name": "accounts_3",
+      "value": "Archived"
+    },
+    {
+      "name": "accounts_4",
+      "value": "Menu cannot be opened right now. Please try again."
+    },
+    {
+      "name": "accounts_5",
+      "value": "Total assets"
+    },
+    {
+      "name": "accounts_6",
+      "value": "Total liabilities"
+    },
+    {
+      "name": "accounts_7",
+      "value": "Loading accounts…"
+    },
+    {
+      "name": "accounts_8",
+      "value": "Net assets · CNY"
+    },
+    {
+      "name": "accounts_9",
+      "value": " · Valued at reference rates"
+    },
+    {
+      "name": "accounts_10",
+      "value": "Foreign exchange rates are unavailable. Net assets await valuation:"
+    },
+    {
+      "name": "accounts_11",
+      "value": "Archived accounts"
+    },
+    {
+      "name": "accounts_12",
+      "value": "My accounts"
+    },
+    {
+      "name": "accounts_13",
+      "value": "No archived accounts yet"
+    },
+    {
+      "name": "accounts_14",
+      "value": "Add your first account"
+    },
+    {
+      "name": "accounts_15",
+      "value": "Archived accounts will appear here"
+    },
+    {
+      "name": "accounts_16",
+      "value": "Keep track of cash, bank cards and amounts to repay"
+    },
+    {
+      "name": "accounts_17",
+      "value": " · Excluded from total assets"
+    },
+    {
+      "name": "accounts_18",
+      "value": "Assets"
+    },
+    {
+      "name": "accounts_19",
+      "value": "Add account"
+    },
+    {
+      "name": "accounts_20",
+      "value": "More"
+    },
+    {
+      "name": "keyboard_1",
+      "value": "Hide keyboard"
+    },
+    {
+      "name": "keyboard_2",
+      "value": "Plus"
+    },
+    {
+      "name": "keyboard_3",
+      "value": "Minus"
+    },
+    {
+      "name": "keyboard_4",
+      "value": "Delete one digit"
+    },
+    {
+      "name": "amounttext_1",
+      "value": "Complete amount"
+    },
+    {
+      "name": "amounttext_2",
+      "value": "Got it"
+    },
+    {
+      "name": "backup_1",
+      "value": "Saving backup…"
+    },
+    {
+      "name": "backup_2",
+      "value": "Pre-restore copy saved"
+    },
+    {
+      "name": "backup_3",
+      "value": "Local backup saved"
+    },
+    {
+      "name": "backup_4",
+      "value": "The backup file size or resource count does not meet the limits: non-empty files only, full package up to 32 MiB, up to 2046 resources."
+    },
+    {
+      "name": "backup_5",
+      "value": "Could not save the full backup. Please check storage space and try again."
+    },
+    {
+      "name": "backup_6",
+      "value": "XiaoQiao Backup|.xqbackup"
+    },
+    {
+      "name": "backup_7",
+      "value": "Checking backup…"
+    },
+    {
+      "name": "backup_8",
+      "value": "This backup cannot be read. Please choose a complete backup file compatible with the current book version."
+    },
+    {
+      "name": "backup_9",
+      "value": "Replace the current book with this backup?"
+    },
+    {
+      "name": "backup_10",
+      "value": "The current book will be replaced by the data in this backup. A pre-restore copy will be kept first."
+    },
+    {
+      "name": "backup_11",
+      "value": "Replace and restore"
+    },
+    {
+      "name": "backup_12",
+      "value": "Restoring book…"
+    },
+    {
+      "name": "backup_13",
+      "value": "Restore interrupted. The pre-restore copy has been kept. Please exit the app and reopen it to recover the original book."
+    },
+    {
+      "name": "backup_14",
+      "value": "Restore not completed. The original book has been restored."
+    },
+    {
+      "name": "backup_15",
+      "value": "Could not start restoring. Please choose a backup again."
+    },
+    {
+      "name": "backup_16",
+      "value": "Book restored"
+    },
+    {
+      "name": "backup_17",
+      "value": "Book restored. Some pages failed to load. Please go back and retry."
+    },
+    {
+      "name": "backup_18",
+      "value": "HUAWEI ID and cloud backup"
+    },
+    {
+      "name": "backup_19",
+      "value": "Local backup and restore"
+    },
+    {
+      "name": "backup_20",
+      "value": "Back up the book, images and custom icons together, or restore from a backup package. Full package limit 32 MiB, with up to 2046 images and icons combined."
+    },
+    {
+      "name": "backup_21",
+      "value": "Save local backup"
+    },
+    {
+      "name": "backup_22",
+      "value": "Choose backup file"
+    },
+    {
+      "name": "backup_23",
+      "value": "Export pre-restore copy"
+    },
+    {
+      "name": "backup_24",
+      "value": "Restore preview"
+    },
+    {
+      "name": "backup_25",
+      "value": "Restoring replaces the current book."
+    },
+    {
+      "name": "backup_26",
+      "value": "Continue restore"
+    },
+    {
+      "name": "backup_27",
+      "value": "Cancel preview"
+    },
+    {
+      "name": "backup_28",
+      "value": "Please finish loading or upgrading the book on the entries page first."
+    },
+    {
+      "name": "backup_29",
+      "value": "Backup and restore"
+    },
+    {
+      "name": "bill_1",
+      "value": "History"
+    },
+    {
+      "name": "bill_2",
+      "value": "Calendar"
+    },
+    {
+      "name": "bill_3",
+      "value": "Custom dates"
+    },
+    {
+      "name": "bill_4",
+      "value": "Start date"
+    },
+    {
+      "name": "bill_5",
+      "value": "End date"
+    },
+    {
+      "name": "bill_6",
+      "value": "OK"
+    },
+    {
+      "name": "bill_7",
+      "value": "History cannot be loaded right now. Please try again."
+    },
+    {
+      "name": "bill_8",
+      "value": "Year"
+    },
+    {
+      "name": "bill_9",
+      "value": "Month"
+    },
+    {
+      "name": "bill_10",
+      "value": " onwards"
+    },
+    {
+      "name": "bill_11",
+      "value": "All time"
+    },
+    {
+      "name": "bill_12",
+      "value": "Bills cannot be loaded right now. Please try again."
+    },
+    {
+      "name": "bill_13",
+      "value": ", income"
+    },
+    {
+      "name": "bill_14",
+      "value": ", expenses"
+    },
+    {
+      "name": "bill_15",
+      "value": "Mo"
+    },
+    {
+      "name": "bill_16",
+      "value": "Tu"
+    },
+    {
+      "name": "bill_17",
+      "value": "We"
+    },
+    {
+      "name": "bill_18",
+      "value": "Th"
+    },
+    {
+      "name": "bill_19",
+      "value": "Fr"
+    },
+    {
+      "name": "bill_20",
+      "value": "Sa"
+    },
+    {
+      "name": "bill_21",
+      "value": "Su"
+    },
+    {
+      "name": "bill_22",
+      "value": "Search bills"
+    },
+    {
+      "name": "bill_23",
+      "value": "Previous period"
+    },
+    {
+      "name": "bill_24",
+      "value": "Next period"
+    },
+    {
+      "name": "bill_25",
+      "value": "All"
+    },
+    {
+      "name": "bill_26",
+      "value": "Week"
+    },
+    {
+      "name": "bill_27",
+      "value": "Custom"
+    },
+    {
+      "name": "bill_28",
+      "value": "Search notes, categories, accounts or tags"
+    },
+    {
+      "name": "bill_29",
+      "value": "Expenses"
+    },
+    {
+      "name": "bill_30",
+      "value": "Income"
+    },
+    {
+      "name": "bill_31",
+      "value": "+ entries"
+    },
+    {
+      "name": "bill_32",
+      "value": " entries"
+    },
+    {
+      "name": "bill_33",
+      "value": "Loading bills…"
+    },
+    {
+      "name": "bill_34",
+      "value": " · Retry"
+    },
+    {
+      "name": "bill_35",
+      "value": "No bills match the filter"
+    },
+    {
+      "name": "bill_36",
+      "value": "In "
+    },
+    {
+      "name": "bill_37",
+      "value": "  Out "
+    },
+    {
+      "name": "bill_38",
+      "value": "Loading…"
+    },
+    {
+      "name": "bill_39",
+      "value": "Failed to load. Tap to retry"
+    },
+    {
+      "name": "bill_40",
+      "value": "No more"
+    },
+    {
+      "name": "bill_41",
+      "value": "Bill details"
+    },
+    {
+      "name": "coverpick_1",
+      "value": "Book cover"
+    },
+    {
+      "name": "coverpick_2",
+      "value": "The icon matches the cover color and adapts to dark mode automatically"
+    },
+    {
+      "name": "coverpick_3",
+      "value": "Color scheme"
+    },
+    {
+      "name": "coverpick_4",
+      "value": ", selected"
+    },
+    {
+      "name": "coverpick_5",
+      "value": "Icon"
+    },
+    {
+      "name": "coverpick_6",
+      "value": "Search Lucide icon names in English, e.g. house, plane"
+    },
+    {
+      "name": "coverpick_7",
+      "value": "No matching icons"
+    },
+    {
+      "name": "coverpick_8",
+      "value": "Show more icons"
+    },
+    {
+      "name": "budget_1",
+      "value": "Budget cannot be loaded right now. Please go back and retry"
+    },
+    {
+      "name": "budget_2",
+      "value": "The total budget cannot be lower than the allocated category budgets. Please adjust category limits first"
+    },
+    {
+      "name": "budget_3",
+      "value": "A category limit cannot exceed the total budget plus other category limits"
+    },
+    {
+      "name": "budget_4",
+      "value": "Budget"
+    },
+    {
+      "name": "budget_5",
+      "value": "Set the limit available for this budget category this month; changes do not affect existing entries."
+    },
+    {
+      "name": "budget_6",
+      "value": "Save"
+    },
+    {
+      "name": "budget_7",
+      "value": "No limit set"
+    },
+    {
+      "name": "budget_8",
+      "value": "Used "
+    },
+    {
+      "name": "budget_9",
+      "value": "Counted as unallocated only"
+    },
+    {
+      "name": "budget_10",
+      "value": "Over category limit"
+    },
+    {
+      "name": "budget_11",
+      "value": "Within category budget"
+    },
+    {
+      "name": "budget_12",
+      "value": "Total budget this month"
+    },
+    {
+      "name": "budget_13",
+      "value": "Category budgets total"
+    },
+    {
+      "name": "budget_14",
+      "value": "Unallocated"
+    },
+    {
+      "name": "budget_15",
+      "value": "Category budgets"
+    },
+    {
+      "name": "budget_16",
+      "value": "Tap to set a limit"
+    },
+    {
+      "name": "budget_17",
+      "value": "Loading budget…"
+    },
+    {
+      "name": "budget_18",
+      "value": "The sum of category limits cannot exceed the total budget; spending without a budget category only counts toward the unallocated part of the total budget."
+    },
+    {
+      "name": "budget_19",
+      "value": "Edit monthly budget"
+    },
+    {
+      "name": "catmgmt_1",
+      "value": "Categories cannot be loaded right now. Please go back and retry"
+    },
+    {
+      "name": "catmgmt_2",
+      "value": "Income and expense categories"
+    },
+    {
+      "name": "catmgmt_3",
+      "value": "Subcategories"
+    },
+    {
+      "name": "catmgmt_4",
+      "value": "Ordering not completed; the previous order has been restored. Please refresh and retry"
+    },
+    {
+      "name": "catmgmt_5",
+      "value": "No parent category"
+    },
+    {
+      "name": "catmgmt_6",
+      "value": "A category with the same name already exists at this level"
+    },
+    {
+      "name": "catmgmt_7",
+      "value": "A category cannot be moved under its own descendants"
+    },
+    {
+      "name": "catmgmt_8",
+      "value": "Categories updated. Please close and reopen"
+    },
+    {
+      "name": "catmgmt_9",
+      "value": "Save failed. Please check the name and parent category"
+    },
+    {
+      "name": "catmgmt_10",
+      "value": "Delete category?"
+    },
+    {
+      "name": "catmgmt_11",
+      "value": "Delete \""
+    },
+    {
+      "name": "catmgmt_12",
+      "value": "\" can no longer be used for new entries; historical bills keep the original category name, icon and statistics. This cannot be undone; handle subcategories, budgets or prepaid references first."
+    },
+    {
+      "name": "catmgmt_13",
+      "value": "Delete"
+    },
+    {
+      "name": "catmgmt_14",
+      "value": "Please handle the subcategories under this category first"
+    },
+    {
+      "name": "catmgmt_15",
+      "value": "This category still has an associated budget. Please handle the budget limit first"
+    },
+    {
+      "name": "catmgmt_16",
+      "value": "This category is still referenced by prepaid items or write-off records and cannot be deleted yet"
+    },
+    {
+      "name": "catmgmt_17",
+      "value": "Keep at least one available category of this type"
+    },
+    {
+      "name": "catmgmt_18",
+      "value": "Categories have changed. Please refresh and retry"
+    },
+    {
+      "name": "catmgmt_19",
+      "value": "Deletion not confirmed. Please refresh the categories and check before trying again"
+    },
+    {
+      "name": "catmgmt_20",
+      "value": "Related items have changed. Please try deleting the category again"
+    },
+    {
+      "name": "catmgmt_21",
+      "value": "This category is still referenced by prepaid items or write-off records, and the related items failed to load. Please retry"
+    },
+    {
+      "name": "catmgmt_22",
+      "value": "New category"
+    },
+    {
+      "name": "catmgmt_23",
+      "value": "Edit category"
+    },
+    {
+      "name": "catmgmt_24",
+      "value": "Expense category"
+    },
+    {
+      "name": "catmgmt_25",
+      "value": "Income category"
+    },
+    {
+      "name": "catmgmt_26",
+      "value": "Category name"
+    },
+    {
+      "name": "catmgmt_27",
+      "value": "Parent category"
+    },
+    {
+      "name": "catmgmt_28",
+      "value": "Category icon "
+    },
+    {
+      "name": "catmgmt_29",
+      "value": "Selected"
+    },
+    {
+      "name": "catmgmt_30",
+      "value": "Not selected"
+    },
+    {
+      "name": "catmgmt_31",
+      "value": "Subcategory entry"
+    },
+    {
+      "name": "catmgmt_32",
+      "value": ", view subcategories"
+    },
+    {
+      "name": "catmgmt_33",
+      "value": "Edit"
+    },
+    {
+      "name": "catmgmt_34",
+      "value": "Archived categories cannot be reordered"
+    },
+    {
+      "name": "catmgmt_35",
+      "value": "Press and hold to drag and reorder"
+    },
+    {
+      "name": "catmgmt_36",
+      "value": "New subcategory"
+    },
+    {
+      "name": "catmgmt_37",
+      "value": "Loading categories…"
+    },
+    {
+      "name": "catmgmt_38",
+      "value": "No categories yet"
+    },
+    {
+      "name": "catmgmt_39",
+      "value": "\" related items"
+    },
+    {
+      "name": "catmgmt_40",
+      "value": " related records (including presets, drafts or reverted entries)"
+    },
+    {
+      "name": "catmgmt_41",
+      "value": "View"
+    },
+    {
+      "name": "catmgmt_42",
+      "value": "Refresh categories"
+    },
+    {
+      "name": "curr_1",
+      "value": "Choose flag"
+    },
+    {
+      "name": "curr_2",
+      "value": "Manual rate"
+    },
+    {
+      "name": "curr_3",
+      "value": "New currency"
+    },
+    {
+      "name": "curr_4",
+      "value": "Edit currency"
+    },
+    {
+      "name": "curr_5",
+      "value": "Manage currencies"
+    },
+    {
+      "name": "curr_6",
+      "value": "Failed to save the enabled state. Please retry; CNY must stay enabled"
+    },
+    {
+      "name": "curr_7",
+      "value": "Enter a three-letter uppercase code, name and symbol; decimals must be 0–4"
+    },
+    {
+      "name": "curr_8",
+      "value": "This currency code already exists. Please edit the existing currency"
+    },
+    {
+      "name": "curr_9",
+      "value": "Enter a rate greater than 0, with up to 12 decimal places"
+    },
+    {
+      "name": "curr_10",
+      "value": "Save failed. Please check the name, symbol length and exchange rate, then retry"
+    },
+    {
+      "name": "curr_11",
+      "value": "Could not restore automatic rates. Please retry"
+    },
+    {
+      "name": "curr_12",
+      "value": "Delete currency"
+    },
+    {
+      "name": "curr_13",
+      "value": "Only custom currencies not used by accounts or historical data can be deleted."
+    },
+    {
+      "name": "curr_14",
+      "value": "Delete failed; disable currencies that are in use instead"
+    },
+    {
+      "name": "curr_15",
+      "value": "Not editable"
+    },
+    {
+      "name": "curr_16",
+      "value": "Back"
+    },
+    {
+      "name": "curr_17",
+      "value": "Search currency name or code"
+    },
+    {
+      "name": "curr_18",
+      "value": "+ New currency"
+    },
+    {
+      "name": "curr_19",
+      "value": ", fixed on"
+    },
+    {
+      "name": "curr_20",
+      "value": ", on, tap to turn off"
+    },
+    {
+      "name": "curr_21",
+      "value": ", off, tap to turn on"
+    },
+    {
+      "name": "curr_22",
+      "value": "Currency code"
+    },
+    {
+      "name": "curr_23",
+      "value": "Enter three letters, e.g. ABC"
+    },
+    {
+      "name": "curr_24",
+      "value": "Currency name"
+    },
+    {
+      "name": "curr_25",
+      "value": "Enter a currency name, e.g. US Dollar"
+    },
+    {
+      "name": "curr_26",
+      "value": "Currency symbol"
+    },
+    {
+      "name": "curr_27",
+      "value": "Enter a symbol, e.g. $, ¥"
+    },
+    {
+      "name": "curr_28",
+      "value": "Decimal places"
+    },
+    {
+      "name": "curr_29",
+      "value": " places"
+    },
+    {
+      "name": "curr_30",
+      "value": "Flag"
+    },
+    {
+      "name": "curr_31",
+      "value": "Use currency code as placeholder"
+    },
+    {
+      "name": "curr_32",
+      "value": "Change"
+    },
+    {
+      "name": "curr_33",
+      "value": "Exchange rate"
+    },
+    {
+      "name": "curr_34",
+      "value": " converts to "
+    },
+    {
+      "name": "curr_35",
+      "value": "Target currency"
+    },
+    {
+      "name": "curr_36",
+      "value": " amount"
+    },
+    {
+      "name": "curr_37",
+      "value": "Once set manually, this rate is kept and will not be overwritten by online quotes."
+    },
+    {
+      "name": "curr_38",
+      "value": "Save rate"
+    },
+    {
+      "name": "curr_39",
+      "value": "Save currency"
+    },
+    {
+      "name": "curr_40",
+      "value": "Restore automatic rate"
+    },
+    {
+      "name": "curr_41",
+      "value": "Delete unused currency"
+    },
+    {
+      "name": "curr_42",
+      "value": "Search region code or English name, e.g. CN, China"
+    },
+    {
+      "name": "detail_1",
+      "value": "Fully recovered"
+    },
+    {
+      "name": "detail_2",
+      "value": "Record reimbursement"
+    },
+    {
+      "name": "detail_3",
+      "value": "Record refund"
+    },
+    {
+      "name": "detail_4",
+      "value": "Cancel pending reimbursement"
+    },
+    {
+      "name": "detail_5",
+      "value": "Mark as pending reimbursement"
+    },
+    {
+      "name": "detail_6",
+      "value": "More actions"
+    },
+    {
+      "name": "detail_7",
+      "value": "Funding account"
+    },
+    {
+      "name": "detail_8",
+      "value": "No account"
+    },
+    {
+      "name": "detail_9",
+      "value": "Transfer from account"
+    },
+    {
+      "name": "detail_10",
+      "value": "Transfer to account"
+    },
+    {
+      "name": "detail_11",
+      "value": "Image attachments"
+    },
+    {
+      "name": "detail_12",
+      "value": "Image failed to load"
+    },
+    {
+      "name": "detail_13",
+      "value": "The image cannot be loaded; the file may be missing or corrupted. Try restoring from a full backup."
+    },
+    {
+      "name": "detail_14",
+      "value": "Actually transferred"
+    },
+    {
+      "name": "detail_15",
+      "value": "Discount "
+    },
+    {
+      "name": "detail_16",
+      "value": "Book"
+    },
+    {
+      "name": "detail_17",
+      "value": "Source"
+    },
+    {
+      "name": "detail_18",
+      "value": "Prepaid write-off / refund difference; revert it in the prepaid item"
+    },
+    {
+      "name": "detail_19",
+      "value": "Converted amount in book"
+    },
+    {
+      "name": "detail_20",
+      "value": "Entry rate"
+    },
+    {
+      "name": "detail_21",
+      "value": "Rate source"
+    },
+    {
+      "name": "detail_22",
+      "value": "Manual"
+    },
+    {
+      "name": "detail_23",
+      "value": "ECB reference rate"
+    },
+    {
+      "name": "detail_24",
+      "value": "Actual account amount"
+    },
+    {
+      "name": "detail_25",
+      "value": "Transfer-in amount"
+    },
+    {
+      "name": "detail_26",
+      "value": "Fee"
+    },
+    {
+      "name": "detail_27",
+      "value": "Repayment discount"
+    },
+    {
+      "name": "detail_28",
+      "value": "Fee budget"
+    },
+    {
+      "name": "detail_29",
+      "value": "Included"
+    },
+    {
+      "name": "detail_30",
+      "value": "Excluded"
+    },
+    {
+      "name": "detail_31",
+      "value": "Budget category"
+    },
+    {
+      "name": "detail_32",
+      "value": "Excluded from budget"
+    },
+    {
+      "name": "detail_33",
+      "value": "Excluded from assets"
+    },
+    {
+      "name": "detail_34",
+      "value": "Tags"
+    },
+    {
+      "name": "detail_35",
+      "value": "Merchant"
+    },
+    {
+      "name": "detail_36",
+      "value": "Address"
+    },
+    {
+      "name": "detail_37",
+      "value": "Historically imported entry; does not change account balances"
+    },
+    {
+      "name": "detail_38",
+      "value": "Time"
+    },
+    {
+      "name": "detail_39",
+      "value": "Note"
+    },
+    {
+      "name": "detail_40",
+      "value": "Loading entry…"
+    },
+    {
+      "name": "detail_41",
+      "value": "Delete entry"
+    },
+    {
+      "name": "detail_42",
+      "value": "Edit entry"
+    },
+    {
+      "name": "detail_43",
+      "value": "Entry details"
+    },
+    {
+      "name": "detail_44",
+      "value": "Back to entry"
+    },
+    {
+      "name": "map_1",
+      "value": "Entry location"
+    },
+    {
+      "name": "map_2",
+      "value": "The map cannot be opened right now; the address is kept"
+    },
+    {
+      "name": "map_3",
+      "value": "Map unavailable"
+    },
+    {
+      "name": "map_4",
+      "value": "Retry"
+    },
+    {
+      "name": "map_5",
+      "value": "View the entry location map"
+    },
+    {
+      "name": "map_6",
+      "value": "Address kept"
+    },
+    {
+      "name": "map_7",
+      "value": "Tap to view location"
+    },
+    {
+      "name": "map_8",
+      "value": "Loading map…"
+    },
+    {
+      "name": "map_9",
+      "value": "Opening"
+    },
+    {
+      "name": "map_10",
+      "value": "View map"
+    },
+    {
+      "name": "fxfield_1",
+      "value": "Done"
+    },
+    {
+      "name": "fxfield_2",
+      "value": "Tap to enter a rate"
+    },
+    {
+      "name": "fx_1",
+      "value": "Failed to load currency settings. Please retry"
+    },
+    {
+      "name": "fx_2",
+      "value": "Loading rates…"
+    },
+    {
+      "name": "fx_3",
+      "value": "Rates are unavailable. Check the network or tap a currency to set a manual rate"
+    },
+    {
+      "name": "fx_4",
+      "value": "Rates cannot be loaded right now. Please retry"
+    },
+    {
+      "name": "fx_5",
+      "value": "Failed to load rates. Check the network or set a manual rate"
+    },
+    {
+      "name": "fx_6",
+      "value": "Cached quotes loaded"
+    },
+    {
+      "name": "fx_7",
+      "value": "Rates loaded"
+    },
+    {
+      "name": "fx_8",
+      "value": " currencies unavailable"
+    },
+    {
+      "name": "fx_9",
+      "value": "Choose base currency"
+    },
+    {
+      "name": "fx_10",
+      "value": "Search currency name or code"
+    },
+    {
+      "name": "fx_11",
+      "value": "No matching currencies"
+    },
+    {
+      "name": "fx_12",
+      "value": ", current base currency"
+    },
+    {
+      "name": "fx_13",
+      "value": "Base currency"
+    },
+    {
+      "name": "fx_14",
+      "value": "Choose the base currency, current "
+    },
+    {
+      "name": "fx_15",
+      "value": " · Manual"
+    },
+    {
+      "name": "fx_16",
+      "value": " · Cached quote"
+    },
+    {
+      "name": "fx_17",
+      "value": " exchanges to "
+    },
+    {
+      "name": "fx_18",
+      "value": ", tap to change the rate"
+    },
+    {
+      "name": "fx_19",
+      "value": " convertible"
+    },
+    {
+      "name": "fx_20",
+      "value": "Online quotes: ECB; manual rates take priority · Tap a currency to change it"
+    },
+    {
+      "name": "fx_21",
+      "value": "Updating…"
+    },
+    {
+      "name": "fx_22",
+      "value": ", tap to retry"
+    },
+    {
+      "name": "fx_23",
+      "value": "No target currencies enabled. Tap + in the top right to add or enable one"
+    },
+    {
+      "name": "fx_24",
+      "value": "Exchange rates"
+    },
+    {
+      "name": "editor_1",
+      "value": "The selected category is no longer available. Please choose again"
+    },
+    {
+      "name": "editor_2",
+      "value": "The selected account is no longer available. Please choose again"
+    },
+    {
+      "name": "editor_3",
+      "value": "Map location picking is not supported on this device. Please enter the address manually."
+    },
+    {
+      "name": "editor_4",
+      "value": "Cannot open the map right now. Please enter the address manually."
+    },
+    {
+      "name": "editor_5",
+      "value": "The selected location has no usable address. Please choose again or enter it manually."
+    },
+    {
+      "name": "editor_6",
+      "value": "Map identity verification failed. Please check the app's map configuration."
+    },
+    {
+      "name": "editor_7",
+      "value": "Map service is not enabled for this app yet."
+    },
+    {
+      "name": "editor_8",
+      "value": "Map connection failed. Please check the network and retry."
+    },
+    {
+      "name": "editor_9",
+      "value": "Map location picking is not supported on this device."
+    },
+    {
+      "name": "editor_10",
+      "value": "Map location picker is temporarily unavailable. Please try again later."
+    },
+    {
+      "name": "editor_11",
+      "value": "The original content is kept; you can also enter the address manually."
+    },
+    {
+      "name": "editor_12",
+      "value": "The image is empty or larger than 32 MiB. Please choose a smaller image"
+    },
+    {
+      "name": "editor_13",
+      "value": "The image format is not recognized. Please choose a PNG, JPG or WebP image"
+    },
+    {
+      "name": "editor_14",
+      "value": "Failed to read or save the image. Check that the image is valid and the device has storage space"
+    },
+    {
+      "name": "editor_15",
+      "value": ". Added images are kept; please check and retry"
+    },
+    {
+      "name": "editor_16",
+      "value": "Description"
+    },
+    {
+      "name": "editor_17",
+      "value": "Transfer amount"
+    },
+    {
+      "name": "editor_18",
+      "value": "Out of range, or the repayment discount exceeds the repayment amount"
+    },
+    {
+      "name": "editor_19",
+      "value": "The discount cannot be calculated or is out of range. Please change the input"
+    },
+    {
+      "name": "editor_20",
+      "value": "The amount cannot be calculated or is out of range. Please change the input"
+    },
+    {
+      "name": "editor_21",
+      "value": "The currency configuration is invalid. Please choose the currency again"
+    },
+    {
+      "name": "editor_22",
+      "value": " decimal places"
+    },
+    {
+      "name": "editor_23",
+      "value": "≈ Converting…"
+    },
+    {
+      "name": "editor_24",
+      "value": "≈ Unavailable"
+    },
+    {
+      "name": "editor_25",
+      "value": "Choose currency"
+    },
+    {
+      "name": "editor_26",
+      "value": ", current currency"
+    },
+    {
+      "name": "editor_27",
+      "value": "Currency"
+    },
+    {
+      "name": "editor_28",
+      "value": "Read-only"
+    },
+    {
+      "name": "editor_29",
+      "value": "Choose currency, current "
+    },
+    {
+      "name": "editor_30",
+      "value": "The currency of a historical entry is locked; the original amount and conversion records are kept."
+    },
+    {
+      "name": "editor_31",
+      "value": "Prepaid"
+    },
+    {
+      "name": "editor_32",
+      "value": "Prepaid saved and counted as an expense on write-off; manage it under \"Prepaid & write-offs\" on the entries page"
+    },
+    {
+      "name": "editor_33",
+      "value": "This payment is kept as a prepaid balance and counted as an expense on write-off."
+    },
+    {
+      "name": "editor_34",
+      "value": "Item name (optional)"
+    },
+    {
+      "name": "editor_35",
+      "value": "e.g. meal card top-up, course prepayment"
+    },
+    {
+      "name": "editor_36",
+      "value": "Count in budget on write-off"
+    },
+    {
+      "name": "editor_37",
+      "value": "Prepaid counts toward net assets"
+    },
+    {
+      "name": "editor_38",
+      "value": "Choose a liability account as the repayment account"
+    },
+    {
+      "name": "editor_39",
+      "value": "The discount must be less than the original amount"
+    },
+    {
+      "name": "editor_40",
+      "value": "The amount must be greater than 0"
+    },
+    {
+      "name": "editor_41",
+      "value": "Please choose an income or expense category"
+    },
+    {
+      "name": "editor_42",
+      "value": "Please choose two different transfer-out and transfer-in accounts"
+    },
+    {
+      "name": "editor_43",
+      "value": "Choose a payment account for the prepaid item"
+    },
+    {
+      "name": "editor_44",
+      "value": "Could not get the conversion rate; nothing was saved. Please retry later, or set a manual rate in Exchange Rates"
+    },
+    {
+      "name": "editor_45",
+      "value": "Please check the amount and decimal places, then retry"
+    },
+    {
+      "name": "editor_46",
+      "value": "Prepaid save not confirmed. Please check under \"Prepaid & write-offs\" to avoid duplicate payments"
+    },
+    {
+      "name": "editor_47",
+      "value": "The entry has changed or been deleted. Please go back to the details, refresh, then edit again"
+    },
+    {
+      "name": "editor_48",
+      "value": "The paid amount cannot be lower than the total of reimbursements and refunds. Please adjust the recovery records first"
+    },
+    {
+      "name": "editor_49",
+      "value": "Save not confirmed. Do not enter it twice. Close and check the home page, or retry later"
+    },
+    {
+      "name": "editor_50",
+      "value": "Write-off category (preset)"
+    },
+    {
+      "name": "editor_51",
+      "value": "Manage categories"
+    },
+    {
+      "name": "editor_52",
+      "value": "View budget category help"
+    },
+    {
+      "name": "editor_53",
+      "value": "Used for monthly category budgets and spending-nature analysis; optional, with no effect on amounts, accounts or income/expense categories."
+    },
+    {
+      "name": "editor_54",
+      "value": "Clear"
+    },
+    {
+      "name": "editor_55",
+      "value": "Manage"
+    },
+    {
+      "name": "editor_56",
+      "value": "No budget categories yet. Create one from the Manage entry in the top right."
+    },
+    {
+      "name": "editor_57",
+      "value": "Remove tag"
+    },
+    {
+      "name": "editor_58",
+      "value": "+ Add tag"
+    },
+    {
+      "name": "editor_59",
+      "value": "Choose tags"
+    },
+    {
+      "name": "editor_60",
+      "value": "Search tags"
+    },
+    {
+      "name": "editor_61",
+      "value": "Add tag"
+    },
+    {
+      "name": "editor_62",
+      "value": "No matching tags"
+    },
+    {
+      "name": "editor_63",
+      "value": "Done (selected "
+    },
+    {
+      "name": "editor_64",
+      "value": "View budget help"
+    },
+    {
+      "name": "editor_65",
+      "value": "When included, the paid amount counts toward budget statistics; when excluded, it does not use the budget."
+    },
+    {
+      "name": "editor_66",
+      "value": "View assets help"
+    },
+    {
+      "name": "editor_67",
+      "value": "When included, both the transfer-out and transfer-in account balances change; when excluded, neither changes."
+    },
+    {
+      "name": "editor_68",
+      "value": "When included, the selected account balance changes; when excluded or no account selected, balances are unaffected."
+    },
+    {
+      "name": "editor_69",
+      "value": "Choose account"
+    },
+    {
+      "name": "editor_70",
+      "value": "Attached entry images"
+    },
+    {
+      "name": "editor_71",
+      "value": "Delete image"
+    },
+    {
+      "name": "editor_72",
+      "value": "Loading image"
+    },
+    {
+      "name": "editor_73",
+      "value": "Add original image"
+    },
+    {
+      "name": "editor_74",
+      "value": "Tap to enter a note"
+    },
+    {
+      "name": "editor_75",
+      "value": "Purpose"
+    },
+    {
+      "name": "editor_76",
+      "value": "Swap transfer-out and transfer-in accounts"
+    },
+    {
+      "name": "editor_77",
+      "value": "The transfer-in account for repayment must be a liability account"
+    },
+    {
+      "name": "editor_78",
+      "value": "The principal and repayment discount do not count as income or expenses; the fee counts as an expense."
+    },
+    {
+      "name": "editor_79",
+      "value": "The principal does not count as income or expenses; the fee counts as an expense."
+    },
+    {
+      "name": "editor_80",
+      "value": "Receiving account"
+    },
+    {
+      "name": "editor_81",
+      "value": "Paying account"
+    },
+    {
+      "name": "editor_82",
+      "value": "Please choose the paying account"
+    },
+    {
+      "name": "editor_83",
+      "value": "Enter merchant (optional)"
+    },
+    {
+      "name": "editor_84",
+      "value": "Enter address (optional)"
+    },
+    {
+      "name": "editor_85",
+      "value": "Pick on map"
+    },
+    {
+      "name": "editor_86",
+      "value": "Pending reimbursement"
+    },
+    {
+      "name": "editor_87",
+      "value": "Fee counts toward budget"
+    },
+    {
+      "name": "editor_88",
+      "value": "Balance unavailable"
+    },
+    {
+      "name": "editor_89",
+      "value": "Transfer purpose"
+    },
+    {
+      "name": "editor_90",
+      "value": "Choose category"
+    },
+    {
+      "name": "editor_91",
+      "value": "New account"
+    },
+    {
+      "name": "editor_92",
+      "value": "Parent category selected; you can keep it by closing, or continue choosing a subcategory"
+    },
+    {
+      "name": "editor_93",
+      "value": "A prepaid item needs a payment account. Please tap New account above, then continue saving."
+    },
+    {
+      "name": "editor_94",
+      "value": "No accounts available. Please add an account, or check that the transfer-out and transfer-in accounts differ."
+    },
+    {
+      "name": "editor_95",
+      "value": "No accounts yet. Tap New account above, or keep tracking without an account."
+    },
+    {
+      "name": "editor_96",
+      "value": "Close"
+    },
+    {
+      "name": "editor_97",
+      "value": "Continue entering the amount"
+    },
+    {
+      "name": "editor_98",
+      "value": "Discount"
+    },
+    {
+      "name": "editor_99",
+      "value": "Edit discount amount"
+    },
+    {
+      "name": "editor_100",
+      "value": "Save prepaid"
+    },
+    {
+      "name": "editor_101",
+      "value": "Edit transfer"
+    },
+    {
+      "name": "editor_102",
+      "value": "Edit income"
+    },
+    {
+      "name": "editor_103",
+      "value": "Transfer"
+    },
+    {
+      "name": "editor_104",
+      "value": "Actually transferred "
+    },
+    {
+      "name": "editor_105",
+      "value": "Income "
+    },
+    {
+      "name": "editor_106",
+      "value": "Paid "
+    },
+    {
+      "name": "editor_107",
+      "value": "Tap to edit the income amount above"
+    },
+    {
+      "name": "editor_108",
+      "value": "Tap to edit the original amount above"
+    },
+    {
+      "name": "editor_109",
+      "value": "Save changes"
+    },
+    {
+      "name": "editor_110",
+      "value": "Save prepaid"
+    },
+    {
+      "name": "editor_111",
+      "value": "Save entry"
+    },
+    {
+      "name": "editor_112",
+      "value": "Close new entry"
+    },
+    {
+      "name": "recovery_1",
+      "value": "(Archived)"
+    },
+    {
+      "name": "recovery_2",
+      "value": "Recovery updated, but the page failed to refresh. Please go back and reload"
+    },
+    {
+      "name": "recovery_3",
+      "value": "Receiving account"
+    },
+    {
+      "name": "recovery_4",
+      "value": "Refund"
+    },
+    {
+      "name": "recovery_5",
+      "value": "Reimbursement"
+    },
+    {
+      "name": "recovery_6",
+      "value": "Enter a received amount greater than 0"
+    },
+    {
+      "name": "recovery_7",
+      "value": "Enter a valid amount with decimals matching the original expense currency"
+    },
+    {
+      "name": "recovery_8",
+      "value": "Reference rates are unavailable. You can enter a rate manually"
+    },
+    {
+      "name": "recovery_9",
+      "value": "Delete recovery"
+    },
+    {
+      "name": "recovery_10",
+      "value": ", selected"
+    },
+    {
+      "name": "recovery_11",
+      "value": "Record"
+    },
+    {
+      "name": "recovery_12",
+      "value": "Recovering the original expense amount this time · "
+    },
+    {
+      "name": "recovery_13",
+      "value": "All remaining"
+    },
+    {
+      "name": "recovery_14",
+      "value": "Original currency → receiving currency rate"
+    },
+    {
+      "name": "recovery_15",
+      "value": "Actual received amount (optional)"
+    },
+    {
+      "name": "recovery_16",
+      "value": "Get official reference rate"
+    },
+    {
+      "name": "recovery_17",
+      "value": "Choose receiving account, current "
+    },
+    {
+      "name": "recovery_18",
+      "value": "Received at"
+    },
+    {
+      "name": "recovery_19",
+      "value": "Choose the receiving date and time"
+    },
+    {
+      "name": "recovery_20",
+      "value": "Add a note (optional)"
+    },
+    {
+      "name": "recovery_21",
+      "value": "The expense and its budget are offset by the receiving date. This imported recovery keeps the original account balance; editing it still does not affect the balance."
+    },
+    {
+      "name": "recovery_22",
+      "value": "The expense is offset by the receiving date; if the original expense counted toward the budget, the corresponding budget is offset as well."
+    },
+    {
+      "name": "recovery_23",
+      "value": "Confirm"
+    },
+    {
+      "name": "recovery_24",
+      "value": "Delete this one"
+    },
+    {
+      "name": "recovery_25",
+      "value": "Reimbursement received"
+    },
+    {
+      "name": "cloud_1",
+      "value": "Sync not requested yet"
+    },
+    {
+      "name": "cloud_2",
+      "value": "Could not verify the HUAWEI ID. Please sign in again"
+    },
+    {
+      "name": "cloud_3",
+      "value": "Verify account"
+    },
+    {
+      "name": "cloud_4",
+      "value": "Cloud file sync is not supported on this device"
+    },
+    {
+      "name": "cloud_5",
+      "value": "Initialize cloud sync"
+    },
+    {
+      "name": "cloud_6",
+      "value": "Request cloud sync"
+    },
+    {
+      "name": "cloud_7",
+      "value": "Sync requested, waiting for the system to finish"
+    },
+    {
+      "name": "cloud_8",
+      "value": "Read sync status"
+    },
+    {
+      "name": "cloud_9",
+      "value": "Read backup directory"
+    },
+    {
+      "name": "cloud_10",
+      "value": "HUAWEI ID connected; enable sync for this app in system Cloud before backing up"
+    },
+    {
+      "name": "cloud_11",
+      "value": "Signed out"
+    },
+    {
+      "name": "cloud_12",
+      "value": "Sign-out not completed. Please retry"
+    },
+    {
+      "name": "cloud_13",
+      "value": "Cloud backup operation"
+    },
+    {
+      "name": "cloud_14",
+      "value": "List system cloud root directory"
+    },
+    {
+      "name": "cloud_15",
+      "value": "List backup directory for this account"
+    },
+    {
+      "name": "cloud_16",
+      "value": "Read backup file attributes"
+    },
+    {
+      "name": "cloud_17",
+      "value": "The HUAWEI ID has signed out or changed. Please reconnect before continuing"
+    },
+    {
+      "name": "cloud_18",
+      "value": "Sign-in cancelled"
+    },
+    {
+      "name": "cloud_19",
+      "value": "App identity verification failed; HUAWEI ID sign-in is temporarily unavailable"
+    },
+    {
+      "name": "cloud_20",
+      "value": "Cloud file sync is not supported on this device. Please use local backup or WebDAV"
+    },
+    {
+      "name": "cloud_21",
+      "value": "Cloud is not ready. Please sign in to the system HUAWEI ID and enable sync for this app"
+    },
+    {
+      "name": "cloud_22",
+      "value": "Network unavailable. Please connect and retry"
+    },
+    {
+      "name": "cloud_23",
+      "value": "Battery too low. Please charge and retry syncing"
+    },
+    {
+      "name": "cloud_24",
+      "value": "Full backup package limit is 32 MiB. Please check the backup size"
+    },
+    {
+      "name": "cloud_25",
+      "value": "Backup download not completed. Please check the network and Cloud, then retry"
+    },
+    {
+      "name": "cloud_26",
+      "value": "Failed: the file system denied access. Directory access errors can still occur after sync is enabled; check the cloud directory mount or file permissions"
+    },
+    {
+      "name": "cloud_27",
+      "value": "Failed: the app has no access permission"
+    },
+    {
+      "name": "cloud_28",
+      "value": "Failed: insufficient storage on the device"
+    },
+    {
+      "name": "cloud_29",
+      "value": "Failed: cannot connect to the system cloud sync service. Please retry later"
+    },
+    {
+      "name": "cloud_30",
+      "value": "Failed. Please retry later"
+    },
+    {
+      "name": "cloud_31",
+      "value": " (error code: "
+    },
+    {
+      "name": "cloud_32",
+      "value": "Cloud sync completed"
+    },
+    {
+      "name": "cloud_33",
+      "value": "Read backup directory after sync"
+    },
+    {
+      "name": "cloud_34",
+      "value": "Cloud storage full; sync paused"
+    },
+    {
+      "name": "cloud_35",
+      "value": "Network unavailable; sync paused"
+    },
+    {
+      "name": "cloud_36",
+      "value": "Sync not completed. Please retry later"
+    },
+    {
+      "name": "cloud_37",
+      "value": "Sync paused"
+    },
+    {
+      "name": "cloud_38",
+      "value": "Syncing with Cloud…"
+    },
+    {
+      "name": "cloud_39",
+      "value": "Back up to HUAWEI Cloud?"
+    },
+    {
+      "name": "cloud_40",
+      "value": "Writes the full book, accounts, categories, notes and image attachments to the Cloud of the current HUAWEI ID. The backup package has no separate password. Please confirm the device is signed in to your account."
+    },
+    {
+      "name": "cloud_41",
+      "value": "Start backup"
+    },
+    {
+      "name": "cloud_42",
+      "value": "Generating full backup…"
+    },
+    {
+      "name": "cloud_43",
+      "value": "Backup written to the cloud directory, waiting for system sync; check the sync status later"
+    },
+    {
+      "name": "cloud_44",
+      "value": "Delete this cloud backup?"
+    },
+    {
+      "name": "cloud_45",
+      "value": " MiB\nDeletion will sync to the cloud and other devices and cannot be undone in this app. The current book and other backups are not affected."
+    },
+    {
+      "name": "cloud_46",
+      "value": "Delete backup"
+    },
+    {
+      "name": "cloud_47",
+      "value": "Backup deleted from the local cloud directory, waiting for cloud sync"
+    },
+    {
+      "name": "cloud_48",
+      "value": "Backup deleted from the local cloud directory, but the sync request failed. Please refresh and retry later"
+    },
+    {
+      "name": "cloud_49",
+      "value": "Downloading and verifying backup…"
+    },
+    {
+      "name": "cloud_50",
+      "value": "Replace the current book with this cloud backup?"
+    },
+    {
+      "name": "cloud_51",
+      "value": "Current local data will be replaced and a pre-restore copy will be kept. Entries from multiple devices are not merged automatically."
+    },
+    {
+      "name": "cloud_52",
+      "value": "Book restored. Please go back and reload the page"
+    },
+    {
+      "name": "cloud_53",
+      "value": "Restore interrupted. The pre-restore copy has been kept. Please exit and reopen the app"
+    },
+    {
+      "name": "cloud_54",
+      "value": "Restore not completed. The original book has been restored"
+    },
+    {
+      "name": "cloud_55",
+      "value": "Go to Settings → HUAWEI ID → Cloud and enable sync for this app"
+    },
+    {
+      "name": "cloud_56",
+      "value": "No records yet"
+    },
+    {
+      "name": "cloud_57",
+      "value": "Sign in to HUAWEI ID"
+    },
+    {
+      "name": "cloud_58",
+      "value": "Back up to Cloud after connecting"
+    },
+    {
+      "name": "cloud_59",
+      "value": "Sign in to back up and restore the book. You can keep tracking and use local backup without signing in."
+    },
+    {
+      "name": "cloud_60",
+      "value": "The HUAWEI ID sign-in component is not supported on this device. Local backup remains available."
+    },
+    {
+      "name": "cloud_61",
+      "value": "Cloud backup"
+    },
+    {
+      "name": "cloud_62",
+      "value": "Last system sync: "
+    },
+    {
+      "name": "cloud_63",
+      "value": "Open Cloud settings"
+    },
+    {
+      "name": "cloud_64",
+      "value": "Processing…"
+    },
+    {
+      "name": "cloud_65",
+      "value": "Back up now"
+    },
+    {
+      "name": "cloud_66",
+      "value": "Backup records"
+    },
+    {
+      "name": "cloud_67",
+      "value": "Refresh"
+    },
+    {
+      "name": "cloud_68",
+      "value": "Records come from the cloud directory; a successful file write does not mean the upload is complete. Check the system sync status."
+    },
+    {
+      "name": "cloud_69",
+      "value": "No backup records yet. Enable sync, then refresh to view them"
+    },
+    {
+      "name": "cloud_70",
+      "value": "Loading backup records…"
+    },
+    {
+      "name": "cloud_71",
+      "value": "Backup records not loaded yet. Please refresh and retry"
+    },
+    {
+      "name": "cloud_72",
+      "value": "More backup actions"
+    },
+    {
+      "name": "cloud_73",
+      "value": "View and restore"
+    },
+    {
+      "name": "cloud_74",
+      "value": "Restore book"
+    },
+    {
+      "name": "cloud_75",
+      "value": "Sign out"
+    },
+    {
+      "name": "cloud_76",
+      "value": "Cloud backups contain the full book and attachments; entries from multiple devices are not merged automatically. Signing out revokes this app's HUAWEI ID authorization and you will need to consent again next time; it does not sign out the system HUAWEI ID or delete existing backups."
+    },
+    {
+      "name": "cloud_77",
+      "value": "Signing in does not create a backup automatically; backup actions require your confirmation."
+    },
+    {
+      "name": "export_1",
+      "value": "The book cannot be loaded right now. Please go back and retry"
+    },
+    {
+      "name": "export_2",
+      "value": "The export end date cannot be earlier than the start date"
+    },
+    {
+      "name": "export_3",
+      "value": "Failed to read the export range. Please retry"
+    },
+    {
+      "name": "export_4",
+      "value": "All accounts"
+    },
+    {
+      "name": "export_5",
+      "value": "CSV could not be saved. Please check storage space and retry"
+    },
+    {
+      "name": "export_6",
+      "value": "The Excel file could not be saved. Please check storage space and retry"
+    },
+    {
+      "name": "export_7",
+      "value": "The attachment ZIP could not be saved. Please check the image resources and retry"
+    },
+    {
+      "name": "export_8",
+      "value": "Export entries"
+    },
+    {
+      "name": "export_9",
+      "value": "Start and end dates are both included; you can select across months."
+    },
+    {
+      "name": "export_10",
+      "value": "Counting exportable entries…"
+    },
+    {
+      "name": "export_11",
+      "value": "Exporting"
+    },
+    {
+      "name": "export_12",
+      "value": "Export CSV"
+    },
+    {
+      "name": "export_13",
+      "value": "Export Excel"
+    },
+    {
+      "name": "export_14",
+      "value": "Export fields"
+    },
+    {
+      "name": "export_15",
+      "value": "You can choose fields such as date, amount, merchant, address, coordinates, reimbursement status and related expense ID. Reimbursements and refunds are exported separately as recovery rows; re-importing requires keeping the entry ID, type and related expense ID, and including the original expense or an existing one in the target book."
+    },
+    {
+      "name": "export_16",
+      "value": "CSV uses UTF-8 BOM and standard quote escaping. \"Export ZIP with images\" attaches images within the current filter range; full restore still uses local or WebDAV backup."
+    },
+    {
+      "name": "export_17",
+      "value": "Export entries"
+    },
+    {
+      "name": "import_1",
+      "value": "CSV file|.csv"
+    },
+    {
+      "name": "import_2",
+      "value": "The CSV cannot be read. Please check the file encoding, quotes and header row"
+    },
+    {
+      "name": "import_3",
+      "value": "Excel workbook|.xlsx"
+    },
+    {
+      "name": "import_4",
+      "value": "The Excel file cannot be read. Please check the workbook and worksheets"
+    },
+    {
+      "name": "import_5",
+      "value": "Do not map"
+    },
+    {
+      "name": "import_6",
+      "value": "WeChat bill"
+    },
+    {
+      "name": "import_7",
+      "value": "Alipay bill"
+    },
+    {
+      "name": "import_8",
+      "value": "Excel workbook"
+    },
+    {
+      "name": "import_9",
+      "value": "CSV file"
+    },
+    {
+      "name": "import_10",
+      "value": " · Empty rows"
+    },
+    {
+      "name": "import_11",
+      "value": "Tab"
+    },
+    {
+      "name": "import_12",
+      "value": "Semicolon"
+    },
+    {
+      "name": "import_13",
+      "value": "Comma"
+    },
+    {
+      "name": "import_14",
+      "value": "Choose a saved template"
+    },
+    {
+      "name": "import_15",
+      "value": "Field mapping template saved"
+    },
+    {
+      "name": "import_16",
+      "value": "Please enter a template name before saving"
+    },
+    {
+      "name": "import_17",
+      "value": "Delete this field mapping template?"
+    },
+    {
+      "name": "import_18",
+      "value": "Deleted templates cannot be restored, but you can save them again later."
+    },
+    {
+      "name": "import_19",
+      "value": "Field mapping template deleted"
+    },
+    {
+      "name": "import_20",
+      "value": "Skipped by transaction status"
+    },
+    {
+      "name": "import_21",
+      "value": "Account unmatched"
+    },
+    {
+      "name": "import_22",
+      "value": "Invalid date"
+    },
+    {
+      "name": "import_23",
+      "value": "Invalid amount"
+    },
+    {
+      "name": "import_24",
+      "value": "Category unmatched"
+    },
+    {
+      "name": "import_25",
+      "value": "Type unrecognized"
+    },
+    {
+      "name": "import_26",
+      "value": "Completed"
+    },
+    {
+      "name": "import_27",
+      "value": "Importing"
+    },
+    {
+      "name": "import_28",
+      "value": "Failed"
+    },
+    {
+      "name": "import_29",
+      "value": "Validated"
+    },
+    {
+      "name": "import_30",
+      "value": "Pending confirmation"
+    },
+    {
+      "name": "import_31",
+      "value": "Empty"
+    },
+    {
+      "name": "import_32",
+      "value": "Unmapped"
+    },
+    {
+      "name": "import_33",
+      "value": "Account balances updated from records"
+    },
+    {
+      "name": "import_34",
+      "value": "Current account balances unchanged"
+    },
+    {
+      "name": "import_35",
+      "value": "Import not completed: category and income/expense type mismatch"
+    },
+    {
+      "name": "import_36",
+      "value": "Import not completed: account unavailable"
+    },
+    {
+      "name": "import_37",
+      "value": "Import not completed: invalid transfer-out or transfer-in account"
+    },
+    {
+      "name": "import_38",
+      "value": "Import not completed: the transfer-in account for repayments must be a liability account"
+    },
+    {
+      "name": "import_39",
+      "value": "The book currency in the file differs from the current book. Switch to a book with the same currency before importing"
+    },
+    {
+      "name": "import_40",
+      "value": "No valid rows to import"
+    },
+    {
+      "name": "import_41",
+      "value": "Unmatched"
+    },
+    {
+      "name": "import_42",
+      "value": "Import entries"
+    },
+    {
+      "name": "import_43",
+      "value": "By default only historical entries are added, without changing current account balances. Unmatched categories go to \"Others\"; unmatched accounts are imported without an account."
+    },
+    {
+      "name": "import_44",
+      "value": "Loading"
+    },
+    {
+      "name": "import_45",
+      "value": "Choose CSV"
+    },
+    {
+      "name": "import_46",
+      "value": "Choose Excel"
+    },
+    {
+      "name": "import_47",
+      "value": "Field mapping"
+    },
+    {
+      "name": "import_48",
+      "value": "Worksheet"
+    },
+    {
+      "name": "import_49",
+      "value": "Header row"
+    },
+    {
+      "name": "import_50",
+      "value": "Delimiter"
+    },
+    {
+      "name": "import_51",
+      "value": "Template name"
+    },
+    {
+      "name": "import_52",
+      "value": "Update template"
+    },
+    {
+      "name": "import_53",
+      "value": "Save template"
+    },
+    {
+      "name": "import_54",
+      "value": "Delete template"
+    },
+    {
+      "name": "import_55",
+      "value": "Date"
+    },
+    {
+      "name": "import_56",
+      "value": "Type"
+    },
+    {
+      "name": "import_57",
+      "value": "Amount"
+    },
+    {
+      "name": "import_58",
+      "value": "Category"
+    },
+    {
+      "name": "import_59",
+      "value": "Transfer discount"
+    },
+    {
+      "name": "import_60",
+      "value": "Fee in budget"
+    },
+    {
+      "name": "import_61",
+      "value": "Source ID"
+    },
+    {
+      "name": "import_62",
+      "value": "Latitude"
+    },
+    {
+      "name": "import_63",
+      "value": "Longitude"
+    },
+    {
+      "name": "import_64",
+      "value": "Coordinates use decimal degrees and must be filled in or left empty together; addresses can be imported without coordinates."
+    },
+    {
+      "name": "import_65",
+      "value": "Count in budget"
+    },
+    {
+      "name": "import_66",
+      "value": "Budget category color"
+    },
+    {
+      "name": "import_67",
+      "value": "Related expense ID"
+    },
+    {
+      "name": "import_68",
+      "value": "Reimbursements and refunds are imported as positive amounts and must reference the original expense; they offset the expense by the arrival date. If a related record is missing, the whole batch is not written."
+    },
+    {
+      "name": "import_69",
+      "value": "Transaction status"
+    },
+    {
+      "name": "import_70",
+      "value": "Categories and accounts use fallbacks or no account by default; enable auto-create to keep the original names."
+    },
+    {
+      "name": "import_71",
+      "value": "Auto-create missing categories"
+    },
+    {
+      "name": "import_72",
+      "value": "Unmatched categories are created with the file's original names"
+    },
+    {
+      "name": "import_73",
+      "value": "Unmatched categories go to \"Others\""
+    },
+    {
+      "name": "import_74",
+      "value": "Auto-create missing accounts"
+    },
+    {
+      "name": "import_75",
+      "value": "Unmatched accounts are created by name"
+    },
+    {
+      "name": "import_76",
+      "value": "Unmatched accounts are imported without an account"
+    },
+    {
+      "name": "import_77",
+      "value": "Update balances from records"
+    },
+    {
+      "name": "import_78",
+      "value": "Submitting will change the selected account balances"
+    },
+    {
+      "name": "import_79",
+      "value": "By default only entries are added; current balances stay unchanged"
+    },
+    {
+      "name": "import_80",
+      "value": "Transfer fees count toward budget"
+    },
+    {
+      "name": "import_81",
+      "value": "Fees are included in budget statistics"
+    },
+    {
+      "name": "import_82",
+      "value": "Fees still count as expenses but do not use the budget"
+    },
+    {
+      "name": "import_83",
+      "value": "Importable"
+    },
+    {
+      "name": "import_84",
+      "value": "Original: "
+    },
+    {
+      "name": "import_85",
+      "value": "Skip this duplicate"
+    },
+    {
+      "name": "import_86",
+      "value": "Import this duplicate anyway"
+    },
+    {
+      "name": "import_87",
+      "value": "Cancel import"
+    },
+    {
+      "name": "import_88",
+      "value": "Confirm import"
+    },
+    {
+      "name": "import_89",
+      "value": "Import records"
+    },
+    {
+      "name": "import_90",
+      "value": "After importing, batches and problem rows are kept here."
+    },
+    {
+      "name": "import_91",
+      "value": "Duplicate"
+    },
+    {
+      "name": "import_92",
+      "value": "Issues"
+    },
+    {
+      "name": "import_93",
+      "value": "Pending validation"
+    },
+    {
+      "name": "import_94",
+      "value": "No original content"
+    },
+    {
+      "name": "import_95",
+      "value": "Writing entries"
+    },
+    {
+      "name": "import_96",
+      "value": "Entry import"
+    },
+    {
+      "name": "search_1",
+      "value": "Search failed. Please retry"
+    },
+    {
+      "name": "search_2",
+      "value": "✓ All accounts"
+    },
+    {
+      "name": "search_3",
+      "value": "Selected accounts"
+    },
+    {
+      "name": "search_4",
+      "value": "Enter a keyword to search all bills"
+    },
+    {
+      "name": "search_5",
+      "value": "Searching…"
+    },
+    {
+      "name": "search_6",
+      "value": "No matching bills found"
+    },
+    {
+      "name": "swipe_1",
+      "value": "Write off"
+    },
+    {
+      "name": "swipe_2",
+      "value": "Add payment"
+    },
+    {
+      "name": "swipe_3",
+      "value": "Edit item"
+    },
+    {
+      "name": "swipe_4",
+      "value": "View transactions"
+    },
+    {
+      "name": "swipe_5",
+      "value": "View"
+    },
+    {
+      "name": "moneyfield_1",
+      "value": "Enter a non-negative amount matching the currency's decimal places, not exceeding the amount limit"
+    },
+    {
+      "name": "prepaid_1",
+      "value": "New prepaid item"
+    },
+    {
+      "name": "prepaid_2",
+      "value": "Edit prepaid item"
+    },
+    {
+      "name": "prepaid_3",
+      "value": "Write off prepaid"
+    },
+    {
+      "name": "prepaid_4",
+      "value": "Refund remainder"
+    },
+    {
+      "name": "prepaid_5",
+      "value": "Prepaid"
+    },
+    {
+      "name": "prepaid_6",
+      "value": "Expired · Write off or request a refund"
+    },
+    {
+      "name": "prepaid_7",
+      "value": "Due today"
+    },
+    {
+      "name": "prepaid_8",
+      "value": " days to expiry"
+    },
+    {
+      "name": "prepaid_9",
+      "value": "Write-offs and refunds cannot exceed the remaining amount. Please refresh before acting"
+    },
+    {
+      "name": "prepaid_10",
+      "value": "The item still has valid transactions or an unfinished draft and cannot be deleted. Please refresh and check"
+    },
+    {
+      "name": "prepaid_11",
+      "value": "This is the last transaction. Please refresh, then confirm reverting it and deleting the item"
+    },
+    {
+      "name": "prepaid_12",
+      "value": "The linked entry still has other references. Please handle them before deleting"
+    },
+    {
+      "name": "prepaid_13",
+      "value": "Empty item cleanup validation failed and the operation was rolled back. Please refresh and retry"
+    },
+    {
+      "name": "prepaid_14",
+      "value": "The item has changed. Please refresh before acting; only the most recent transaction can be reverted"
+    },
+    {
+      "name": "prepaid_15",
+      "value": "The payment / receiving account is unavailable. Please choose again"
+    },
+    {
+      "name": "prepaid_16",
+      "value": "The linked expense already has a refund or reimbursement. Please handle the linked recovery first"
+    },
+    {
+      "name": "prepaid_17",
+      "value": "Please choose valid income/expense and budget categories"
+    },
+    {
+      "name": "prepaid_18",
+      "value": "Please check the amount, date, currency and rate, then retry"
+    },
+    {
+      "name": "prepaid_19",
+      "value": "Prepaid items cannot be loaded right now. Please retry"
+    },
+    {
+      "name": "prepaid_20",
+      "value": "No balance available for write-off or refund"
+    },
+    {
+      "name": "prepaid_21",
+      "value": "Prepaid currency"
+    },
+    {
+      "name": "prepaid_22",
+      "value": "Please add a payment / receiving account under \"Asset accounts\" first"
+    },
+    {
+      "name": "prepaid_23",
+      "value": "Please add the corresponding income/expense category first"
+    },
+    {
+      "name": "prepaid_24",
+      "value": "Choose category"
+    },
+    {
+      "name": "prepaid_25",
+      "value": "None"
+    },
+    {
+      "name": "prepaid_26",
+      "value": "Please choose a valid date first"
+    },
+    {
+      "name": "prepaid_27",
+      "value": "Reference rates are unavailable. You can enter a rate manually"
+    },
+    {
+      "name": "prepaid_28",
+      "value": "No image added yet. You can choose one again"
+    },
+    {
+      "name": "prepaid_29",
+      "value": "Saved"
+    },
+    {
+      "name": "prepaid_30",
+      "value": "Saved, but the totals failed to refresh. Please go back and reload"
+    },
+    {
+      "name": "prepaid_31",
+      "value": "Revert and delete the item?"
+    },
+    {
+      "name": "prepaid_32",
+      "value": "Revert the most recent transaction?"
+    },
+    {
+      "name": "prepaid_33",
+      "value": "\nThe linked prepaid balance, account transactions and expense will be reverted together."
+    },
+    {
+      "name": "prepaid_34",
+      "value": "\nThis is the last valid transaction. Reverting will also delete \""
+    },
+    {
+      "name": "prepaid_35",
+      "value": "\" and the reverted records; this cannot be undone. Deletion is skipped when an unfinished draft exists, and neither will this revert run."
+    },
+    {
+      "name": "prepaid_36",
+      "value": "Revert and delete item"
+    },
+    {
+      "name": "prepaid_37",
+      "value": "Revert transaction"
+    },
+    {
+      "name": "prepaid_38",
+      "value": "Reverted"
+    },
+    {
+      "name": "prepaid_39",
+      "value": "Empty item deleted"
+    },
+    {
+      "name": "prepaid_40",
+      "value": "Item deleted, but the totals failed to refresh. Please go back and reload"
+    },
+    {
+      "name": "prepaid_41",
+      "value": "Delete the empty item?"
+    },
+    {
+      "name": "prepaid_42",
+      "value": "This will permanently delete \""
+    },
+    {
+      "name": "prepaid_43",
+      "value": "\" and the reverted records. Account balances stay unchanged and this cannot be undone. Deletion is blocked while valid transactions or unfinished drafts exist."
+    },
+    {
+      "name": "prepaid_44",
+      "value": "Delete empty item"
+    },
+    {
+      "name": "prepaid_45",
+      "value": "Item name"
+    },
+    {
+      "name": "prepaid_46",
+      "value": "Item name, e.g. fitness course, stored-value card"
+    },
+    {
+      "name": "prepaid_47",
+      "value": "Merchant (optional)"
+    },
+    {
+      "name": "prepaid_48",
+      "value": "Expiry date"
+    },
+    {
+      "name": "prepaid_49",
+      "value": "Clear expiry date"
+    },
+    {
+      "name": "prepaid_50",
+      "value": "Count toward net assets"
+    },
+    {
+      "name": "prepaid_51",
+      "value": "Item note (optional)"
+    },
+    {
+      "name": "prepaid_52",
+      "value": "Prepaid amount this time"
+    },
+    {
+      "name": "prepaid_53",
+      "value": "Write-off amount this time"
+    },
+    {
+      "name": "prepaid_54",
+      "value": "Refund to original balance this time"
+    },
+    {
+      "name": "prepaid_55",
+      "value": "Confirm write-off"
+    },
+    {
+      "name": "prepaid_56",
+      "value": "Confirm refund"
+    },
+    {
+      "name": "prepaid_57",
+      "value": "Save payment"
+    },
+    {
+      "name": "prepaid_58",
+      "value": "Remaining "
+    },
+    {
+      "name": "prepaid_59",
+      "value": "Reference rate: 1 "
+    },
+    {
+      "name": "prepaid_60",
+      "value": "Settlement rate: 1 "
+    },
+    {
+      "name": "prepaid_61",
+      "value": "Actual account amount "
+    },
+    {
+      "name": "prepaid_62",
+      "value": "(optional)"
+    },
+    {
+      "name": "prepaid_63",
+      "value": "Get reference rate"
+    },
+    {
+      "name": "prepaid_64",
+      "value": "European Central Bank ECB · free official reference rate"
+    },
+    {
+      "name": "prepaid_65",
+      "value": "Refund difference expense category"
+    },
+    {
+      "name": "prepaid_66",
+      "value": "Refund difference income category"
+    },
+    {
+      "name": "prepaid_67",
+      "value": "Expenses are counted at historical payment cost; the payment account is not charged again"
+    },
+    {
+      "name": "prepaid_68",
+      "value": "Note for this transaction (optional)"
+    },
+    {
+      "name": "prepaid_69",
+      "value": "Remove pending image"
+    },
+    {
+      "name": "prepaid_70",
+      "value": "Attach original image"
+    },
+    {
+      "name": "prepaid_71",
+      "value": "Tap a pending image to remove it"
+    },
+    {
+      "name": "prepaid_72",
+      "value": "Prepaid "
+    },
+    {
+      "name": "prepaid_73",
+      "value": " · Written off "
+    },
+    {
+      "name": "prepaid_74",
+      "value": " · Refunded "
+    },
+    {
+      "name": "prepaid_75",
+      "value": "Expires "
+    },
+    {
+      "name": "prepaid_76",
+      "value": "Remaining historical cost ¥"
+    },
+    {
+      "name": "prepaid_77",
+      "value": " · In net assets"
+    },
+    {
+      "name": "prepaid_78",
+      "value": " · Excluded from net assets"
+    },
+    {
+      "name": "prepaid_79",
+      "value": "Transactions"
+    },
+    {
+      "name": "prepaid_80",
+      "value": " · Historical cost ¥"
+    },
+    {
+      "name": "prepaid_81",
+      "value": "Payment "
+    },
+    {
+      "name": "prepaid_82",
+      "value": "Received "
+    },
+    {
+      "name": "prepaid_83",
+      "value": "Refund difference "
+    },
+    {
+      "name": "prepaid_84",
+      "value": ", recorded as income/expense separately"
+    },
+    {
+      "name": "prepaid_85",
+      "value": "Write-off category preset · "
+    },
+    {
+      "name": "prepaid_86",
+      "value": "Revert the most recent transaction"
+    },
+    {
+      "name": "prepaid_87",
+      "value": "Recorded as an asset on payment and as an expense on write-off; it is not zeroed automatically at expiry"
+    },
+    {
+      "name": "prepaid_88",
+      "value": "Pending write-off"
+    },
+    {
+      "name": "prepaid_89",
+      "value": "Settled"
+    },
+    {
+      "name": "prepaid_90",
+      "value": "None"
+    },
+    {
+      "name": "prepaid_91",
+      "value": "Prepaid & write-offs"
+    },
+    {
+      "name": "nature_1",
+      "value": "Budget categories cannot be loaded right now. Please go back and retry"
+    },
+    {
+      "name": "nature_2",
+      "value": "A budget category with the same name already exists"
+    },
+    {
+      "name": "nature_3",
+      "value": "Budget categories updated. Please close and reopen"
+    },
+    {
+      "name": "nature_4",
+      "value": "Please enter a name"
+    },
+    {
+      "name": "nature_5",
+      "value": "Save failed. Please retry later"
+    },
+    {
+      "name": "nature_6",
+      "value": "Archive this budget category?"
+    },
+    {
+      "name": "nature_7",
+      "value": "Restore this budget category?"
+    },
+    {
+      "name": "nature_8",
+      "value": "Historical entries and budgets keep this category; it no longer appears for new entries."
+    },
+    {
+      "name": "nature_9",
+      "value": "After restoring, it can be used again for new expenses and category budgets."
+    },
+    {
+      "name": "nature_10",
+      "value": "Archive"
+    },
+    {
+      "name": "nature_11",
+      "value": "Restore"
+    },
+    {
+      "name": "nature_12",
+      "value": "Keep at least one active budget category"
+    },
+    {
+      "name": "nature_13",
+      "value": "Could not update the status. Please retry"
+    },
+    {
+      "name": "nature_14",
+      "value": "Built-in"
+    },
+    {
+      "name": "nature_15",
+      "value": " more actions"
+    },
+    {
+      "name": "nature_16",
+      "value": "Enter an opaque color in #RRGGBB format"
+    },
+    {
+      "name": "nature_17",
+      "value": "Use this color"
+    },
+    {
+      "name": "nature_18",
+      "value": "New budget category"
+    },
+    {
+      "name": "nature_19",
+      "value": "Edit budget category"
+    },
+    {
+      "name": "nature_20",
+      "value": "Tap to enter a category name, e.g. Health"
+    },
+    {
+      "name": "nature_21",
+      "value": "Color"
+    },
+    {
+      "name": "nature_22",
+      "value": "Custom color"
+    },
+    {
+      "name": "nature_23",
+      "value": "Category color"
+    },
+    {
+      "name": "nature_24",
+      "value": "Historical entries and budgets are kept."
+    },
+    {
+      "name": "nature_25",
+      "value": "Group spending by purpose and allocate monthly budgets."
+    },
+    {
+      "name": "nature_26",
+      "value": "No archived budget categories"
+    },
+    {
+      "name": "nature_27",
+      "value": "No active budget categories"
+    },
+    {
+      "name": "nature_28",
+      "value": "New custom budget category"
+    },
+    {
+      "name": "stat_1",
+      "value": "Statistics cannot be loaded right now. Please retry later"
+    },
+    {
+      "name": "stat_2",
+      "value": "The end date cannot be earlier than the start date"
+    },
+    {
+      "name": "stat_3",
+      "value": "Entry details cannot be loaded right now. Please retry later"
+    },
+    {
+      "name": "stat_4",
+      "value": "Tap to change the custom date range"
+    },
+    {
+      "name": "stat_5",
+      "value": "Total expenses"
+    },
+    {
+      "name": "stat_6",
+      "value": "Total income"
+    },
+    {
+      "name": "stat_7",
+      "value": "Balance  "
+    },
+    {
+      "name": "stat_8",
+      "value": "Current book"
+    },
+    {
+      "name": "stat_9",
+      "value": "No income or expense data yet"
+    },
+    {
+      "name": "stat_10",
+      "value": " expenses "
+    },
+    {
+      "name": "stat_11",
+      "value": " income "
+    },
+    {
+      "name": "stat_12",
+      "value": " · Income"
+    },
+    {
+      "name": "stat_13",
+      "value": " · Expenses"
+    },
+    {
+      "name": "stat_14",
+      "value": "Drag horizontally to choose a date; income is above and expenses below. Tap to view amounts."
+    },
+    {
+      "name": "stat_15",
+      "value": "Income is above and expenses below; the chart shows positive amounts only, and the expense total is net of reimbursements and refunds."
+    },
+    {
+      "name": "stat_16",
+      "value": "Income trend"
+    },
+    {
+      "name": "stat_17",
+      "value": "Expense trend"
+    },
+    {
+      "name": "stat_18",
+      "value": "No income trend for this period"
+    },
+    {
+      "name": "stat_19",
+      "value": "No expense trend for this period"
+    },
+    {
+      "name": "stat_20",
+      "value": ", drag horizontally or tap to view dates and amounts"
+    },
+    {
+      "name": "stat_21",
+      "value": "Others"
+    },
+    {
+      "name": "stat_22",
+      "value": "Positive net total"
+    },
+    {
+      "name": "stat_23",
+      "value": "Income by category"
+    },
+    {
+      "name": "stat_24",
+      "value": "Expenses by category"
+    },
+    {
+      "name": "stat_25",
+      "value": ", selected to view amounts"
+    },
+    {
+      "name": "stat_26",
+      "value": "No positive net totals to chart"
+    },
+    {
+      "name": "stat_27",
+      "value": "The ring chart includes only categories with positive net amounts; net recovery categories remain in the ranking below."
+    },
+    {
+      "name": "stat_28",
+      "value": "Income category ranking"
+    },
+    {
+      "name": "stat_29",
+      "value": "Expense category ranking"
+    },
+    {
+      "name": "stat_30",
+      "value": "Grouped by top-level category"
+    },
+    {
+      "name": "stat_31",
+      "value": "Collapse"
+    },
+    {
+      "name": "stat_32",
+      "value": "View all"
+    },
+    {
+      "name": "stat_33",
+      "value": "No income in this period yet"
+    },
+    {
+      "name": "stat_34",
+      "value": "No expenses in this period yet"
+    },
+    {
+      "name": "stat_35",
+      "value": "Budget category ranking"
+    },
+    {
+      "name": "stat_36",
+      "value": "Counts only expenses included in the budget"
+    },
+    {
+      "name": "stat_37",
+      "value": "Income · "
+    },
+    {
+      "name": "stat_38",
+      "value": "Expenses · "
+    },
+    {
+      "name": "stat_39",
+      "value": "Tag ranking"
+    },
+    {
+      "name": "stat_40",
+      "value": "Entries with multiple tags count for each tag"
+    },
+    {
+      "name": "stat_41",
+      "value": "Custom statistics range"
+    },
+    {
+      "name": "stat_42",
+      "value": "Choose the start and end dates; the end date is included in the statistics."
+    },
+    {
+      "name": "stat_43",
+      "value": "View statistics"
+    },
+    {
+      "name": "stat_44",
+      "value": "Entry details"
+    },
+    {
+      "name": "stat_45",
+      "value": "Loading details…"
+    },
+    {
+      "name": "stat_46",
+      "value": "No details under the current filters"
+    },
+    {
+      "name": "stat_47",
+      "value": "Summarizing entries…"
+    },
+    {
+      "name": "stat_48",
+      "value": "In the tag ranking, entries with multiple tags count once per tag; transfer principals do not count as income, expenses or tag amounts."
+    },
+    {
+      "name": "stat_49",
+      "value": "Statistics"
+    },
+    {
+      "name": "support_1",
+      "value": "Loading…"
+    },
+    {
+      "name": "support_2",
+      "value": "Unavailable"
+    },
+    {
+      "name": "support_3",
+      "value": "Failed to read version info"
+    },
+    {
+      "name": "support_4",
+      "value": "Leave feedback?"
+    },
+    {
+      "name": "support_5",
+      "value": "Leaving will clear what you entered on this page. You can keep editing, or copy the content first."
+    },
+    {
+      "name": "support_6",
+      "value": "Keep editing"
+    },
+    {
+      "name": "support_7",
+      "value": "Leave"
+    },
+    {
+      "name": "support_8",
+      "value": "Please enter a feedback subject"
+    },
+    {
+      "name": "support_9",
+      "value": "Please enter the feedback content"
+    },
+    {
+      "name": "support_10",
+      "value": "The email draft is open. Please confirm sending it in your email app."
+    },
+    {
+      "name": "support_11",
+      "value": "Could not open the email app. Please copy the feedback and send it to "
+    },
+    {
+      "name": "support_12",
+      "value": "To: "
+    },
+    {
+      "name": "support_13",
+      "value": "The feedback and recipient email have been copied. Please paste them into an email and send."
+    },
+    {
+      "name": "support_14",
+      "value": "Copy failed. Please press and hold to select the content and retry"
+    },
+    {
+      "name": "support_15",
+      "value": "Search FAQ"
+    },
+    {
+      "name": "support_16",
+      "value": ", collapse"
+    },
+    {
+      "name": "support_17",
+      "value": ", expand"
+    },
+    {
+      "name": "support_18",
+      "value": "No matching questions. Please try another keyword."
+    },
+    {
+      "name": "support_19",
+      "value": "Recipient email: "
+    },
+    {
+      "name": "support_20",
+      "value": "Subject"
+    },
+    {
+      "name": "support_21",
+      "value": "Briefly describe the problem or suggestion"
+    },
+    {
+      "name": "support_22",
+      "value": "Feedback"
+    },
+    {
+      "name": "support_23",
+      "value": "Describe the steps, the actual result and the expected result"
+    },
+    {
+      "name": "support_24",
+      "value": "Contact (optional)"
+    },
+    {
+      "name": "support_25",
+      "value": "How to reach you for a reply"
+    },
+    {
+      "name": "support_26",
+      "value": "Your input and the app version will be added to the email draft. Please confirm sending it in your email app."
+    },
+    {
+      "name": "support_27",
+      "value": "Open email app"
+    },
+    {
+      "name": "support_28",
+      "value": "Copy feedback"
+    },
+    {
+      "name": "support_29",
+      "value": "Track income and expenses, and manage accounts and budgets."
+    },
+    {
+      "name": "support_30",
+      "value": "Current version"
+    },
+    {
+      "name": "support_31",
+      "value": "Feedback email"
+    },
+    {
+      "name": "support_32",
+      "value": "Reload version"
+    },
+    {
+      "name": "tag_1",
+      "value": "Tags cannot be loaded right now. Please go back and retry"
+    },
+    {
+      "name": "tag_2",
+      "value": "A tag with the same name already exists"
+    },
+    {
+      "name": "tag_3",
+      "value": "Tags updated. Please close and reopen"
+    },
+    {
+      "name": "tag_4",
+      "value": "Please enter a tag name"
+    },
+    {
+      "name": "tag_5",
+      "value": "Delete this tag?"
+    },
+    {
+      "name": "tag_6",
+      "value": "The tag has changed or cannot be deleted right now. Please refresh and retry"
+    },
+    {
+      "name": "tag_7",
+      "value": "Choose an opaque color in #RRGGBB format"
+    },
+    {
+      "name": "tag_8",
+      "value": "New tag"
+    },
+    {
+      "name": "tag_9",
+      "value": "Edit tag"
+    },
+    {
+      "name": "tag_10",
+      "value": "Tag name"
+    },
+    {
+      "name": "tag_11",
+      "value": "Tap to enter a tag name, e.g. Travel"
+    },
+    {
+      "name": "tag_12",
+      "value": "Custom tag color"
+    },
+    {
+      "name": "tag_13",
+      "value": "Tag color"
+    },
+    {
+      "name": "tag_14",
+      "value": "Custom color: #RRGGBB"
+    },
+    {
+      "name": "tag_15",
+      "value": "Add extra markers to entries; multiple can be selected."
+    },
+    {
+      "name": "tag_16",
+      "value": "My tags"
+    },
+    {
+      "name": "tag_17",
+      "value": "+ New tag"
+    },
+    {
+      "name": "tag_18",
+      "value": "No tags yet"
+    },
+    {
+      "name": "tag_19",
+      "value": "After adding, you can select multiple tags when tracking."
+    },
+    {
+      "name": "tcolor_1",
+      "value": "Color not saved. Please choose again and retry"
+    },
+    {
+      "name": "tcolor_2",
+      "value": ", used by the other income/expense type and not selectable"
+    },
+    {
+      "name": "tcolor_3",
+      "value": "Preview"
+    },
+    {
+      "name": "tcolor_4",
+      "value": "Expense color"
+    },
+    {
+      "name": "tcolor_5",
+      "value": "Income color"
+    },
+    {
+      "name": "tcolor_6",
+      "value": "Transfer color"
+    },
+    {
+      "name": "tcolor_7",
+      "value": "Red and green cannot be used for both expenses and income at the same time; a used color is disabled for the other. Black can be shared and adapts to the theme in dark mode."
+    },
+    {
+      "name": "tcolor_8",
+      "value": "Restore defaults"
+    },
+    {
+      "name": "tcolor_9",
+      "value": "Income, expense and transfer colors"
+    },
+    {
+      "name": "webdav_1",
+      "value": "Could not read the connection details. Please re-enter and save them."
+    },
+    {
+      "name": "webdav_2",
+      "value": "Connection details removed"
+    },
+    {
+      "name": "webdav_3",
+      "value": "Connection details saved"
+    },
+    {
+      "name": "webdav_4",
+      "value": "Connected; no XiaoQiao backups in the folder yet"
+    },
+    {
+      "name": "webdav_5",
+      "value": "Backup uploaded"
+    },
+    {
+      "name": "webdav_6",
+      "value": "Backup check passed. Confirm the restore below"
+    },
+    {
+      "name": "webdav_7",
+      "value": "WebDAV backup"
+    },
+    {
+      "name": "webdav_8",
+      "value": "Backups are stored in the xiaoqiao folder under this address and created automatically if missing. Files are not encrypted; use your own trusted server."
+    },
+    {
+      "name": "webdav_9",
+      "value": "HTTPS parent directory URL"
+    },
+    {
+      "name": "webdav_10",
+      "value": "Username"
+    },
+    {
+      "name": "webdav_11",
+      "value": "Password / app password"
+    },
+    {
+      "name": "webdav_12",
+      "value": "Save connection"
+    },
+    {
+      "name": "webdav_13",
+      "value": "Test and read backups"
+    },
+    {
+      "name": "webdav_14",
+      "value": "Upload current book backup"
+    },
+    {
+      "name": "webdav_15",
+      "value": "Remove connection details"
+    },
+    {
+      "name": "webdavc_1",
+      "value": "Enter a valid HTTPS folder URL, username and password."
+    },
+    {
+      "name": "webdavc_2",
+      "value": "The connection details exceed 1024 bytes in total. Please shorten the URL or use an app password."
+    },
+    {
+      "name": "webdavc_3",
+      "value": "Authentication failed or access denied. Check the account and app password."
+    },
+    {
+      "name": "webdavc_4",
+      "value": "The server redirected the request. Please enter the final HTTPS folder URL."
+    },
+    {
+      "name": "webdavc_5",
+      "value": "Could not read the xiaoqiao folder. Check the parent directory URL, permissions, and whether an item with the same name is a file."
+    },
+    {
+      "name": "webdavc_6",
+      "value": "Could not create the xiaoqiao folder. Make sure the parent directory exists and allows creating directories."
+    },
+    {
+      "name": "webdavc_7",
+      "value": "This backup exceeds the 32 MiB WebDAV limit. Reduce the resource size and retry."
+    },
+    {
+      "name": "webdavc_8",
+      "value": "A file with the same name already exists on the remote. Please retry to generate a new backup."
+    },
+    {
+      "name": "webdavc_9",
+      "value": "Action not completed. Check the network, server and backup file, then retry."
+    },
+    {
+      "name": "idx_1",
+      "value": "Search entries"
+    },
+    {
+      "name": "idx_2",
+      "value": "Entries"
+    },
+    {
+      "name": "idx_3",
+      "value": "New entry"
+    },
+    {
+      "name": "idx_4",
+      "value": "Me"
+    },
+    {
+      "name": "idx_5",
+      "value": "October 2026"
+    },
+    {
+      "name": "idx_6",
+      "value": "Back up and upgrade the local book to use book covers and the latest tracking features"
+    },
+    {
+      "name": "idx_7",
+      "value": "The book cannot be loaded right now; existing data will not be overwritten. Please retry"
+    },
+    {
+      "name": "idx_8",
+      "value": "Everyday book"
+    },
+    {
+      "name": "idx_9",
+      "value": "Please wait for the book to finish loading"
+    },
+    {
+      "name": "idx_10",
+      "value": "The book list cannot be loaded right now. Please retry"
+    },
+    {
+      "name": "idx_11",
+      "value": "The preview sample does not modify the book"
+    },
+    {
+      "name": "idx_12",
+      "value": " monthly on day "
+    },
+    {
+      "name": "idx_13",
+      "value": " day"
+    },
+    {
+      "name": "idx_14",
+      "value": "Book switch failed. Please go back, refresh and retry"
+    },
+    {
+      "name": "idx_15",
+      "value": "Please enter a book name"
+    },
+    {
+      "name": "idx_16",
+      "value": "The book name can be at most 40 characters"
+    },
+    {
+      "name": "idx_17",
+      "value": "A book with the same name already exists. Please choose another name"
+    },
+    {
+      "name": "idx_18",
+      "value": "The book currency cannot be changed because it has history, budgets or prepaid items"
+    },
+    {
+      "name": "idx_19",
+      "value": "The book was updated elsewhere. Please close and reopen it"
+    },
+    {
+      "name": "idx_20",
+      "value": "The book could not be saved. Please retry later"
+    },
+    {
+      "name": "idx_21",
+      "value": "Delete this book permanently?"
+    },
+    {
+      "name": "idx_22",
+      "value": "\" and its "
+    },
+    {
+      "name": "idx_23",
+      "value": " entries, budgets and dedicated images will be deleted and cannot be restored. Current account balances stay unchanged and common balance carry-over records are kept.\nNo backup is created for this action; deletion cannot be undone."
+    },
+    {
+      "name": "idx_24",
+      "value": "Delete permanently"
+    },
+    {
+      "name": "idx_25",
+      "value": "Book deleted; account balances unchanged. Some images will be cleaned up on next launch"
+    },
+    {
+      "name": "idx_26",
+      "value": "Book permanently deleted; account balances unchanged"
+    },
+    {
+      "name": "idx_27",
+      "value": "Restore the book and settle open prepaid items by write-off or refund before archiving or deleting"
+    },
+    {
+      "name": "idx_28",
+      "value": "The book's status or content has changed. Please refresh and retry"
+    },
+    {
+      "name": "idx_29",
+      "value": "Book deletion not confirmed. Please refresh and check; do not repeat the action"
+    },
+    {
+      "name": "idx_30",
+      "value": "Archive this book?"
+    },
+    {
+      "name": "idx_31",
+      "value": "Restore this book?"
+    },
+    {
+      "name": "idx_32",
+      "value": "Book archived"
+    },
+    {
+      "name": "idx_33",
+      "value": "At least one unarchived book must be kept"
+    },
+    {
+      "name": "idx_34",
+      "value": "The book status could not be saved. Please retry"
+    },
+    {
+      "name": "idx_35",
+      "value": "Book restore interrupted and the pre-restore copy has been kept. Please exit the app and reopen it."
+    },
+    {
+      "name": "idx_36",
+      "value": "Entry totals cannot be loaded right now"
+    },
+    {
+      "name": "idx_37",
+      "value": "Missing reference rate for "
+    },
+    {
+      "name": "idx_38",
+      "value": ". Please check the network and retry"
+    },
+    {
+      "name": "idx_39",
+      "value": "Asset valuation cannot be completed right now. Please retry"
+    },
+    {
+      "name": "idx_40",
+      "value": "Accounts cannot be loaded right now. Please retry"
+    },
+    {
+      "name": "idx_41",
+      "value": "Account balances failed to load. Please retry"
+    },
+    {
+      "name": "idx_42",
+      "value": "The entry was deleted, but the list failed to refresh. Please reload"
+    },
+    {
+      "name": "idx_43",
+      "value": "Upgrade the local book?"
+    },
+    {
+      "name": "idx_44",
+      "value": "Back up on this device first, then upgrade category history snapshots, category deletion and empty prepaid item cleanup support. Existing entries and balances are kept; a failed upgrade rolls back and keeps the pre-upgrade backup."
+    },
+    {
+      "name": "idx_45",
+      "value": "Back up and upgrade"
+    },
+    {
+      "name": "idx_46",
+      "value": "Upgrade not completed. Please keep the local data and retry"
+    },
+    {
+      "name": "idx_47",
+      "value": "Please close the preview and wait for accounts to finish loading"
+    },
+    {
+      "name": "idx_48",
+      "value": "Accounts have changed. Please refresh and retry"
+    },
+    {
+      "name": "idx_49",
+      "value": "Account saved"
+    },
+    {
+      "name": "idx_50",
+      "value": "Archive this account?"
+    },
+    {
+      "name": "idx_51",
+      "value": "Restore this account?"
+    },
+    {
+      "name": "idx_52",
+      "value": "Once archived, it is no longer used for daily tracking or asset totals; the balance and history are kept."
+    },
+    {
+      "name": "idx_53",
+      "value": "After restoring, the account can be selected when tracking and rejoins asset totals per its settings."
+    },
+    {
+      "name": "idx_54",
+      "value": "Account archived"
+    },
+    {
+      "name": "idx_55",
+      "value": "Account restored"
+    },
+    {
+      "name": "idx_56",
+      "value": "The account has changed or cannot be saved right now. Please go back, refresh and retry"
+    },
+    {
+      "name": "idx_57",
+      "value": "Please return to the entries page and back up and upgrade the local book first"
+    },
+    {
+      "name": "idx_58",
+      "value": "The preview sample does not write to the database. Please close the preview before adding entries"
+    },
+    {
+      "name": "idx_59",
+      "value": "Please wait for the book to finish loading, or retry loading"
+    },
+    {
+      "name": "idx_60",
+      "value": "The preview sample does not open real entries"
+    },
+    {
+      "name": "idx_61",
+      "value": "Please modify this recovery in the reimbursement and refund details"
+    },
+    {
+      "name": "idx_62",
+      "value": "The entry may have been deleted or is temporarily unavailable. Please go back or reload"
+    },
+    {
+      "name": "idx_63",
+      "value": "Entry updated"
+    },
+    {
+      "name": "idx_64",
+      "value": "Archived natures"
+    },
+    {
+      "name": "idx_65",
+      "value": "The preview sample does not delete data"
+    },
+    {
+      "name": "idx_66",
+      "value": "Delete this entry?"
+    },
+    {
+      "name": "idx_67",
+      "value": "Entry deleted; some data failed to refresh"
+    },
+    {
+      "name": "idx_68",
+      "value": "Entry deleted"
+    },
+    {
+      "name": "idx_69",
+      "value": "The preview sample does not modify budgets"
+    },
+    {
+      "name": "idx_70",
+      "value": "Enter a valid amount of 0 or more, with up to two decimals, not exceeding the amount limit"
+    },
+    {
+      "name": "idx_71",
+      "value": "The budget could not be saved. Please retry later"
+    },
+    {
+      "name": "idx_72",
+      "value": "Please revert the corresponding transaction in the prepaid item"
+    },
+    {
+      "name": "idx_73",
+      "value": "Go"
+    },
+    {
+      "name": "idx_74",
+      "value": "Dismiss"
+    },
+    {
+      "name": "idx_75",
+      "value": "The orange background indicates the remaining time; it closes automatically in five seconds"
+    },
+    {
+      "name": "idx_76",
+      "value": "The preview sample does not search real bills"
+    },
+    {
+      "name": "idx_77",
+      "value": "The preview sample uses a fixed month"
+    },
+    {
+      "name": "idx_78",
+      "value": "Choose the bill month, current "
+    },
+    {
+      "name": "idx_79",
+      "value": "Over budget this month"
+    },
+    {
+      "name": "idx_80",
+      "value": "Budget left this month"
+    },
+    {
+      "name": "idx_81",
+      "value": "Budget "
+    },
+    {
+      "name": "idx_82",
+      "value": "Edit this month's budget"
+    },
+    {
+      "name": "idx_83",
+      "value": "Daily allowance "
+    },
+    {
+      "name": "idx_84",
+      "value": "Over budget"
+    },
+    {
+      "name": "idx_85",
+      "value": "Budget used "
+    },
+    {
+      "name": "idx_86",
+      "value": "Income this month"
+    },
+    {
+      "name": "idx_87",
+      "value": "Expenses this month"
+    },
+    {
+      "name": "idx_88",
+      "value": "Transfer from: "
+    },
+    {
+      "name": "idx_89",
+      "value": ", transfer to: "
+    },
+    {
+      "name": "idx_90",
+      "value": "Account: "
+    },
+    {
+      "name": "idx_91",
+      "value": "Transfer out "
+    },
+    {
+      "name": "idx_92",
+      "value": "Fee "
+    },
+    {
+      "name": "idx_93",
+      "value": "Entry images"
+    },
+    {
+      "name": "idx_94",
+      "value": "No matching entries"
+    },
+    {
+      "name": "idx_95",
+      "value": "Start from the first entry"
+    },
+    {
+      "name": "idx_96",
+      "value": "Try other keywords or filters"
+    },
+    {
+      "name": "idx_97",
+      "value": "Track everyday income and expenses, one entry at a time"
+    },
+    {
+      "name": "idx_98",
+      "value": "Record your first entry"
+    },
+    {
+      "name": "idx_99",
+      "value": "Entries filtered"
+    },
+    {
+      "name": "idx_100",
+      "value": "Filter entries"
+    },
+    {
+      "name": "idx_101",
+      "value": "Exp "
+    },
+    {
+      "name": "idx_102",
+      "value": "Today"
+    },
+    {
+      "name": "idx_103",
+      "value": "Tags: "
+    },
+    {
+      "name": "idx_104",
+      "value": "Deleted"
+    },
+    {
+      "name": "idx_105",
+      "value": "Loading books…"
+    },
+    {
+      "name": "idx_106",
+      "value": "Back up and upgrade the book"
+    },
+    {
+      "name": "idx_107",
+      "value": "Retry loading"
+    },
+    {
+      "name": "idx_108",
+      "value": "Pending write-off "
+    },
+    {
+      "name": "idx_109",
+      "value": "Edit book"
+    },
+    {
+      "name": "idx_110",
+      "value": "Archive book"
+    },
+    {
+      "name": "idx_111",
+      "value": "Total "
+    },
+    {
+      "name": "idx_112",
+      "value": " entries"
+    },
+    {
+      "name": "idx_113",
+      "value": "Book name"
+    },
+    {
+      "name": "idx_114",
+      "value": "e.g. Travel book"
+    },
+    {
+      "name": "idx_115",
+      "value": "Book currency"
+    },
+    {
+      "name": "idx_116",
+      "value": "Book currency "
+    },
+    {
+      "name": "idx_117",
+      "value": ", locked"
+    },
+    {
+      "name": "idx_118",
+      "value": ", tap to choose"
+    },
+    {
+      "name": "idx_119",
+      "value": "Locked because it has history, budgets or prepaid items"
+    },
+    {
+      "name": "idx_120",
+      "value": "Used for income/expense totals, budgets and entry conversion"
+    },
+    {
+      "name": "idx_121",
+      "value": "Month start day"
+    },
+    {
+      "name": "idx_122",
+      "value": "Short months use the month end and are named by the starting month. After changing it, a new budget period is set separately."
+    },
+    {
+      "name": "idx_123",
+      "value": "Create new book"
+    },
+    {
+      "name": "idx_124",
+      "value": "Collapse archived books"
+    },
+    {
+      "name": "idx_125",
+      "value": "Expand archived books"
+    },
+    {
+      "name": "idx_126",
+      "value": "New book"
+    },
+    {
+      "name": "idx_127",
+      "value": "Manage books"
+    },
+    {
+      "name": "idx_128",
+      "value": "Choose book"
+    },
+    {
+      "name": "idx_129",
+      "value": "WeChat Cash"
+    },
+    {
+      "name": "idx_130",
+      "value": "Everyday debit card"
+    },
+    {
+      "name": "idx_131",
+      "value": "No tags created yet. Manage them in Settings."
+    },
+    {
+      "name": "idx_132",
+      "value": "With multiple tags selected, only entries containing all selected tags are shown."
+    },
+    {
+      "name": "idx_133",
+      "value": "Reset"
+    },
+    {
+      "name": "idx_134",
+      "value": "Only the current month's budget is changed; entries and account balances stay the same."
+    },
+    {
+      "name": "idx_135",
+      "value": "Account order saved"
+    },
+    {
+      "name": "recoverym_1",
+      "value": "This entry is linked to a prepaid item. Please revert the corresponding transaction under \"Prepaid & write-offs\""
+    },
+    {
+      "name": "recoverym_2",
+      "value": "Reimbursements and refunds cannot exceed the paid amount of the original expense"
+    },
+    {
+      "name": "recoverym_3",
+      "value": "Delete the linked reimbursements and refunds before deleting the original expense"
+    },
+    {
+      "name": "recoverym_4",
+      "value": "The receiving account is unavailable. Please choose again"
+    },
+    {
+      "name": "recoverym_5",
+      "value": "No linkable expense found. Import the original expense at the same time, or check the related expense ID"
+    },
+    {
+      "name": "recoverym_6",
+      "value": "The record has changed. Please reopen it before acting"
+    },
+    {
+      "name": "recoverym_7",
+      "value": "Enter a valid positive amount, receiving date and time"
+    },
+    {
+      "name": "recoverym_8",
+      "value": "Action not completed. Please reload the entries and check to avoid duplicates"
+    },
+    {
+      "name": "prepaidm_1",
+      "value": "Pending payment"
+    },
+    {
+      "name": "prepaidm_2",
+      "value": "Partly written off"
+    },
+    {
+      "name": "prepaidm_3",
+      "value": "Expired"
+    },
+    {
+      "name": "prepaidm_4",
+      "value": "Due today"
+    },
+    {
+      "name": "prepaidm_5",
+      "value": "The amount exceeds the available prepaid balance. Please refresh and retry"
+    },
+    {
+      "name": "prepaidm_6",
+      "value": "The item has changed. Please refresh and try again"
+    },
+    {
+      "name": "prepaidm_7",
+      "value": "This entry is linked to a prepaid item. Please revert the corresponding transaction in the prepaid item"
+    },
+    {
+      "name": "prepaidm_8",
+      "value": "Only the most recent valid transaction can be reverted; please handle later write-offs or recoveries first"
+    },
+    {
+      "name": "prepaidm_9",
+      "value": "Please choose an available payment / receiving account"
+    },
+    {
+      "name": "prepaidm_10",
+      "value": "Please choose a valid category"
+    },
+    {
+      "name": "prepaidm_11",
+      "value": "This write-off already has a refund or reimbursement. Please handle the linked recovery first"
+    },
+    {
+      "name": "prepaidm_12",
+      "value": "Please check the amount, currency decimals and rate"
+    },
+    {
+      "name": "prepaidm_13",
+      "value": "The date format must be YYYY-MM-DD and a valid date"
+    },
+    {
+      "name": "prepaidm_14",
+      "value": "Please enter an item name of at most 40 characters"
+    },
+    {
+      "name": "prepaidm_15",
+      "value": "Action not confirmed. Please refresh and check the item transactions to avoid duplicate records"
+    },
+    {
+      "name": "fxquery_1",
+      "value": "Missing manual rate"
+    },
+    {
+      "name": "calendar_1",
+      "value": "New Year's Day"
+    },
+    {
+      "name": "calendar_2",
+      "value": "Valentine's Day"
+    },
+    {
+      "name": "calendar_3",
+      "value": "Women's Day"
+    },
+    {
+      "name": "calendar_4",
+      "value": "Labour Day"
+    },
+    {
+      "name": "calendar_5",
+      "value": "Youth Day"
+    },
+    {
+      "name": "calendar_6",
+      "value": "Children's Day"
+    },
+    {
+      "name": "calendar_7",
+      "value": "Teachers' Day"
+    },
+    {
+      "name": "calendar_8",
+      "value": "National Day"
+    },
+    {
+      "name": "calendar_9",
+      "value": "Christmas Day"
+    },
+    {
+      "name": "calendar_10",
+      "value": "Spring Festival"
+    },
+    {
+      "name": "calendar_11",
+      "value": "Lantern Festival"
+    },
+    {
+      "name": "calendar_12",
+      "value": "Dragon Boat Festival"
+    },
+    {
+      "name": "calendar_13",
+      "value": "Qixi Festival"
+    },
+    {
+      "name": "calendar_14",
+      "value": "Mid-Autumn Festival"
+    },
+    {
+      "name": "calendar_15",
+      "value": "Double Ninth Festival"
+    },
+    {
+      "name": "calendar_16",
+      "value": "Laba Festival"
+    },
+    {
+      "name": "calendar_17",
+      "value": "Chinese New Year's Eve"
+    },
+    {
+      "name": "calendar_18",
+      "value": "1st Month"
+    },
+    {
+      "name": "calendar_19",
+      "value": "2nd Month"
+    },
+    {
+      "name": "calendar_20",
+      "value": "3rd Month"
+    },
+    {
+      "name": "calendar_21",
+      "value": "4th Month"
+    },
+    {
+      "name": "calendar_22",
+      "value": "5th Month"
+    },
+    {
+      "name": "calendar_23",
+      "value": "6th Month"
+    },
+    {
+      "name": "calendar_24",
+      "value": "7th Month"
+    },
+    {
+      "name": "calendar_25",
+      "value": "8th Month"
+    },
+    {
+      "name": "calendar_26",
+      "value": "9th Month"
+    },
+    {
+      "name": "calendar_27",
+      "value": "10th Month"
+    },
+    {
+      "name": "calendar_28",
+      "value": "11th Month"
+    },
+    {
+      "name": "calendar_29",
+      "value": "12th Month"
+    },
+    {
+      "name": "calendar_30",
+      "value": "Leap "
+    },
+    {
+      "name": "calendar_31",
+      "value": "7"
+    },
+    {
+      "name": "calendar_32",
+      "value": "8"
+    },
+    {
+      "name": "calendar_33",
+      "value": "9"
+    },
+    {
+      "name": "calendar_34",
+      "value": "Day 10"
+    },
+    {
+      "name": "calendar_35",
+      "value": "Day 20"
+    },
+    {
+      "name": "calendar_36",
+      "value": "Day 30"
+    },
+    {
+      "name": "calendar_37",
+      "value": "Day "
+    },
+    {
+      "name": "calendar_38",
+      "value": "Day 1"
+    },
+    {
+      "name": "calendar_39",
+      "value": "Day 2"
+    },
+    {
+      "name": "calendar_40",
+      "value": "k"
+    },
+    {
+      "name": "calendar_41",
+      "value": "M"
+    },
+    {
+      "name": "currdraft_1",
+      "value": "Please complete all fields, with up to "
+    },
+    {
+      "name": "currdraft_2",
+      "value": " decimal places; adjust before switching"
+    },
+    {
+      "name": "currdraft_3",
+      "value": "Offset amount"
+    },
+    {
+      "name": "overview_1",
+      "value": "Reimbursed"
+    },
+    {
+      "name": "overview_2",
+      "value": "Partly reimbursed"
+    },
+    {
+      "name": "overview_3",
+      "value": "Refunded"
+    },
+    {
+      "name": "overview_4",
+      "value": "Partly refunded"
+    },
+    {
+      "name": "overview_5",
+      "value": "Lunch"
+    },
+    {
+      "name": "overview_6",
+      "value": "Dining"
+    },
+    {
+      "name": "overview_7",
+      "value": "Metro"
+    },
+    {
+      "name": "overview_8",
+      "value": "Transport"
+    },
+    {
+      "name": "overview_9",
+      "value": "Salary"
+    },
+    {
+      "name": "overview_10",
+      "value": "Scroll to verify the last item"
+    },
+    {
+      "name": "psum_1",
+      "value": "Failed to load"
+    },
+    {
+      "name": "psum_2",
+      "value": "Calculating…"
+    },
+    {
+      "name": "psum_3",
+      "value": "Updating"
+    },
+    {
+      "name": "psum_4",
+      "value": "Update failed"
+    },
+    {
+      "name": "supportct_1",
+      "value": "Can I track expenses without signing in?"
+    },
+    {
+      "name": "supportct_2",
+      "value": "Yes. Daily tracking, books, accounts, budgets and local backup work without signing in. The HUAWEI ID is used for cloud backup and does not replace the local book."
+    },
+    {
+      "name": "supportct_3",
+      "value": "How do I create or switch books?"
+    },
+    {
+      "name": "supportct_4",
+      "value": "Create and manage books under \"Me → Manage books\"; tap the book name at the top of the entries page to switch. Archived books can be expanded, viewed and restored in book management."
+    },
+    {
+      "name": "supportct_5",
+      "value": "How do I set the book currency and month start day?"
+    },
+    {
+      "name": "supportct_6",
+      "value": "Create or edit a book in book management. The default currency is CNY and the month starts on the 1st. The book currency locks once it has history, budgets or prepaid items. Months are named by the period's starting month; shorter months use the month end."
+    },
+    {
+      "name": "supportct_7",
+      "value": "How do I set foreign currencies and manual rates?"
+    },
+    {
+      "name": "supportct_8",
+      "value": "Go to \"Me → Exchange rates\" to manage currencies and set manual rates against the current base. Manual values take priority and are not overwritten by online quotes; new entries convert by the current rules, while saved entries keep their historical amounts."
+    },
+    {
+      "name": "supportct_9",
+      "value": "Why is a prepaid payment not counted as an expense immediately?"
+    },
+    {
+      "name": "supportct_10",
+      "value": "Prepaid payments are kept as a prepaid balance first and counted as expenses on write-off; whether they count toward budget and net assets depends on the corresponding settings. The remainder can be refunded from the prepaid item. When reverting the last valid transaction, you will be asked whether to delete the empty item as well."
+    },
+    {
+      "name": "supportct_11",
+      "value": "How do I back up or restore the book?"
+    },
+    {
+      "name": "supportct_12",
+      "value": "Go to \"Me → Backup & restore\" and choose local backup, WebDAV or HUAWEI Cloud backup. Check the preview before restoring; restoring replaces the current data and does not merge books from multiple devices automatically."
+    },
+    {
+      "name": "supportct_13",
+      "value": "How do I import or export entries?"
+    },
+    {
+      "name": "supportct_14",
+      "value": "Go to \"Me → Import entries\" and follow the on-screen steps to choose a file, check the mapping and preview, then confirm. Go to \"Me → Export entries\" to choose a range and format for exporting; it does not modify the original entries."
+    },
+    {
+      "name": "supportct_15",
+      "value": "How do I change dark mode and income/expense colors?"
+    },
+    {
+      "name": "supportct_16",
+      "value": "Adjust dark mode and the income/expense/transfer colors under \"Me → Settings → Appearance\". Expense red and income green are mutually exclusive; black can be shared. Colors are saved persistently and restored with a full backup."
+    },
+    {
+      "name": "supportct_17",
+      "value": "Help center"
+    },
+    {
+      "name": "supportct_18",
+      "value": "Feedback"
+    },
+    {
+      "name": "supportct_19",
+      "value": "About us"
+    },
+    {
+      "name": "supportct_20",
+      "value": "XiaoQiao Feedback\n\nSubject: "
+    },
+    {
+      "name": "supportct_21",
+      "value": "\n\nFeedback:\n"
+    },
+    {
+      "name": "supportct_22",
+      "value": "\n\nContact: "
+    },
+    {
+      "name": "supportct_23",
+      "value": "\n\nApp version: "
+    },
+    {
+      "name": "supportct_24",
+      "value": "[XiaoQiao] "
+    },
+    {
+      "name": "calendar_digit_1",
+      "value": "1"
+    },
+    {
+      "name": "calendar_digit_2",
+      "value": "2"
+    },
+    {
+      "name": "calendar_digit_3",
+      "value": "3"
+    },
+    {
+      "name": "calendar_digit_4",
+      "value": "4"
+    },
+    {
+      "name": "calendar_digit_5",
+      "value": "5"
+    },
+    {
+      "name": "calendar_digit_6",
+      "value": "6"
+    },
+    {
+      "name": "calendar_digit_7",
+      "value": "7"
+    },
+    {
+      "name": "calendar_digit_8",
+      "value": "8"
+    },
+    {
+      "name": "calendar_digit_9",
+      "value": "9"
+    }
+  ]
+}

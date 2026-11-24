@@ -5,6 +5,7 @@ import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TAG_COLORS, TagProfile, isCustomTagColor } from '../domain/model/TagProfile';
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
+import { I18nText } from '../utils/I18nText';
 
 const TAG_CREATE_ID = 'tag-create';
 
@@ -42,7 +43,7 @@ export struct TagManagementPage {
     this.loading = true;
     this.error = '';
     try { this.values = await this.workspace.tags(); }
-    catch (_) { this.error = '标签暂时无法读取，请返回后重试'; }
+    catch (_) { this.error = I18nText.get($r('app.string.tag_1')); }
     finally { this.loading = false; }
   }
 
@@ -80,19 +81,19 @@ export struct TagManagementPage {
       this.showEditor = false;
     } catch (error) {
       const code = (error as Error).message;
-      this.error = code === 'TAG_NAME_EXISTS' ? '已有同名标签' :
-        code === 'TAG_CHANGED' ? '标签已更新，请关闭后重新打开' :
-        this.name.trim().length === 0 ? '请填写标签名称' : '保存失败，请稍后重试';
+      this.error = code === 'TAG_NAME_EXISTS' ? I18nText.get($r('app.string.tag_2')) :
+        code === 'TAG_CHANGED' ? I18nText.get($r('app.string.tag_3')) :
+        this.name.trim().length === 0 ? I18nText.get($r('app.string.tag_4')) : I18nText.get($r('app.string.nature_5'));
     } finally { this.busy = false; }
   }
 
   private remove(item: TagProfile): void {
     if (this.busy || this.workspace === undefined) { return; }
     this.getUIContext().getPromptAction().showDialog({
-      title: '删除这个标签？',
+      title: $r('app.string.tag_5'),
       message: `历史账目中的“${item.name}”标签会保留显示，但新记账时不再可选。标签删除后不能恢复。`,
-      buttons: [{ text: '取消', color: $r('app.color.xq_font_secondary') },
-        { text: '删除', color: $r('app.color.xq_warning') }]
+      buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_secondary') },
+        { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
     }).then(async (result) => {
       if (result.index !== 1 || this.workspace === undefined) { return; }
       this.busy = true;
@@ -100,7 +101,7 @@ export struct TagManagementPage {
       try {
         await this.workspace.deleteTag(item.id, item.revision);
         this.values = await this.workspace.tags();
-      } catch (_) { this.error = '标签已变更或暂时无法删除，请刷新后重试'; }
+      } catch (_) { this.error = I18nText.get($r('app.string.tag_6')); }
       finally { this.busy = false; }
     }).catch(() => {});
   }
@@ -122,7 +123,7 @@ export struct TagManagementPage {
 
   private acceptPickedColor(value: string): void {
     const normalized = /^#FF[0-9a-fA-F]{6}$/i.test(value) ? '#' + value.substring(3) : value;
-    if (!isCustomTagColor(normalized)) { this.error = '请选择不透明颜色，格式为 #RRGGBB'; return; }
+    if (!isCustomTagColor(normalized)) { this.error = I18nText.get($r('app.string.tag_7')); return; }
     this.colorKey = normalized.toUpperCase();
     this.error = '';
   }
@@ -130,24 +131,24 @@ export struct TagManagementPage {
   @Builder
   private editorSheet() {
     Column({ space: 16 }) {
-      Text(this.editing === undefined ? '新增标签' : '编辑标签').fontSize('20fp').fontWeight(FontWeight.Medium)
+      Text(this.editing === undefined ? $r('app.string.tag_8') : $r('app.string.tag_9')).fontSize('20fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ right: 40 })
-      Text('标签名称').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      TextInput({ text: this.name, placeholder: '点击输入标签名称，例如：旅行' }).width('100%').fontSize('16fp').height(52).maxLength(20)
+      Text($r('app.string.tag_10')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      TextInput({ text: this.name, placeholder: $r('app.string.tag_11') }).width('100%').fontSize('16fp').height(52).maxLength(20)
         .fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
         .placeholderColor($r('app.color.xq_font_tertiary')).padding({ left: 16, right: 16 })
         .caretColor($r('app.color.xq_brand')).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page'))
         .border({ width: 1, color: this.nameFocused ? $r('app.color.xq_brand') : Color.Transparent })
         .onFocus(() => { this.nameFocused = true; }).onBlur(() => { this.nameFocused = false; })
         .id('tag-name').onChange((value: string) => { this.name = value; this.error = ''; })
-      Text('颜色').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Text($r('app.string.nature_21')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
         if (ApiInfo.isLightSenseApiAvailable()) {
           if (this.nativeColorPickerAvailable()) {
             Stack({ alignContent: Alignment.Center }) {
               HdsColorPicker({ initialColor: isCustomTagColor(this.colorKey) ? this.colorKey : '#FF5425',
                 onColorSelected: (color: string) => { this.acceptPickedColor(color); } })
-                .width(24).height(24).accessibilityText('自定义标签颜色').id('tag-custom-color')
+                .width(24).height(24).accessibilityText($r('app.string.tag_12')).id('tag-custom-color')
             }.width(44).height(44).margin({ right: 8, bottom: 8 })
           }
         }
@@ -163,13 +164,13 @@ export struct TagManagementPage {
               .backgroundColor(this.colorKey === color ? tagBackground(color) : Color.Transparent)
           }.width(44).height(44).padding(0).backgroundColor(Color.Transparent)
             .margin({ right: 8, bottom: 8 }).id('tag-color-' + color)
-            .accessibilityText('标签颜色' + (TAG_COLORS.indexOf(color) + 1))
-            .accessibilityDescription(this.colorKey === color ? '已选中' : '未选中')
+            .accessibilityText(I18nText.get($r('app.string.tag_13')) + (TAG_COLORS.indexOf(color) + 1))
+            .accessibilityDescription(this.colorKey === color ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
             .onClick(() => { this.colorKey = color; })
         }, (color: string) => color)
       }.width('100%')
       if (!this.nativeColorPickerAvailable()) {
-        TextInput({ text: isCustomTagColor(this.colorKey) ? this.colorKey : '', placeholder: '自定义颜色：#RRGGBB' })
+        TextInput({ text: isCustomTagColor(this.colorKey) ? this.colorKey : '', placeholder: $r('app.string.tag_14') })
           .width('100%').height(44).maxLength(7).fontSize('14fp').borderRadius(12)
           .backgroundColor($r('app.color.xq_app_surface_page'))
           .onChange((value: string) => { if (isCustomTagColor(value)) { this.acceptPickedColor(value); } })
@@ -178,10 +179,10 @@ export struct TagManagementPage {
         Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
       }
       Row({ space: 12 }) {
-        Button('取消', { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+        Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
           .enabled(!this.busy).onClick(() => { this.showEditor = false; })
-        Button(this.busy ? '保存中' : '保存', { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+        Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
           .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
           .id('tag-save').onClick(() => { this.save(); })
       }.width('100%')
@@ -192,30 +193,30 @@ export struct TagManagementPage {
     HdsNavigation() {
       Scroll(this.scroller) {
         Column({ space: 16 }) {
-          Text('为账目添加补充标记，可选择多个。').fontSize('12fp')
+          Text($r('app.string.tag_15')).fontSize('12fp')
             .fontColor($r('app.color.xq_font_secondary')).width('100%')
           Row() {
-            Text('我的标签').fontSize('16fp').fontWeight(FontWeight.Medium)
+            Text($r('app.string.tag_16')).fontSize('16fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_primary'))
             Text(`${this.values.length} 个`).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).margin({ left: 8 })
             Blank()
             if (this.values.length > 0) {
-              Button('＋ 新增标签').height(40).padding({ left: 8, right: 0 }).fontSize('14fp')
+              Button($r('app.string.tag_17')).height(40).padding({ left: 8, right: 0 }).fontSize('14fp')
                 .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent).enabled(!this.busy)
                 .id(TAG_CREATE_ID).onClick(() => { this.beginCreate(); })
             }
           }.width('100%')
           if (this.loading) {
-            Text('正在读取…').fontSize('14fp').padding(24)
+            Text($r('app.string.adjhist_7')).fontSize('14fp').padding(24)
           } else if (this.error.length > 0 && this.values.length === 0) {
             Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning')).padding(16)
-            Button('重新读取').onClick(() => { this.load(); })
+            Button($r('app.string.adjhist_8')).onClick(() => { this.load(); })
           } else if (this.values.length === 0) {
             Column({ space: 8 }) {
               Image($r('app.media.lucide_tags1')).width(40).height(40).fillColor($r('app.color.xq_icon_tertiary'))
-              Text('还没有标签').fontSize('16fp').fontColor($r('app.color.xq_font_primary'))
-              Text('新增后可在记账时多选。').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-              Button('新增标签', { type: ButtonType.Capsule }).height(44).fontSize('14fp').margin({ top: 12 })
+              Text($r('app.string.tag_18')).fontSize('16fp').fontColor($r('app.color.xq_font_primary'))
+              Text($r('app.string.tag_19')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+              Button($r('app.string.tag_8'), { type: ButtonType.Capsule }).height(44).fontSize('14fp').margin({ top: 12 })
                 .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
                 .id(TAG_CREATE_ID).onClick(() => { this.beginCreate(); })
             }.width('100%').padding(32)
@@ -227,10 +228,10 @@ export struct TagManagementPage {
                   Circle().width(8).height(8).fill(tagTextColor(item.colorKey)).flexShrink(0)
                   Text('#' + item.name).fontSize('16fp').fontColor($r('app.color.xq_font_primary')).maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
-                  Button('编辑', { type: ButtonType.Capsule }).height(32).fontSize('12fp')
+                  Button($r('app.string.catmgmt_33'), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
                     .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
                     .enabled(!this.busy).id('tag-edit-' + item.id).onClick(() => { this.beginEdit(item); })
-                  Button('删除', { type: ButtonType.Capsule }).height(32).fontSize('12fp')
+                  Button($r('app.string.catmgmt_13'), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
                     .fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
                     .enabled(!this.busy).id('tag-delete-' + item.id).onClick(() => { this.remove(item); })
                 }.padding({ left: 16, right: 16, top: 10, bottom: 10 }).constraintSize({ minHeight: 60 }).width('100%')
@@ -246,7 +247,7 @@ export struct TagManagementPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: '标签' }, divider: { showType: DividerShowType.OFF },
+        content: { title: { mainTitle: $r('app.string.detail_34') }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'tag-close', action: () => { if (!this.busy) { this.onClose(); } } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },

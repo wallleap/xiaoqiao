@@ -3,6 +3,7 @@ import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { LedgerLocation } from '../domain/model/LedgerLocation';
 import { Diag } from '../data/Diag';
+import { I18nText } from '../utils/I18nText';
 
 /** A non-interactive preview; the original Map Kit detail sheet provides full exploration. */
 @Component
@@ -55,7 +56,7 @@ export struct EntryLocationMap {
       if (this.active && this.controller === controller) { this.loaded = true; }
     });
     try {
-      await controller.addMarker({ position: this.mapPosition(), title: this.merchantName || '账目位置' });
+      await controller.addMarker({ position: this.mapPosition(), title: this.merchantName || I18nText.get($r('app.string.map_1')) });
     } catch (_) {
       if (this.active && this.controller === controller) { this.failed = true; }
     }
@@ -71,13 +72,13 @@ export struct EntryLocationMap {
     this.opening = true;
     try {
       await sceneMap.queryLocation(this.getUIContext().getHostContext() as common.UIAbilityContext, {
-        location: this.mapPosition(), name: this.merchantName || '账目位置', address: this.addressText,
+        location: this.mapPosition(), name: this.merchantName || I18nText.get($r('app.string.map_1')), address: this.addressText,
         showBusiness: false,
         cancelCallback: () => { if (this.active) { this.opening = false; } }
       });
     } catch (_) {
       if (this.active) {
-        try { this.getUIContext().getPromptAction().showToast({ message: '暂时无法打开地图，地址已保留' }); }
+        try { this.getUIContext().getPromptAction().showToast({ message: $r('app.string.map_2') }); }
         catch (error) { Diag.error('EntryLocationMap.openDetails', error); }
       }
     } finally { if (this.active) { this.opening = false; } }
@@ -98,9 +99,9 @@ export struct EntryLocationMap {
           }, (version: number) => version.toString())
         } else {
           Column({ space: 10 }) {
-            Text('地图暂不可用').fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
+            Text($r('app.string.map_3')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
             if (canIUse('SystemCapability.Map.Core')) {
-              Button('重试', { type: ButtonType.Capsule }).fontSize('12fp')
+              Button($r('app.string.map_4'), { type: ButtonType.Capsule }).fontSize('12fp')
                 .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
                 .id('entry-location-map-retry').onClick(() => { this.retry(); })
             }
@@ -108,12 +109,12 @@ export struct EntryLocationMap {
         }
       }.width('100%').height(180).clip(true).borderRadius(12)
         .backgroundColor($r('app.color.xq_app_surface_page')).id('entry-location-map-preview')
-        .accessibilityText('查看账目位置地图').onClick(() => { this.openDetails(); })
+        .accessibilityText($r('app.string.map_5')).onClick(() => { this.openDetails(); })
       Row() {
-        Text(this.failed || !canIUse('SystemCapability.Map.Core') ? '地址已保留' : this.loaded ? '点击查看位置' : '地图加载中…')
+        Text(this.failed || !canIUse('SystemCapability.Map.Core') ? $r('app.string.map_6') : this.loaded ? $r('app.string.map_7') : $r('app.string.map_8'))
           .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).id('entry-location-map-status')
         Blank()
-        Button(this.opening ? '打开中' : '查看地图', { type: ButtonType.Capsule })
+        Button(this.opening ? $r('app.string.map_9') : $r('app.string.map_10'), { type: ButtonType.Capsule })
           .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
           .padding({ left: 0, right: 0 }).height(36).enabled(!this.opening && canIUse('SystemCapability.Map.Core'))
           .id('entry-location-map-open').onClick(() => { this.openDetails(); })

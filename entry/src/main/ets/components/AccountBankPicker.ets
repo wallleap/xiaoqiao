@@ -4,6 +4,7 @@ import { ApiInfo } from '../utils/ApiInfo';
 import { BANK_ACCOUNT_STYLES, BankAccountStyle } from '../domain/model/BankAccountStyles';
 import { ACCOUNT_STYLES, AccountStyle } from '../domain/model/AccountProfile';
 import { AccountAvatar } from './AccountAvatar';
+import { I18nText } from '../utils/I18nText';
 
 /** Native alphabet index + grouped list, following ArkUI's list navigation API. */
 @Component
@@ -19,7 +20,7 @@ export struct AccountBankPicker {
 
   private resetIndex(): void { this.selectedLetter = 0; }
   private commonBanks(): BankAccountStyle[] {
-    const names: string[] = ['工商银行', '农业银行', '中国银行', '建设银行', '交通银行', '中国邮政储蓄银行', '招商银行'];
+    const names: string[] = [I18nText.get($r('app.string.bankpick_1')), I18nText.get($r('app.string.bankpick_2')), I18nText.get($r('app.string.bankpick_3')), I18nText.get($r('app.string.bankpick_4')), I18nText.get($r('app.string.bankpick_5')), I18nText.get($r('app.string.bankpick_6')), I18nText.get($r('app.string.bankpick_7'))];
     const result: BankAccountStyle[] = [];
     for (const name of names) {
       const bank = BANK_ACCOUNT_STYLES.find((item: BankAccountStyle) => item.name === name && item.variant === 'monochrome' && !item.historical);
@@ -38,7 +39,7 @@ export struct AccountBankPicker {
       const letter = item.indexLetter || '#';
       if (!letters.includes(letter)) { letters.push(letter); }
     }
-    return this.query.trim().length === 0 ? ['常用'].concat(letters.sort()) : letters.sort();
+    return this.query.trim().length === 0 ? [I18nText.get($r('app.string.bankpick_8'))].concat(letters.sort()) : letters.sort();
   }
   private group(letter: string): BankAccountStyle[] {
     if (letter === '常用') { return this.commonBanks(); }
@@ -62,7 +63,7 @@ export struct AccountBankPicker {
     Row({ space: 12 }) {
       AccountAvatar({ iconKey: this.otherBankStyle()?.key || 'bank_card',
         brandColor: this.otherBankStyle()?.color || '#5378B8', diameter: 36 })
-      Text('其他银行').fontSize('15fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+      Text($r('app.string.bankpick_9')).fontSize('15fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
     }.width('100%').padding(12)
       .onClick(() => { this.select('other_bank'); })
   }
@@ -70,7 +71,7 @@ export struct AccountBankPicker {
   private bankSearch() {
     Row() {
       if (ApiInfo.isLightSenseApiAvailable()) {
-        Search({ value: this.query, placeholder: '搜索银行名称或简称' })
+        Search({ value: this.query, placeholder: $r('app.string.bankpick_10') })
           .height(44).width('100%').borderRadius(22)
           .backgroundColor(this.searchMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
           .systemMaterial(this.searchMaterial).textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
@@ -79,7 +80,7 @@ export struct AccountBankPicker {
           .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
           .onChange((value: string) => { this.query = value; })
       } else {
-        Search({ value: this.query, placeholder: '搜索银行名称或简称' })
+        Search({ value: this.query, placeholder: $r('app.string.bankpick_10') })
           .height(44).width('100%').borderRadius(22)
           .backgroundColor($r('app.color.xq_app_surface_card'))
           .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
@@ -118,7 +119,7 @@ export struct AccountBankPicker {
         if (this.banks().length === 0) {
           ListItem() {
             Column() {
-              Text('没有匹配的银行').fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(24)
+              Text($r('app.string.bankpick_11')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(24)
               this.otherBankRow()
             }.width('100%')
           }
@@ -152,7 +153,7 @@ export struct AccountBankPicker {
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true, avoidLayoutSafeArea: true,
-        content: { title: { mainTitle: '选择发卡行' },
+        content: { title: { mainTitle: $r('app.string.bankpick_12') },
           bottomBuilder: { builder: (): void => { this.bankSearch(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
           divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.onBack(); } } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },

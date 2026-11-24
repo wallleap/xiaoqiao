@@ -8,6 +8,7 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { CategoryCommand, CategoryOrderItem, CategoryProfile, CategoryPrepaidReference } from '../domain/model/CategoryProfile';
 import { categoryIcon, categoryIconKey } from '../presentation/ledger/CategoryIcons';
 import { COLORFUL_CATEGORY_ICONS, ColorfulCategoryIcon } from '../presentation/ledger/ColorfulCategoryIcons';
+import { I18nText } from '../utils/I18nText';
 
 const CATEGORY_PARENT_ID = 'category-parent';
 
@@ -52,7 +53,7 @@ export struct CategoryManagementPage {
   @State private showArchived: boolean = false;
   @State @Watch('kindSelectionChanged') private kindSelection: number[] = [0];
   @State private kindOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
-    buttons: [{ text: '支出' }, { text: '收入' }] as ItemRestriction<SegmentButtonTextItem>,
+    buttons: [{ text: $r('app.string.bill_29') }, { text: $r('app.string.bill_30') }] as ItemRestriction<SegmentButtonTextItem>,
     fontSize: '13fp', selectedFontSize: '13fp',
     fontColor: $r('sys.color.font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
     backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
@@ -108,7 +109,7 @@ export struct CategoryManagementPage {
 
   private applyKindMaterial(): void {
     const options = SegmentButtonOptions.tab({
-      buttons: [{ text: '支出' }, { text: '收入' }] as ItemRestriction<SegmentButtonTextItem>,
+      buttons: [{ text: $r('app.string.bill_29') }, { text: $r('app.string.bill_30') }] as ItemRestriction<SegmentButtonTextItem>,
       fontSize: '13fp', selectedFontSize: '13fp',
       fontColor: $r('sys.color.font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
@@ -144,7 +145,7 @@ export struct CategoryManagementPage {
     if (this.workspace === undefined) { this.loading = false; return; }
     this.loading = true; this.error = ''; this.prepaidReferences = [];
     try { this.values = await this.workspace.categories(); }
-    catch (_) { this.error = '分类暂时无法读取，请返回后重试'; }
+    catch (_) { this.error = I18nText.get($r('app.string.catmgmt_1')); }
     finally { this.loading = false; }
   }
 
@@ -163,7 +164,7 @@ export struct CategoryManagementPage {
 
   private browsingTitle(): string {
     const parent = this.values.find((item: CategoryProfile) => item.id === this.browsingParentId);
-    return this.browsingParentId.length === 0 ? '收支分类' : parent?.name || '子分类';
+    return this.browsingParentId.length === 0 ? I18nText.get($r('app.string.catmgmt_2')) : parent?.name || I18nText.get($r('app.string.catmgmt_3'));
   }
 
   private hasArchivedDescendants(item: CategoryProfile): boolean {
@@ -265,7 +266,7 @@ export struct CategoryManagementPage {
       }
     } catch (_) {
       if (this.active) {
-        this.error = '排序未完成，已恢复原顺序，请刷新后重试';
+        this.error = I18nText.get($r('app.string.catmgmt_4'));
         this.dragTarget = this.dragFrom; this.dragOffset = 0;
         this.landingTimer = setTimeout(() => { if (this.active) { this.resetDrag(); } }, 200);
       }
@@ -273,15 +274,15 @@ export struct CategoryManagementPage {
   }
 
   private parentSelectOptions(): CategorySelectOption[] {
-    const options: CategorySelectOption[] = [{ value: '无父分类' }];
+    const options: CategorySelectOption[] = [{ value: I18nText.get($r('app.string.catmgmt_5')) }];
     for (const item of this.parentChoices()) { options.push({ value: this.categoryPath(item) }); }
     return options;
   }
 
   private selectedParentLabel(): string {
-    if (this.parentId.length === 0) { return '无父分类'; }
+    if (this.parentId.length === 0) { return I18nText.get($r('app.string.catmgmt_5')); }
     const parent = this.values.find((item: CategoryProfile) => item.id === this.parentId);
-    return parent === undefined ? '无父分类' : this.categoryPath(parent);
+    return parent === undefined ? I18nText.get($r('app.string.catmgmt_5')) : this.categoryPath(parent);
   }
 
   private isDescendant(candidateId: string, ancestorId: string): boolean {
@@ -324,34 +325,34 @@ export struct CategoryManagementPage {
       this.showEditor = false;
     } catch (error) {
       const code = (error as Error).message;
-      this.error = code === 'CATEGORY_NAME_EXISTS' ? '同一级下已有同名分类' :
-        code === 'CATEGORY_CYCLE' ? '不能把分类移动到自己的下级' :
-        code === 'CATEGORY_CHANGED' ? '分类已更新，请关闭后重新打开' : '保存失败，请检查名称和父分类';
+      this.error = code === 'CATEGORY_NAME_EXISTS' ? I18nText.get($r('app.string.catmgmt_6')) :
+        code === 'CATEGORY_CYCLE' ? I18nText.get($r('app.string.catmgmt_7')) :
+        code === 'CATEGORY_CHANGED' ? I18nText.get($r('app.string.catmgmt_8')) : I18nText.get($r('app.string.catmgmt_9'));
     } finally { this.busy = false; }
   }
 
   private remove(item: CategoryProfile): void {
     if (this.interactionLocked() || this.workspace === undefined) { return; }
     this.busy = true; this.error = ''; this.prepaidReferences = []; this.blockedCategoryName = item.name;
-    this.getUIContext().getPromptAction().showDialog({ title: '删除分类？',
-      message: '删除“' + item.name + '”后不可再用于新账目，历史账单保留原分类名称、图标和统计。此操作不能恢复；有子分类、预算或预付款引用时需先处理。',
-      buttons: [{ text: '取消', color: $r('app.color.xq_font_primary') }, { text: '删除', color: $r('app.color.xq_warning') }]
+    this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.catmgmt_10'),
+      message: I18nText.get($r('app.string.catmgmt_11')) + item.name + I18nText.get($r('app.string.catmgmt_12')),
+      buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') }, { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
     }).then(async (result) => {
       if (result.index !== 1 || this.workspace === undefined) { return; }
       await this.workspace.deleteCategory(item.id, item.revision);
       this.values = await this.workspace.categories();
     }).catch(async (error: Error) => {
       const code = error.message;
-      this.error = code.includes('CATEGORY_HAS_CHILDREN') ? '请先处理该分类下的子分类' :
-        code.includes('CATEGORY_HAS_BUDGET') ? '该分类仍有关联预算，请先处理预算额度' :
-        code.includes('CATEGORY_HAS_PREPAID') ? '该分类仍被预付款项目或核销记录引用，暂不能删除' :
-        code.includes('LAST_ACTIVE_CATEGORY') ? '同类至少保留一个可用分类' :
-        code.includes('CATEGORY_CHANGED') ? '分类已变化，请刷新后重试' : '删除未确认，请刷新分类检查后再操作';
+      this.error = code.includes('CATEGORY_HAS_CHILDREN') ? I18nText.get($r('app.string.catmgmt_14')) :
+        code.includes('CATEGORY_HAS_BUDGET') ? I18nText.get($r('app.string.catmgmt_15')) :
+        code.includes('CATEGORY_HAS_PREPAID') ? I18nText.get($r('app.string.catmgmt_16')) :
+        code.includes('LAST_ACTIVE_CATEGORY') ? I18nText.get($r('app.string.catmgmt_17')) :
+        code.includes('CATEGORY_CHANGED') ? I18nText.get($r('app.string.catmgmt_18')) : I18nText.get($r('app.string.catmgmt_19'));
       if (code.includes('CATEGORY_HAS_PREPAID') && this.workspace !== undefined) {
         try {
           this.prepaidReferences = await this.workspace.categoryPrepaidReferences(item.id);
-          if (this.prepaidReferences.length === 0) { this.error = '关联项目已变化，请重新尝试删除分类'; }
-        } catch (_) { this.error = '该分类仍被预付款项目或核销记录引用，关联项目读取失败，请重试'; }
+          if (this.prepaidReferences.length === 0) { this.error = I18nText.get($r('app.string.catmgmt_20')); }
+        } catch (_) { this.error = I18nText.get($r('app.string.catmgmt_21')); }
       }
     }).finally(() => { this.busy = false; });
   }
@@ -405,9 +406,9 @@ export struct CategoryManagementPage {
   @Builder
   private editorSheet() {
     Column({ space: 14 }) {
-      Text(this.editing === undefined ? '新增分类' : '编辑分类').fontSize('20fp').fontWeight(FontWeight.Bold).width('100%')
+      Text(this.editing === undefined ? $r('app.string.catmgmt_22') : $r('app.string.catmgmt_23')).fontSize('20fp').fontWeight(FontWeight.Bold).width('100%')
       if (this.editing === undefined) {
-        ChipGroup({ items: [{ label: { text: '支出分类' } }, { label: { text: '收入分类' } }],
+        ChipGroup({ items: [{ label: { text: I18nText.get($r('app.string.catmgmt_24')) } }, { label: { text: I18nText.get($r('app.string.catmgmt_25')) } }],
           selectedIndexes: [this.kind === 'expense' ? 0 : 1], multiple: false,
           itemStyle: { size: ChipSize.NORMAL, backgroundColor: $r('app.color.xq_app_filter_unselected'),
             selectedBackgroundColor: $r('app.color.xq_brand'), fontColor: $r('app.color.xq_font_secondary'),
@@ -415,14 +416,14 @@ export struct CategoryManagementPage {
           onChange: (selected: number[]) => { this.kindSelection = [selected[0] === 1 ? 1 : 0]; this.kind = selected[0] === 1 ? 'income' : 'expense'; this.parentId = ''; this.browsingParentId = ''; }
         }).width(240).id('category-kind')
       }
-      TextInput({ text: this.name, placeholder: '分类名称' }).fontSize('16fp').height(48).maxLength(20)
+      TextInput({ text: this.name, placeholder: $r('app.string.catmgmt_26') }).fontSize('16fp').height(48).maxLength(20)
         .borderRadius(12).backgroundColor($r('app.color.xq_app_surface_keyboard'))
         .id('category-name').onChange((value: string) => { this.name = value; this.error = ''; })
-      Text('父分类').fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Text($r('app.string.catmgmt_27')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       Row() {
         this.parentSelect()
       }.width('100%').justifyContent(FlexAlign.Start)
-      Text('图标').fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Text($r('app.string.coverpick_5')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       Grid() {
         ForEach(COLORFUL_CATEGORY_ICONS, (option: ColorfulCategoryIcon) => {
           GridItem() {
@@ -439,8 +440,8 @@ export struct CategoryManagementPage {
               .backgroundColor(categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.color.xq_comp_emphasize_tertiary') : Color.Transparent)
               .border({ width: 1.5, color: categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.color.xq_brand') : Color.Transparent })
               .onClick(() => { this.iconKey = option.key; }).id('category-icon-' + option.key)
-              .accessibilityText('分类图标 ' + option.key.replace(/^icon0*/, ''))
-              .accessibilityDescription(categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? '已选中' : '未选中')
+              .accessibilityText(I18nText.get($r('app.string.catmgmt_28')) + option.key.replace(/^icon0*/, ''))
+              .accessibilityDescription(categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
           }
         }, (option: ColorfulCategoryIcon) => option.key)
       }.columnsTemplate('1fr 1fr 1fr 1fr 1fr').columnsGap(8).rowsGap(8).cachedCount(2)
@@ -449,10 +450,10 @@ export struct CategoryManagementPage {
         Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
       }
       Row({ space: 12 }) {
-        Button('取消', { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+        Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
           .enabled(!this.busy).onClick(() => { this.showEditor = false; })
-        Button(this.busy ? '保存中' : '保存', { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+        Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
           .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
           .id('category-save').onClick(() => { this.save(); })
       }.width('100%')
@@ -468,22 +469,22 @@ export struct CategoryManagementPage {
           Text(item.name).fontSize('16fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           if (this.childCount(item) > 0) {
-            Text(`${this.childCount(item)} 个` + (this.showArchived ? '子分类入口' : '子分类')).fontSize('11fp')
+            Text(`${this.childCount(item)} 个` + (this.showArchived ? $r('app.string.catmgmt_31') : $r('app.string.catmgmt_3'))).fontSize('11fp')
               .fontColor($r('app.color.xq_font_tertiary')).maxLines(1)
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         Image($r('app.media.lucide_chevron_right1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
       }.layoutWeight(1).height('100%').alignItems(VerticalAlign.Center)
-        .onClick(() => { this.enterChildren(item); }).accessibilityText(item.name + '，查看子分类')
-      Button('编辑', { type: ButtonType.Capsule }).height(32).fontSize('12fp').padding({ left: 12, right: 12 })
+        .onClick(() => { this.enterChildren(item); }).accessibilityText(item.name + I18nText.get($r('app.string.catmgmt_32')))
+      Button($r('app.string.catmgmt_33'), { type: ButtonType.Capsule }).height(32).fontSize('12fp').padding({ left: 12, right: 12 })
         .enabled(!this.interactionLocked()).backgroundColor($r('app.color.xq_app_surface_keyboard'))
         .fontColor($r('app.color.xq_font_emphasize')).onClick(() => { this.beginEdit(item); }).id('category-edit-' + item.id)
-      Button('删除', { type: ButtonType.Capsule }).height(32).fontSize('12fp').padding({ left: 12, right: 12 })
+      Button($r('app.string.catmgmt_13'), { type: ButtonType.Capsule }).height(32).fontSize('12fp').padding({ left: 12, right: 12 })
         .enabled(!this.interactionLocked()).backgroundColor($r('app.color.xq_app_surface_keyboard'))
         .fontColor($r('app.color.xq_warning')).onClick(() => { this.remove(item); }).id('category-delete-' + item.id)
       Image($r('app.media.lucide_grip_vertical1')).width(20).height(24).flexShrink(0)
         .fillColor($r('app.color.xq_icon_tertiary')).opacity(this.showArchived ? 0.3 : 1)
-        .accessibilityText(this.showArchived ? '归档分类不可排序' : '长按拖动排序')
+        .accessibilityText(this.showArchived ? $r('app.string.catmgmt_34') : $r('app.string.catmgmt_35'))
     }.padding({ left: 14, right: 12 }).width('100%').height(this.rowHeight).alignItems(VerticalAlign.Center)
       .borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card')).id('category-row-' + item.id)
       .translate({ y: this.rowOffset(item.id) })
@@ -506,13 +507,13 @@ export struct CategoryManagementPage {
     HdsNavigation() {
       Scroll(this.scroller) {
         Column({ space: 12 }) {
-          Button(this.browsingParentId.length > 0 ? '新增子分类' : '新增分类', { type: ButtonType.Capsule }).width('100%').height(46).fontSize('15fp')
+          Button(this.browsingParentId.length > 0 ? $r('app.string.catmgmt_36') : $r('app.string.catmgmt_22'), { type: ButtonType.Capsule }).width('100%').height(46).fontSize('15fp')
             .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.interactionLocked())
             .id('category-create').onClick(() => { this.beginCreate(); })
           if (this.loading) {
-            Text('正在读取分类…').fontSize('14fp').padding(24)
+            Text($r('app.string.catmgmt_37')).fontSize('14fp').padding(24)
           } else if (this.visibleRows().length === 0) {
-            Text('暂无分类').fontSize('14fp')
+            Text($r('app.string.catmgmt_38')).fontSize('14fp')
               .fontColor($r('app.color.xq_font_secondary')).padding(24)
           } else {
             Column({ space: this.rowGap }) {
@@ -523,16 +524,16 @@ export struct CategoryManagementPage {
             Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
             if (this.prepaidReferences.length > 0) {
               Column({ space: 12 }) {
-                Text('“' + this.blockedCategoryName + '”的关联项目').fontSize('14fp')
+                Text('“' + this.blockedCategoryName + I18nText.get($r('app.string.catmgmt_39'))).fontSize('14fp')
                   .fontColor($r('app.color.xq_font_primary')).width('100%')
                 ForEach(this.prepaidReferences, (reference: CategoryPrepaidReference) => {
                   Row({ space: 12 }) {
                     Column({ space: 4 }) {
                       Text(reference.projectName).fontSize('15fp').fontColor($r('app.color.xq_font_primary'))
-                      Text(reference.eventCount.toString() + ' 条关联记录（含预设、草稿或已撤销记录）')
+                      Text(reference.eventCount.toString() + I18nText.get($r('app.string.catmgmt_40')))
                         .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
                     }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-                    Button('前往查看', { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
+                    Button($r('app.string.catmgmt_41'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
                       .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
                       .enabled(!this.interactionLocked()).onClick(() => { this.onOpenPrepaid(reference.projectId); })
                       .id('category-prepaid-' + reference.projectId)
@@ -540,7 +541,7 @@ export struct CategoryManagementPage {
                 }, (reference: CategoryPrepaidReference) => reference.projectId)
               }.width('100%')
             }
-            Button('刷新分类', { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
+            Button($r('app.string.catmgmt_42'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
               .padding({ left: 20, right: 20 }).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
               .enabled(!this.interactionLocked()).onClick(() => { this.load(); }).id('category-refresh')
           }

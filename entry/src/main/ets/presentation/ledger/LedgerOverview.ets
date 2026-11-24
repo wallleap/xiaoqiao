@@ -3,6 +3,7 @@ import { CurrencyUnit } from '../../core/money/CurrencyUnit';
 import { Money } from '../../core/money/Money';
 import { SavedLedgerEntry } from '../../domain/model/LedgerSnapshot';
 import { categoryIcon } from './CategoryIcons';
+import { I18nText } from '../../utils/I18nText';
 
 export enum LedgerKind { All, Expense, Income }
 
@@ -58,22 +59,22 @@ export function displayAmount(minor: string, currency: CurrencyUnit = new Curren
 
 /** Badges describe the original expense; receipt rows already name their own type. */
 function expenseRecoveryBadges(entry: SavedLedgerEntry): string[] {
-  if (entry.prepaidId) { return [entry.prepaidStatus || '待核销']; }
+  if (entry.prepaidId) { return [entry.prepaidStatus || I18nText.get($r('app.string.prepaid_88'))]; }
   if (entry.income || entry.transfer || entry.recoveryKind) { return []; }
   const paid = BigInt(entry.fx?.paidMinor || entry.minor);
   const reimbursed = BigInt(entry.reimbursedMinor || '0');
   const refunded = BigInt(entry.refundedMinor || '0');
   const recovered = BigInt(entry.recoveredMinor || (reimbursed + refunded).toString());
   const badges: string[] = [];
-  if (entry.reimbursementPending && reimbursed === BigInt(0) && recovered < paid) { badges.push('待报销'); }
-  if (reimbursed > BigInt(0)) { badges.push(reimbursed >= paid ? '已报销' : '部分报销'); }
-  if (refunded > BigInt(0)) { badges.push(refunded >= paid ? '已退款' : '部分退款'); }
+  if (entry.reimbursementPending && reimbursed === BigInt(0) && recovered < paid) { badges.push(I18nText.get($r('app.string.editor_86'))); }
+  if (reimbursed > BigInt(0)) { badges.push(reimbursed >= paid ? I18nText.get($r('app.string.overview_1')) : I18nText.get($r('app.string.overview_2'))); }
+  if (refunded > BigInt(0)) { badges.push(refunded >= paid ? I18nText.get($r('app.string.overview_3')) : I18nText.get($r('app.string.overview_4'))); }
   return badges;
 }
 
 export function presentEntry(entry: SavedLedgerEntry): LedgerEntry {
   const local = new Date(entry.occurredAtMs + entry.offsetMinutes * 60000);
-  const label = entry.recoveryKind ? (entry.recoveryKind === 'refund' ? '退款' : '报销到账') : entry.category.trim();
+  const label = entry.recoveryKind ? (entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25'))) : entry.category.trim();
   const note = entry.note.trim().replace(/\s+/g, ' ');
   const title = note.length > 0 && note !== label ? (label.length > 0 ? label + ' (' + note + ')' : note) : label;
   return { prepaidId: entry.prepaidId, prepaidKind: entry.prepaidKind, fx: entry.fx, id: entry.id, title: title, category: entry.category,
@@ -99,17 +100,17 @@ export function filterEntries(entries: LedgerEntry[], kind: LedgerKind, query: s
 /** Explicit UI test fixture only. Normal launch has no example transactions. Never persisted. */
 export function previewEntries(expanded: boolean = false): LedgerEntry[] {
   const entries: LedgerEntry[] = [
-    { id: 'preview-lunch', title: '午餐', category: '餐饮', account: '微信零钱', date: '2026-10-28',
+    { id: 'preview-lunch', title: I18nText.get($r('app.string.overview_5')), category: I18nText.get($r('app.string.overview_6')), account: I18nText.get($r('app.string.idx_129')), date: '2026-10-28',
       time: '12:30', income: false, minor: '2800', grossMinor: '3000', discountMinor: '200', icon: categoryIcon('colorful_icon_0287') },
-    { id: 'preview-metro', title: '地铁', category: '交通', account: '微信零钱', date: '2026-10-28',
+    { id: 'preview-metro', title: I18nText.get($r('app.string.overview_7')), category: I18nText.get($r('app.string.overview_8')), account: I18nText.get($r('app.string.idx_129')), date: '2026-10-28',
       time: '08:20', income: false, minor: '400', grossMinor: '400', discountMinor: '0', icon: categoryIcon('colorful_icon_0111') },
-    { id: 'preview-salary', title: '工资', category: '工资', account: '日常储蓄卡', date: '2026-10-25',
+    { id: 'preview-salary', title: I18nText.get($r('app.string.overview_9')), category: I18nText.get($r('app.string.overview_9')), account: I18nText.get($r('app.string.idx_130')), date: '2026-10-25',
       time: '09:00', income: true, minor: '860000', grossMinor: '860000', discountMinor: '0', icon: categoryIcon('colorful_icon_0138') }
   ];
   if (expanded) {
     for (let index = 0; index < 12; index++) {
       entries.push({ id: index === 11 ? 'preview-scroll-tail' : `preview-scroll-${index}`,
-        title: index === 11 ? '滚动验证末项' : `日常支出 ${index + 1}`, category: '餐饮', account: '微信零钱',
+        title: index === 11 ? I18nText.get($r('app.string.overview_10')) : `日常支出 ${index + 1}`, category: I18nText.get($r('app.string.overview_6')), account: I18nText.get($r('app.string.idx_129')),
         date: '2026-10-24', time: '12:30', income: false, minor: '1000', grossMinor: '1000', discountMinor: '0', icon: categoryIcon('colorful_icon_0287') });
     }
   }
