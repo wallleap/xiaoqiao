@@ -22,6 +22,7 @@ import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountsPage } from '../components/AccountsPage';
 import { AccountDetailPage } from '../components/AccountDetailPage';
+import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { LocalBackupPage } from '../components/LocalBackupPage';
 import { BackupRestorePage } from '../components/BackupRestorePage';
 import { HuaweiCloudPage } from '../components/HuaweiCloudPage';
@@ -112,6 +113,7 @@ struct Index {
   @State private showAccountEditor: boolean = false;
   @State private showAccountDetail: boolean = false;
   @State private detailAccountId: string = '';
+  @State private weekStartDay: number = WeekStartSettings.day();
   @State private editingAccount: AccountProfile | undefined = undefined;
   @State private accountSaving: boolean = false;
   @State private kind: LedgerKind = LedgerKind.All;
@@ -719,6 +721,7 @@ struct Index {
       AccountDetailPage({ workspace: this.workspace, account: account, refreshToken: this.ledgerVersion,
         sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
         segmentMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
+        weekStartDay: this.weekStartDay,
         onClose: () => { this.closeAccountDetail(); },
         onEdit: (value: AccountProfile) => { this.openAccount(value); },
         onDelete: (value: AccountProfile) => { this.deleteAccountFromDetail(value); },
@@ -2266,7 +2269,7 @@ struct Index {
     HdsTabs({ barPosition: BarPosition.End, index: this.selectedTab }) {
       TabContent() { this.homeNavigation() }.tabBar(this.tabItem(0))
       TabContent() {
-        StatisticsPage({ monthStartDay: this.ledger?.monthStartDay || 1, currencyId: this.bookCode(),
+        StatisticsPage({ monthStartDay: this.ledger?.monthStartDay || 1, weekStartDay: this.weekStartDay, currencyId: this.bookCode(),
           workspace: this.workspace,
           active: this.selectedTab === 1,
           bookId: this.ledger?.bookId || '',
@@ -2363,6 +2366,7 @@ struct Index {
     else if (this.showBackupRestore) { this.backupRestorePage() }
     else if (this.showSettings) {
       SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },
+        onWeekStartChanged: (day: number) => { this.weekStartDay = day; },
         menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
     }
     else if (this.showSpendingNatures) { this.spendingNaturePage() }

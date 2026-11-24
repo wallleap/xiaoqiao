@@ -8,6 +8,7 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerEntry, LedgerKind, DailyTotals, presentEntry, filterEntries, dailyTotals, displayAmount } from '../presentation/ledger/LedgerOverview';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { LedgerFlowQuery, LedgerFlowDay, LedgerSearchCursor } from '../domain/model/LedgerSearch';
+import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { currentRange, shiftedRange, rangeTitle, StatisticsDateRange, StatisticsRange, localDate, parseLocalDate } from '../presentation/statistics/StatisticsPeriod';
 import { Money } from '../core/money/Money';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
@@ -90,7 +91,7 @@ export struct BillDetailsPage {
   private selectFlowRange(index: number): void {
     if (index === 4) { this.pickCustomStart(); return; }
     this.flowRange = index;
-    if (index !== 0) { this.flowPeriod = currentRange(this.flowRangeName(), new Date(), '', '', this.workspace?.monthStartDay || 1); }
+    if (index !== 0) { this.flowPeriod = currentRange(this.flowRangeName(), new Date(), '', '', this.workspace?.monthStartDay || 1, WeekStartSettings.day()); }
     this.resetFlow();
   }
   private pickCustomStart(): void {

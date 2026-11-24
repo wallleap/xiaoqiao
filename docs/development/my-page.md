@@ -285,3 +285,9 @@ base/en_US/zh_TW/zh_HK 同步追加两条语言名资源（各 1509 条）；`I1
 ## 2026-11-24：全部图标禁用拖拽
 
 全部 116 处 `Image` 组件（含图标、头像、附件缩略图、国旗）追加 `.draggable(false)`，避免长按图标触发系统拖拽行为。覆盖 components/pages 下 26 个文件；AmountKeyboard 多行三元链在链尾追加，PrepaidPage 行内 ForEach 内联 Image 单独处理。arkts_check 仅既有误报（`$xxx` 双向绑定、AppScope `app_name`），devecocli build 通过。
+
+## 2026-11-25：周起始日设置
+
+设置页在外观与语言之间新增「周期」分组，单张卡片一行「周起始日」，右侧显示当前值（周一…周日）与下拉箭头，整行用 bindMenu 弹出七项原生菜单，当前项以 `xq_font_emphasize` 区分；沿用外观／语言的 52vp 行高、20vp 圆角与菜单材质。
+
+新增 `data/settings/WeekStartSettings.ets`，preferences 存储 `week_start_day`（1=周一 … 7=周日，默认 1），`EntryAbility.onCreate` 初始化，设置页打开时重新读取并支持即时修改；Index 通过 `@State weekStartDay` 传给统计页（`@Prop` + Watch 重新计算区间）和账户详情页，设置页通过 `onWeekStartChanged` 回传。`currentRange` 增加可选 `weekStartDay` 参数，周区间起始日按设置偏移；统计页、账单明细的周流水、账户详情周历与星期表头均跟随设置。月份、年份与自定义区间不受影响。

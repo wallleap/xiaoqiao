@@ -6163,6 +6163,15 @@
     { "name": "acctdetail_34", "value": "9월" },
     { "name": "acctdetail_35", "value": "10월" },
     { "name": "acctdetail_36", "value": "11월" },
-    { "name": "acctdetail_37", "value": "12월" }
+    { "name": "acctdetail_37", "value": "12월" },
+    { "name": "settings_section_period", "value": "기간 설정" },
+    { "name": "settings_week_start", "value": "주 시작일" },
+    { "name": "settings_week_monday", "value": "월요일" },
+    { "name": "settings_week_tuesday", "value": "화요일" },
+    { "name": "settings_week_wednesday", "value": "수요일" },
+    { "name": "settings_week_thursday", "value": "목요일" },
+    { "name": "settings_week_friday", "value": "금요일" },
+    { "name": "settings_week_saturday", "value": "토요일" },
+    { "name": "settings_week_sunday", "value": "일요일" }
   ]
 }

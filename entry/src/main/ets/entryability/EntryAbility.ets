@@ -3,6 +3,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { AppearanceSettings } from '../data/settings/AppearanceSettings';
 import { LanguageSettings } from '../data/settings/LanguageSettings';
+import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { I18nText } from '../utils/I18nText';
 
 const DOMAIN = 0x0000;
@@ -13,6 +14,7 @@ export default class EntryAbility extends UIAbility {
     AppearanceSettings.initialize(this.context);
     I18nText.initialize(this.context);
     LanguageSettings.initialize(this.context);
+    WeekStartSettings.initialize(this.context);
   }
 
   onDestroy(): void {

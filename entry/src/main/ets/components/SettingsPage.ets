@@ -4,6 +4,7 @@ import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, Sc
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AppearanceMode, AppearanceSettings } from '../data/settings/AppearanceSettings';
 import { AppLanguageMode, LanguageSettings } from '../data/settings/LanguageSettings';
+import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { ApiInfo } from '../utils/ApiInfo';
 
 // Settings subpage opened from the profile title bar. Only the appearance module is
@@ -23,6 +24,8 @@ export struct SettingsPage {
   menuMaterial: SystemUiMaterial | undefined = undefined;
   @State private appearance: AppearanceMode = AppearanceMode.SYSTEM;
   @State private language: AppLanguageMode = AppLanguageMode.SYSTEM;
+  @State private weekStart: number = 1;
+  onWeekStartChanged: (day: number) => void = () => {};
   private readonly scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
@@ -31,9 +34,31 @@ export struct SettingsPage {
     if (host !== undefined) {
       AppearanceSettings.initialize(host);
       LanguageSettings.initialize(host);
+      WeekStartSettings.initialize(host);
     }
     this.appearance = AppearanceSettings.mode();
     this.language = LanguageSettings.mode();
+    this.weekStart = WeekStartSettings.day();
+  }
+
+  private weekStartLabel(): Resource {
+    switch (this.weekStart) {
+      case 2: return $r('app.string.settings_week_tuesday');
+      case 3: return $r('app.string.settings_week_wednesday');
+      case 4: return $r('app.string.settings_week_thursday');
+      case 5: return $r('app.string.settings_week_friday');
+      case 6: return $r('app.string.settings_week_saturday');
+      case 7: return $r('app.string.settings_week_sunday');
+      default: return $r('app.string.settings_week_monday');
+    }
+  }
+
+  private selectWeekStart(day: number): void {
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return; }
+    WeekStartSettings.apply(host, day);
+    this.weekStart = day;
+    this.onWeekStartChanged(day);
   }
 
   aboutToDisappear(): void { this.onRegisterBack((): boolean => false); }
@@ -122,6 +147,62 @@ export struct SettingsPage {
         .contentFontColor(this.language === AppLanguageMode.KOREAN ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         .onClick(() => { this.selectLanguage(AppLanguageMode.KOREAN); })
     }.width(224)
+  }
+
+  @Builder
+  private weekStartMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.settings_week_monday') })
+        .contentFontColor(this.weekStart === 1 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectWeekStart(1); })
+      MenuItem({ content: $r('app.string.settings_week_tuesday') })
+        .contentFontColor(this.weekStart === 2 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectWeekStart(2); })
+      MenuItem({ content: $r('app.string.settings_week_wednesday') })
+        .contentFontColor(this.weekStart === 3 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectWeekStart(3); })
+      MenuItem({ content: $r('app.string.settings_week_thursday') })
+        .contentFontColor(this.weekStart === 4 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectWeekStart(4); })
+      MenuItem({ content: $r('app.string.settings_week_friday') })
+        .contentFontColor(this.weekStart === 5 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectWeekStart(5); })
+      MenuItem({ content: $r('app.string.settings_week_saturday') })
+        .contentFontColor(this.weekStart === 6 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectWeekStart(6); })
+      MenuItem({ content: $r('app.string.settings_week_sunday') })
+        .contentFontColor(this.weekStart === 7 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectWeekStart(7); })
+    }.width(224)
+  }
+
+  @Builder
+  private periodSection() {
+    Column({ space: 8 }) {
+      Text($r('app.string.settings_section_period')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        .width('100%').padding({ left: 8, right: 8 })
+      Column() {
+        Button({ type: ButtonType.Normal }) {
+          Stack() {
+            this.cellFeedbackEdge()
+            Row() {
+              Text($r('app.string.settings_week_start')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Row({ space: 4 }) {
+                Text(this.weekStartLabel()).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
+                  .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Image($r('app.media.lucide_chevron_down1')).width(12).height(12).draggable(false)
+                  .fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
+              }.flexShrink(0)
+            }.width('100%').height('100%').padding({ left: 16, right: 16 })
+          }.width('100%').height('100%')
+        }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
+          .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
+          .id('settings-week-start')
+          .accessibilityText($r('app.string.settings_week_start'))
+          .bindMenu(this.weekStartMenu, this.appearanceMenuOptions())
+      }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
+    }.width('100%')
   }
 
   @Builder
@@ -220,6 +301,7 @@ export struct SettingsPage {
       Scroll(this.scroller) {
         Column({ space: 16 }) {
           this.appearanceSection()
+          this.periodSection()
           this.languageSection()
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
       }.id('settings-page-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)

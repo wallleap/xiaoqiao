@@ -31,6 +31,7 @@ export struct AccountDetailPage {
   onOpenEntry: (transactionId: string) => void = () => {};
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   segmentMaterial: SystemUiMaterial | undefined = undefined;
+  weekStartDay: number = 1;
 
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   @State private rangeMode: StatisticsRange = 'month';
@@ -89,7 +90,7 @@ export struct AccountDetailPage {
   private monthStartDay(): number { return this.workspace?.monthStartDay || 1; }
 
   private reload(): void {
-    this.range = currentRange(this.rangeMode, new Date(), this.draftStart, this.draftEnd, this.monthStartDay());
+    this.range = currentRange(this.rangeMode, new Date(), this.draftStart, this.draftEnd, this.monthStartDay(), this.weekStartDay);
     this.load(false);
   }
 
@@ -184,13 +185,13 @@ export struct AccountDetailPage {
   private pad2(value: number): string { return value < 10 ? '0' + value : '' + value; }
 
   private weekdayLabel(index: number): Resource {
-    switch (index) {
-      case 0: return $r('app.string.bill_15');
-      case 1: return $r('app.string.bill_16');
-      case 2: return $r('app.string.bill_17');
-      case 3: return $r('app.string.bill_18');
-      case 4: return $r('app.string.bill_19');
-      case 5: return $r('app.string.bill_20');
+    switch ((this.weekStartDay % 7 + index) % 7) {
+      case 1: return $r('app.string.bill_15');
+      case 2: return $r('app.string.bill_16');
+      case 3: return $r('app.string.bill_17');
+      case 4: return $r('app.string.bill_18');
+      case 5: return $r('app.string.bill_19');
+      case 6: return $r('app.string.bill_20');
       default: return $r('app.string.bill_21');
     }
   }
@@ -216,9 +217,9 @@ export struct AccountDetailPage {
     return date.getFullYear() + '-' + this.pad2(date.getMonth() + 1) + '-' + this.pad2(date.getDate());
   }
 
-  private mondayOf(date: Date): Date {
+  private weekStartOf(date: Date): Date {
     const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    day.setDate(day.getDate() - (day.getDay() + 6) % 7);
+    day.setDate(day.getDate() - (day.getDay() + 7 - this.weekStartDay % 7) % 7);
     return day;
   }
 
@@ -230,8 +231,8 @@ export struct AccountDetailPage {
   }
 
   private weeks(): CalendarWeekRow[] {
-    const cursor = this.mondayOf(new Date(this.pickerYear, this.pickerMonth, 1));
-    const selectedStart = this.dateKey(this.mondayOf(this.anchorDate()));
+    const cursor = this.weekStartOf(new Date(this.pickerYear, this.pickerMonth, 1));
+    const selectedStart = this.dateKey(this.weekStartOf(this.anchorDate()));
     const rows: CalendarWeekRow[] = [];
     for (let i = 0; i < 6; i++) {
       const startKey = this.dateKey(cursor);
@@ -273,21 +274,21 @@ export struct AccountDetailPage {
 
   private selectWeek(startKey: string): void {
     this.rangeMode = 'week';
-    this.range = currentRange('week', parseLocalDate(startKey), '', '', this.monthStartDay());
+    this.range = currentRange('week', parseLocalDate(startKey), '', '', this.monthStartDay(), this.weekStartDay);
     this.showRangeSheet = false;
     this.load(false);
   }
 
   private selectMonth(month: number): void {
     this.rangeMode = 'month';
-    this.range = currentRange('month', new Date(this.pickerYear, month, 1), '', '', this.monthStartDay());
+    this.range = currentRange('month', new Date(this.pickerYear, month, 1), '', '', this.monthStartDay(), this.weekStartDay);
     this.showRangeSheet = false;
     this.load(false);
   }
 
   private selectYear(year: number): void {
     this.rangeMode = 'year';
-    this.range = currentRange('year', new Date(year, 0, 1), '', '', this.monthStartDay());
+    this.range = currentRange('year', new Date(year, 0, 1), '', '', this.monthStartDay(), this.weekStartDay);
     this.showRangeSheet = false;
     this.load(false);
   }
@@ -298,7 +299,7 @@ export struct AccountDetailPage {
     if (!start || !end) { return; }
     if (start > end) { const temp = start; start = end; end = temp; }
     this.rangeMode = 'custom';
-    this.range = currentRange('custom', new Date(), start, end, this.monthStartDay());
+    this.range = currentRange('custom', new Date(), start, end, this.monthStartDay(), this.weekStartDay);
     this.showRangeSheet = false;
     this.load(false);
   }

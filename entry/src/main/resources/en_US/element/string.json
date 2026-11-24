@@ -6163,6 +6163,15 @@
     { "name": "acctdetail_34", "value": "Sep" },
     { "name": "acctdetail_35", "value": "Oct" },
     { "name": "acctdetail_36", "value": "Nov" },
-    { "name": "acctdetail_37", "value": "Dec" }
+    { "name": "acctdetail_37", "value": "Dec" },
+    { "name": "settings_section_period", "value": "Period" },
+    { "name": "settings_week_start", "value": "Week start day" },
+    { "name": "settings_week_monday", "value": "Monday" },
+    { "name": "settings_week_tuesday", "value": "Tuesday" },
+    { "name": "settings_week_wednesday", "value": "Wednesday" },
+    { "name": "settings_week_thursday", "value": "Thursday" },
+    { "name": "settings_week_friday", "value": "Friday" },
+    { "name": "settings_week_saturday", "value": "Saturday" },
+    { "name": "settings_week_sunday", "value": "Sunday" }
   ]
 }

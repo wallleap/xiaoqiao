@@ -73,6 +73,7 @@ export struct StatisticsPage {
   @StorageProp('transactionColorSelection') @Watch('redrawLineCharts') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
   @Prop @Watch('pageContextChanged') monthStartDay: number = 1;
+  @Prop @Watch('pageContextChanged') weekStartDay: number = 1;
   @Prop currencyId: string = 'CNY';
   workspace: LedgerWorkspace | undefined = undefined;
   @Prop @Watch('pageContextChanged') active: boolean = false;
@@ -122,6 +123,7 @@ export struct StatisticsPage {
   private requestId: number = 0;
   private rangeBookId: string = '';
   private rangeStartDay: number = 1;
+  private rangeWeekStartDay: number = 1;
   private readonly scroller: Scroller = new Scroller();
   private readonly expenseLineContext: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private readonly incomeLineContext: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
@@ -130,7 +132,7 @@ export struct StatisticsPage {
 
   aboutToAppear(): void {
     this.applyRangeMaterial();
-    const range = currentRange('month', new Date(), '', '', this.monthStartDay);
+    const range = currentRange('month', new Date(), '', '', this.monthStartDay, this.weekStartDay);
     this.customStart = range.startDate;
     this.customEnd = this.lastInclusive(range.endDateExclusive);
     this.dateRange = range;
@@ -152,9 +154,11 @@ export struct StatisticsPage {
   }
 
   private pageContextChanged(): void {
-    if (this.rangeBookId !== this.bookId || this.rangeStartDay !== this.monthStartDay) {
-      this.dateRange = currentRange(this.rangeValue(), new Date(), this.customStart, this.customEnd, this.monthStartDay);
+    if (this.rangeBookId !== this.bookId || this.rangeStartDay !== this.monthStartDay ||
+      this.rangeWeekStartDay !== this.weekStartDay) {
+      this.dateRange = currentRange(this.rangeValue(), new Date(), this.customStart, this.customEnd, this.monthStartDay, this.weekStartDay);
       this.rangeBookId = this.bookId; this.rangeStartDay = this.monthStartDay;
+      this.rangeWeekStartDay = this.weekStartDay;
     }
     if (this.active && this.workspace !== undefined && this.bookId.length > 0) { this.load(); }
   }
@@ -236,7 +240,7 @@ export struct StatisticsPage {
     }
     if (next === this.range) { return; }
     this.range = next;
-    this.dateRange = currentRange(this.rangeValue(), new Date(), '', '', this.monthStartDay);
+    this.dateRange = currentRange(this.rangeValue(), new Date(), '', '', this.monthStartDay, this.weekStartDay);
     this.statistics = undefined; this.incomeStatistics = undefined;
     this.showAllCategories = false; this.showAllIncomeCategories = false;
     this.load();

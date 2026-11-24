@@ -28,10 +28,11 @@ function startOfMonth(date: Date): Date {
 }
 
 export function currentRange(range: StatisticsRange, now: Date = new Date(),
-  customStart: string = '', customEnd: string = '', monthStartDay: number = 1): StatisticsDateRange {
+  customStart: string = '', customEnd: string = '', monthStartDay: number = 1,
+  weekStartDay: number = 1): StatisticsDateRange {
   if (range === 'week') {
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
-    const weekday = (start.getDay() + 6) % 7;
+    const weekday = (start.getDay() + 7 - weekStartDay % 7) % 7;
     start.setDate(start.getDate() - weekday);
     const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7, 12, 0, 0, 0);
     return { startDate: localDate(start), endDateExclusive: localDate(end), bucketUnit: 'day' };

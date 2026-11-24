@@ -6163,6 +6163,15 @@
     { "name": "acctdetail_34", "value": "9月" },
     { "name": "acctdetail_35", "value": "10月" },
     { "name": "acctdetail_36", "value": "11月" },
-    { "name": "acctdetail_37", "value": "12月" }
+    { "name": "acctdetail_37", "value": "12月" },
+    { "name": "settings_section_period", "value": "週期設定" },
+    { "name": "settings_week_start", "value": "週起始日" },
+    { "name": "settings_week_monday", "value": "週一" },
+    { "name": "settings_week_tuesday", "value": "週二" },
+    { "name": "settings_week_wednesday", "value": "週三" },
+    { "name": "settings_week_thursday", "value": "週四" },
+    { "name": "settings_week_friday", "value": "週五" },
+    { "name": "settings_week_saturday", "value": "週六" },
+    { "name": "settings_week_sunday", "value": "週日" }
   ]
 }
