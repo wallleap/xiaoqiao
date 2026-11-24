@@ -59,7 +59,19 @@ export class LanguageSettings {
     return mode === AppLanguageMode.CHINESE ? 'zh-Hans' : mode === AppLanguageMode.ENGLISH ? 'en-US' : 'system';
   }
 
+  /**
+   * 平台的 'default' 标签仅在应用重启后生效（具体语言标签则立即生效）。
+   * 跟随系统时解析当前系统语言并直接设置对应标签，保证切换立即生效；
+   * 每次启动 initialize 都会重新解析，冷启动同样跟随系统。
+   */
   private static languageTag(mode: AppLanguageMode): string {
-    return mode === AppLanguageMode.CHINESE ? 'zh-Hans' : mode === AppLanguageMode.ENGLISH ? 'en-US' : 'default';
+    if (mode === AppLanguageMode.CHINESE) { return 'zh-Hans'; }
+    if (mode === AppLanguageMode.ENGLISH) { return 'en-US'; }
+    try {
+      const system = i18n.getSystemLanguage().toLowerCase();
+      if (system.startsWith('zh')) { return 'zh-Hans'; }
+      if (system.startsWith('en')) { return 'en-US'; }
+    } catch (_) { /* Fall through to the platform default tag. */ }
+    return 'default';
   }
 }

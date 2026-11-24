@@ -239,3 +239,7 @@ HdsNavigation 保留 MINI 标题栏、enableComponentSafeArea、avoidLayoutSafeA
 键盘"清空"键与无障碍标签改用资源 `keyboard_5`（Clear）；AmountKeyboard 提交键默认值改为资源解析。内置币种名（人民币等 30 种）新增 `currency_*` 资源并在 `SeedNames.currency(code, name)` 按显示时映射：ISO 代码未改名时显示本地化名，用户改名或自建币种原样返回；接入记一笔记账币种选择器与汇率卡片、汇率页基准选择/列表行、币种管理列表、账户编辑币种选择器、首页账本币种行与预算弹窗（Index/ExpenseEditor/ExchangeRatesPage/ExchangeRateQuery/CurrencyManagerSheet/AccountEditor 共 14 处显示点）。
 
 退款/报销面板 4 处模板串拆为 8 条 `recovery_*` 资源（退/报销分支各半，%1$s 占位）；新增 `I18nText.format()` 做确定性占位符替换供字符串状态位使用，属性位仍用 `$r` 原生格式化。计数类文案（分类"N 个"、附件"N 张"、标签"N 笔"）转为带参资源；AmountText 无障碍文本去掉硬编码"人民币/元"，改用实际币种符号。资源 base/en_US 各增至 1411 条，构建通过。
+
+## 2026-11-24：跟随系统语言切换立即生效修复
+
+用户反馈从具体语言选回"跟随系统"后界面无变化。根因是平台规定 `setAppPreferredLanguage('default')` 仅在应用重启后生效，而具体语言标签立即生效。修复：`LanguageSettings.languageTag()` 在跟随系统模式下解析 `i18n.getSystemLanguage()`，中文系统直接设置 'zh-Hans'、英文系统设置 'en-US'，使切换立即生效；系统语言为其它语言时才回退 'default'。每次启动 `initialize` 重新解析，冷启动与运行中修改系统语言后的下次启动均跟随系统。文档中"跟随系统需重启生效"的说明由本节替代。
