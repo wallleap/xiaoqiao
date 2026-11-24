@@ -77,6 +77,8 @@ export default function statisticsFlowTest() {
       if (categoryCard === null) { throw new Error('STATISTICS_CATEGORY_NOT_FOUND'); }
       await categoryCard.click();
       await driver.waitForComponent(ON.id('statistics-entries-sheet'), 5000);
+      const subtitle = await (await driver.findComponent(ON.id('statistics-entries-subtitle'))).getText();
+      expect(subtitle.endsWith(' · 支出')).assertTrue();
       await driver.waitForComponent(ON.id('statistics-entry-statistics-ui-food'), 5000);
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-statistics-entry-sheet.png')).assertTrue();
       await driver.pressBack();

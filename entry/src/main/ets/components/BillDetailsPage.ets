@@ -49,6 +49,7 @@ export struct BillDetailsPage {
   @State private draftEnd: string = '';
   @State private flowPeriod: StatisticsDateRange = currentRange('month');
   @State private flowDays: LedgerFlowDay[] = [];
+  @State private flowTotalCount: number | undefined = undefined;
   @State private hasMore: boolean = false;
   @State private loadingMore: boolean = false;
   private flowCursor: LedgerSearchCursor | undefined = undefined;
@@ -142,6 +143,7 @@ export struct BillDetailsPage {
     const request = append ? this.request : ++this.request;
     if (append) { this.loadingMore = true; } else {
       this.entries = []; this.flowDays = []; this.flowCursor = undefined; this.hasMore = false;
+      this.flowTotalCount = undefined;
       this.loadingMore = false; this.loading = true;
     }
     this.error = '';
@@ -150,6 +152,7 @@ export struct BillDetailsPage {
     try {
       const page = await this.workspace.flowEntries(query, append ? this.flowCursor : undefined);
       if (!this.active || request !== this.request) { return; }
+      if (!append) { this.flowTotalCount = page.totalCount; }
       this.entries = append ? this.entries.concat(page.entries.map(presentEntry)) : page.entries.map(presentEntry);
       const days: LedgerFlowDay[] = append ? this.flowDays.filter((day: LedgerFlowDay) => !page.days.some((next: LedgerFlowDay) => next.date === day.date)) : [];
       this.flowDays = days.concat(page.days); this.hasMore = page.hasMore; this.flowCursor = page.nextCursor;
@@ -334,40 +337,29 @@ export struct BillDetailsPage {
   }
   @Builder
   private monthButton(direction: number) {
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      Button({ type: ButtonType.Circle }) {
-        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
-          .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
-      }.width(40).height(40).padding(0)
-        .backgroundColor(this.rangeMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
-        .systemMaterial(this.rangeMaterial)
-        .enabled(!this.isFlow() || (this.flowRange !== 0 && this.flowRange !== 4))
-        .opacity(this.isFlow() && (this.flowRange === 0 || this.flowRange === 4) ? 0.35 : 1)
-        .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shift(direction); })
-    } else {
-      Button({ type: ButtonType.Circle }) {
-        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
-          .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
-      }.width(40).height(40).padding(0)
-        .backgroundColor($r('app.color.xq_app_surface_card'))
-        .enabled(!this.isFlow() || (this.flowRange !== 0 && this.flowRange !== 4))
-        .opacity(this.isFlow() && (this.flowRange === 0 || this.flowRange === 4) ? 0.35 : 1)
-        .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shift(direction); })
-    }
+    Button({ type: ButtonType.Normal }) {
+      Image(direction < 0 ? $r('app.media.lucide_arrow_left1') : $r('app.media.lucide_arrow_right1')).draggable(false)
+        .width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
+    }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
+      .fontColor($r('app.color.xq_font_secondary')).backgroundColor(Color.Transparent)
+      .enabled(!this.isFlow() || (this.flowRange !== 0 && this.flowRange !== 4))
+      .opacity(this.isFlow() && (this.flowRange === 0 || this.flowRange === 4) ? 0.35 : 1)
+      .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24'))
+      .onClick(() => { this.shift(direction); })
   }
   @Builder
   private monthNavigator() {
     Column() {
-      Row({ space: 8 }) {
+      Row({ space: 12 }) {
         this.monthButton(-1)
         Text(this.periodLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Center)
+          .fontColor($r('app.color.xq_font_primary')).flexShrink(1).textAlign(TextAlign.Center)
           .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
           .onClick(() => { if (this.isFlow() && this.flowRange === 4) { this.pickCustomStart(); } })
         this.monthButton(1)
-      }.width('100%').constraintSize({ maxWidth: 400 })
+      }.constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
     }.width('100%').height(56).padding({ left: 32, right: 32, top: 8, bottom: 8 })
-      .backgroundColor(Color.Transparent)
+      .alignItems(HorizontalAlign.Center).backgroundColor(Color.Transparent)
   }
   @Builder
   private fixedPeriodControls() {
@@ -427,7 +419,11 @@ export struct BillDetailsPage {
               .fontColor(this.kind === index ? Color.White : $r('app.color.xq_font_secondary')).onClick(() => { this.selectKind(index); })
           }, (label: string) => label)
           Blank()
-          Text(this.visible().length.toString() + (this.isFlow() && this.hasMore ? $r('app.string.bill_31') : $r('app.string.bill_32'))).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          if (!this.isFlow() || this.flowTotalCount !== undefined) {
+            Text((this.isFlow() ? this.flowTotalCount ?? 0 : this.visible().length).toString() +
+              I18nText.get($r('app.string.bill_32')))
+              .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).padding({ right: 8 })
+          }
         }.width('100%')
           }.width('100%').padding({ top: 12, bottom: 12 })
         }
@@ -444,7 +440,7 @@ export struct BillDetailsPage {
                     Text(date.replace(/-/g, '/')).fontSize('13fp').fontWeight(FontWeight.Medium).layoutWeight(1)
                     Text(I18nText.get($r('app.string.bill_36')) + this.bookAmount(this.totals(date).incomeMinor) + I18nText.get($r('app.string.bill_37')) + this.bookAmount(this.totals(date).expenseMinor))
                       .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-                  }.width('100%').padding({ top: 24, bottom: 12 })
+                  }.width('100%').padding({ left: 8, right: 8, top: 24, bottom: 12 })
                   Column() {
                     ForEach(this.visible().filter((entry: LedgerEntry) => entry.date === date), (entry: LedgerEntry) => {
                       this.entryRow(entry)

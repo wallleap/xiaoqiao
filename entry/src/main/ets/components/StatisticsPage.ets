@@ -17,6 +17,28 @@ import { currentRange, localDate, parseLocalDate, rangeTitle, shiftedRange,
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 
+const RING_SIZE = 144;
+const RING_CENTER = RING_SIZE / 2;
+const RING_RADIUS = 60;
+const RING_SELECTED_RADIUS = 66;
+const RING_INNER_RADIUS = 42;
+const RING_CHART_HEIGHT = 192;
+const RING_COLORS: CategoryRingColor[] = [
+  { fill: $r('app.color.xq_statistics_ring_fill_blue'), label: $r('app.color.xq_statistics_ring_blue') },
+  { fill: $r('app.color.xq_statistics_ring_fill_teal'), label: $r('app.color.xq_statistics_ring_teal') },
+  { fill: $r('app.color.xq_statistics_ring_fill_amber'), label: $r('app.color.xq_statistics_ring_amber') },
+  { fill: $r('app.color.xq_statistics_ring_fill_violet'), label: $r('app.color.xq_statistics_ring_violet') },
+  { fill: $r('app.color.xq_statistics_ring_fill_rose'), label: $r('app.color.xq_statistics_ring_rose') },
+  { fill: $r('app.color.xq_statistics_ring_fill_olive'), label: $r('app.color.xq_statistics_ring_olive') },
+  { fill: $r('app.color.xq_statistics_ring_fill_cyan'), label: $r('app.color.xq_statistics_ring_cyan') },
+  { fill: $r('app.color.xq_statistics_ring_fill_terracotta'), label: $r('app.color.xq_statistics_ring_terracotta') },
+];
+
+interface CategoryRingColor {
+  fill: Resource;
+  label: Resource;
+}
+
 interface CategoryRingSlice {
   key: string;
   name: string;
@@ -24,9 +46,17 @@ interface CategoryRingSlice {
   share: number;
   startAngle: number;
   sweepAngle: number;
-  color: string;
+  color: CategoryRingColor;
 }
 
+interface CategoryRingLabel {
+  slice: CategoryRingSlice;
+  anchor: TrendPoint;
+  right: boolean;
+  x: number;
+  y: number;
+  width: number;
+}
 
 interface TrendPoint {
   x: number;
@@ -85,6 +115,7 @@ export struct StatisticsPage {
   @State private incomeTrendIndex: number = -1;
   @State private selectedExpenseSlice: string = '';
   @State private selectedIncomeSlice: string = '';
+  @State private ringChartWidth: number = 280;
   @State private selectedBarKey: string = '';
   @State private selectedBarIncome: boolean = false;
   @State private barChartWidth: number = 280;
@@ -359,50 +390,34 @@ export struct StatisticsPage {
 
   @Builder
   private periodButton(direction: number) {
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.rangeMaterial !== undefined) {
-        Button({ type: ButtonType.Circle }) {
-          Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
-            .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
-        }.width(40).height(40).padding(0).backgroundColor(Color.Transparent).systemMaterial(this.rangeMaterial)
-          .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
-          .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shiftPeriod(direction); })
-      } else {
-        Button({ type: ButtonType.Circle }) {
-          Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
-            .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
-        }.width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
-          .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
-          .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shiftPeriod(direction); })
-      }
-    } else {
-      Button({ type: ButtonType.Circle }) {
-        Image(direction < 0 ? $r('app.media.lucide_chevron_left1') : $r('app.media.lucide_chevron_right1')).draggable(false)
-          .width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
-      }.width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_card'))
-        .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
-        .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24')).onClick(() => { this.shiftPeriod(direction); })
-    }
+    Button({ type: ButtonType.Normal }) {
+      Image(direction < 0 ? $r('app.media.lucide_arrow_left1') : $r('app.media.lucide_arrow_right1')).draggable(false)
+        .width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
+    }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
+      .fontColor($r('app.color.xq_font_secondary')).backgroundColor(Color.Transparent)
+      .enabled(this.range !== 3).opacity(this.range === 3 ? 0.35 : 1)
+      .accessibilityText(direction < 0 ? $r('app.string.bill_23') : $r('app.string.bill_24'))
+      .onClick(() => { this.shiftPeriod(direction); })
   }
 
   @Builder
   private periodNavigator() {
-    Row({ space: 8 }) {
+    Row({ space: 12 }) {
       this.periodButton(-1)
       Text(this.periodTitle()).fontSize('14fp').fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.Center).layoutWeight(1)
+        .fontColor($r('app.color.xq_font_primary')).flexShrink(1).textAlign(TextAlign.Center)
         .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
         .id('statistics-period-title').accessibilityDescription(this.range === 3 ? I18nText.get($r('app.string.stat_4')) : '')
         .onClick(() => { if (this.range === 3) { this.selectRange([3]); } })
       this.periodButton(1)
-    }.width('100%').constraintSize({ maxWidth: 400 })
+    }.constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
   }
 
   @Builder
   private fixedPeriodNavigator() {
     Column() { this.periodNavigator() }.width('100%').height(56)
       .padding({ left: 32, right: 32, top: 8, bottom: 8 })
-      .backgroundColor(Color.Transparent)
+      .alignItems(HorizontalAlign.Center).backgroundColor(Color.Transparent)
   }
 
   @Builder
@@ -719,34 +734,22 @@ export struct StatisticsPage {
     return total;
   }
 
-  private ringColor(index: number, income: boolean): string {
-    const host = this.getUIContext().getHostContext();
-    if (host === undefined) { return '#939BA8'; }
-    try {
-      return TransactionColors.shade(host.resourceManager.getColorSync(this.transactionColor(income ? 'income' : 'expense').id),
-        host.resourceManager.getColorSync($r('app.color.xq_app_surface_card').id), index);
-    } catch (error) {
-      Diag.error('StatisticsPage.ringColor', error);
-      return '#939BA8';
-    }
-  }
-
   private ringSlices(income: boolean): CategoryRingSlice[] {
     const categories = this.rankedCategories(income).filter((category: StatisticsCategory) => BigInt(category.amountMinor) > BigInt(0));
-    const total = this.ringTotal(income);
+    const total = categories.reduce((sum: bigint, category: StatisticsCategory) => sum + BigInt(category.amountMinor), BigInt(0));
     if (total <= BigInt(0)) { return []; }
-    const values = categories.slice(0, 5);
-    if (categories.length > 5) {
-      let other = BigInt(0);
-      for (const category of categories.slice(5)) { other += BigInt(category.amountMinor); }
-      values.push({ key: '__ring_other__', name: I18nText.get($r('app.string.stat_21')), iconKey: '', amountMinor: other.toString(), share: 0 });
-    }
+    const shares = categories.map((category: StatisticsCategory) => Number(BigInt(category.amountMinor)) / Number(total) * 100);
+    // Widen very narrow slices for selection, with a bounded visual adjustment. Labels still use the true shares.
+    const minimumSweep = Math.min(3, 30 / categories.length);
+    const weights = shares.map((share: number) => Math.max(share * 3.6, minimumSweep));
+    const fullSweep = weights.reduce((sum: number, weight: number) => sum + weight, 0);
     let start = -90;
-    return values.map((category: StatisticsCategory, index: number): CategoryRingSlice => {
-      const share = Number(BigInt(category.amountMinor) * BigInt(1000000) / total) / 10000;
-      const sweep = index === values.length - 1 ? 270 - start : share * 3.6;
+    return categories.map((category: StatisticsCategory, index: number): CategoryRingSlice => {
+      const sweep = index === categories.length - 1 ? 270 - start : weights[index] * 360 / fullSweep;
+      const colorIndex = index % RING_COLORS.length;
+      const repeatsAtSeam = index > 0 && index === categories.length - 1 && colorIndex === 0;
       const slice: CategoryRingSlice = { key: category.key, name: category.name, amountMinor: category.amountMinor,
-        share: share, startAngle: start, sweepAngle: sweep, color: this.ringColor(index,income) };
+        share: shares[index], startAngle: start, sweepAngle: sweep, color: RING_COLORS[repeatsAtSeam ? 1 : colorIndex] };
       start += sweep;
       return slice;
     });
@@ -754,18 +757,19 @@ export struct StatisticsPage {
 
   private ringPoint(radius: number, angle: number): TrendPoint {
     const radians = angle * Math.PI / 180;
-    return { x: this.getUIContext().vp2px(72 + radius * Math.cos(radians)), y: this.getUIContext().vp2px(72 + radius * Math.sin(radians)) };
+    return { x: this.getUIContext().vp2px(RING_CENTER + radius * Math.cos(radians)),
+      y: this.getUIContext().vp2px(RING_CENTER + radius * Math.sin(radians)) };
   }
 
   private ringPath(slice: CategoryRingSlice, income: boolean): string {
-    const radius = this.selectedRingKey(income) === slice.key ? 66 : 60;
+    const radius = this.selectedRingKey(income) === slice.key ? RING_SELECTED_RADIUS : RING_RADIUS;
     const start = this.ringPoint(radius, slice.startAngle);
     const middle = this.ringPoint(radius, slice.startAngle + slice.sweepAngle / 2);
     const end = this.ringPoint(radius, slice.startAngle + slice.sweepAngle);
-    const innerEnd = this.ringPoint(42, slice.startAngle + slice.sweepAngle);
-    const innerMiddle = this.ringPoint(42, slice.startAngle + slice.sweepAngle / 2);
-    const innerStart = this.ringPoint(42, slice.startAngle);
-    const outer = this.getUIContext().vp2px(radius); const inner = this.getUIContext().vp2px(42);
+    const innerEnd = this.ringPoint(RING_INNER_RADIUS, slice.startAngle + slice.sweepAngle);
+    const innerMiddle = this.ringPoint(RING_INNER_RADIUS, slice.startAngle + slice.sweepAngle / 2);
+    const innerStart = this.ringPoint(RING_INNER_RADIUS, slice.startAngle);
+    const outer = this.getUIContext().vp2px(radius); const inner = this.getUIContext().vp2px(RING_INNER_RADIUS);
     return 'M ' + start.x + ' ' + start.y + ' A ' + outer + ' ' + outer + ' 0 0 1 ' + middle.x + ' ' + middle.y +
       ' A ' + outer + ' ' + outer + ' 0 0 1 ' + end.x + ' ' + end.y + ' L ' + innerEnd.x + ' ' + innerEnd.y +
       ' A ' + inner + ' ' + inner + ' 0 0 0 ' + innerMiddle.x + ' ' + innerMiddle.y +
@@ -786,13 +790,13 @@ export struct StatisticsPage {
   }
 
   private clickRing(income: boolean, x: number, y: number, dragging: boolean = false): void {
-    const dx = x - 72; const dy = y - 72;
+    const dx = x - RING_CENTER; const dy = y - RING_CENTER;
     const radius = Math.sqrt(dx * dx + dy * dy);
-    if (dragging ? radius < 16 : radius < 42 || radius > 66) { return; }
+    if (dragging ? radius < 16 : radius < RING_INNER_RADIUS || radius > RING_SELECTED_RADIUS) { return; }
     const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 450) % 360;
     const slice = this.ringSlices(income).find((item: CategoryRingSlice) =>
       angle >= item.startAngle + 90 && angle < item.startAngle + 90 + item.sweepAngle);
-    if (slice !== undefined && (dragging || radius <= 60 || this.selectedRingKey(income) === slice.key)) {
+    if (slice !== undefined && (dragging || radius <= RING_RADIUS || this.selectedRingKey(income) === slice.key)) {
       this.selectRingSlice(income, slice, !dragging);
     }
   }
@@ -802,67 +806,114 @@ export struct StatisticsPage {
     if (finger !== undefined) { this.clickRing(income, finger.localX, finger.localY, true); }
   }
 
+  private ringLabels(income: boolean): CategoryRingLabel[] {
+    const centerX = this.ringChartWidth / 2;
+    const centerY = RING_CHART_HEIGHT / 2;
+    const labelOffset = RING_CENTER + 6;
+    const labelWidth = Math.min(112, centerX - labelOffset);
+    if (labelWidth < 24) { return []; }
+
+    const slices = this.ringSlices(income);
+    const visible = slices.filter((slice: CategoryRingSlice) => slice.share >= 5).slice(0, 3);
+    const selectedKey = this.selectedRingKey(income);
+    const selected = slices.find((slice: CategoryRingSlice) => slice.key === selectedKey);
+    if (selected !== undefined && !visible.some((slice: CategoryRingSlice) => slice.key === selectedKey)) {
+      visible.push(selected);
+    }
+    const labels = visible.map((slice: CategoryRingSlice): CategoryRingLabel => {
+      const angle = (slice.startAngle + slice.sweepAngle / 2) * Math.PI / 180;
+      const radius = (slice.key === selectedKey ? RING_SELECTED_RADIUS : RING_RADIUS) + 2;
+      const right = Math.cos(angle) >= 0;
+      return { slice: slice, right: right, width: labelWidth,
+        anchor: { x: centerX + radius * Math.cos(angle), y: centerY + radius * Math.sin(angle) },
+        x: right ? centerX + labelOffset : centerX - labelOffset - labelWidth, y: 0 };
+    });
+    // Keep label order aligned with the anchors and reserve space for the remaining rows.
+    for (const right of [false, true]) {
+      const side = labels.filter((label: CategoryRingLabel) => label.right === right)
+        .sort((a: CategoryRingLabel, b: CategoryRingLabel) => a.anchor.y - b.anchor.y);
+      let previous = -2;
+      side.forEach((label: CategoryRingLabel, index: number) => {
+        const lastY = RING_CHART_HEIGHT - 6 - (side.length - 1 - index) * 40;
+        label.y = Math.max(previous + 40, Math.min(label.anchor.y + 10, lastY));
+        previous = label.y;
+      });
+    }
+    return labels;
+  }
+
+  @Builder
+  private ringLabel(income: boolean, label: CategoryRingLabel) {
+    Polyline({ width: this.ringChartWidth, height: RING_CHART_HEIGHT })
+      .points([[label.anchor.x, label.anchor.y],
+        [label.right ? label.x - 6 : label.x + label.width + 6, label.anchor.y],
+        [label.right ? label.x : label.x + label.width, label.y],
+        [label.right ? label.x + label.width : label.x, label.y]])
+      .fill(Color.Transparent).stroke(label.slice.color.label).strokeWidth(1)
+      .position({ x: 0, y: 0 }).hitTestBehavior(HitTestMode.None)
+    // @SuppressWarnings compatibility
+    Circle().width(4).height(4).fill(label.slice.color.label)
+      .position({ x: label.anchor.x - 2, y: label.anchor.y - 2 }).hitTestBehavior(HitTestMode.None)
+    Column({ space: 1 }) {
+      Text(label.slice.name).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+        .width('100%').maxLines(1).minFontSize('9fp').maxFontSize('11fp')
+        .textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(label.right ? TextAlign.End : TextAlign.Start)
+      Text(this.percent(label.slice.share)).fontSize('13fp').fontFamily('XiaoQiaoDINMedium')
+        .fontColor(label.slice.color.label)
+        .width('100%').maxLines(1).minFontSize('9fp').maxFontSize('13fp')
+        .textAlign(label.right ? TextAlign.End : TextAlign.Start)
+    }.width(label.width).height(34).justifyContent(FlexAlign.End)
+      .position({ x: label.x, y: label.y - 36 })
+      .accessibilityText(label.slice.name + ' ' + this.percent(label.slice.share) + I18nText.get($r('app.string.stat_25')))
+      .onClick(() => { this.selectRingSlice(income, label.slice); })
+  }
+
   @Builder
   private categoryRing(income: boolean) {
     Column({ space: 10 }) {
-      Row({ space: 12 }) {
+      Stack({ alignContent: Alignment.Center }) {
         Stack() {
           // @SuppressWarnings compatibility
           Circle().width(102).height(102).fill(Color.Transparent)
             .stroke($r('app.color.xq_comp_background_tertiary')).strokeWidth(18).hitTestBehavior(HitTestMode.None)
           ForEach(this.ringSlices(income), (slice: CategoryRingSlice) => {
-            Path().commands(this.ringPath(slice, income)).width(144).height(144).fill(slice.color).strokeWidth(0).hitTestBehavior(HitTestMode.None)
+            Path().commands(this.ringPath(slice, income)).width(RING_SIZE).height(RING_SIZE)
+              .fill(slice.color.fill).strokeWidth(0).hitTestBehavior(HitTestMode.None)
               .accessibilityText(slice.name + ' ' + this.percent(slice.share))
-          }, (slice: CategoryRingSlice) => slice.key + ':' + slice.amountMinor + ':' + slice.color)
+          }, (slice: CategoryRingSlice) => `${slice.key}:${slice.startAngle}:${slice.sweepAngle}:${slice.color.fill.id}:` +
+            `${this.selectedRingKey(income) === slice.key}`)
           Column({ space: 4 }) {
-            Text(this.rankedCategories(income).some((category: StatisticsCategory) => BigInt(category.amountMinor) < BigInt(0)) ?
-              $r('app.string.stat_22') : income ? $r('app.string.stat_23') : $r('app.string.stat_24')).fontSize('10fp').fontColor($r('app.color.xq_font_secondary'))
-            Text(this.amount(this.ringTotal(income).toString())).fontSize('14fp').fontFamily('XiaoQiaoDINMedium')
+            if (this.selectedRingKey(income).length > 0) {
+              Text(this.selectedRingSlice(income)?.name || '').fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+                .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Center)
+            } else {
+              Text(this.rankedCategories(income).some((category: StatisticsCategory) => BigInt(category.amountMinor) < BigInt(0)) ?
+                $r('app.string.stat_22') : income ? $r('app.string.stat_23') : $r('app.string.stat_24'))
+                .fontSize('10fp').fontColor($r('app.color.xq_font_secondary')).textAlign(TextAlign.Center)
+            }
+            Text(this.selectedRingKey(income).length > 0 ?
+              currencyDefinition(this.currencyId).symbol + this.amount(this.selectedRingSlice(income)?.amountMinor || '0') :
+              this.amount(this.ringTotal(income).toString())).fontSize('14fp').fontFamily('XiaoQiaoDINMedium')
               .fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('10fp').maxFontSize('14fp')
-          }.width(78).hitTestBehavior(HitTestMode.None)
-        }.width(144).height(144).flexShrink(0)
+              .textAlign(TextAlign.Center)
+          }.width(76).hitTestBehavior(HitTestMode.None)
+        }.width(RING_SIZE).height(RING_SIZE).flexShrink(0)
           .onClick((event: ClickEvent) => { this.clickRing(income, event.x, event.y); })
           .priorityGesture(PanGesture({ direction: PanDirection.All, distance: 4 })
             .onActionStart((event: GestureEvent) => { this.dragRing(income, event); })
             .onActionUpdate((event: GestureEvent) => { this.dragRing(income, event); })
             .onActionEnd((event: GestureEvent) => { this.dragRing(income, event); }))
-        Column({ space: 10 }) {
-          ForEach(this.ringSlices(income), (slice: CategoryRingSlice) => {
-            Row({ space: 6 }) {
-              // @SuppressWarnings compatibility
-              Circle().width(7).height(7).fill(slice.color).flexShrink(0)
-              Text(slice.name).fontSize('12fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text(this.percent(slice.share)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-            }.width('100%').constraintSize({ minHeight: 28 })
-              .backgroundColor(this.selectedRingKey(income) === slice.key ? $r('app.color.xq_app_surface_page') : Color.Transparent)
-              .borderRadius(6)
-              .accessibilityText(slice.name + ' ' + this.percent(slice.share) + I18nText.get($r('app.string.stat_25')))
-              .onClick(() => { this.selectRingSlice(income, slice); })
-          }, (slice: CategoryRingSlice) => slice.key + ':' + slice.amountMinor + ':' + slice.color)
-          if (this.ringSlices(income).length === 0) {
-            Text($r('app.string.stat_26')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-          }
-        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      }.width('100%')
-      if (this.selectedRingSlice(income) !== undefined) {
-        Row({ space: 8 }) {
-          // @SuppressWarnings compatibility
-          Circle().width(8).height(8).fill(this.selectedRingSlice(income)?.color || '#939BA8')
-          Column({ space: 4 }) {
-            Text(this.amount(this.selectedRingSlice(income)?.amountMinor || '0')).fontSize('18fp')
-              .fontFamily('XiaoQiaoDINMedium').fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-            Row({ space: 8 }) {
-              Text(this.selectedRingSlice(income)?.name || '').fontSize('12fp').layoutWeight(1)
-                .fontColor($r('app.color.xq_font_secondary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text(this.percent(this.selectedRingSlice(income)?.share || 0)).fontSize('12fp')
-                .fontColor($r('app.color.xq_font_secondary'))
-            }.width('100%')
-          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-        }.width('100%').padding(12).borderRadius(8).backgroundColor($r('app.color.xq_app_surface_page'))
-          .border({ width: { left: 3 }, color: this.selectedRingSlice(income)?.color || '#939BA8' })
-          .id(income ? 'statistics-income-ring-selection' : 'statistics-expense-ring-selection')
+        ForEach(this.ringLabels(income), (label: CategoryRingLabel) => {
+          this.ringLabel(income, label)
+        }, (label: CategoryRingLabel) => `${label.slice.key}:${label.slice.name}:${label.slice.share}:${label.slice.color.label.id}:` +
+          `${label.anchor.x}:${label.anchor.y}:${label.x}:${label.y}:${label.width}`)
+      }.width('100%').height(RING_CHART_HEIGHT)
+        .onAreaChange((_oldArea: Area, area: Area) => {
+          const width = Number(area.width);
+          if (width > 0 && width !== this.ringChartWidth) { this.ringChartWidth = width; }
+        })
+      if (this.ringTotal(income) <= BigInt(0)) {
+        Text($r('app.string.stat_26')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
       }
       if (this.rankedCategories(income).some((category: StatisticsCategory) => BigInt(category.amountMinor) < BigInt(0))) {
         Text($r('app.string.stat_27')).fontSize('11fp')
@@ -1059,8 +1110,8 @@ export struct StatisticsPage {
         Column({ space: 4 }) {
           Text(this.selectedSheetTitle || $r('app.string.stat_44')).fontSize('20fp').fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.xq_font_primary'))
-          Text(this.periodTitle() + ' · ' + (this.kind === 1 ? $r('app.string.bill_30') : $r('app.string.bill_29')))
-            .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Text(this.periodTitle() + ' · ' + I18nText.get(this.kind === 1 ? $r('app.string.bill_30') : $r('app.string.bill_29')))
+            .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).id('statistics-entries-subtitle')
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         Text(currencyDefinition(this.currencyId).symbol + this.amount(this.selectedSheetAmount)).fontSize('18fp')
           .fontFamily('XiaoQiaoDINMedium').fontColor(this.transactionColor(this.kind === 1 ? 'income' : 'expense'))

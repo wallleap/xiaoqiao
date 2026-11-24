@@ -14,4 +14,8 @@ export interface LedgerFlowQuery {
   kind: number;
 }
 export interface LedgerFlowDay { date: string; incomeMinor: string; expenseMinor: string; }
-export interface LedgerFlowPage extends LedgerSearchPageResult { days: LedgerFlowDay[]; }
+export interface LedgerFlowPage extends LedgerSearchPageResult {
+  days: LedgerFlowDay[];
+  /** Matching entries across all pages. Returned only for the initial request. */
+  totalCount?: number;
+}

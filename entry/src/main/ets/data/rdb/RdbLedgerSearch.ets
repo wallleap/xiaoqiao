@@ -127,6 +127,16 @@ export class RdbLedgerSearch {
         } finally { totals.close(); }
       }
       const result: LedgerFlowPage = { entries: entries, days: days, hasMore: hasMore };
+      if (cursor === undefined) {
+        result.totalCount = entries.length;
+        if (hasMore) {
+          const count = await db.querySql(cte + 'SELECT COUNT(*) FROM entries' + where, args);
+          try {
+            if (!count.goToFirstRow()) { throw new Error('FLOW_COUNT_UNAVAILABLE'); }
+            result.totalCount = count.getLong(0);
+          } finally { count.close(); }
+        }
+      }
       const last = entries[entries.length - 1];
       if (hasMore && last !== undefined) { result.nextCursor = { occurredAtMs: last.occurredAtMs, id: last.id }; }
       return result;

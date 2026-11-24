@@ -725,6 +725,70 @@
       "value": "#FFCA3439"
     },
     {
+      "name": "xq_statistics_ring_fill_blue",
+      "value": "#FF7896F4"
+    },
+    {
+      "name": "xq_statistics_ring_fill_teal",
+      "value": "#FF65C6B5"
+    },
+    {
+      "name": "xq_statistics_ring_fill_amber",
+      "value": "#FFF4BB79"
+    },
+    {
+      "name": "xq_statistics_ring_fill_violet",
+      "value": "#FFB7A1F3"
+    },
+    {
+      "name": "xq_statistics_ring_fill_rose",
+      "value": "#FFE9A4BE"
+    },
+    {
+      "name": "xq_statistics_ring_fill_olive",
+      "value": "#FFACC887"
+    },
+    {
+      "name": "xq_statistics_ring_fill_cyan",
+      "value": "#FF85C6DF"
+    },
+    {
+      "name": "xq_statistics_ring_fill_terracotta",
+      "value": "#FFECA998"
+    },
+    {
+      "name": "xq_statistics_ring_blue",
+      "value": "#FF3F65C6"
+    },
+    {
+      "name": "xq_statistics_ring_teal",
+      "value": "#FF137D73"
+    },
+    {
+      "name": "xq_statistics_ring_amber",
+      "value": "#FFA85E23"
+    },
+    {
+      "name": "xq_statistics_ring_violet",
+      "value": "#FF7953AB"
+    },
+    {
+      "name": "xq_statistics_ring_rose",
+      "value": "#FFAF4A6F"
+    },
+    {
+      "name": "xq_statistics_ring_olive",
+      "value": "#FF577A38"
+    },
+    {
+      "name": "xq_statistics_ring_cyan",
+      "value": "#FF2F748C"
+    },
+    {
+      "name": "xq_statistics_ring_terracotta",
+      "value": "#FFA7493F"
+    },
+    {
       "name": "xq_transaction_orange",
       "value": "#FFFF5425"
     },
