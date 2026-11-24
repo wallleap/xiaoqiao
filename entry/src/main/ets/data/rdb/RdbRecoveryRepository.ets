@@ -3,6 +3,7 @@ import { currencyUnit } from '../../core/money/Currencies';
 import { validateConversion, FxConversion } from '../../core/money/FxConversion';
 import { relationalStore } from '@kit.ArkData';
 import { ExpenseRecovery, RecoveryCommand } from '../../domain/model/ExpenseRecovery';
+import { SeedNames } from '../../utils/SeedNames';
 import { Diag } from '../Diag';
 
 /** Caller owns the RdbSession transaction. No ordinary income or fabricated balance adjustment is created. */
@@ -15,7 +16,7 @@ export class RdbRecoveryRepository {
         while (rows.goToNextRow()) {
           result.push({ id: rows.getString(0), transactionId: transactionId,
             kind: rows.getString(1) === 'refund' ? 'refund' : 'reimbursement', amountMinor: rows.getString(2),
-            accountId: rows.getString(3), accountName: rows.getString(4), localDate: rows.getString(5),
+            accountId: rows.getString(3), accountName: SeedNames.account(rows.getString(4)), localDate: rows.getString(5),
             occurredAtMs: rows.getLong(6), offsetMinutes: rows.getLong(7), note: rows.getString(8),
             revision: rows.getLong(9), balanceMode: rows.getString(10), currencyId: rows.getString(11), bookMinor: rows.getString(12),
             accountMinor: rows.getString(13), accountCurrencyId: rows.getString(14), accountFx: rows.getString(15) ? JSON.parse(rows.getString(15)) as FxConversion : undefined });

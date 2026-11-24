@@ -4,6 +4,7 @@ import { Money } from '../../core/money/Money';
 import { CurrencyUnit } from '../../core/money/CurrencyUnit';
 import { ExpenseRecord } from './ExpenseRecord';
 import { LedgerAttachmentDraft } from './LedgerAttachment';
+import { I18nText } from '../../utils/I18nText';
 
 export interface TransferPurpose { key: string; label: string; repayment: boolean; }
 export const TRANSFER_PURPOSES: TransferPurpose[] = [
@@ -13,7 +14,15 @@ export const TRANSFER_PURPOSES: TransferPurpose[] = [
   { key: 'topup', label: '充值', repayment: false },
   { key: 'withdrawal', label: '提现', repayment: false }
 ];
-export function transferPurposeLabel(key: string): string { return TRANSFER_PURPOSES.find((value: TransferPurpose) => value.key === key)?.label || '普通转账'; }
+export function transferPurposeLabel(key: string): string {
+  switch (key) {
+    case 'credit_repayment': return I18nText.get($r('app.string.seed_purpose_credit_repayment'));
+    case 'loan_repayment': return I18nText.get($r('app.string.seed_purpose_loan_repayment'));
+    case 'topup': return I18nText.get($r('app.string.seed_purpose_topup'));
+    case 'withdrawal': return I18nText.get($r('app.string.seed_purpose_withdrawal'));
+    default: return I18nText.get($r('app.string.seed_purpose_transfer'));
+  }
+}
 
 export interface TransferCommand {
   id: string;

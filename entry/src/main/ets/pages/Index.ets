@@ -54,6 +54,7 @@ import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { LedgerEntry, LedgerKind, displayAmount, filterEntries, previewEntries, presentEntry, dailyTotals, isToday, navigationHandoff } from '../presentation/ledger/LedgerOverview';
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
 import { I18nText } from '../utils/I18nText';
+import { SeedNames } from '../utils/SeedNames';
 
 const SEARCH_ACTION_ID = 'ledger-search-action';
 const FILTER_ACTION_ID = 'ledger-filter-action';
@@ -1884,7 +1885,7 @@ struct Index {
       BookCoverBadge({ paletteKey: book.coverPalette || 'butter', iconKey: book.coverIcon || 'lucide_notebook_text1',
         current: !book.archived && book.id === this.ledger?.bookId, coverWidth: book.archived ? 36 : 46 }).opacity(book.archived ? 0.65 : 1)
       Column({ space: 6 }) {
-        Text(book.name).fontSize(book.archived ? '14fp' : '16fp').fontWeight(FontWeight.Medium).maxLines(1)
+        Text(SeedNames.book(book.id, book.name)).fontSize(book.archived ? '14fp' : '16fp').fontWeight(FontWeight.Medium).maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor(book.archived ? $r('app.color.xq_font_secondary') : $r('app.color.xq_font_primary')).width('100%')
         Text(I18nText.get($r('app.string.idx_111')) + (book.entryCount || '0') + I18nText.get($r('app.string.idx_112'))).fontSize('12fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%')
@@ -1942,7 +1943,7 @@ struct Index {
         Text($r('app.string.idx_115')).fontSize('13fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
         Row({ space: 10 }) {
           CurrencyFlagBadge({ currencyCode: this.bookCurrencyId, flagWidth: 28 })
-          Text(this.bookCurrencyId + ' · ' + currencyDefinition(this.bookCurrencyId).name).fontSize('16fp')
+          Text(this.bookCurrencyId + ' · ' + SeedNames.currency(this.bookCurrencyId, currencyDefinition(this.bookCurrencyId).name)).fontSize('16fp')
             .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           Image(this.editingBook?.currencyLocked ? $r('app.media.lucide_lock_keyhole1') : $r('app.media.lucide_chevron_down1'))
             .width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
@@ -2122,7 +2123,7 @@ struct Index {
       Scroll() {
         Column({ space: 16 }) {
           Text($r('app.string.budget_19')).fontSize('20fp').fontWeight(FontWeight.Bold).width('100%')
-          Text(this.month() + ' · ' + currencyDefinition(this.bookCode()).name).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+          Text(this.month() + ' · ' + SeedNames.currency(this.bookCode(), currencyDefinition(this.bookCode()).name)).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
           Row({ space: 12 }) {
             MoneyAmountField({ value: $budgetInput, fieldId: 'ledger-budget-input', fontSize: '24fp',
               fontFamily: 'XiaoQiaoDINRegular', fieldHeight: 56, controller: this.budgetController,

@@ -39,7 +39,7 @@ export struct AmountText {
         .maxLines(1)
         .fontWeight(this.bold ? FontWeight.Bold : FontWeight.Regular)
         .fontColor(this.color)
-        .accessibilityText(`${this.sign}人民币${this.amount}元`)
+        .accessibilityText(`${this.sign}${this.currencySymbol}${this.amount}`)
         .onClick(() => {
           if (this.onOpen !== undefined) { this.onOpen(); return; }
           this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.amounttext_1'), message: `${this.sign}${this.currencySymbol}${this.amount}`,

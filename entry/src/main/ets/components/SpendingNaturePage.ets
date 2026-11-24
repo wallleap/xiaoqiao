@@ -7,6 +7,7 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { SPENDING_NATURE_COLORS, SpendingNatureProfile, isCustomNatureColor } from '../domain/model/SpendingNature';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 import { I18nText } from '../utils/I18nText';
+import { SeedNames } from '../utils/SeedNames';
 
 const CUSTOM_COLOR_ID = 'spending-nature-custom-color';
 
@@ -167,7 +168,7 @@ export struct SpendingNaturePage {
     Row({ space: 12 }) {
       Column() {
         Row({ space: 12 }) {
-          Text(item.name).fontSize('14fp').fontWeight(FontWeight.Regular).height(38)
+          Text(SeedNames.nature(item.name)).fontSize('14fp').fontWeight(FontWeight.Regular).height(38)
             .fontColor(spendingNatureText(item.colorKey)).backgroundColor(spendingNatureBackground(item.colorKey))
             .padding({ left: 16, right: 16 }).borderRadius(19)
             .border({ width: 1.5, color: spendingNatureBackground(item.colorKey) })
@@ -183,7 +184,7 @@ export struct SpendingNaturePage {
         Button({ type: ButtonType.Circle }) {
           Image($r('app.media.lucide_ellipsis1')).width(20).height(20).fillColor($r('app.color.xq_icon_secondary'))
         }.width(40).height(40).padding(0).backgroundColor(Color.Transparent)
-          .enabled(!this.busy).id('spending-nature-more-' + item.id).accessibilityText(item.name + I18nText.get($r('app.string.nature_15')))
+          .enabled(!this.busy).id('spending-nature-more-' + item.id).accessibilityText(SeedNames.nature(item.name) + I18nText.get($r('app.string.nature_15')))
           .bindMenu([
             { value: $r('app.string.catmgmt_33'), action: () => { if (!this.busy) { this.beginEdit(item); } } },
             { value: item.archived ? $r('app.string.nature_11') : $r('app.string.nature_10'), action: () => { this.archive(item); } }

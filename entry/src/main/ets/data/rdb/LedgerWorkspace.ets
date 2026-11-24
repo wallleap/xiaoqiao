@@ -1,4 +1,5 @@
 import { RdbTransactionColors } from './RdbTransactionColors';
+import { SeedNames } from '../../utils/SeedNames';
 import { RdbBookDeletion, BookDeletionResult } from './RdbBookDeletion';
 import { RdbCurrencySettings } from './RdbCurrencySettings';
 import { LEDGER_USAGE_ROWS_SQL } from './LedgerUsageQuery';
@@ -1377,8 +1378,8 @@ export class LedgerWorkspace {
       try {
         if (!rows.goToFirstRow()) { throw new Error('TRANSACTION_NOT_FOUND'); }
         const canEdit = ['expense','income','transfer'].includes(rows.getString(3)) && rows.isColumnNull(32);
-        detail = { id: rows.getString(0), bookId: rows.getString(1), bookName: rows.getString(2), kind: rows.getString(3),
-          revision: rows.getLong(4), categoryId: rows.getString(5), categoryName: rows.getString(6), categoryPath: rows.getString(6),
+        detail = { id: rows.getString(0), bookId: rows.getString(1), bookName: SeedNames.book(rows.getString(1), rows.getString(2)), kind: rows.getString(3),
+          revision: rows.getLong(4), categoryId: rows.getString(5), categoryName: SeedNames.category(rows.getString(6)), categoryPath: SeedNames.category(rows.getString(6)),
           iconKey: rows.getString(7), accountId: rows.getString(8), accountName: rows.getString(9), currencyId: rows.getString(10),
           currencyCode: rows.getString(11), currencySymbol: rows.getString(12), currencyScale: rows.getLong(13),
           grossMinor: rows.getString(14), discountMinor: rows.getString(15), paidMinor: rows.getString(16), bookMinor: rows.getString(17), bookCurrencyId: rows.getString(26),
@@ -1387,7 +1388,7 @@ export class LedgerWorkspace {
           note: rows.getString(25), toAccountId: rows.getString(29), toAccountName: rows.getString(30), transferPurpose: rows.getString(33), transferOutMinor: rows.getString(34),
           transferInMinor: rows.getString(35), transferFeeMinor: rows.getString(36), transferCouponMinor: rows.getString(37),
           feeInExpense: rows.getLong(38) === 1, feeInBudget: rows.getLong(39) === 1, accountKind: rows.getString(40), toAccountKind: rows.getString(41),
-          spendingNatureId: rows.getString(42), spendingNatureName: rows.getString(43), spendingNatureColor: rows.getString(44), canEdit: canEdit };
+          spendingNatureId: rows.getString(42), spendingNatureName: SeedNames.nature(rows.getString(43)), spendingNatureColor: rows.getString(44), canEdit: canEdit };
       } finally { rows.close(); }
       const prepaidLink = await db.querySql('SELECT id FROM v_prepaid_events WHERE transaction_id=?',[detail.id]);
       try { if (prepaidLink.goToFirstRow()) { detail.canEdit=false; detail.prepaidLinked=true; } } finally { prepaidLink.close(); }
@@ -1403,8 +1404,8 @@ export class LedgerWorkspace {
         const category = await db.querySql("SELECT name,COALESCE(parent_id,''),COALESCE(frozen_path,'') FROM v_historical_categories WHERE id=? AND book_id=?", [categoryId, detail.bookId]);
         try {
           if (!category.goToFirstRow()) { break; }
-          if (category.getString(2).length > 0) { path.unshift(category.getString(2)); break; }
-          path.unshift(category.getString(0)); categoryId = category.getString(1);
+          if (category.getString(2).length > 0) { path.unshift(SeedNames.category(category.getString(2))); break; }
+          path.unshift(SeedNames.category(category.getString(0))); categoryId = category.getString(1);
         } finally { category.close(); }
       }
       detail.categoryPath = path.length > 0 ? path.join(' / ') : detail.categoryName;
@@ -1550,7 +1551,7 @@ export class LedgerWorkspace {
       try {
         while (categoryRows.goToNextRow()) {
           const target = categoryRows.getString(4) === 'income' ? incomeCategories : categories;
-          target.push({ id: categoryRows.getString(0), name: categoryRows.getString(1),
+          target.push({ id: categoryRows.getString(0), name: SeedNames.category(categoryRows.getString(1)),
             parentId: categoryRows.getString(2), iconKey: categoryRows.getString(3) });
         }
       } finally { categoryRows.close(); }
@@ -1558,7 +1559,7 @@ export class LedgerWorkspace {
       const natureRows = await db.querySql('SELECT id,name,COALESCE(custom_color,color_token) FROM spending_natures WHERE deleted_at_ms IS NULL AND archived_at_ms IS NULL ORDER BY sort_order,created_at_ms,id');
       try {
         while (natureRows.goToNextRow()) {
-          spendingNatures.push({ id: natureRows.getString(0), name: natureRows.getString(1), colorKey: natureRows.getString(2) });
+          spendingNatures.push({ id: natureRows.getString(0), name: SeedNames.nature(natureRows.getString(1)), colorKey: natureRows.getString(2) });
         }
       } finally { natureRows.close(); }
       const tags: TagChoice[] = [];
@@ -1590,15 +1591,15 @@ export class LedgerWorkspace {
           if (isTransfer) { expense += BigInt(feeExpense); if (rows.getLong(19) === 1) { budgetUsed += BigInt(feeExpense); } }
           if (isIncome) { income += BigInt(minor); } else if (!isTransfer) { expense += BigInt(minor); }
           if (!isIncome && !isTransfer && rows.getLong(10) === 1) { budgetUsed += BigInt(minor); }
-          entries.push({ id: rows.getString(0), note: rows.getString(1), category: rows.getString(2),
-            iconKey: rows.getString(3), account: rows.getString(4), accountId: rows.getString(22),
+          entries.push({ id: rows.getString(0), note: rows.getString(1), category: SeedNames.category(rows.getString(2)),
+            iconKey: rows.getString(3), account: SeedNames.account(rows.getString(4)), accountId: rows.getString(22),
             date: rows.getString(5), occurredAtMs: rows.getLong(6),
             offsetMinutes: rows.getLong(7), income: isIncome, transfer: isTransfer, toAccount: rows.getString(13), minor: isTransfer ? rows.getString(14) : minor, expenseMinor: feeExpense,
             transferFeeMinor: rows.getString(15), transferCouponMinor: rows.getString(16),
             transferPurpose: isTransfer ? rows.getString(17) : '', feeInBudget: rows.getLong(19) === 1,
             grossMinor: rows.getString(11), discountMinor: rows.getString(12),
             merchant: rows.getString(20), address: rows.getString(21), merchantId: rows.getString(23), reimbursementPending: rows.getString(26) === 'pending', recoveredMinor: rows.getString(27),
-            includeInBudget: rows.getLong(10) === 1, spendingNatureName: rows.getString(28), reimbursedMinor: rows.getString(29), refundedMinor: rows.getString(30), spendingNatureColor: rows.getString(31),
+            includeInBudget: rows.getLong(10) === 1, spendingNatureName: SeedNames.nature(rows.getString(28)), reimbursedMinor: rows.getString(29), refundedMinor: rows.getString(30), spendingNatureColor: rows.getString(31),
             location: rows.isColumnNull(24) || rows.isColumnNull(25) ? undefined :
               { latitudeE6: rows.getLong(24), longitudeE6: rows.getLong(25) } });
         }
@@ -1610,7 +1611,7 @@ export class LedgerWorkspace {
           expense -= BigInt(value);
           entries.push({ id: receipts.getString(0), originalEntryId: receipts.getString(1), recoveryKind: receipts.getString(2),
             note: receipts.getString(9),
-            category: receipts.getString(10), iconKey: receipts.getString(11), account: receipts.getString(4), accountId: receipts.getString(5),
+            category: SeedNames.category(receipts.getString(10)), iconKey: receipts.getString(11), account: SeedNames.account(receipts.getString(4)), accountId: receipts.getString(5),
             date: receipts.getString(6), occurredAtMs: receipts.getLong(7), offsetMinutes: receipts.getLong(8),
             income: false, minor: '-' + value, grossMinor: '-' + value, discountMinor: '0',
             merchant: receipts.getString(12), address: receipts.getString(13),
@@ -1622,8 +1623,8 @@ export class LedgerWorkspace {
         const context=prepaidEntryContext(prepaidRows.getString(13));
         const original=prepaidRows.getString(5); const book=prepaidRows.getString(6); const code=prepaidRows.getString(4);
         entries.push({ id:prepaidRows.getString(0),prepaidId:prepaidRows.getString(1),prepaidKind:prepaidRows.getString(2),
-          prepaidStatus:prepaidRows.getString(2)==='refund' ? '预付款退款' : BigInt(prepaidRows.getString(14))===BigInt(0) ? '已结清' : '待核销',
-          note:prepaidRows.getString(3),category:prepaidRows.getString(2)==='refund' ? '预付款退款' : '预付款',iconKey:'other',
+          prepaidStatus:SeedNames.prepaidStatus(prepaidRows.getString(2)==='refund' ? '预付款退款' : BigInt(prepaidRows.getString(14))===BigInt(0) ? '已结清' : '待核销'),
+          note:prepaidRows.getString(3),category:SeedNames.category(prepaidRows.getString(2)==='refund' ? '预付款退款' : '预付款'),iconKey:'other',
           account:prepaidRows.getString(8),accountId:prepaidRows.getString(7),date:prepaidRows.getString(9),occurredAtMs:prepaidRows.getLong(10),offsetMinutes:prepaidRows.getLong(11),
           income:false,minor:book,grossMinor:context?.grossMinor || original,discountMinor:context?.discountMinor || '0',merchant:prepaidRows.getString(12),
           tagIds:context?.tagIds || [],tagNames:context?.tagNames || [],address:context?.addressText || '',location:context?.location,
@@ -1717,11 +1718,11 @@ export class LedgerWorkspace {
         [this.activeBookId, period.start, period.endExclusive, budgetId, this.activeBookId, period.start, period.endExclusive]);
       try {
         while (lines.goToNextRow()) {
-          budgetNatureLines.push({ natureId: lines.getString(0), name: lines.getString(1), colorKey: lines.getString(2),
+          budgetNatureLines.push({ natureId: lines.getString(0), name: SeedNames.nature(lines.getString(1)), colorKey: lines.getString(2),
             amountMinor: lines.getString(3), usedMinor: lines.getString(4), archived: !lines.isColumnNull(5) });
         }
       } finally { lines.close(); }
-      return { currencyId: this.bookCurrency.id, monthStartDay: this.monthStartDay, periodStart: period.start, periodEndExclusive: period.endExclusive, bookId: this.activeBookId, bookName: bookName, categories: categories, incomeCategories: incomeCategories,
+      return { currencyId: this.bookCurrency.id, monthStartDay: this.monthStartDay, periodStart: period.start, periodEndExclusive: period.endExclusive, bookId: this.activeBookId, bookName: SeedNames.book(this.activeBookId, bookName), categories: categories, incomeCategories: incomeCategories,
         spendingNatures: spendingNatures, tags: tags, budgetNatureLines: budgetNatureLines, accounts: accounts,
         entries: entries, incomeMinor: income.toString(), expenseMinor: expense.toString(),
         budgetTotalMinor: budgetTotal, budgetUsedMinor: budgetUsed.toString() };

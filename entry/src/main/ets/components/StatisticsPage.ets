@@ -949,7 +949,7 @@ export struct StatisticsPage {
       Column({ space: 4 }) {
         Text('#' + tag.name).fontSize('16fp')
           .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text((kind === 'income' ? $r('app.string.stat_37') : $r('app.string.stat_38')) + `${tag.entryCount} 笔`).fontSize('12fp')
+        Text((kind === 'income' ? $r('app.string.stat_37') : $r('app.string.stat_38')) + I18nText.format($r('app.string.stat_entry_count'), tag.entryCount)).fontSize('12fp')
           .fontColor($r('app.color.xq_font_secondary'))
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       Text(currencyDefinition(this.currencyId).symbol + this.amount(tag.amountMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')

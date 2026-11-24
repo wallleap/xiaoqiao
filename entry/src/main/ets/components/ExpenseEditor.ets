@@ -36,6 +36,7 @@ import { spendingNatureBackground, spendingNatureText } from '../presentation/le
 import { LedgerAttachment, LedgerAttachmentDraft } from '../domain/model/LedgerAttachment';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
+import { SeedNames } from '../utils/SeedNames';
 
 const EXPENSE_OPTION_MANAGE_ID = 'expense-option-manage';
 const EXPENSE_RESUME_AMOUNT_ID = 'expense-resume-amount';
@@ -794,7 +795,7 @@ export struct ExpenseEditor {
               Row({ space: 12 }) {
                 CurrencyFlagBadge({ currencyCode: currency.code, flagWidth: 32 })
                 Column({ space: 4 }) {
-                  Text(currency.name).fontSize('15fp').fontWeight(this.currencyCode === currency.code ? FontWeight.Medium : FontWeight.Regular)
+                  Text(SeedNames.currency(currency.code, currency.name)).fontSize('15fp').fontWeight(this.currencyCode === currency.code ? FontWeight.Medium : FontWeight.Regular)
                     .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(currency.code).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
                 }.layoutWeight(1).alignItems(HorizontalAlign.Start)
@@ -804,7 +805,7 @@ export struct ExpenseEditor {
               }.width('100%').constraintSize({ minHeight: 40 })
             }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 })
               .backgroundColor($r('app.color.xq_exchange_currency_card_background')).borderRadius(14)
-              .accessibilityText(currency.name + ' ' + currency.code + (this.currencyCode === currency.code ? $r('app.string.editor_26') : ''))
+              .accessibilityText(SeedNames.currency(currency.code, currency.name) + ' ' + currency.code + (this.currencyCode === currency.code ? $r('app.string.editor_26') : ''))
               .id('expense-currency-' + currency.code).onClick(() => { this.applyCurrency(currency.code); })
           }
         }, (currency: CurrencyDefinition) => currency.code)
@@ -844,7 +845,7 @@ export struct ExpenseEditor {
         Blank()
         Row({ space: 6 }) {
           CurrencyFlagBadge({ currencyCode: this.currencyCode, flagWidth: 24 })
-          Text(this.currencyCode + ' · ' + currencyDefinition(this.currencyCode).name).fontSize('14fp')
+          Text(this.currencyCode + ' · ' + SeedNames.currency(this.currencyCode, currencyDefinition(this.currencyCode).name)).fontSize('14fp')
             .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).flexShrink(1)
           if (this.editingEntry === undefined) {
             Image($r('app.media.lucide_chevron_down1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
@@ -1738,7 +1739,7 @@ export struct ExpenseEditor {
             ForEach(TRANSFER_PURPOSES, (item: TransferPurpose) => {
               Button({ type: ButtonType.Normal }) {
                 Row({ space: 12 }) {
-                  Text(item.label).fontSize('14fp')
+                  Text(transferPurposeLabel(item.key)).fontSize('14fp')
                     .fontWeight(this.transferPurpose === item.key ? FontWeight.Medium : FontWeight.Regular)
                     .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
                   if (this.transferPurpose === item.key) {
@@ -1747,7 +1748,7 @@ export struct ExpenseEditor {
                 }.width('100%')
               }.height(52).width('100%').padding({ left: 16, right: 16 }).borderRadius(12)
                 .backgroundColor(this.transferPurpose === item.key ? $r('app.color.xq_comp_emphasize_tertiary') : Color.Transparent)
-                .accessibilityText(item.label).accessibilityDescription(this.transferPurpose === item.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
+                .accessibilityText(transferPurposeLabel(item.key)).accessibilityDescription(this.transferPurpose === item.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
                 .id('transfer-purpose-option-' + item.key)
                 .onClick(() => {
                   this.transferPurpose = item.key;

@@ -5119,6 +5119,530 @@
     {
       "name": "calendar_digit_9",
       "value": "九"
+    },
+    {
+      "name": "seed_cat_food",
+      "value": "餐饮"
+    },
+    {
+      "name": "seed_cat_transport",
+      "value": "交通"
+    },
+    {
+      "name": "seed_cat_clothes",
+      "value": "服饰"
+    },
+    {
+      "name": "seed_cat_car",
+      "value": "汽车"
+    },
+    {
+      "name": "seed_cat_fun",
+      "value": "娱乐"
+    },
+    {
+      "name": "seed_cat_care",
+      "value": "个护"
+    },
+    {
+      "name": "seed_cat_home",
+      "value": "生活"
+    },
+    {
+      "name": "seed_cat_study",
+      "value": "学习"
+    },
+    {
+      "name": "seed_cat_health",
+      "value": "医疗健康"
+    },
+    {
+      "name": "seed_cat_social",
+      "value": "人情"
+    },
+    {
+      "name": "seed_cat_charity",
+      "value": "公益"
+    },
+    {
+      "name": "seed_cat_insurance",
+      "value": "保险"
+    },
+    {
+      "name": "seed_cat_other",
+      "value": "其他"
+    },
+    {
+      "name": "seed_cat_breakfast",
+      "value": "早餐"
+    },
+    {
+      "name": "seed_cat_lunch",
+      "value": "午餐"
+    },
+    {
+      "name": "seed_cat_dinner",
+      "value": "晚餐"
+    },
+    {
+      "name": "seed_cat_late_snack",
+      "value": "夜宵"
+    },
+    {
+      "name": "seed_cat_takeout",
+      "value": "外卖"
+    },
+    {
+      "name": "seed_cat_salary",
+      "value": "工资"
+    },
+    {
+      "name": "seed_cat_bonus",
+      "value": "奖金"
+    },
+    {
+      "name": "seed_cat_sidejob",
+      "value": "兼职"
+    },
+    {
+      "name": "seed_cat_investment",
+      "value": "理财"
+    },
+    {
+      "name": "seed_cat_redpacket",
+      "value": "红包"
+    },
+    {
+      "name": "seed_cat_other_income",
+      "value": "其他收入"
+    },
+    {
+      "name": "seed_nature_survival",
+      "value": "生存保障"
+    },
+    {
+      "name": "seed_nature_experience",
+      "value": "体验享受"
+    },
+    {
+      "name": "seed_nature_growth",
+      "value": "成长提升"
+    },
+    {
+      "name": "seed_nature_emergency",
+      "value": "突发支出"
+    },
+    {
+      "name": "seed_book_default",
+      "value": "日常账本"
+    },
+    {
+      "name": "seed_purpose_transfer",
+      "value": "普通转账"
+    },
+    {
+      "name": "seed_purpose_credit_repayment",
+      "value": "信用卡还款"
+    },
+    {
+      "name": "seed_purpose_loan_repayment",
+      "value": "借款还款"
+    },
+    {
+      "name": "seed_purpose_topup",
+      "value": "充值"
+    },
+    {
+      "name": "seed_purpose_withdrawal",
+      "value": "提现"
+    },
+    {
+      "name": "seed_no_account",
+      "value": "不使用账户"
+    },
+    {
+      "name": "seed_transfer_fee",
+      "value": "转账手续费"
+    },
+    {
+      "name": "seed_unassigned",
+      "value": "未分配"
+    },
+    {
+      "name": "seed_unknown_category",
+      "value": "未知分类"
+    },
+    {
+      "name": "seed_prepaid",
+      "value": "预付款"
+    },
+    {
+      "name": "seed_prepaid_refund",
+      "value": "预付款退款"
+    },
+    {
+      "name": "seed_prepaid_settled",
+      "value": "已结清"
+    },
+    {
+      "name": "seed_prepaid_pending",
+      "value": "待核销"
+    },
+    {
+      "name": "accttype_cash",
+      "value": "现金"
+    },
+    {
+      "name": "accttype_debit_card",
+      "value": "储蓄卡"
+    },
+    {
+      "name": "accttype_wechat",
+      "value": "微信零钱"
+    },
+    {
+      "name": "accttype_lingqiantong",
+      "value": "零钱通"
+    },
+    {
+      "name": "accttype_alipay",
+      "value": "支付宝余额"
+    },
+    {
+      "name": "accttype_yuebao",
+      "value": "余额宝"
+    },
+    {
+      "name": "accttype_unionpay",
+      "value": "云闪付"
+    },
+    {
+      "name": "accttype_qq_wallet",
+      "value": "QQ 钱包"
+    },
+    {
+      "name": "accttype_ecny",
+      "value": "数字人民币"
+    },
+    {
+      "name": "accttype_huawei_wallet",
+      "value": "华为钱包"
+    },
+    {
+      "name": "accttype_pdd_wallet",
+      "value": "多多钱包"
+    },
+    {
+      "name": "accttype_paypal",
+      "value": "PayPal"
+    },
+    {
+      "name": "accttype_provident",
+      "value": "公积金"
+    },
+    {
+      "name": "accttype_pension",
+      "value": "养老金"
+    },
+    {
+      "name": "accttype_medical",
+      "value": "医保"
+    },
+    {
+      "name": "accttype_other_asset",
+      "value": "其他资金"
+    },
+    {
+      "name": "accttype_bus",
+      "value": "公交卡"
+    },
+    {
+      "name": "accttype_campus",
+      "value": "校园卡"
+    },
+    {
+      "name": "accttype_fuel",
+      "value": "加油卡"
+    },
+    {
+      "name": "accttype_meal",
+      "value": "饭卡"
+    },
+    {
+      "name": "accttype_phone",
+      "value": "话费账户"
+    },
+    {
+      "name": "accttype_shopping",
+      "value": "购物卡"
+    },
+    {
+      "name": "accttype_membership",
+      "value": "会员储值卡"
+    },
+    {
+      "name": "accttype_etc",
+      "value": "ETC"
+    },
+    {
+      "name": "accttype_other_stored",
+      "value": "其他充值"
+    },
+    {
+      "name": "accttype_credit_card",
+      "value": "信用卡"
+    },
+    {
+      "name": "accttype_mybank_loan",
+      "value": "网商贷"
+    },
+    {
+      "name": "accttype_huabei",
+      "value": "花呗"
+    },
+    {
+      "name": "accttype_jiebei",
+      "value": "借呗"
+    },
+    {
+      "name": "accttype_fenfu",
+      "value": "微信分付"
+    },
+    {
+      "name": "accttype_weilidai",
+      "value": "微粒贷"
+    },
+    {
+      "name": "accttype_jd_baitiao",
+      "value": "京东白条"
+    },
+    {
+      "name": "accttype_jd_jintiao",
+      "value": "京东金条"
+    },
+    {
+      "name": "accttype_douyin_credit",
+      "value": "抖音月付"
+    },
+    {
+      "name": "accttype_meituan_credit",
+      "value": "美团月付"
+    },
+    {
+      "name": "accttype_other_credit",
+      "value": "其他信用"
+    },
+    {
+      "name": "accttype_stock",
+      "value": "股票"
+    },
+    {
+      "name": "accttype_fund",
+      "value": "基金"
+    },
+    {
+      "name": "accttype_bond",
+      "value": "债券"
+    },
+    {
+      "name": "accttype_futures",
+      "value": "期货"
+    },
+    {
+      "name": "accttype_gold",
+      "value": "黄金"
+    },
+    {
+      "name": "accttype_investment",
+      "value": "其他投资"
+    },
+    {
+      "name": "accttype_other_property",
+      "value": "其他资产"
+    },
+    {
+      "name": "accttype_group_funds",
+      "value": "资金账户"
+    },
+    {
+      "name": "accttype_group_stored",
+      "value": "充值账户"
+    },
+    {
+      "name": "accttype_group_credit",
+      "value": "信用账户"
+    },
+    {
+      "name": "accttype_group_other",
+      "value": "其他账户"
+    },
+    {
+      "name": "keyboard_5",
+      "value": "清空"
+    },
+    {
+      "name": "recovery_max_refund",
+      "value": "本次最多可退 %1$s %2$s"
+    },
+    {
+      "name": "recovery_max_reimburse",
+      "value": "本次最多可报销 %1$s %2$s"
+    },
+    {
+      "name": "recovery_hint_refund",
+      "value": "最多可退 %1$s %2$s"
+    },
+    {
+      "name": "recovery_hint_reimburse",
+      "value": "最多可报销 %1$s %2$s"
+    },
+    {
+      "name": "recovery_delete_refund",
+      "value": "删除这笔退款 %1$s %2$s？账户余额、支出和预算会同步恢复。"
+    },
+    {
+      "name": "recovery_delete_reimburse",
+      "value": "删除这笔报销 %1$s %2$s？账户余额、支出和预算会同步恢复。"
+    },
+    {
+      "name": "recovery_edit_refund",
+      "value": "编辑退款 %1$s元，%2$s，%3$s"
+    },
+    {
+      "name": "recovery_edit_reimburse",
+      "value": "编辑报销 %1$s元，%2$s，%3$s"
+    },
+    {
+      "name": "catmgmt_count",
+      "value": "%1$d 个"
+    },
+    {
+      "name": "detail_attachments_count",
+      "value": "%1$d 张"
+    },
+    {
+      "name": "stat_entry_count",
+      "value": "%1$d 笔"
+    },
+    {
+      "name": "currency_cny",
+      "value": "人民币"
+    },
+    {
+      "name": "currency_usd",
+      "value": "美元"
+    },
+    {
+      "name": "currency_eur",
+      "value": "欧元"
+    },
+    {
+      "name": "currency_hkd",
+      "value": "港币"
+    },
+    {
+      "name": "currency_jpy",
+      "value": "日元"
+    },
+    {
+      "name": "currency_gbp",
+      "value": "英镑"
+    },
+    {
+      "name": "currency_aud",
+      "value": "澳元"
+    },
+    {
+      "name": "currency_cad",
+      "value": "加拿大元"
+    },
+    {
+      "name": "currency_sgd",
+      "value": "新加坡元"
+    },
+    {
+      "name": "currency_krw",
+      "value": "韩元"
+    },
+    {
+      "name": "currency_chf",
+      "value": "瑞士法郎"
+    },
+    {
+      "name": "currency_thb",
+      "value": "泰铢"
+    },
+    {
+      "name": "currency_nzd",
+      "value": "新西兰元"
+    },
+    {
+      "name": "currency_myr",
+      "value": "马来西亚林吉特"
+    },
+    {
+      "name": "currency_idr",
+      "value": "印度尼西亚卢比"
+    },
+    {
+      "name": "currency_inr",
+      "value": "印度卢比"
+    },
+    {
+      "name": "currency_php",
+      "value": "菲律宾比索"
+    },
+    {
+      "name": "currency_brl",
+      "value": "巴西雷亚尔"
+    },
+    {
+      "name": "currency_czk",
+      "value": "捷克克朗"
+    },
+    {
+      "name": "currency_dkk",
+      "value": "丹麦克朗"
+    },
+    {
+      "name": "currency_huf",
+      "value": "匈牙利福林"
+    },
+    {
+      "name": "currency_ils",
+      "value": "以色列新谢克尔"
+    },
+    {
+      "name": "currency_isk",
+      "value": "冰岛克朗"
+    },
+    {
+      "name": "currency_mxn",
+      "value": "墨西哥比索"
+    },
+    {
+      "name": "currency_nok",
+      "value": "挪威克朗"
+    },
+    {
+      "name": "currency_pln",
+      "value": "波兰兹罗提"
+    },
+    {
+      "name": "currency_ron",
+      "value": "罗马尼亚列伊"
+    },
+    {
+      "name": "currency_sek",
+      "value": "瑞典克朗"
+    },
+    {
+      "name": "currency_try",
+      "value": "土耳其里拉"
+    },
+    {
+      "name": "currency_zar",
+      "value": "南非兰特"
     }
   ]
 }

@@ -1,4 +1,6 @@
 /** Account purpose is independent of brand artwork and asset/liability arithmetic. */
+import { I18nText } from '../../utils/I18nText';
+
 export interface AccountTypeDefinition { key: string; name: string; group: string; kind: string; styleKey: string; color: string; }
 export const ACCOUNT_TYPE_GROUPS: string[] = ['funds', 'stored', 'credit', 'other'];
 export const ACCOUNT_TYPE_GROUP_NAMES: string[] = ['资金账户', '充值账户', '信用账户', '其他账户'];
@@ -51,3 +53,62 @@ export function accountType(key: string): AccountTypeDefinition | undefined {
   return ACCOUNT_TYPES.find((item: AccountTypeDefinition) => item.key === key);
 }
 export function isBankAccountType(key: string): boolean { return key === 'debit_card' || key === 'credit_card'; }
+
+/** 展示名走资源；definition.name 保留中文原文仅供数据层兜底。 */
+export function accountTypeName(key: string): string {
+  switch (key) {
+    case 'cash': return I18nText.get($r('app.string.accttype_cash'));
+    case 'debit_card': return I18nText.get($r('app.string.accttype_debit_card'));
+    case 'wechat': return I18nText.get($r('app.string.accttype_wechat'));
+    case 'lingqiantong': return I18nText.get($r('app.string.accttype_lingqiantong'));
+    case 'alipay': return I18nText.get($r('app.string.accttype_alipay'));
+    case 'yuebao': return I18nText.get($r('app.string.accttype_yuebao'));
+    case 'unionpay': return I18nText.get($r('app.string.accttype_unionpay'));
+    case 'qq_wallet': return I18nText.get($r('app.string.accttype_qq_wallet'));
+    case 'ecny': return I18nText.get($r('app.string.accttype_ecny'));
+    case 'huawei_wallet': return I18nText.get($r('app.string.accttype_huawei_wallet'));
+    case 'pdd_wallet': return I18nText.get($r('app.string.accttype_pdd_wallet'));
+    case 'paypal': return I18nText.get($r('app.string.accttype_paypal'));
+    case 'provident': return I18nText.get($r('app.string.accttype_provident'));
+    case 'pension': return I18nText.get($r('app.string.accttype_pension'));
+    case 'medical': return I18nText.get($r('app.string.accttype_medical'));
+    case 'other_asset': return I18nText.get($r('app.string.accttype_other_asset'));
+    case 'bus': return I18nText.get($r('app.string.accttype_bus'));
+    case 'campus': return I18nText.get($r('app.string.accttype_campus'));
+    case 'fuel': return I18nText.get($r('app.string.accttype_fuel'));
+    case 'meal': return I18nText.get($r('app.string.accttype_meal'));
+    case 'phone': return I18nText.get($r('app.string.accttype_phone'));
+    case 'shopping': return I18nText.get($r('app.string.accttype_shopping'));
+    case 'membership': return I18nText.get($r('app.string.accttype_membership'));
+    case 'etc': return I18nText.get($r('app.string.accttype_etc'));
+    case 'other_stored': return I18nText.get($r('app.string.accttype_other_stored'));
+    case 'credit_card': return I18nText.get($r('app.string.accttype_credit_card'));
+    case 'mybank_loan': return I18nText.get($r('app.string.accttype_mybank_loan'));
+    case 'huabei': return I18nText.get($r('app.string.accttype_huabei'));
+    case 'jiebei': return I18nText.get($r('app.string.accttype_jiebei'));
+    case 'fenfu': return I18nText.get($r('app.string.accttype_fenfu'));
+    case 'weilidai': return I18nText.get($r('app.string.accttype_weilidai'));
+    case 'jd_baitiao': return I18nText.get($r('app.string.accttype_jd_baitiao'));
+    case 'jd_jintiao': return I18nText.get($r('app.string.accttype_jd_jintiao'));
+    case 'douyin_credit': return I18nText.get($r('app.string.accttype_douyin_credit'));
+    case 'meituan_credit': return I18nText.get($r('app.string.accttype_meituan_credit'));
+    case 'other_credit': return I18nText.get($r('app.string.accttype_other_credit'));
+    case 'stock': return I18nText.get($r('app.string.accttype_stock'));
+    case 'fund': return I18nText.get($r('app.string.accttype_fund'));
+    case 'bond': return I18nText.get($r('app.string.accttype_bond'));
+    case 'futures': return I18nText.get($r('app.string.accttype_futures'));
+    case 'gold': return I18nText.get($r('app.string.accttype_gold'));
+    case 'investment': return I18nText.get($r('app.string.accttype_investment'));
+    case 'other_property': return I18nText.get($r('app.string.accttype_other_property'));
+    default: return accountType(key)?.name || '';
+  }
+}
+
+export function accountTypeGroupName(group: string): string {
+  switch (group) {
+    case 'funds': return I18nText.get($r('app.string.accttype_group_funds'));
+    case 'stored': return I18nText.get($r('app.string.accttype_group_stored'));
+    case 'credit': return I18nText.get($r('app.string.accttype_group_credit'));
+    default: return I18nText.get($r('app.string.accttype_group_other'));
+  }
+}

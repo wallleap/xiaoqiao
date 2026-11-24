@@ -6,7 +6,7 @@ import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, Sc
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountBankPicker } from './AccountBankPicker';
 import { preferredBankStyle } from '../domain/model/BankAccountStyles';
-import { ACCOUNT_TYPES, ACCOUNT_TYPE_GROUPS, ACCOUNT_TYPE_GROUP_NAMES, AccountTypeDefinition, accountType, isBankAccountType } from '../domain/model/AccountTypes';
+import { ACCOUNT_TYPES, ACCOUNT_TYPE_GROUPS, AccountTypeDefinition, accountTypeGroupName, accountTypeName, isBankAccountType } from '../domain/model/AccountTypes';
 import { util } from '@kit.ArkTS';
 import { AccountProfile, AccountCommand, AccountDraft, ACCOUNT_STYLES, AccountStyle } from '../domain/model/AccountProfile';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
@@ -17,6 +17,7 @@ import { MoneyAmountField } from './MoneyAmountField';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
+import { SeedNames } from '../utils/SeedNames';
 
 interface AccountTypeSelectionSnapshot {
   typeKey: string;
@@ -75,7 +76,7 @@ export struct AccountEditor {
     return this.original !== undefined && (this.name.trim() !== this.original.name || this.styleKey !== this.original.iconKey || this.includeNet !== this.original.includeInNetAssets || this.note.trim() !== (this.original.note || '') || this.cardTail !== (this.original.cardTail || '') || this.issuerKey !== (this.original.issuerKey || '') || this.typeKey !== (this.original.accountType || (this.original.kind === 'liability' ? 'other_credit' : 'other_asset')));
   }
   private typeColor(type: AccountTypeDefinition): string { return ACCOUNT_STYLES.find((item: AccountStyle) => item.key === type.styleKey)?.color || type.color; }
-  private typeName(): string { return accountType(this.typeKey)?.name || I18nText.get($r('app.string.acctedit_1')); }
+  private typeName(): string { return accountTypeName(this.typeKey) || I18nText.get($r('app.string.acctedit_1')); }
   private types(group: string): AccountTypeDefinition[] {
     return ACCOUNT_TYPES.filter((item: AccountTypeDefinition) => item.group === group &&
       (this.original === undefined || item.kind === this.original.kind));
@@ -217,14 +218,14 @@ export struct AccountEditor {
         }
         ForEach(this.typeGroups(), (group: string) => {
           Column({ space: 10 }) {
-            Text(ACCOUNT_TYPE_GROUP_NAMES[ACCOUNT_TYPE_GROUPS.indexOf(group)]).fontSize('14fp').fontWeight(FontWeight.Medium)
+            Text(accountTypeGroupName(group)).fontSize('14fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 4 })
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(this.types(group), (type: AccountTypeDefinition) => {
                 Column({ space: 8 }) {
                   AccountAvatar({ iconKey: type.styleKey, iconVariant: type.styleKey.endsWith('_color') ? 'color' : 'monochrome',
                     brandColor: this.typeColor(type), diameter: 44 })
-                  Text(type.name).fontSize('12fp').fontColor($r('app.color.xq_font_primary')).maxLines(2).textAlign(TextAlign.Center)
+                  Text(accountTypeName(type.key)).fontSize('12fp').fontColor($r('app.color.xq_font_primary')).maxLines(2).textAlign(TextAlign.Center)
                 }.width('25%').height(90).justifyContent(FlexAlign.Center)
                   .onClick(() => { this.chooseType(type); }).id('account-type-' + type.key)
               }, (type: AccountTypeDefinition) => type.key)
@@ -267,7 +268,7 @@ export struct AccountEditor {
                 .enabled(this.original === undefined && !this.busy).onClick(() => {
                   try { this.openingController.stopEditing(); } catch (_) {}
                   const choices = enabledCurrencies(this.original === undefined ? '' : this.currencyCode);
-                  this.getUIContext().showTextPickerDialog({ range: choices.map((item: CurrencyDefinition) => item.code + ' · ' + item.name),
+                  this.getUIContext().showTextPickerDialog({ range: choices.map((item: CurrencyDefinition) => item.code + ' · ' + SeedNames.currency(item.code, item.name)),
                     selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
                     acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
                     cancelButtonStyle: { fontColor: $r('app.color.xq_font_secondary') },

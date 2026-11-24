@@ -167,7 +167,7 @@ export struct EntryDetailPage {
         Row() {
           Text($r('app.string.detail_11')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           Blank()
-          Text(`${(this.entry?.attachments || []).length} 张`).fontSize('12fp')
+          Text($r('app.string.detail_attachments_count', (this.entry?.attachments || []).length)).fontSize('12fp')
             .fontColor($r('app.color.xq_font_tertiary'))
         }.width('100%')
         Scroll() {

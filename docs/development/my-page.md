@@ -221,3 +221,21 @@ HdsNavigation 保留 MINI 标题栏、enableComponentSafeArea、avoidLayoutSafeA
 本轮迁移完成 SettingsPage 与 LocalBackupPage 全部用户可见字符串（标题、外观、语言、快捷入口、导航 Cell、登录提示、会员标识、汇总标签、错误重试按钮、无障碍文案）；带占位符的文案使用资源格式化参数（如 my_usage_error_retry "%1$s，点击重试"）。`shortcut`／`navigationCell` 的 label 参数类型由 string 改为 Resource。Index 注入的 usageError／netError 等动态错误文本暂保持原文，随后续批次迁移。
 
 后续分批计划：Index.ets（182 处）→ LedgerImportPage／LedgerExportPage／ExpenseEditor／PrepaidPage → 数据层（BankAccountStyles、LedgerCsvImport、AccountTypes 等）→ 其余页面。应用名 EntryAbility_label 在 English 语言下暂保留"小巧记账"，英文名待用户确定。
+
+## 2026-11-24：全量文案资源迁移与英文翻译
+
+全部含中文 UI 文案的 ets 文件迁移到 `$r('app.string.*')` 资源引用（44 文件、1222 个 key），`en_US/element/string.json` 提供对齐的英文翻译（1280 条，与 base 一一对应）。跨行拼接、模板串包裹 `I18nText.get()`；`.id()` 等需 string 的位置使用固定英文标识。`string + $r()` 类型合法但运行时显示 [object Object] 的隐患已在 BillCalendar（农历月/数字/金额缩写）修复：英文金额缩写改为 k/M 除数，新增 `calendar_digit_1..9` 解耦周几标签与农历数字。
+
+## 2026-11-24：数据库种子名称显示时本地化
+
+数据库存储保持中文原文，展示层按种子写入的中文原文匹配并映射为资源；用户改名或自建数据不匹配时原样显示。新增 `utils/SeedNames.ets` 集中映射：默认支出/收入分类及子分类（餐饮→Food 等 29 条）、消费属性（生存保障→Essentials 等 4 条）、默认账本（日常账本→Daily Book）、转账用途与固定生成文案（转账手续费/未分配/不使用账户/预付款系列）。
+
+应用位置：`LedgerWorkspace.snapshot()/entryDetail()`、`RdbStatisticsRepository`、`RdbLedgerSearch`、`RdbRecoveryRepository` 在构建 UI 读模型时转换；`CategoryManagementPage`、`SpendingNaturePage`、账本列表在渲染处转换（重命名表单预填保持原文，避免把本地化名写回数据库）。`TransferRecord.transferPurposeLabel` 与 `AccountTypes` 新增 `accountTypeName()/accountTypeGroupName()`（43 种账户类型 + 4 分组）改为资源引用，AccountEditor 类型宫格、分组标题、建议名称随之本地化。新增资源 89 条（seed_*／accttype_*，base 与 en_US 对齐，各 1369 条）。
+
+已知边界：用户把分类改名为与种子相同的名称时会显示资源译文（语义一致）；币种中文名、银行表、CSV 头等纯数据层文案仍保持中文，属后续手工批次。
+
+## 2026-11-24：汇率、预算、记一笔流程残留中文清理
+
+键盘"清空"键与无障碍标签改用资源 `keyboard_5`（Clear）；AmountKeyboard 提交键默认值改为资源解析。内置币种名（人民币等 30 种）新增 `currency_*` 资源并在 `SeedNames.currency(code, name)` 按显示时映射：ISO 代码未改名时显示本地化名，用户改名或自建币种原样返回；接入记一笔记账币种选择器与汇率卡片、汇率页基准选择/列表行、币种管理列表、账户编辑币种选择器、首页账本币种行与预算弹窗（Index/ExpenseEditor/ExchangeRatesPage/ExchangeRateQuery/CurrencyManagerSheet/AccountEditor 共 14 处显示点）。
+
+退款/报销面板 4 处模板串拆为 8 条 `recovery_*` 资源（退/报销分支各半，%1$s 占位）；新增 `I18nText.format()` 做确定性占位符替换供字符串状态位使用，属性位仍用 `$r` 原生格式化。计数类文案（分类"N 个"、附件"N 张"、标签"N 笔"）转为带参资源；AmountText 无障碍文本去掉硬编码"人民币/元"，改用实际币种符号。资源 base/en_US 各增至 1411 条，构建通过。

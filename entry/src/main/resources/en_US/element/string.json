@@ -5119,6 +5119,530 @@
     {
       "name": "calendar_digit_9",
       "value": "9"
+    },
+    {
+      "name": "seed_cat_food",
+      "value": "Food"
+    },
+    {
+      "name": "seed_cat_transport",
+      "value": "Transport"
+    },
+    {
+      "name": "seed_cat_clothes",
+      "value": "Clothing"
+    },
+    {
+      "name": "seed_cat_car",
+      "value": "Car"
+    },
+    {
+      "name": "seed_cat_fun",
+      "value": "Entertainment"
+    },
+    {
+      "name": "seed_cat_care",
+      "value": "Personal Care"
+    },
+    {
+      "name": "seed_cat_home",
+      "value": "Living"
+    },
+    {
+      "name": "seed_cat_study",
+      "value": "Study"
+    },
+    {
+      "name": "seed_cat_health",
+      "value": "Health"
+    },
+    {
+      "name": "seed_cat_social",
+      "value": "Gifts"
+    },
+    {
+      "name": "seed_cat_charity",
+      "value": "Charity"
+    },
+    {
+      "name": "seed_cat_insurance",
+      "value": "Insurance"
+    },
+    {
+      "name": "seed_cat_other",
+      "value": "Other"
+    },
+    {
+      "name": "seed_cat_breakfast",
+      "value": "Breakfast"
+    },
+    {
+      "name": "seed_cat_lunch",
+      "value": "Lunch"
+    },
+    {
+      "name": "seed_cat_dinner",
+      "value": "Dinner"
+    },
+    {
+      "name": "seed_cat_late_snack",
+      "value": "Late-night Snack"
+    },
+    {
+      "name": "seed_cat_takeout",
+      "value": "Takeout"
+    },
+    {
+      "name": "seed_cat_salary",
+      "value": "Salary"
+    },
+    {
+      "name": "seed_cat_bonus",
+      "value": "Bonus"
+    },
+    {
+      "name": "seed_cat_sidejob",
+      "value": "Side Job"
+    },
+    {
+      "name": "seed_cat_investment",
+      "value": "Investments"
+    },
+    {
+      "name": "seed_cat_redpacket",
+      "value": "Red Packets"
+    },
+    {
+      "name": "seed_cat_other_income",
+      "value": "Other Income"
+    },
+    {
+      "name": "seed_nature_survival",
+      "value": "Essentials"
+    },
+    {
+      "name": "seed_nature_experience",
+      "value": "Experiences"
+    },
+    {
+      "name": "seed_nature_growth",
+      "value": "Growth"
+    },
+    {
+      "name": "seed_nature_emergency",
+      "value": "Unexpected"
+    },
+    {
+      "name": "seed_book_default",
+      "value": "Daily Book"
+    },
+    {
+      "name": "seed_purpose_transfer",
+      "value": "Transfer"
+    },
+    {
+      "name": "seed_purpose_credit_repayment",
+      "value": "Credit Card Payment"
+    },
+    {
+      "name": "seed_purpose_loan_repayment",
+      "value": "Loan Repayment"
+    },
+    {
+      "name": "seed_purpose_topup",
+      "value": "Top-up"
+    },
+    {
+      "name": "seed_purpose_withdrawal",
+      "value": "Withdrawal"
+    },
+    {
+      "name": "seed_no_account",
+      "value": "No Account"
+    },
+    {
+      "name": "seed_transfer_fee",
+      "value": "Transfer Fees"
+    },
+    {
+      "name": "seed_unassigned",
+      "value": "Unassigned"
+    },
+    {
+      "name": "seed_unknown_category",
+      "value": "Unknown Category"
+    },
+    {
+      "name": "seed_prepaid",
+      "value": "Prepaid"
+    },
+    {
+      "name": "seed_prepaid_refund",
+      "value": "Prepaid Refund"
+    },
+    {
+      "name": "seed_prepaid_settled",
+      "value": "Settled"
+    },
+    {
+      "name": "seed_prepaid_pending",
+      "value": "To Be Written Off"
+    },
+    {
+      "name": "accttype_cash",
+      "value": "Cash"
+    },
+    {
+      "name": "accttype_debit_card",
+      "value": "Debit Card"
+    },
+    {
+      "name": "accttype_wechat",
+      "value": "WeChat Balance"
+    },
+    {
+      "name": "accttype_lingqiantong",
+      "value": "WeChat Change Plus"
+    },
+    {
+      "name": "accttype_alipay",
+      "value": "Alipay Balance"
+    },
+    {
+      "name": "accttype_yuebao",
+      "value": "Yu'ebao"
+    },
+    {
+      "name": "accttype_unionpay",
+      "value": "UnionPay"
+    },
+    {
+      "name": "accttype_qq_wallet",
+      "value": "QQ Wallet"
+    },
+    {
+      "name": "accttype_ecny",
+      "value": "Digital RMB"
+    },
+    {
+      "name": "accttype_huawei_wallet",
+      "value": "Huawei Wallet"
+    },
+    {
+      "name": "accttype_pdd_wallet",
+      "value": "Duoduo Wallet"
+    },
+    {
+      "name": "accttype_paypal",
+      "value": "PayPal"
+    },
+    {
+      "name": "accttype_provident",
+      "value": "Housing Fund"
+    },
+    {
+      "name": "accttype_pension",
+      "value": "Pension"
+    },
+    {
+      "name": "accttype_medical",
+      "value": "Medical Insurance"
+    },
+    {
+      "name": "accttype_other_asset",
+      "value": "Other Funds"
+    },
+    {
+      "name": "accttype_bus",
+      "value": "Transit Card"
+    },
+    {
+      "name": "accttype_campus",
+      "value": "Campus Card"
+    },
+    {
+      "name": "accttype_fuel",
+      "value": "Fuel Card"
+    },
+    {
+      "name": "accttype_meal",
+      "value": "Meal Card"
+    },
+    {
+      "name": "accttype_phone",
+      "value": "Phone Credit"
+    },
+    {
+      "name": "accttype_shopping",
+      "value": "Shopping Card"
+    },
+    {
+      "name": "accttype_membership",
+      "value": "Membership Card"
+    },
+    {
+      "name": "accttype_etc",
+      "value": "ETC"
+    },
+    {
+      "name": "accttype_other_stored",
+      "value": "Other Stored Value"
+    },
+    {
+      "name": "accttype_credit_card",
+      "value": "Credit Card"
+    },
+    {
+      "name": "accttype_mybank_loan",
+      "value": "MYbank Loan"
+    },
+    {
+      "name": "accttype_huabei",
+      "value": "Huabei"
+    },
+    {
+      "name": "accttype_jiebei",
+      "value": "Jiebei"
+    },
+    {
+      "name": "accttype_fenfu",
+      "value": "WeChat Fenfu"
+    },
+    {
+      "name": "accttype_weilidai",
+      "value": "Weilidai"
+    },
+    {
+      "name": "accttype_jd_baitiao",
+      "value": "JD Baitiao"
+    },
+    {
+      "name": "accttype_jd_jintiao",
+      "value": "JD Jintiao"
+    },
+    {
+      "name": "accttype_douyin_credit",
+      "value": "Douyin Pay Monthly"
+    },
+    {
+      "name": "accttype_meituan_credit",
+      "value": "Meituan Pay Later"
+    },
+    {
+      "name": "accttype_other_credit",
+      "value": "Other Credit"
+    },
+    {
+      "name": "accttype_stock",
+      "value": "Stocks"
+    },
+    {
+      "name": "accttype_fund",
+      "value": "Funds"
+    },
+    {
+      "name": "accttype_bond",
+      "value": "Bonds"
+    },
+    {
+      "name": "accttype_futures",
+      "value": "Futures"
+    },
+    {
+      "name": "accttype_gold",
+      "value": "Gold"
+    },
+    {
+      "name": "accttype_investment",
+      "value": "Other Investments"
+    },
+    {
+      "name": "accttype_other_property",
+      "value": "Other Assets"
+    },
+    {
+      "name": "accttype_group_funds",
+      "value": "Funds"
+    },
+    {
+      "name": "accttype_group_stored",
+      "value": "Stored Value"
+    },
+    {
+      "name": "accttype_group_credit",
+      "value": "Credit"
+    },
+    {
+      "name": "accttype_group_other",
+      "value": "Other"
+    },
+    {
+      "name": "keyboard_5",
+      "value": "Clear"
+    },
+    {
+      "name": "recovery_max_refund",
+      "value": "You can refund up to %1$s %2$s this time"
+    },
+    {
+      "name": "recovery_max_reimburse",
+      "value": "You can reimburse up to %1$s %2$s this time"
+    },
+    {
+      "name": "recovery_hint_refund",
+      "value": "Refund up to %1$s %2$s"
+    },
+    {
+      "name": "recovery_hint_reimburse",
+      "value": "Reimburse up to %1$s %2$s"
+    },
+    {
+      "name": "recovery_delete_refund",
+      "value": "Delete this refund of %1$s %2$s? The account balance, expenses, and budget will be restored together."
+    },
+    {
+      "name": "recovery_delete_reimburse",
+      "value": "Delete this reimbursement of %1$s %2$s? The account balance, expenses, and budget will be restored together."
+    },
+    {
+      "name": "recovery_edit_refund",
+      "value": "Edit refund %1$s, %2$s, %3$s"
+    },
+    {
+      "name": "recovery_edit_reimburse",
+      "value": "Edit reimbursement %1$s, %2$s, %3$s"
+    },
+    {
+      "name": "catmgmt_count",
+      "value": "%1$d "
+    },
+    {
+      "name": "detail_attachments_count",
+      "value": "%1$d"
+    },
+    {
+      "name": "stat_entry_count",
+      "value": "%1$d entries"
+    },
+    {
+      "name": "currency_cny",
+      "value": "Chinese Yuan"
+    },
+    {
+      "name": "currency_usd",
+      "value": "US Dollar"
+    },
+    {
+      "name": "currency_eur",
+      "value": "Euro"
+    },
+    {
+      "name": "currency_hkd",
+      "value": "Hong Kong Dollar"
+    },
+    {
+      "name": "currency_jpy",
+      "value": "Japanese Yen"
+    },
+    {
+      "name": "currency_gbp",
+      "value": "British Pound"
+    },
+    {
+      "name": "currency_aud",
+      "value": "Australian Dollar"
+    },
+    {
+      "name": "currency_cad",
+      "value": "Canadian Dollar"
+    },
+    {
+      "name": "currency_sgd",
+      "value": "Singapore Dollar"
+    },
+    {
+      "name": "currency_krw",
+      "value": "South Korean Won"
+    },
+    {
+      "name": "currency_chf",
+      "value": "Swiss Franc"
+    },
+    {
+      "name": "currency_thb",
+      "value": "Thai Baht"
+    },
+    {
+      "name": "currency_nzd",
+      "value": "New Zealand Dollar"
+    },
+    {
+      "name": "currency_myr",
+      "value": "Malaysian Ringgit"
+    },
+    {
+      "name": "currency_idr",
+      "value": "Indonesian Rupiah"
+    },
+    {
+      "name": "currency_inr",
+      "value": "Indian Rupee"
+    },
+    {
+      "name": "currency_php",
+      "value": "Philippine Peso"
+    },
+    {
+      "name": "currency_brl",
+      "value": "Brazilian Real"
+    },
+    {
+      "name": "currency_czk",
+      "value": "Czech Koruna"
+    },
+    {
+      "name": "currency_dkk",
+      "value": "Danish Krone"
+    },
+    {
+      "name": "currency_huf",
+      "value": "Hungarian Forint"
+    },
+    {
+      "name": "currency_ils",
+      "value": "Israeli New Shekel"
+    },
+    {
+      "name": "currency_isk",
+      "value": "Icelandic Króna"
+    },
+    {
+      "name": "currency_mxn",
+      "value": "Mexican Peso"
+    },
+    {
+      "name": "currency_nok",
+      "value": "Norwegian Krone"
+    },
+    {
+      "name": "currency_pln",
+      "value": "Polish Złoty"
+    },
+    {
+      "name": "currency_ron",
+      "value": "Romanian Leu"
+    },
+    {
+      "name": "currency_sek",
+      "value": "Swedish Krona"
+    },
+    {
+      "name": "currency_try",
+      "value": "Turkish Lira"
+    },
+    {
+      "name": "currency_zar",
+      "value": "South African Rand"
     }
   ]
 }

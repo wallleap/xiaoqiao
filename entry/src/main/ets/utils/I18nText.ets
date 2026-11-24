@@ -10,6 +10,16 @@ export class I18nText {
     try { return I18nText.context?.resourceManager.getStringSync(res.id) ?? ''; } catch (_) { return ''; }
   }
 
+  /** 按位置替换 %1$s／%1$d 形式占位符；不依赖 SDK 变参重载行为。 */
+  static format(res: Resource, ...args: Array<string | number>): string {
+    let text = I18nText.get(res);
+    args.forEach((arg: string | number, index: number) => {
+      const token = String(arg);
+      text = text.replaceAll(`%${index + 1}$s`, token).replaceAll(`%${index + 1}$d`, token);
+    });
+    return text;
+  }
+
   static isEnglish(): boolean {
     try {
       let language: string = i18n.System.getAppPreferredLanguage();

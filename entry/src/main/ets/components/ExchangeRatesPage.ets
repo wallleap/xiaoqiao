@@ -11,6 +11,7 @@ import { ExchangeRateRow, queryExchangeRates, filterExchangeRates, exchangeRateR
 import { ApiInfo } from '../utils/ApiInfo';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
+import { SeedNames } from '../utils/SeedNames';
 
 const BASE_SELECTOR_ID = 'exchange-base-selector';
 
@@ -215,7 +216,7 @@ export struct ExchangeRatesPage {
             Button({ type: ButtonType.Normal, stateEffect: false }) {
               Column({ space: 4 }) {
                 CurrencyFlagBadge({ currencyCode: currency.code, flagWidth: 32, refreshToken: this.configVersion })
-                Text(currency.name).fontSize('12fp').minFontSize('10fp').maxFontSize('12fp').maxLines(2)
+                Text(SeedNames.currency(currency.code, currency.name)).fontSize('12fp').minFontSize('10fp').maxFontSize('12fp').maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Center).width('100%').height(30 * this.baseGridFontScale)
                   .fontColor(this.baseCode === currency.code ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
                 Text(currency.code).fontSize('11fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_secondary'))
@@ -225,7 +226,7 @@ export struct ExchangeRatesPage {
               .border({ width: 1, color: this.baseCode === currency.code ? $r('app.color.xq_brand') : Color.Transparent })
               .borderRadius(14).clip(true)
               .id('exchange-base-' + currency.code)
-              .accessibilityText(currency.name + ' ' + currency.code + (this.baseCode === currency.code ? $r('app.string.fx_12') : ''))
+              .accessibilityText(SeedNames.currency(currency.code, currency.name) + ' ' + currency.code + (this.baseCode === currency.code ? $r('app.string.fx_12') : ''))
               .onClick(() => { this.selectBase(CURRENCIES.findIndex((item: CurrencyDefinition) => item.code === currency.code)); })
           }.height(100 + 44 * (this.baseGridFontScale - 1)).borderRadius(14).clip(true)
         }, (currency: CurrencyDefinition) => currency.code + ':' + this.configVersion.toString())
@@ -248,24 +249,24 @@ export struct ExchangeRatesPage {
         Button({ type: ButtonType.Capsule, stateEffect: false }) {
           Row({ space: 6 }) {
             CurrencyFlagBadge({ currencyCode: this.baseCode, flagWidth: 24, refreshToken: this.configVersion })
-            Text(this.baseCode + ' · ' + currencyDefinition(this.baseCode).name).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+            Text(this.baseCode + ' · ' + SeedNames.currency(this.baseCode, currencyDefinition(this.baseCode).name)).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
             Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_primary'))
           }
         }.height(36).padding({ left: 12, right: 12 })
           .backgroundColor(this.actionMaterial === undefined ? $r('app.color.xq_app_surface_card') : Color.Transparent)
           .systemMaterial(this.actionMaterial).onClick(() => { this.chooseBase(); })
-          .accessibilityText(I18nText.get($r('app.string.fx_14')) + currencyDefinition(this.baseCode).name).id(BASE_SELECTOR_ID)
+          .accessibilityText(I18nText.get($r('app.string.fx_14')) + SeedNames.currency(this.baseCode, currencyDefinition(this.baseCode).name)).id(BASE_SELECTOR_ID)
       } else {
         Button({ type: ButtonType.Capsule, stateEffect: false }) {
           Row({ space: 6 }) {
             CurrencyFlagBadge({ currencyCode: this.baseCode, flagWidth: 24, refreshToken: this.configVersion })
-            Text(this.baseCode + ' · ' + currencyDefinition(this.baseCode).name).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+            Text(this.baseCode + ' · ' + SeedNames.currency(this.baseCode, currencyDefinition(this.baseCode).name)).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
             Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_primary'))
           }
         }.height(36).padding({ left: 12, right: 12 })
           .backgroundColor($r('app.color.xq_app_surface_card'))
           .onClick(() => { this.chooseBase(); })
-          .accessibilityText(I18nText.get($r('app.string.fx_14')) + currencyDefinition(this.baseCode).name).id(BASE_SELECTOR_ID)
+          .accessibilityText(I18nText.get($r('app.string.fx_14')) + SeedNames.currency(this.baseCode, currencyDefinition(this.baseCode).name)).id(BASE_SELECTOR_ID)
       }
     }.width('100%').height(52)
   }

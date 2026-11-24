@@ -9,6 +9,7 @@ import { CategoryCommand, CategoryOrderItem, CategoryProfile, CategoryPrepaidRef
 import { categoryIcon, categoryIconKey } from '../presentation/ledger/CategoryIcons';
 import { COLORFUL_CATEGORY_ICONS, ColorfulCategoryIcon } from '../presentation/ledger/ColorfulCategoryIcons';
 import { I18nText } from '../utils/I18nText';
+import { SeedNames } from '../utils/SeedNames';
 
 const CATEGORY_PARENT_ID = 'category-parent';
 
@@ -150,21 +151,21 @@ export struct CategoryManagementPage {
   }
 
   private categoryPath(item: CategoryProfile): string {
-    const names: string[] = [item.name];
+    const names: string[] = [SeedNames.category(item.name)];
     const visited: Set<string> = new Set<string>([item.id]);
     let parentId = item.parentId;
     while (parentId.length > 0 && !visited.has(parentId)) {
       visited.add(parentId);
       const parent = this.values.find((value: CategoryProfile) => value.id === parentId);
       if (parent === undefined) { break; }
-      names.unshift(parent.name); parentId = parent.parentId;
+      names.unshift(SeedNames.category(parent.name)); parentId = parent.parentId;
     }
     return names.join(' / ');
   }
 
   private browsingTitle(): string {
     const parent = this.values.find((item: CategoryProfile) => item.id === this.browsingParentId);
-    return this.browsingParentId.length === 0 ? I18nText.get($r('app.string.catmgmt_2')) : parent?.name || I18nText.get($r('app.string.catmgmt_3'));
+    return this.browsingParentId.length === 0 ? I18nText.get($r('app.string.catmgmt_2')) : SeedNames.category(parent?.name || '') || I18nText.get($r('app.string.catmgmt_3'));
   }
 
   private hasArchivedDescendants(item: CategoryProfile): boolean {
@@ -333,9 +334,9 @@ export struct CategoryManagementPage {
 
   private remove(item: CategoryProfile): void {
     if (this.interactionLocked() || this.workspace === undefined) { return; }
-    this.busy = true; this.error = ''; this.prepaidReferences = []; this.blockedCategoryName = item.name;
+    this.busy = true; this.error = ''; this.prepaidReferences = []; this.blockedCategoryName = SeedNames.category(item.name);
     this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.catmgmt_10'),
-      message: I18nText.get($r('app.string.catmgmt_11')) + item.name + I18nText.get($r('app.string.catmgmt_12')),
+      message: I18nText.get($r('app.string.catmgmt_11')) + SeedNames.category(item.name) + I18nText.get($r('app.string.catmgmt_12')),
       buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') }, { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
     }).then(async (result) => {
       if (result.index !== 1 || this.workspace === undefined) { return; }
@@ -466,16 +467,16 @@ export struct CategoryManagementPage {
       Row({ space: 10 }) {
         CategoryIconBadge({ icon: categoryIcon(item.iconKey, item.kind === 'income'), badgeSize: 44, glyphSize: 30 })
         Column({ space: 4 }) {
-          Text(item.name).fontSize('16fp').fontWeight(FontWeight.Medium)
+          Text(SeedNames.category(item.name)).fontSize('16fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           if (this.childCount(item) > 0) {
-            Text(`${this.childCount(item)} 个` + (this.showArchived ? $r('app.string.catmgmt_31') : $r('app.string.catmgmt_3'))).fontSize('11fp')
+            Text(I18nText.format($r('app.string.catmgmt_count'), this.childCount(item)) + (this.showArchived ? $r('app.string.catmgmt_31') : $r('app.string.catmgmt_3'))).fontSize('11fp')
               .fontColor($r('app.color.xq_font_tertiary')).maxLines(1)
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         Image($r('app.media.lucide_chevron_right1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary'))
       }.layoutWeight(1).height('100%').alignItems(VerticalAlign.Center)
-        .onClick(() => { this.enterChildren(item); }).accessibilityText(item.name + I18nText.get($r('app.string.catmgmt_32')))
+        .onClick(() => { this.enterChildren(item); }).accessibilityText(SeedNames.category(item.name) + I18nText.get($r('app.string.catmgmt_32')))
       Button($r('app.string.catmgmt_33'), { type: ButtonType.Capsule }).height(32).fontSize('12fp').padding({ left: 12, right: 12 })
         .enabled(!this.interactionLocked()).backgroundColor($r('app.color.xq_app_surface_keyboard'))
         .fontColor($r('app.color.xq_font_emphasize')).onClick(() => { this.beginEdit(item); }).id('category-edit-' + item.id)

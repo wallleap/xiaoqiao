@@ -1,6 +1,8 @@
 import { MonthlyBudget } from '../../domain/model/MonthlyBudget';
 import { relationalStore } from '@kit.ArkData';
 import { Diag } from '../Diag';
+import { SeedNames } from '../../utils/SeedNames';
+import { I18nText } from '../../utils/I18nText';
 import { LedgerStatistics, StatisticsBucket, StatisticsBucketUnit, StatisticsBudgetCategory,
   StatisticsCategory, StatisticsEntry, StatisticsKind, StatisticsTagCategory } from '../../domain/model/LedgerStatistics';
 
@@ -277,11 +279,11 @@ export class RdbStatisticsRepository {
       }
       if (entry.kind === 'transfer') {
         const current = categoryTotals.get(TRANSFER_FEE_KEY);
-        categoryTotals.set(TRANSFER_FEE_KEY, { key: TRANSFER_FEE_KEY, name: '转账手续费', iconKey: 'transfer',
+        categoryTotals.set(TRANSFER_FEE_KEY, { key: TRANSFER_FEE_KEY, name: I18nText.get($r('app.string.seed_transfer_fee')), iconKey: 'transfer',
           amount: (current?.amount || BigInt(0)) + amount });
         if (kind === 'expense' && entry.feeInBudget) {
           const assigned = budgetTotals.get(UNASSIGNED_KEY);
-          budgetTotals.set(UNASSIGNED_KEY, { key: UNASSIGNED_KEY, name: '未分配', colorKey: 'neutral',
+          budgetTotals.set(UNASSIGNED_KEY, { key: UNASSIGNED_KEY, name: I18nText.get($r('app.string.seed_unassigned')), colorKey: 'neutral',
             amount: (assigned?.amount || BigInt(0)) + amount });
         }
         continue;
@@ -289,14 +291,14 @@ export class RdbStatisticsRepository {
       const category = this.rootCategory(entry.categoryId, categories);
       if (category !== undefined) {
         const current = categoryTotals.get(category.id);
-        categoryTotals.set(category.id, { key: category.id, name: category.name, iconKey: category.iconKey,
+        categoryTotals.set(category.id, { key: category.id, name: SeedNames.category(category.name), iconKey: category.iconKey,
           amount: (current?.amount || BigInt(0)) + amount });
       }
       if (kind === 'expense' && entry.kind === 'expense' && entry.includeInBudget) {
         const nature = entry.natureId.length > 0 ? natures.get(entry.natureId) : undefined;
         const natureKey = nature?.id || UNASSIGNED_KEY;
         const current = budgetTotals.get(natureKey);
-        budgetTotals.set(natureKey, { key: natureKey, name: nature?.name || '未分配',
+        budgetTotals.set(natureKey, { key: natureKey, name: nature !== undefined ? SeedNames.nature(nature.name) : I18nText.get($r('app.string.seed_unassigned')),
           colorKey: nature?.colorKey || 'neutral', amount: (current?.amount || BigInt(0)) + amount });
       }
     }
@@ -349,12 +351,12 @@ export class RdbStatisticsRepository {
       const amount = this.effectiveAmount(entry, kind);
       if (amount === BigInt(0)) { continue; }
       let entryKey = TRANSFER_FEE_KEY;
-      let entryName = '转账手续费';
+      let entryName = I18nText.get($r('app.string.seed_transfer_fee'));
       let iconKey = 'transfer';
       if (entry.kind !== 'transfer') {
         const category = this.rootCategory(entry.categoryId, categories);
         entryKey = category?.id || '';
-        entryName = category?.name || '未知分类';
+        entryName = category !== undefined && category.name.length > 0 ? SeedNames.category(category.name) : I18nText.get($r('app.string.seed_unknown_category'));
         iconKey = category?.iconKey || 'other';
       }
       if (categoryKey.length > 0 && categoryKey !== entryKey) { continue; }

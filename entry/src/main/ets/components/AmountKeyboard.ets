@@ -7,7 +7,7 @@ export struct AmountKeyboard {
   @Prop prefix: string = 'amount';
   @Prop disabled: boolean = false;
   @Prop canSubmit: boolean = true;
-  @Prop submitLabel: string = '保存';
+  @Prop submitLabel: string = I18nText.get($r('app.string.budget_6'));
   @BuilderParam accessory: () => void = emptyKeyboardSlot;
   @BuilderParam footer: () => void = emptyKeyboardSlot;
   onDismiss: () => void = () => {};
@@ -45,14 +45,14 @@ export struct AmountKeyboard {
                   $r('app.media.lucide_minus1') : $r('app.media.lucide_delete1'))
                   .width(24).height(24).fillColor($r('app.color.xq_icon_primary'))
               } else {
-                Text(key === '保存' ? this.submitLabel : key)
+                Text(key === '保存' ? this.submitLabel : key === '清空' ? I18nText.get($r('app.string.keyboard_5')) : key)
                   .fontSize(key === '保存' || key === '清空' ? '16fp' : '24fp')
                   .fontFamily(key === '保存' || key === '清空' ? '' : 'XiaoQiaoDINMedium')
                   .fontWeight(FontWeight.Medium)
                   .fontColor(key === '保存' ? Color.White : $r('app.color.xq_font_primary'))
               }
             }.id(this.prefix + '-key-' + key).layoutWeight(1).height(48).borderRadius(12)
-              .accessibilityText(key === '+' ? I18nText.get($r('app.string.keyboard_2')) : key === '−' ? I18nText.get($r('app.string.keyboard_3')) : key === '⌫' ? I18nText.get($r('app.string.keyboard_4')) : key)
+              .accessibilityText(key === '+' ? I18nText.get($r('app.string.keyboard_2')) : key === '−' ? I18nText.get($r('app.string.keyboard_3')) : key === '⌫' ? I18nText.get($r('app.string.keyboard_4')) : key === '清空' ? I18nText.get($r('app.string.keyboard_5')) : key)
               .backgroundColor(key === '保存' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_keyboard'))
               .fontColor(key === '保存' ? Color.White : $r('app.color.xq_font_primary'))
               .enabled(!this.disabled && (key !== '保存' || this.canSubmit))

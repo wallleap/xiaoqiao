@@ -8,6 +8,7 @@ import { CurrencyFlagBadge } from './CurrencyFlagBadge';
 import { ExchangeRateField } from './ExchangeRateField';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
+import { SeedNames } from '../utils/SeedNames';
 
 @Component
 export struct CurrencyManagerSheet {
@@ -107,7 +108,8 @@ export struct CurrencyManagerSheet {
     return this.profiles.find((item: CurrencyProfile) => item.code === code)?.enabled ?? false;
   }
   private profileName(code: string): string {
-    return this.profiles.find((item: CurrencyProfile) => item.code === code)?.name || code;
+    const profile = this.profiles.find((item: CurrencyProfile) => item.code === code);
+    return profile === undefined ? code : SeedNames.currency(profile.code, profile.name);
   }
 
   private async save(): Promise<void> {

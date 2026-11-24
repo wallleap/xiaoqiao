@@ -193,7 +193,8 @@ export struct ExpenseRecoveryPanel {
       amount.toSafeMinorNumber();
       if (amount.minor <= BigInt(0)) { this.amountError = I18nText.get($r('app.string.recovery_6')); return undefined; }
       if (amount.minor > this.available()) {
-        this.amountError = `本次最多可${this.kind === 'refund' ? '退' : '报销'} ${this.entry.currencyCode} ${this.decimal(this.available().toString())}`;
+        this.amountError = I18nText.format(this.kind === 'refund' ? $r('app.string.recovery_max_refund') : $r('app.string.recovery_max_reimburse'),
+          this.entry.currencyCode, this.decimal(this.available().toString()));
         return undefined;
       }
       return amount;
@@ -253,7 +254,8 @@ export struct ExpenseRecoveryPanel {
     let confirmed = false;
     try {
       const choice = await this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.recovery_9'),
-        message: `删除这笔${item.kind === 'refund' ? '退款' : '报销'} ${this.entry.currencyCode} ${this.decimal(item.amountMinor)}？账户余额、支出和预算会同步恢复。`,
+        message: item.kind === 'refund' ? $r('app.string.recovery_delete_refund', this.entry.currencyCode, this.decimal(item.amountMinor)) :
+          $r('app.string.recovery_delete_reimburse', this.entry.currencyCode, this.decimal(item.amountMinor)),
         buttons: [{ text: $r('app.string.calib_9'), color: '#666666' }, { text: $r('app.string.catmgmt_13'), color: '#E84026' }] });
       confirmed = choice.index === 1;
     } catch (_) { return; }
@@ -323,7 +325,8 @@ export struct ExpenseRecoveryPanel {
                 onChange: () => { this.amountError = ''; this.formError = ''; } }).layoutWeight(1)
             }.width('100%').alignItems(VerticalAlign.Bottom)
             Row({ space: 8 }) {
-              Text(`最多可${this.kind === 'refund' ? '退' : '报销'} ${this.entry.currencyCode} ${this.decimal(this.available().toString())}`)
+              Text(this.kind === 'refund' ? $r('app.string.recovery_hint_refund', this.entry.currencyCode, this.decimal(this.available().toString())) :
+                $r('app.string.recovery_hint_reimburse', this.entry.currencyCode, this.decimal(this.available().toString())))
                 .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
               Button($r('app.string.recovery_13'), { type: ButtonType.Capsule }).height(32).padding({ left: 10, right: 10 }).fontSize('12fp')
                 .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
@@ -418,7 +421,8 @@ export struct ExpenseRecoveryPanel {
               .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
           }
         }.width('100%').padding(14).borderRadius(14).backgroundColor($r('app.color.xq_app_surface_page'))
-          .accessibilityText(`编辑${item.kind === 'refund' ? '退款' : '报销'} ${this.decimal(item.amountMinor)}元，${this.receiptTime(item)}，${item.accountName}`)
+          .accessibilityText(item.kind === 'refund' ? $r('app.string.recovery_edit_refund', this.decimal(item.amountMinor), this.receiptTime(item), item.accountName) :
+            $r('app.string.recovery_edit_reimburse', this.decimal(item.amountMinor), this.receiptTime(item), item.accountName))
           .onClick(() => { this.open(item.kind, item); }).id('recovery-item-' + item.id)
       }, (item: ExpenseRecovery) => item.id + ':' + item.revision)
     }.width('100%').padding({ top: (this.entry.recoveries || []).length > 0 ? 16 : 0,

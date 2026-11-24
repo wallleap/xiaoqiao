@@ -2,6 +2,7 @@ import { relationalStore } from '@kit.ArkData';
 import { SavedLedgerEntry } from '../../domain/model/LedgerSnapshot';
 import { LedgerSearchCursor, LedgerSearchPageResult, LedgerFlowQuery, LedgerFlowPage, LedgerFlowDay } from '../../domain/model/LedgerSearch';
 import { prepaidEntryContext } from '../../domain/model/Prepaid';
+import { SeedNames } from '../../utils/SeedNames';
 import { Diag } from '../Diag';
 
 // The three branches share the same column order. No month filter, resource handles or writes.
@@ -50,7 +51,7 @@ export class RdbLedgerSearch {
       const recovery = kind === 'refund' || kind === 'reimbursement';
       const entry: SavedLedgerEntry = {
         id: rows.getString(0), occurredAtMs: rows.getLong(1), date: rows.getString(2), offsetMinutes: rows.getLong(3),
-        note: rows.getString(5), category: rows.getString(6), iconKey: rows.getString(7), account: rows.getString(8), accountId: rows.getString(9),
+        note: rows.getString(5), category: SeedNames.category(rows.getString(6)), iconKey: rows.getString(7), account: SeedNames.account(rows.getString(8)), accountId: rows.getString(9),
         toAccount: rows.getString(10), minor: rows.getString(11), grossMinor: rows.getString(12), discountMinor: rows.getString(13),
         income: kind === 'income', transfer: kind === 'transfer', expenseMinor: rows.getString(18), transferPurpose: rows.getString(19),
         reimbursementPending: rows.getString(28) === 'pending', recoveredMinor: rows.getString(25), reimbursedMinor: rows.getString(26), refundedMinor: rows.getString(27),
@@ -61,7 +62,7 @@ export class RdbLedgerSearch {
       if (recovery) { entry.recoveryKind = kind; entry.originalEntryId = rows.getString(22); }
       if (prepaid) {
         entry.prepaidId = rows.getString(20); entry.prepaidKind = kind === 'prepaid_refund' ? 'refund' : 'fund';
-        entry.prepaidStatus = entry.prepaidKind === 'refund' ? '预付款退款' : BigInt(rows.getString(21)) === BigInt(0) ? '已结清' : '待核销';
+        entry.prepaidStatus = SeedNames.prepaidStatus(entry.prepaidKind === 'refund' ? '预付款退款' : BigInt(rows.getString(21)) === BigInt(0) ? '已结清' : '待核销');
         const context = prepaidEntryContext(rows.getString(22));
         entry.tagNames = context?.tagNames || [];
       }
