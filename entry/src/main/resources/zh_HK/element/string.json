@@ -4025,6 +4025,26 @@
       "value": "收支轉帳顏色"
     },
     {
+      "name": "tcolor_red",
+      "value": "紅色"
+    },
+    {
+      "name": "tcolor_orange",
+      "value": "橙色"
+    },
+    {
+      "name": "tcolor_green",
+      "value": "綠色"
+    },
+    {
+      "name": "tcolor_blue",
+      "value": "藍色"
+    },
+    {
+      "name": "tcolor_black",
+      "value": "黑色"
+    },
+    {
       "name": "webdav_1",
       "value": "無法讀取連線資訊，請重新填寫並儲存。"
     },

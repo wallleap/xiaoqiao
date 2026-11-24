@@ -4025,6 +4025,26 @@
       "value": "수입·지출·이체 색상"
     },
     {
+      "name": "tcolor_red",
+      "value": "빨강"
+    },
+    {
+      "name": "tcolor_orange",
+      "value": "주황"
+    },
+    {
+      "name": "tcolor_green",
+      "value": "초록"
+    },
+    {
+      "name": "tcolor_blue",
+      "value": "파랑"
+    },
+    {
+      "name": "tcolor_black",
+      "value": "검정"
+    },
+    {
       "name": "webdav_1",
       "value": "연결 정보를 읽을 수 없습니다. 다시 입력하고 저장해 주세요."
     },

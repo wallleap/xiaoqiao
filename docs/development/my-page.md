@@ -269,3 +269,7 @@ HdsNavigation 保留 MINI 标题栏、enableComponentSafeArea、avoidLayoutSafeA
 `LanguageSettings` 新增 `JAPANESE=5`、`KOREAN=6` 模式，持久化值 `ja-JP`、`ko-KR`；跟随系统解析 `getSystemLanguage()` 时 `ja*`/`ko*` 前缀分别切日语/韩语；两标签为 HarmonyOS 标准区域目录，无需回退标签。语言菜单在 English 后新增"日本語""한국어"两项（`settings_language_japanese/korean`，六个语言目录均为母语名）。
 
 base/en_US/zh_TW/zh_HK 同步追加两条语言名资源（各 1509 条）；`I18nText` 年月标题 Intl 换算自动产出 "2026年11月"/"2026년 11월" 样式，无需改动。arkts_check 与 devecocli build 通过。未验收项：真机上 `ja-JP`/`ko-KR` 标签与 `ja_JP`/`ko_KR` 目录的匹配、日韩文案在设备上的实际显示效果。
+
+## 2026-11-24：收支转账颜色页颜色名多语言
+
+补漏：TransactionColorsPage 颜色选项文字此前为 `TransactionColors.options()` 内硬编码中文（蓝色/黑色/红色/绿色/橙色），未随语言切换。新增 `tcolor_red/orange/green/blue/black` 资源（六语言各 1514 条，base：红色/橙色/绿色/蓝色/黑色；ja：赤/オレンジ/緑/青/黒；ko：빨강/주황/초록/파랑/검정），`TransactionColors` 移除 `name` 字段并新增 `label(id)` 资源映射，页面文字与无障碍文案改用资源。arkts_check 与 devecocli build 通过。

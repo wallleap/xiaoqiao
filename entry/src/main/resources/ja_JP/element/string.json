@@ -4025,6 +4025,26 @@
       "value": "収支・振替の色"
     },
     {
+      "name": "tcolor_red",
+      "value": "赤"
+    },
+    {
+      "name": "tcolor_orange",
+      "value": "オレンジ"
+    },
+    {
+      "name": "tcolor_green",
+      "value": "緑"
+    },
+    {
+      "name": "tcolor_blue",
+      "value": "青"
+    },
+    {
+      "name": "tcolor_black",
+      "value": "黒"
+    },
+    {
       "name": "webdav_1",
       "value": "接続情報を読み込めません。入力し直して保存してください。"
     },

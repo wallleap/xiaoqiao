@@ -59,13 +59,13 @@ export struct TransactionColorsPage {
             Image($r('app.media.lucide_lock1')).width(14).height(14).fillColor($r('app.color.xq_app_surface_card'))
           }
         }.height(38).width(40)
-        Text(option.name).fontSize('12fp').fontColor($r('app.color.xq_font_primary'))
+        Text(TransactionColors.label(option.id)).fontSize('12fp').fontColor($r('app.color.xq_font_primary'))
       }.width('100%')
     }.width(64).height(76).padding(4).borderRadius(12)
       .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
       .enabled(!this.saving && this.workspace !== undefined && !TransactionColors.disabled(kind,option.id,this.selection))
       .opacity(TransactionColors.disabled(kind,option.id,this.selection) ? 0.35 : 1)
-      .accessibilityText(option.name + (this.selected(kind,option.id) ? $r('app.string.coverpick_4') : TransactionColors.disabled(kind,option.id,this.selection) ? $r('app.string.tcolor_2') : ''))
+      .accessibilityText(I18nText.get(TransactionColors.label(option.id)) + (this.selected(kind,option.id) ? $r('app.string.coverpick_4') : TransactionColors.disabled(kind,option.id,this.selection) ? $r('app.string.tcolor_2') : ''))
       .onClick(() => { this.choose(kind,option.id); }).id('transaction-color-' + kind + '-' + option.id)
   }
   @Builder

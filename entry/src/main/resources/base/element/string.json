@@ -4025,6 +4025,26 @@
       "value": "收支转账颜色"
     },
     {
+      "name": "tcolor_red",
+      "value": "红色"
+    },
+    {
+      "name": "tcolor_orange",
+      "value": "橙色"
+    },
+    {
+      "name": "tcolor_green",
+      "value": "绿色"
+    },
+    {
+      "name": "tcolor_blue",
+      "value": "蓝色"
+    },
+    {
+      "name": "tcolor_black",
+      "value": "黑色"
+    },
+    {
       "name": "webdav_1",
       "value": "无法读取连接信息，请重新填写并保存。"
     },

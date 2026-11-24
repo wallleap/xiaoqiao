@@ -4025,6 +4025,26 @@
       "value": "Income, expense and transfer colors"
     },
     {
+      "name": "tcolor_red",
+      "value": "Red"
+    },
+    {
+      "name": "tcolor_orange",
+      "value": "Orange"
+    },
+    {
+      "name": "tcolor_green",
+      "value": "Green"
+    },
+    {
+      "name": "tcolor_blue",
+      "value": "Blue"
+    },
+    {
+      "name": "tcolor_black",
+      "value": "Black"
+    },
+    {
       "name": "webdav_1",
       "value": "Could not read the connection details. Please re-enter and save them."
     },

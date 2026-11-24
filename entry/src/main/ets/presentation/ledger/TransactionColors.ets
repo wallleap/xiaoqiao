@@ -1,15 +1,24 @@
 export type TransactionColorKind = 'expense' | 'income' | 'transfer';
 export interface TransactionColorSelection { version: number; expense: string; income: string; transfer: string; }
-export interface TransactionColorOption { id: string; name: string; }
+export interface TransactionColorOption { id: string; }
 export const DEFAULT_TRANSACTION_COLORS: string = '{"version":1,"expense":"orange","income":"green","transfer":"black"}';
 export const TRANSACTION_COLOR_STORAGE: string = 'transactionColorSelection';
 
 /** Business colors are separate from brand/action colors. Black follows the readable theme foreground. */
 export class TransactionColors {
   static options(kind: TransactionColorKind): TransactionColorOption[] {
-    if (kind === 'transfer') { return [{ id: 'blue', name: '蓝色' }, { id: 'black', name: '黑色' }]; }
-    if (kind === 'income') { return [{ id: 'red', name: '红色' }, { id: 'green', name: '绿色' }, { id: 'black', name: '黑色' }]; }
-    return [{ id: 'red', name: '红色' }, { id: 'orange', name: '橙色' }, { id: 'green', name: '绿色' }, { id: 'black', name: '黑色' }];
+    if (kind === 'transfer') { return [{ id: 'blue' }, { id: 'black' }]; }
+    if (kind === 'income') { return [{ id: 'red' }, { id: 'green' }, { id: 'black' }]; }
+    return [{ id: 'red' }, { id: 'orange' }, { id: 'green' }, { id: 'black' }];
+  }
+  static label(id: string): Resource {
+    switch (id) {
+      case 'red': return $r('app.string.tcolor_red');
+      case 'orange': return $r('app.string.tcolor_orange');
+      case 'green': return $r('app.string.tcolor_green');
+      case 'blue': return $r('app.string.tcolor_blue');
+      default: return $r('app.string.tcolor_black');
+    }
   }
   static parse(json: string): TransactionColorSelection {
     const value = JSON.parse(json) as TransactionColorSelection;
