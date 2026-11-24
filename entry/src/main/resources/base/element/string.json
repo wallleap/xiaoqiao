@@ -6027,6 +6027,14 @@
     {
       "name": "settings_language_hongkong",
       "value": "繁體中文（香港）"
+    },
+    {
+      "name": "settings_language_japanese",
+      "value": "日本語"
+    },
+    {
+      "name": "settings_language_korean",
+      "value": "한국어"
     }
   ]
 }

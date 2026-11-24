@@ -261,3 +261,11 @@ HdsNavigation 保留 MINI 标题栏、enableComponentSafeArea、avoidLayoutSafeA
 **繁體中文（香港）**：新增 `resources/zh_HK/element/string.json`（1507 条，s2twp 转换后 網路→網絡、軟體→軟件、賬→帳）。`LanguageSettings` 新增 `HONGKONG` 模式（标签 `zh-Hant-HK`，回退 `zh-Hant`）；跟随系统解析含 -hk/-mo 的系统语言切香港繁体。语言菜单第 5 项"繁體中文（香港）"。zh_TW 同步重新生成（1507 条）。
 
 构建通过。`zh-Hant-HK` 与 `zh_HK` 目录的真机匹配未验收；`Intl.DateTimeFormat` 依赖运行时 Intl 支持，已做 try/catch 数值兜底。CSV 导出表头保持中文（导入按中文表头匹配，属数据层约定）。
+
+## 2026-11-24：新增日语与韩语语言
+
+新增 `resources/ja_JP/element/string.json` 与 `resources/ko_KR/element/string.json` 全量 1509 条人工翻译资源，键序与占位符 `%1$s`/`%1$d` 同 base 完全对齐。翻译约定：品牌名"小巧记账"与 en_US 保持一致暂不本地化（英/日/韩文名待用户确定）；语言菜单各语言显示母语名（日本語／한국어）；日韩数量级沿用万/亿 分组（`calendar_40/41`：日 万/億、韩 만/억），`compactBillAmount` 非 English 分支直接兼容；币种、银行、种子分类、账户类型、农历节日/月份、封面色名等全部本地化，中国特有金融产品（花呗/借呗/网商贷/京东白条等）日文保留汉字形（花唄/借唄/京東白条），韩文用音译（후아베이/제베이/징둥 바이타오）。
+
+`LanguageSettings` 新增 `JAPANESE=5`、`KOREAN=6` 模式，持久化值 `ja-JP`、`ko-KR`；跟随系统解析 `getSystemLanguage()` 时 `ja*`/`ko*` 前缀分别切日语/韩语；两标签为 HarmonyOS 标准区域目录，无需回退标签。语言菜单在 English 后新增"日本語""한국어"两项（`settings_language_japanese/korean`，六个语言目录均为母语名）。
+
+base/en_US/zh_TW/zh_HK 同步追加两条语言名资源（各 1509 条）；`I18nText` 年月标题 Intl 换算自动产出 "2026年11月"/"2026년 11월" 样式，无需改动。arkts_check 与 devecocli build 通过。未验收项：真机上 `ja-JP`/`ko-KR` 标签与 `ja_JP`/`ko_KR` 目录的匹配、日韩文案在设备上的实际显示效果。

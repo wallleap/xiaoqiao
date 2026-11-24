@@ -56,7 +56,9 @@ export struct SettingsPage {
       : this.language === AppLanguageMode.ENGLISH ? $r('app.string.settings_language_english')
         : this.language === AppLanguageMode.TRADITIONAL ? $r('app.string.settings_language_traditional')
           : this.language === AppLanguageMode.HONGKONG ? $r('app.string.settings_language_hongkong')
-            : $r('app.string.settings_follow_system');
+            : this.language === AppLanguageMode.JAPANESE ? $r('app.string.settings_language_japanese')
+              : this.language === AppLanguageMode.KOREAN ? $r('app.string.settings_language_korean')
+                : $r('app.string.settings_follow_system');
   }
 
   private selectLanguage(mode: AppLanguageMode): void {
@@ -113,6 +115,12 @@ export struct SettingsPage {
       MenuItem({ content: $r('app.string.settings_language_english') })
         .contentFontColor(this.language === AppLanguageMode.ENGLISH ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         .onClick(() => { this.selectLanguage(AppLanguageMode.ENGLISH); })
+      MenuItem({ content: $r('app.string.settings_language_japanese') })
+        .contentFontColor(this.language === AppLanguageMode.JAPANESE ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectLanguage(AppLanguageMode.JAPANESE); })
+      MenuItem({ content: $r('app.string.settings_language_korean') })
+        .contentFontColor(this.language === AppLanguageMode.KOREAN ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .onClick(() => { this.selectLanguage(AppLanguageMode.KOREAN); })
     }.width(224)
   }
 

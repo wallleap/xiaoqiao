@@ -1,0 +1,6040 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "모듈 설명"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "설명"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "小巧记账"
+    },
+    {
+      "name": "settings_title",
+      "value": "설정"
+    },
+    {
+      "name": "settings_section_appearance",
+      "value": "화면 스타일"
+    },
+    {
+      "name": "settings_dark_mode",
+      "value": "다크 모드"
+    },
+    {
+      "name": "settings_follow_system",
+      "value": "시스템 따라가기"
+    },
+    {
+      "name": "settings_appearance_light",
+      "value": "라이트"
+    },
+    {
+      "name": "settings_appearance_dark",
+      "value": "다크"
+    },
+    {
+      "name": "settings_dark_mode_acc",
+      "value": "다크 모드: %1$s"
+    },
+    {
+      "name": "settings_transaction_colors",
+      "value": "수입·지출·이체 색상"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "언어"
+    },
+    {
+      "name": "settings_app_language",
+      "value": "앱 언어"
+    },
+    {
+      "name": "settings_app_language_acc",
+      "value": "앱 언어: %1$s"
+    },
+    {
+      "name": "settings_language_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "settings_language_english",
+      "value": "English"
+    },
+    {
+      "name": "my_menu_settings",
+      "value": "설정"
+    },
+    {
+      "name": "my_login_incomplete",
+      "value": "로그인이 완료되지 않았습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "my_login_cancelled",
+      "value": "로그인이 취소되었습니다"
+    },
+    {
+      "name": "my_login_identity_failed",
+      "value": "앱 신원 확인에 실패하여 일시적으로 HUAWEI 계정에 로그인할 수 없습니다"
+    },
+    {
+      "name": "my_login_network_unavailable",
+      "value": "네트워크를 사용할 수 없습니다. 연결 후 다시 시도해 주세요"
+    },
+    {
+      "name": "my_stat_days",
+      "value": "기록한 날짜 수"
+    },
+    {
+      "name": "my_stat_entries",
+      "value": "기록 건수"
+    },
+    {
+      "name": "my_stat_net_assets",
+      "value": "순자산"
+    },
+    {
+      "name": "my_member_center",
+      "value": "멤버십 센터"
+    },
+    {
+      "name": "my_open_membership",
+      "value": "멤버십 가입"
+    },
+    {
+      "name": "my_member_center_acc",
+      "value": "VIP, 멤버십 센터"
+    },
+    {
+      "name": "my_open_membership_acc",
+      "value": "VIP, 멤버십 가입"
+    },
+    {
+      "name": "my_huawei_account_user",
+      "value": "HUAWEI 계정 사용자"
+    },
+    {
+      "name": "my_not_signed_in",
+      "value": "로그인되지 않음"
+    },
+    {
+      "name": "my_signing_in",
+      "value": "로그인 중…"
+    },
+    {
+      "name": "my_tap_to_sign_in",
+      "value": "탭하여 HUAWEI 계정으로 로그인"
+    },
+    {
+      "name": "my_view_account_cloud",
+      "value": "HUAWEI 계정 및 클라우드 백업 보기"
+    },
+    {
+      "name": "my_sign_in_huawei",
+      "value": "HUAWEI 계정 로그인"
+    },
+    {
+      "name": "my_usage_error_retry",
+      "value": "%1$s, 탭하여 다시 시도"
+    },
+    {
+      "name": "my_net_assets_error_retry",
+      "value": "순자산: %1$s, 탭하여 다시 시도"
+    },
+    {
+      "name": "my_shortcut_books",
+      "value": "가계부 관리"
+    },
+    {
+      "name": "my_shortcut_categories",
+      "value": "카테고리 설정"
+    },
+    {
+      "name": "my_shortcut_spending_natures",
+      "value": "예산 카테고리"
+    },
+    {
+      "name": "my_shortcut_budget",
+      "value": "예산 수정"
+    },
+    {
+      "name": "my_shortcut_records",
+      "value": "거래 내역"
+    },
+    {
+      "name": "my_shortcut_tags",
+      "value": "사용자 태그"
+    },
+    {
+      "name": "my_shortcut_exchange_rates",
+      "value": "환율 변환"
+    },
+    {
+      "name": "my_nav_import",
+      "value": "거래 가져오기"
+    },
+    {
+      "name": "my_nav_export",
+      "value": "거래 내보내기"
+    },
+    {
+      "name": "my_nav_backup_restore",
+      "value": "백업 및 복원"
+    },
+    {
+      "name": "my_nav_help",
+      "value": "도움말 센터"
+    },
+    {
+      "name": "my_nav_feedback",
+      "value": "의견 보내기"
+    },
+    {
+      "name": "my_nav_about",
+      "value": "앱 정보"
+    },
+    {
+      "name": "adjhist_1",
+      "value": "조정 기록을 일시적으로 불러올 수 없습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "adjhist_2",
+      "value": "기초 잔액과 지난 조정 내역을 기록하며, 수입·지출·예산에는 포함되지 않습니다."
+    },
+    {
+      "name": "adjhist_3",
+      "value": "기초 잔액"
+    },
+    {
+      "name": "adjhist_4",
+      "value": "잔액 조정"
+    },
+    {
+      "name": "adjhist_5",
+      "value": "조정 전"
+    },
+    {
+      "name": "adjhist_6",
+      "value": "조정 후"
+    },
+    {
+      "name": "adjhist_7",
+      "value": "불러오는 중…"
+    },
+    {
+      "name": "adjhist_8",
+      "value": "다시 불러오기"
+    },
+    {
+      "name": "adjhist_9",
+      "value": "조정 기록이 없습니다"
+    },
+    {
+      "name": "adjhist_10",
+      "value": "더 불러오기"
+    },
+    {
+      "name": "adjhist_11",
+      "value": "잔액 조정 기록"
+    },
+    {
+      "name": "bankpick_1",
+      "value": "공상은행"
+    },
+    {
+      "name": "bankpick_2",
+      "value": "농업은행"
+    },
+    {
+      "name": "bankpick_3",
+      "value": "중국은행"
+    },
+    {
+      "name": "bankpick_4",
+      "value": "건설은행"
+    },
+    {
+      "name": "bankpick_5",
+      "value": "교통은행"
+    },
+    {
+      "name": "bankpick_6",
+      "value": "중국우정저축은행"
+    },
+    {
+      "name": "bankpick_7",
+      "value": "초상은행"
+    },
+    {
+      "name": "bankpick_8",
+      "value": "자주 사용"
+    },
+    {
+      "name": "bankpick_9",
+      "value": "기타 은행"
+    },
+    {
+      "name": "bankpick_10",
+      "value": "은행명 또는 약칭 검색"
+    },
+    {
+      "name": "bankpick_11",
+      "value": "일치하는 은행이 없습니다"
+    },
+    {
+      "name": "bankpick_12",
+      "value": "발급 은행 선택"
+    },
+    {
+      "name": "calib_1",
+      "value": "계좌가 보관되었거나 삭제되었거나 일시적으로 읽을 수 없습니다. 잔액을 새로고침하거나 돌아가 주세요"
+    },
+    {
+      "name": "calib_2",
+      "value": "계좌가 보관되었거나 삭제되었거나 일시적으로 읽을 수 없습니다. 계좌 목록으로 돌아가 주세요"
+    },
+    {
+      "name": "calib_3",
+      "value": "현재 잔액과 다른 유효한 금액을 입력해 주세요. 소수 자릿수는 계좌 통화에 맞아야 합니다"
+    },
+    {
+      "name": "calib_4",
+      "value": "잔액을 조정할까요?"
+    },
+    {
+      "name": "calib_5",
+      "value": "\n현재 잔액 "
+    },
+    {
+      "name": "calib_6",
+      "value": "\n조정 후 잔액 "
+    },
+    {
+      "name": "calib_7",
+      "value": "\n조정 차액 "
+    },
+    {
+      "name": "calib_8",
+      "value": "\n수입·지출·예산에는 반영하지 않으며, 과거 기록도 그대로 유지됩니다."
+    },
+    {
+      "name": "calib_9",
+      "value": "취소"
+    },
+    {
+      "name": "calib_10",
+      "value": "조정 확정"
+    },
+    {
+      "name": "calib_11",
+      "value": "계좌 또는 잔액이 변경되었습니다. 잔액을 새로고침한 후 다시 확인해 주세요"
+    },
+    {
+      "name": "calib_12",
+      "value": "조정이 확정되지 않았습니다. 먼저 잔액을 새로고침하고 조정 기록을 확인하여 중복 조작을 피해 주세요"
+    },
+    {
+      "name": "calib_13",
+      "value": "현재 장부 잔액 · "
+    },
+    {
+      "name": "calib_14",
+      "value": "실제 미상환 또는 초과납부 금액"
+    },
+    {
+      "name": "calib_15",
+      "value": "실제 잔액 또는 마이너스 통장 금액"
+    },
+    {
+      "name": "calib_16",
+      "value": "미상환 금액"
+    },
+    {
+      "name": "calib_17",
+      "value": "사용 가능 잔액"
+    },
+    {
+      "name": "calib_18",
+      "value": "초과납부 잔액"
+    },
+    {
+      "name": "calib_19",
+      "value": "마이너스 통장 금액"
+    },
+    {
+      "name": "calib_20",
+      "value": "미리보기"
+    },
+    {
+      "name": "calib_21",
+      "value": "금액이 현재 잔액과 같습니다"
+    },
+    {
+      "name": "calib_22",
+      "value": "조정 차액이 허용 범위를 초과합니다"
+    },
+    {
+      "name": "calib_23",
+      "value": "조정 사유(선택)"
+    },
+    {
+      "name": "calib_24",
+      "value": "조정 후 잔액"
+    },
+    {
+      "name": "calib_25",
+      "value": "조정 차액"
+    },
+    {
+      "name": "calib_26",
+      "value": "미상환·마이너스 금액은 음수 잔액으로 기록됩니다. 수입·지출·예산에는 반영하지 않으며 기초 잔액과 과거 기록도 변경하지 않습니다."
+    },
+    {
+      "name": "calib_27",
+      "value": "불러오는 중"
+    },
+    {
+      "name": "calib_28",
+      "value": "잔액 새로고침"
+    },
+    {
+      "name": "calib_29",
+      "value": "처리 중"
+    },
+    {
+      "name": "calib_30",
+      "value": "미리보기 후 조정"
+    },
+    {
+      "name": "calib_31",
+      "value": "잔액 조정"
+    },
+    {
+      "name": "acctedit_1",
+      "value": "계좌"
+    },
+    {
+      "name": "acctedit_2",
+      "value": "신용카드"
+    },
+    {
+      "name": "acctedit_3",
+      "value": "체크카드"
+    },
+    {
+      "name": "acctedit_4",
+      "value": "계좌 유형 선택"
+    },
+    {
+      "name": "acctedit_5",
+      "value": "추가"
+    },
+    {
+      "name": "acctedit_6",
+      "value": "계좌 편집"
+    },
+    {
+      "name": "acctedit_7",
+      "value": "계좌 이름을 입력해 주세요"
+    },
+    {
+      "name": "acctedit_8",
+      "value": "카드 번호 뒤 4자리는 숫자 4자리로 입력하거나 비워 두세요"
+    },
+    {
+      "name": "acctedit_9",
+      "value": "발급 은행을 선택해 주세요"
+    },
+    {
+      "name": "acctedit_10",
+      "value": "기초 금액을 확인해 주세요: 음수가 아닌 완전한 금액이어야 하고,"
+    },
+    {
+      "name": "acctedit_11",
+      "value": " 최대 "
+    },
+    {
+      "name": "acctedit_12",
+      "value": " 자리의 소수까지 지원되며 금액 상한을 초과할 수 없습니다"
+    },
+    {
+      "name": "acctedit_13",
+      "value": "계좌가 변경되었습니다. 돌아가서 새로고침한 후 편집해 주세요"
+    },
+    {
+      "name": "acctedit_14",
+      "value": "저장이 확정되지 않았습니다. 돌아가서 계좌를 확인하고 중복 추가를 피해 주세요"
+    },
+    {
+      "name": "acctedit_15",
+      "value": "신용 계좌 유형은 변경할 수 있으며 기존 잔액은 유지됩니다"
+    },
+    {
+      "name": "acctedit_16",
+      "value": "자산 계좌 유형은 변경할 수 있으며 기존 잔액은 유지됩니다"
+    },
+    {
+      "name": "acctedit_17",
+      "value": "계좌 이름 (예: 위챗페이 잔액)"
+    },
+    {
+      "name": "acctedit_18",
+      "value": "통화 · "
+    },
+    {
+      "name": "acctedit_19",
+      "value": "계좌 유형 · "
+    },
+    {
+      "name": "acctedit_20",
+      "value": "자산 계좌"
+    },
+    {
+      "name": "acctedit_21",
+      "value": "부채 계좌"
+    },
+    {
+      "name": "acctedit_22",
+      "value": "발급 은행 · "
+    },
+    {
+      "name": "acctedit_23",
+      "value": "카드 번호 뒤 4자리(선택)"
+    },
+    {
+      "name": "acctedit_24",
+      "value": "메모(선택)"
+    },
+    {
+      "name": "acctedit_25",
+      "value": "기초 미상환 금액 · "
+    },
+    {
+      "name": "acctedit_26",
+      "value": "기초 잔액 · "
+    },
+    {
+      "name": "acctedit_27",
+      "value": "현재 잔액 · "
+    },
+    {
+      "name": "acctedit_28",
+      "value": "미상환 금액을 입력하면 음수 잔액으로 순자산에 반영됩니다"
+    },
+    {
+      "name": "acctedit_29",
+      "value": "기초 잔액은 수입이나 예산에 포함되지 않습니다"
+    },
+    {
+      "name": "acctedit_30",
+      "value": "잔액은 기록에 따라 변동되며, 조정 내역은 별도로 보관됩니다"
+    },
+    {
+      "name": "acctedit_31",
+      "value": "조정 기록"
+    },
+    {
+      "name": "acctedit_32",
+      "value": "먼저 계좌 정보를 저장한 후 잔액을 조정해 주세요"
+    },
+    {
+      "name": "acctedit_33",
+      "value": "총자산 포함"
+    },
+    {
+      "name": "acctedit_34",
+      "value": "자산 페이지의 순자산 집계에 반영됩니다"
+    },
+    {
+      "name": "acctedit_35",
+      "value": "다시 사용"
+    },
+    {
+      "name": "acctedit_36",
+      "value": "계좌 보관"
+    },
+    {
+      "name": "acctedit_37",
+      "value": "저장 중"
+    },
+    {
+      "name": "acctedit_38",
+      "value": "계좌 저장"
+    },
+    {
+      "name": "accksort_1",
+      "value": "이 정렬을 버릴까요?"
+    },
+    {
+      "name": "accksort_2",
+      "value": "정렬 순서가 아직 저장되지 않았습니다. 나가면 원래 순서가 유지됩니다."
+    },
+    {
+      "name": "accksort_3",
+      "value": "정렬 계속"
+    },
+    {
+      "name": "accksort_4",
+      "value": "버리기"
+    },
+    {
+      "name": "accksort_5",
+      "value": "정렬이 저장되지 않아 계좌가 변경되었을 수 있습니다. 돌아간 후 정렬을 다시 시작해 주세요."
+    },
+    {
+      "name": "accksort_6",
+      "value": "계좌를 길게 눌러 드래그해 정렬합니다. 저장 후 자산 목록과 기록 시 계좌 선택에 적용됩니다."
+    },
+    {
+      "name": "accksort_7",
+      "value": ", 길게 눌러 드래그해 정렬"
+    },
+    {
+      "name": "accksort_8",
+      "value": "정렬은 사용 중인 계좌가 2개 이상일 때만 필요합니다"
+    },
+    {
+      "name": "accksort_9",
+      "value": "저장 중…"
+    },
+    {
+      "name": "accksort_10",
+      "value": "정렬 저장"
+    },
+    {
+      "name": "accksort_11",
+      "value": "계좌 정렬"
+    },
+    {
+      "name": "accounts_1",
+      "value": "정렬"
+    },
+    {
+      "name": "accounts_2",
+      "value": "사용 중"
+    },
+    {
+      "name": "accounts_3",
+      "value": "보관됨"
+    },
+    {
+      "name": "accounts_4",
+      "value": "메뉴를 일시적으로 열 수 없습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "accounts_5",
+      "value": "총자산"
+    },
+    {
+      "name": "accounts_6",
+      "value": "총부채"
+    },
+    {
+      "name": "accounts_7",
+      "value": "계좌를 불러오는 중…"
+    },
+    {
+      "name": "accounts_8",
+      "value": "순자산 · CNY"
+    },
+    {
+      "name": "accounts_9",
+      "value": " · 참고 환율로 평가"
+    },
+    {
+      "name": "accounts_10",
+      "value": "외화 환율을 일시적으로 사용할 수 없어 순자산 평가 대기 중:"
+    },
+    {
+      "name": "accounts_11",
+      "value": "보관된 계좌"
+    },
+    {
+      "name": "accounts_12",
+      "value": "내 계좌"
+    },
+    {
+      "name": "accounts_13",
+      "value": "보관된 계좌가 없습니다"
+    },
+    {
+      "name": "accounts_14",
+      "value": "첫 계좌를 추가해 보세요"
+    },
+    {
+      "name": "accounts_15",
+      "value": "보관한 계좌는 여기에 표시됩니다"
+    },
+    {
+      "name": "accounts_16",
+      "value": "현금, 은행 카드, 미상환 금액을 기록하세요"
+    },
+    {
+      "name": "accounts_17",
+      "value": " · 총자산 미포함"
+    },
+    {
+      "name": "accounts_18",
+      "value": "자산"
+    },
+    {
+      "name": "accounts_19",
+      "value": "계좌 추가"
+    },
+    {
+      "name": "accounts_20",
+      "value": "더보기"
+    },
+    {
+      "name": "keyboard_1",
+      "value": "키보드 닫기"
+    },
+    {
+      "name": "keyboard_2",
+      "value": "더하기"
+    },
+    {
+      "name": "keyboard_3",
+      "value": "빼기"
+    },
+    {
+      "name": "keyboard_4",
+      "value": "한 자리 삭제"
+    },
+    {
+      "name": "amounttext_1",
+      "value": "전체 금액"
+    },
+    {
+      "name": "amounttext_2",
+      "value": "확인"
+    },
+    {
+      "name": "backup_1",
+      "value": "백업 저장 중…"
+    },
+    {
+      "name": "backup_2",
+      "value": "복원 전 사본이 저장되었습니다"
+    },
+    {
+      "name": "backup_3",
+      "value": "로컬 백업이 저장되었습니다"
+    },
+    {
+      "name": "backup_4",
+      "value": "백업 파일 크기 또는 리소스 수가 제한을 충족하지 않습니다. 비어 있지 않은 파일, 최대 32 MiB의 전체 패키지, 최대 2046개의 리소스를 지원합니다."
+    },
+    {
+      "name": "backup_5",
+      "value": "전체 백업을 저장하지 못했습니다. 저장 공간을 확인한 후 다시 시도해 주세요."
+    },
+    {
+      "name": "backup_6",
+      "value": "小巧记账 백업|.xqbackup"
+    },
+    {
+      "name": "backup_7",
+      "value": "백업 확인 중…"
+    },
+    {
+      "name": "backup_8",
+      "value": "이 백업을 읽을 수 없습니다. 완전하고 현재 가계부 버전과 호환되는 백업 파일을 선택해 주세요."
+    },
+    {
+      "name": "backup_9",
+      "value": "이 백업으로 현재 가계부를 교체할까요?"
+    },
+    {
+      "name": "backup_10",
+      "value": "현재 가계부가 백업 데이터로 교체됩니다. 앱은 먼저 복원 전 사본을 보관합니다."
+    },
+    {
+      "name": "backup_11",
+      "value": "교체 후 복원"
+    },
+    {
+      "name": "backup_12",
+      "value": "가계부 복원 중…"
+    },
+    {
+      "name": "backup_13",
+      "value": "복원이 중단되었습니다. 복원 전 사본이 보관되어 있으니 앱을 완전히 종료한 후 다시 열어 원본 가계부를 복원해 주세요."
+    },
+    {
+      "name": "backup_14",
+      "value": "복원이 완료되지 않아 원본 가계부로 되돌렸습니다."
+    },
+    {
+      "name": "backup_15",
+      "value": "복원을 시작하지 못했습니다. 백업을 다시 선택해 주세요."
+    },
+    {
+      "name": "backup_16",
+      "value": "가계부가 복원되었습니다"
+    },
+    {
+      "name": "backup_17",
+      "value": "가계부가 복원되었습니다. 일부 페이지를 불러오지 못했으니 돌아가서 다시 시도해 주세요."
+    },
+    {
+      "name": "backup_18",
+      "value": "HUAWEI 계정 및 클라우드 백업"
+    },
+    {
+      "name": "backup_19",
+      "value": "로컬 백업 및 복원"
+    },
+    {
+      "name": "backup_20",
+      "value": "가계부, 사진, 사용자 아이콘을 함께 백업하거나 백업 패키지에서 복원할 수 있습니다. 전체 패키지는 최대 32 MiB, 사진과 아이콘은 합계 2046개까지입니다."
+    },
+    {
+      "name": "backup_21",
+      "value": "로컬 백업 저장"
+    },
+    {
+      "name": "backup_22",
+      "value": "백업 파일 선택"
+    },
+    {
+      "name": "backup_23",
+      "value": "복원 전 사본 내보내기"
+    },
+    {
+      "name": "backup_24",
+      "value": "복원 미리보기"
+    },
+    {
+      "name": "backup_25",
+      "value": "복원하면 현재 가계부가 교체됩니다."
+    },
+    {
+      "name": "backup_26",
+      "value": "복원 계속"
+    },
+    {
+      "name": "backup_27",
+      "value": "미리보기 취소"
+    },
+    {
+      "name": "backup_28",
+      "value": "먼저 거래 페이지에서 가계부 읽기 또는 업그레이드를 완료해 주세요."
+    },
+    {
+      "name": "backup_29",
+      "value": "백업 및 복원"
+    },
+    {
+      "name": "bill_1",
+      "value": "내역"
+    },
+    {
+      "name": "bill_2",
+      "value": "달력"
+    },
+    {
+      "name": "bill_3",
+      "value": "직접 날짜 지정"
+    },
+    {
+      "name": "bill_4",
+      "value": "시작일"
+    },
+    {
+      "name": "bill_5",
+      "value": "종료일"
+    },
+    {
+      "name": "bill_6",
+      "value": "확인"
+    },
+    {
+      "name": "bill_7",
+      "value": "내역을 일시적으로 불러올 수 없습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "bill_8",
+      "value": "년"
+    },
+    {
+      "name": "bill_9",
+      "value": "월"
+    },
+    {
+      "name": "bill_10",
+      "value": " 부터"
+    },
+    {
+      "name": "bill_11",
+      "value": "전체 기간"
+    },
+    {
+      "name": "bill_12",
+      "value": "거래 내역을 일시적으로 불러올 수 없습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "bill_13",
+      "value": ", 수입"
+    },
+    {
+      "name": "bill_14",
+      "value": ", 지출"
+    },
+    {
+      "name": "bill_15",
+      "value": "월"
+    },
+    {
+      "name": "bill_16",
+      "value": "화"
+    },
+    {
+      "name": "bill_17",
+      "value": "수"
+    },
+    {
+      "name": "bill_18",
+      "value": "목"
+    },
+    {
+      "name": "bill_19",
+      "value": "금"
+    },
+    {
+      "name": "bill_20",
+      "value": "토"
+    },
+    {
+      "name": "bill_21",
+      "value": "일"
+    },
+    {
+      "name": "bill_22",
+      "value": "거래 내역 검색"
+    },
+    {
+      "name": "bill_23",
+      "value": "이전 기간"
+    },
+    {
+      "name": "bill_24",
+      "value": "다음 기간"
+    },
+    {
+      "name": "bill_25",
+      "value": "전체"
+    },
+    {
+      "name": "bill_26",
+      "value": "주"
+    },
+    {
+      "name": "bill_27",
+      "value": "직접 설정"
+    },
+    {
+      "name": "bill_28",
+      "value": "메모, 카테고리, 계좌, 태그로 검색"
+    },
+    {
+      "name": "bill_29",
+      "value": "지출"
+    },
+    {
+      "name": "bill_30",
+      "value": "수입"
+    },
+    {
+      "name": "bill_31",
+      "value": "+건"
+    },
+    {
+      "name": "bill_32",
+      "value": "건"
+    },
+    {
+      "name": "bill_33",
+      "value": "거래 내역을 불러오는 중…"
+    },
+    {
+      "name": "bill_34",
+      "value": " · 다시 시도"
+    },
+    {
+      "name": "bill_35",
+      "value": "조건에 맞는 거래가 없습니다"
+    },
+    {
+      "name": "bill_36",
+      "value": "수입 "
+    },
+    {
+      "name": "bill_37",
+      "value": "  지출 "
+    },
+    {
+      "name": "bill_38",
+      "value": "불러오는 중…"
+    },
+    {
+      "name": "bill_39",
+      "value": "불러오기 실패, 탭하여 다시 시도"
+    },
+    {
+      "name": "bill_40",
+      "value": "더 이상 없습니다"
+    },
+    {
+      "name": "bill_41",
+      "value": "거래 내역"
+    },
+    {
+      "name": "coverpick_1",
+      "value": "가계부 표지"
+    },
+    {
+      "name": "coverpick_2",
+      "value": "아이콘은 표지와 같은 색이며 다크 모드에 자동 대응합니다"
+    },
+    {
+      "name": "coverpick_3",
+      "value": "색 구성"
+    },
+    {
+      "name": "coverpick_4",
+      "value": ", 선택됨"
+    },
+    {
+      "name": "coverpick_5",
+      "value": "아이콘"
+    },
+    {
+      "name": "coverpick_6",
+      "value": "Lucide 아이콘 영어 이름 검색 (예: house, plane)"
+    },
+    {
+      "name": "coverpick_7",
+      "value": "일치하는 아이콘이 없습니다"
+    },
+    {
+      "name": "coverpick_8",
+      "value": "아이콘 더 보기"
+    },
+    {
+      "name": "budget_1",
+      "value": "예산을 일시적으로 불러올 수 없습니다. 돌아가서 다시 시도해 주세요"
+    },
+    {
+      "name": "budget_2",
+      "value": "총 예산은 이미 배정된 카테고리 예산보다 낮을 수 없습니다. 먼저 카테고리 한도를 조정해 주세요"
+    },
+    {
+      "name": "budget_3",
+      "value": "카테고리 한도는 총 예산과 다른 카테고리 한도의 합계를 초과할 수 없습니다"
+    },
+    {
+      "name": "budget_4",
+      "value": "예산"
+    },
+    {
+      "name": "budget_5",
+      "value": "이 예산 카테고리의 이번 달 사용 가능 한도를 설정합니다. 수정해도 이미 발생한 거래에는 영향을 주지 않습니다."
+    },
+    {
+      "name": "budget_6",
+      "value": "저장"
+    },
+    {
+      "name": "budget_7",
+      "value": "한도 미설정"
+    },
+    {
+      "name": "budget_8",
+      "value": "사용 "
+    },
+    {
+      "name": "budget_9",
+      "value": "미배정만 집계"
+    },
+    {
+      "name": "budget_10",
+      "value": "카테고리 한도 초과"
+    },
+    {
+      "name": "budget_11",
+      "value": "카테고리 예산 내"
+    },
+    {
+      "name": "budget_12",
+      "value": "이번 달 총 예산"
+    },
+    {
+      "name": "budget_13",
+      "value": "카테고리 예산 합계"
+    },
+    {
+      "name": "budget_14",
+      "value": "미배정"
+    },
+    {
+      "name": "budget_15",
+      "value": "카테고리 예산"
+    },
+    {
+      "name": "budget_16",
+      "value": "탭하여 한도 설정"
+    },
+    {
+      "name": "budget_17",
+      "value": "예산을 불러오는 중…"
+    },
+    {
+      "name": "budget_18",
+      "value": "카테고리 한도 합계는 총 예산을 초과할 수 없습니다. 예산 카테고리가 없는 지출은 총 예산의 미배정에만 집계됩니다."
+    },
+    {
+      "name": "budget_19",
+      "value": "월 예산 수정"
+    },
+    {
+      "name": "catmgmt_1",
+      "value": "카테고리를 일시적으로 불러올 수 없습니다. 돌아가서 다시 시도해 주세요"
+    },
+    {
+      "name": "catmgmt_2",
+      "value": "수입·지출 카테고리"
+    },
+    {
+      "name": "catmgmt_3",
+      "value": "하위 카테고리"
+    },
+    {
+      "name": "catmgmt_4",
+      "value": "정렬이 완료되지 않아 원래 순서로 되돌렸습니다. 새로고침 후 다시 시도해 주세요"
+    },
+    {
+      "name": "catmgmt_5",
+      "value": "상위 카테고리 없음"
+    },
+    {
+      "name": "catmgmt_6",
+      "value": "같은 단계에 같은 이름의 카테고리가 이미 있습니다"
+    },
+    {
+      "name": "catmgmt_7",
+      "value": "카테고리를 자기 하위로 이동할 수 없습니다"
+    },
+    {
+      "name": "catmgmt_8",
+      "value": "카테고리가 업데이트되었습니다. 닫았다가 다시 열어 주세요"
+    },
+    {
+      "name": "catmgmt_9",
+      "value": "저장하지 못했습니다. 이름과 상위 카테고리를 확인해 주세요"
+    },
+    {
+      "name": "catmgmt_10",
+      "value": "카테고리를 삭제할까요?"
+    },
+    {
+      "name": "catmgmt_11",
+      "value": "「"
+    },
+    {
+      "name": "catmgmt_12",
+      "value": "」를 삭제하면 새 거래에 사용할 수 없습니다. 과거 거래는 원래 카테고리 이름, 아이콘, 통계를 유지합니다. 이 작업은 되돌릴 수 없으며, 하위 카테고리·예산·선불 참조가 있으면 먼저 처리해야 합니다."
+    },
+    {
+      "name": "catmgmt_13",
+      "value": "삭제"
+    },
+    {
+      "name": "catmgmt_14",
+      "value": "먼저 이 카테고리의 하위 카테고리를 처리해 주세요"
+    },
+    {
+      "name": "catmgmt_15",
+      "value": "이 카테고리에 연결된 예산이 있습니다. 먼저 예산 한도를 처리해 주세요"
+    },
+    {
+      "name": "catmgmt_16",
+      "value": "이 카테고리는 선불 프로젝트나 정산 기록에서 참조되고 있어 삭제할 수 없습니다"
+    },
+    {
+      "name": "catmgmt_17",
+      "value": "같은 종류의 사용 가능한 카테고리를 최소 1개 남겨야 합니다"
+    },
+    {
+      "name": "catmgmt_18",
+      "value": "카테고리가 변경되었습니다. 새로고침 후 다시 시도해 주세요"
+    },
+    {
+      "name": "catmgmt_19",
+      "value": "삭제가 확정되지 않았습니다. 카테고리를 새로고침하여 확인한 후 조작해 주세요"
+    },
+    {
+      "name": "catmgmt_20",
+      "value": "연결된 프로젝트가 변경되었습니다. 카테고리 삭제를 다시 시도해 주세요"
+    },
+    {
+      "name": "catmgmt_21",
+      "value": "이 카테고리는 선불이나 정산 기록에서 참조되고 있지만 연결된 프로젝트를 불러오지 못했습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "catmgmt_22",
+      "value": "카테고리 추가"
+    },
+    {
+      "name": "catmgmt_23",
+      "value": "카테고리 편집"
+    },
+    {
+      "name": "catmgmt_24",
+      "value": "지출 카테고리"
+    },
+    {
+      "name": "catmgmt_25",
+      "value": "수입 카테고리"
+    },
+    {
+      "name": "catmgmt_26",
+      "value": "카테고리 이름"
+    },
+    {
+      "name": "catmgmt_27",
+      "value": "상위 카테고리"
+    },
+    {
+      "name": "catmgmt_28",
+      "value": "카테고리 아이콘 "
+    },
+    {
+      "name": "catmgmt_29",
+      "value": "선택됨"
+    },
+    {
+      "name": "catmgmt_30",
+      "value": "선택 안 됨"
+    },
+    {
+      "name": "catmgmt_31",
+      "value": "하위 카테고리 입구"
+    },
+    {
+      "name": "catmgmt_32",
+      "value": ", 하위 카테고리 보기"
+    },
+    {
+      "name": "catmgmt_33",
+      "value": "편집"
+    },
+    {
+      "name": "catmgmt_34",
+      "value": "보관된 카테고리는 정렬할 수 없습니다"
+    },
+    {
+      "name": "catmgmt_35",
+      "value": "길게 눌러 드래그해 정렬"
+    },
+    {
+      "name": "catmgmt_36",
+      "value": "하위 카테고리 추가"
+    },
+    {
+      "name": "catmgmt_37",
+      "value": "카테고리를 불러오는 중…"
+    },
+    {
+      "name": "catmgmt_38",
+      "value": "카테고리가 없습니다"
+    },
+    {
+      "name": "catmgmt_39",
+      "value": "」의 연결 프로젝트"
+    },
+    {
+      "name": "catmgmt_40",
+      "value": "건의 연결 기록(기본값·임시 저장·취소된 기록 포함)"
+    },
+    {
+      "name": "catmgmt_41",
+      "value": "보러 가기"
+    },
+    {
+      "name": "catmgmt_42",
+      "value": "카테고리 새로고침"
+    },
+    {
+      "name": "curr_1",
+      "value": "깃발 선택"
+    },
+    {
+      "name": "curr_2",
+      "value": "수동 환율"
+    },
+    {
+      "name": "curr_3",
+      "value": "통화 추가"
+    },
+    {
+      "name": "curr_4",
+      "value": "통화 편집"
+    },
+    {
+      "name": "curr_5",
+      "value": "통화 관리"
+    },
+    {
+      "name": "curr_6",
+      "value": "활성 상태를 저장하지 못했습니다. 다시 시도해 주세요. 위안화는 활성 상태를 유지해야 합니다"
+    },
+    {
+      "name": "curr_7",
+      "value": "알파벳 대문자 3자리 코드, 이름, 기호를 입력해 주세요. 소수 자릿수는 0~4입니다"
+    },
+    {
+      "name": "curr_8",
+      "value": "이 통화 코드가 이미 있습니다. 기존 통화를 편집해 주세요"
+    },
+    {
+      "name": "curr_9",
+      "value": "0보다 큰 환율을 입력해 주세요. 소수점은 최대 12자리입니다"
+    },
+    {
+      "name": "curr_10",
+      "value": "저장하지 못했습니다. 이름, 기호 길이, 환율을 확인한 후 다시 시도해 주세요"
+    },
+    {
+      "name": "curr_11",
+      "value": "자동 환율 복원에 실패했습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "curr_12",
+      "value": "통화 삭제"
+    },
+    {
+      "name": "curr_13",
+      "value": "계좌나 과거 데이터에서 사용되지 않는 사용자 통화만 삭제할 수 있습니다."
+    },
+    {
+      "name": "curr_14",
+      "value": "삭제하지 못했습니다. 사용 중인 통화는 비활성화해 주세요"
+    },
+    {
+      "name": "curr_15",
+      "value": "변경할 수 없습니다"
+    },
+    {
+      "name": "curr_16",
+      "value": "뒤로"
+    },
+    {
+      "name": "curr_17",
+      "value": "통화 이름 또는 코드 검색"
+    },
+    {
+      "name": "curr_18",
+      "value": "＋ 통화 추가"
+    },
+    {
+      "name": "curr_19",
+      "value": ", 항상 켜짐"
+    },
+    {
+      "name": "curr_20",
+      "value": ", 켜짐, 탭하여 끄기"
+    },
+    {
+      "name": "curr_21",
+      "value": ", 꺼짐, 탭하여 켜기"
+    },
+    {
+      "name": "curr_22",
+      "value": "통화 코드"
+    },
+    {
+      "name": "curr_23",
+      "value": "알파벳 3자리 입력 (예: ABC)"
+    },
+    {
+      "name": "curr_24",
+      "value": "통화 이름"
+    },
+    {
+      "name": "curr_25",
+      "value": "통화 이름 입력 (예: 미국 달러)"
+    },
+    {
+      "name": "curr_26",
+      "value": "통화 기호"
+    },
+    {
+      "name": "curr_27",
+      "value": "기호 입력 (예: $, ¥)"
+    },
+    {
+      "name": "curr_28",
+      "value": "소수 자릿수"
+    },
+    {
+      "name": "curr_29",
+      "value": "자리"
+    },
+    {
+      "name": "curr_30",
+      "value": "깃발"
+    },
+    {
+      "name": "curr_31",
+      "value": "통화 코드로 대체 표시"
+    },
+    {
+      "name": "curr_32",
+      "value": "변경"
+    },
+    {
+      "name": "curr_33",
+      "value": "환율"
+    },
+    {
+      "name": "curr_34",
+      "value": "으로 환전 가능한 "
+    },
+    {
+      "name": "curr_35",
+      "value": "대상 통화"
+    },
+    {
+      "name": "curr_36",
+      "value": "수량"
+    },
+    {
+      "name": "curr_37",
+      "value": "수동으로 설정한 환율은 유지되며 온라인 시세로 덮어써지지 않습니다."
+    },
+    {
+      "name": "curr_38",
+      "value": "환율 저장"
+    },
+    {
+      "name": "curr_39",
+      "value": "통화 저장"
+    },
+    {
+      "name": "curr_40",
+      "value": "자동 환율 복원"
+    },
+    {
+      "name": "curr_41",
+      "value": "사용하지 않는 통화 삭제"
+    },
+    {
+      "name": "curr_42",
+      "value": "지역 코드 또는 영어 이름 검색 (예: CN, China)"
+    },
+    {
+      "name": "detail_1",
+      "value": "전액 회수 완료"
+    },
+    {
+      "name": "detail_2",
+      "value": "정산 기록"
+    },
+    {
+      "name": "detail_3",
+      "value": "환불 기록"
+    },
+    {
+      "name": "detail_4",
+      "value": "정산 대기 해제"
+    },
+    {
+      "name": "detail_5",
+      "value": "정산 대기 표시"
+    },
+    {
+      "name": "detail_6",
+      "value": "더보기"
+    },
+    {
+      "name": "detail_7",
+      "value": "자금 계좌"
+    },
+    {
+      "name": "detail_8",
+      "value": "계좌 사용 안 함"
+    },
+    {
+      "name": "detail_9",
+      "value": "이체 계좌"
+    },
+    {
+      "name": "detail_10",
+      "value": "입금 계좌"
+    },
+    {
+      "name": "detail_11",
+      "value": "사진 첨부"
+    },
+    {
+      "name": "detail_12",
+      "value": "사진을 불러올 수 없습니다"
+    },
+    {
+      "name": "detail_13",
+      "value": "사진을 불러올 수 없습니다. 파일이 없거나 손상되었을 수 있습니다. 전체 백업에서 복원해 보세요."
+    },
+    {
+      "name": "detail_14",
+      "value": "실제 이체 금액"
+    },
+    {
+      "name": "detail_15",
+      "value": "할인 "
+    },
+    {
+      "name": "detail_16",
+      "value": "가계부"
+    },
+    {
+      "name": "detail_17",
+      "value": "출처"
+    },
+    {
+      "name": "detail_18",
+      "value": "선불 정산·환불 차액은 선불 프로젝트에서 취소해 주세요"
+    },
+    {
+      "name": "detail_19",
+      "value": "가계부 환산 금액"
+    },
+    {
+      "name": "detail_20",
+      "value": "기록 시 환율"
+    },
+    {
+      "name": "detail_21",
+      "value": "환율 출처"
+    },
+    {
+      "name": "detail_22",
+      "value": "수동"
+    },
+    {
+      "name": "detail_23",
+      "value": "ECB 참고 환율"
+    },
+    {
+      "name": "detail_24",
+      "value": "실제 계좌 금액"
+    },
+    {
+      "name": "detail_25",
+      "value": "입금 금액"
+    },
+    {
+      "name": "detail_26",
+      "value": "수수료"
+    },
+    {
+      "name": "detail_27",
+      "value": "상환 할인"
+    },
+    {
+      "name": "detail_28",
+      "value": "수수료 예산"
+    },
+    {
+      "name": "detail_29",
+      "value": "포함"
+    },
+    {
+      "name": "detail_30",
+      "value": "미포함"
+    },
+    {
+      "name": "detail_31",
+      "value": "예산 카테고리"
+    },
+    {
+      "name": "detail_32",
+      "value": "예산 미포함"
+    },
+    {
+      "name": "detail_33",
+      "value": "자산 미포함"
+    },
+    {
+      "name": "detail_34",
+      "value": "태그"
+    },
+    {
+      "name": "detail_35",
+      "value": "가맹점"
+    },
+    {
+      "name": "detail_36",
+      "value": "주소"
+    },
+    {
+      "name": "detail_37",
+      "value": "과거 가져오기 거래로, 계좌 잔액을 변경하지 않습니다"
+    },
+    {
+      "name": "detail_38",
+      "value": "시간"
+    },
+    {
+      "name": "detail_39",
+      "value": "메모"
+    },
+    {
+      "name": "detail_40",
+      "value": "거래를 불러오는 중…"
+    },
+    {
+      "name": "detail_41",
+      "value": "거래 삭제"
+    },
+    {
+      "name": "detail_42",
+      "value": "거래 편집"
+    },
+    {
+      "name": "detail_43",
+      "value": "거래 상세"
+    },
+    {
+      "name": "detail_44",
+      "value": "거래로 돌아가기"
+    },
+    {
+      "name": "map_1",
+      "value": "거래 위치"
+    },
+    {
+      "name": "map_2",
+      "value": "일시적으로 지도를 열 수 없습니다. 주소는 유지되었습니다"
+    },
+    {
+      "name": "map_3",
+      "value": "지도를 일시적으로 사용할 수 없습니다"
+    },
+    {
+      "name": "map_4",
+      "value": "다시 시도"
+    },
+    {
+      "name": "map_5",
+      "value": "거래 위치 지도 보기"
+    },
+    {
+      "name": "map_6",
+      "value": "주소가 유지되었습니다"
+    },
+    {
+      "name": "map_7",
+      "value": "탭하여 위치 보기"
+    },
+    {
+      "name": "map_8",
+      "value": "지도 불러오는 중…"
+    },
+    {
+      "name": "map_9",
+      "value": "여는 중"
+    },
+    {
+      "name": "map_10",
+      "value": "지도 보기"
+    },
+    {
+      "name": "fxfield_1",
+      "value": "완료"
+    },
+    {
+      "name": "fxfield_2",
+      "value": "탭하여 환율 입력"
+    },
+    {
+      "name": "fx_1",
+      "value": "통화 설정을 불러오지 못했습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "fx_2",
+      "value": "환율을 불러오는 중…"
+    },
+    {
+      "name": "fx_3",
+      "value": "환율을 일시적으로 사용할 수 없습니다. 네트워크를 확인하거나 통화 설정에서 수동 환율을 설정해 주세요"
+    },
+    {
+      "name": "fx_4",
+      "value": "환율을 일시적으로 불러올 수 없습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "fx_5",
+      "value": "환율을 불러오지 못했습니다. 네트워크나 수동 환율 설정을 확인해 주세요"
+    },
+    {
+      "name": "fx_6",
+      "value": "캐시된 시세를 불러왔습니다"
+    },
+    {
+      "name": "fx_7",
+      "value": "환율 불러오기 완료"
+    },
+    {
+      "name": "fx_8",
+      "value": "개 통화를 일시적으로 사용할 수 없습니다"
+    },
+    {
+      "name": "fx_9",
+      "value": "기준 통화 선택"
+    },
+    {
+      "name": "fx_10",
+      "value": "통화 이름 또는 코드 검색"
+    },
+    {
+      "name": "fx_11",
+      "value": "일치하는 통화가 없습니다"
+    },
+    {
+      "name": "fx_12",
+      "value": ", 현재 기준 통화"
+    },
+    {
+      "name": "fx_13",
+      "value": "기준 통화"
+    },
+    {
+      "name": "fx_14",
+      "value": "기준 통화 선택, 현재"
+    },
+    {
+      "name": "fx_15",
+      "value": " · 수동"
+    },
+    {
+      "name": "fx_16",
+      "value": " · 캐시 시세"
+    },
+    {
+      "name": "fx_17",
+      "value": " 환전 "
+    },
+    {
+      "name": "fx_18",
+      "value": ", 탭하여 환율 수정"
+    },
+    {
+      "name": "fx_19",
+      "value": " 환전 가능"
+    },
+    {
+      "name": "fx_20",
+      "value": "온라인 시세: 유럽중앙은행(ECB). 수동 환율 우선 · 통화를 탭하여 수정"
+    },
+    {
+      "name": "fx_21",
+      "value": "업데이트 중…"
+    },
+    {
+      "name": "fx_22",
+      "value": ", 탭하여 다시 시도"
+    },
+    {
+      "name": "fx_23",
+      "value": "활성화된 대상 통화가 없습니다. 오른쪽 위 ＋ 로 추가하거나 켜 주세요"
+    },
+    {
+      "name": "fx_24",
+      "value": "환율 변환"
+    },
+    {
+      "name": "editor_1",
+      "value": "선택한 카테고리를 사용할 수 없습니다. 다시 선택해 주세요"
+    },
+    {
+      "name": "editor_2",
+      "value": "선택한 계좌를 사용할 수 없습니다. 다시 선택해 주세요"
+    },
+    {
+      "name": "editor_3",
+      "value": "이 기기는 지도 위치 선택을 지원하지 않습니다. 주소를 직접 입력해 주세요."
+    },
+    {
+      "name": "editor_4",
+      "value": "일시적으로 지도를 열 수 없습니다. 주소를 직접 입력해 주세요."
+    },
+    {
+      "name": "editor_5",
+      "value": "선택한 위치에 사용 가능한 주소가 없습니다. 다시 선택하거나 직접 입력해 주세요."
+    },
+    {
+      "name": "editor_6",
+      "value": "지도 서비스 신원 확인에 실패했습니다. 앱의 지도 설정을 확인해 주세요."
+    },
+    {
+      "name": "editor_7",
+      "value": "이 앱은 아직 지도 서비스를 사용할 수 없습니다."
+    },
+    {
+      "name": "editor_8",
+      "value": "지도 연결에 실패했습니다. 네트워크를 확인한 후 다시 시도해 주세요."
+    },
+    {
+      "name": "editor_9",
+      "value": "이 기기는 지도 위치 선택을 지원하지 않습니다."
+    },
+    {
+      "name": "editor_10",
+      "value": "지도 위치 선택을 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요."
+    },
+    {
+      "name": "editor_11",
+      "value": "원래 내용은 유지되었습니다. 주소를 직접 입력할 수도 있습니다."
+    },
+    {
+      "name": "editor_12",
+      "value": "사진이 비어 있거나 32 MiB를 초과합니다. 더 작은 사진을 선택해 주세요"
+    },
+    {
+      "name": "editor_13",
+      "value": "사진 형식을 인식할 수 없습니다. PNG, JPG, WebP 사진을 선택해 주세요"
+    },
+    {
+      "name": "editor_14",
+      "value": "사진 읽기 또는 저장에 실패했습니다. 사진이 사용 가능한지와 기기 저장 공간을 확인해 주세요"
+    },
+    {
+      "name": "editor_15",
+      "value": ". 추가한 사진은 유지되니 확인 후 다시 시도해 주세요"
+    },
+    {
+      "name": "editor_16",
+      "value": "설명"
+    },
+    {
+      "name": "editor_17",
+      "value": "이체 금액"
+    },
+    {
+      "name": "editor_18",
+      "value": "범위를 초과했거나 상환 할인이 상환 금액보다 큽니다"
+    },
+    {
+      "name": "editor_19",
+      "value": "할인 금액을 계산할 수 없거나 범위를 초과합니다. 입력을 수정해 주세요"
+    },
+    {
+      "name": "editor_20",
+      "value": "금액을 계산할 수 없거나 범위를 초과합니다. 입력을 수정해 주세요"
+    },
+    {
+      "name": "editor_21",
+      "value": "금액 통화 설정에 문제가 있습니다. 통화를 다시 선택해 주세요"
+    },
+    {
+      "name": "editor_22",
+      "value": "자리 소수"
+    },
+    {
+      "name": "editor_23",
+      "value": "≈ 환산 중…"
+    },
+    {
+      "name": "editor_24",
+      "value": "≈ 사용 불가"
+    },
+    {
+      "name": "editor_25",
+      "value": "통화 선택"
+    },
+    {
+      "name": "editor_26",
+      "value": ", 현재 통화"
+    },
+    {
+      "name": "editor_27",
+      "value": "통화"
+    },
+    {
+      "name": "editor_28",
+      "value": "읽기 전용"
+    },
+    {
+      "name": "editor_29",
+      "value": "통화 선택, 현재"
+    },
+    {
+      "name": "editor_30",
+      "value": "과거 거래의 통화는 잠겨 있으며 원래 금액과 환산 기록이 유지됩니다."
+    },
+    {
+      "name": "editor_31",
+      "value": "선불"
+    },
+    {
+      "name": "editor_32",
+      "value": "선불을 저장했습니다. 정산 시 지출로 반영됩니다. '거래 페이지의 선불과 정산' 입구에서 관리할 수 있습니다"
+    },
+    {
+      "name": "editor_33",
+      "value": "이번 결제는 선불 잔액으로 보관하고, 정산 시 지출로 반영합니다."
+    },
+    {
+      "name": "editor_34",
+      "value": "프로젝트 이름(선택)"
+    },
+    {
+      "name": "editor_35",
+      "value": "예: 식비 충전, 강의 선불"
+    },
+    {
+      "name": "editor_36",
+      "value": "정산 시 예산 포함"
+    },
+    {
+      "name": "editor_37",
+      "value": "선불을 순자산에 포함"
+    },
+    {
+      "name": "editor_38",
+      "value": "상환 계좌로 부채 계좌를 선택해 주세요"
+    },
+    {
+      "name": "editor_39",
+      "value": "할인은 원래 금액보다 작아야 합니다"
+    },
+    {
+      "name": "editor_40",
+      "value": "금액은 0보다 커야 합니다"
+    },
+    {
+      "name": "editor_41",
+      "value": "수입·지출 카테고리를 선택해 주세요"
+    },
+    {
+      "name": "editor_42",
+      "value": "서로 다른 이체·입금 계좌 2개를 선택해 주세요"
+    },
+    {
+      "name": "editor_43",
+      "value": "선불에는 결제 계좌 선택이 필요합니다"
+    },
+    {
+      "name": "editor_44",
+      "value": "환산 환율을 가져올 수 없어 저장하지 않았습니다. 잠시 후 다시 시도하거나 '환율 변환'에서 수동 환율을 설정해 주세요"
+    },
+    {
+      "name": "editor_45",
+      "value": "금액과 소수 자릿수를 확인한 후 다시 시도해 주세요"
+    },
+    {
+      "name": "editor_46",
+      "value": "선불 저장이 확정되지 않았습니다. '선불과 정산'에서 확인하여 중복 결제를 피해 주세요"
+    },
+    {
+      "name": "editor_47",
+      "value": "거래가 변경되거나 삭제되었습니다. 상세로 돌아가 새로고침한 후 편집해 주세요"
+    },
+    {
+      "name": "editor_48",
+      "value": "실결제 금액은 이미 정산·환불된 합계보다 낮을 수 없습니다. 먼저 입금 기록을 조정해 주세요"
+    },
+    {
+      "name": "editor_49",
+      "value": "저장이 확정되지 않았습니다. 중복 기록을 피해 주세요. 닫은 후 홈을 확인하거나 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "editor_50",
+      "value": "정산 카테고리(기본값)"
+    },
+    {
+      "name": "editor_51",
+      "value": "카테고리 관리"
+    },
+    {
+      "name": "editor_52",
+      "value": "예산 카테고리 설명 보기"
+    },
+    {
+      "name": "editor_53",
+      "value": "월간 카테고리 예산과 지출 목적 분석에 사용됩니다. 선택하지 않아도 금액, 계좌, 카테고리에는 영향을 주지 않습니다."
+    },
+    {
+      "name": "editor_54",
+      "value": "지우기"
+    },
+    {
+      "name": "editor_55",
+      "value": "관리"
+    },
+    {
+      "name": "editor_56",
+      "value": "예산 카테고리가 없습니다. 오른쪽 위 관리 입구에서 만들 수 있습니다."
+    },
+    {
+      "name": "editor_57",
+      "value": "태그 제거"
+    },
+    {
+      "name": "editor_58",
+      "value": "＋ 태그 추가"
+    },
+    {
+      "name": "editor_59",
+      "value": "태그 선택"
+    },
+    {
+      "name": "editor_60",
+      "value": "태그 검색"
+    },
+    {
+      "name": "editor_61",
+      "value": "태그 추가"
+    },
+    {
+      "name": "editor_62",
+      "value": "일치하는 태그가 없습니다"
+    },
+    {
+      "name": "editor_63",
+      "value": "완료("
+    },
+    {
+      "name": "editor_64",
+      "value": "예산 설명 보기"
+    },
+    {
+      "name": "editor_65",
+      "value": "포함하면 실결제 금액이 예산 통계에 반영됩니다. 미포함 시 예산을 차지하지 않습니다."
+    },
+    {
+      "name": "editor_66",
+      "value": "자산 설명 보기"
+    },
+    {
+      "name": "editor_67",
+      "value": "포함하면 이체·입금 계좌 잔액이 모두 변경됩니다. 미포함 시 양쪽 모두 변경되지 않습니다."
+    },
+    {
+      "name": "editor_68",
+      "value": "포함하면 선택한 계좌의 잔액이 변경됩니다. 미포함이거나 계좌를 선택하지 않으면 잔액에 영향을 주지 않습니다."
+    },
+    {
+      "name": "editor_69",
+      "value": "계좌 선택"
+    },
+    {
+      "name": "editor_70",
+      "value": "추가된 거래 사진"
+    },
+    {
+      "name": "editor_71",
+      "value": "사진 삭제"
+    },
+    {
+      "name": "editor_72",
+      "value": "사진 불러오는 중"
+    },
+    {
+      "name": "editor_73",
+      "value": "원본 사진 추가"
+    },
+    {
+      "name": "editor_74",
+      "value": "탭하여 메모 입력"
+    },
+    {
+      "name": "editor_75",
+      "value": "용도"
+    },
+    {
+      "name": "editor_76",
+      "value": "이체·입금 계좌 맞바꾸기"
+    },
+    {
+      "name": "editor_77",
+      "value": "상환의 입금 계좌는 부채 계좌여야 합니다"
+    },
+    {
+      "name": "editor_78",
+      "value": "원금과 상환 할인은 수입·지출에 포함되지 않고, 수수료는 지출로 반영됩니다."
+    },
+    {
+      "name": "editor_79",
+      "value": "원금은 수입·지출에 포함되지 않고, 수수료는 지출로 반영됩니다."
+    },
+    {
+      "name": "editor_80",
+      "value": "입금 계좌"
+    },
+    {
+      "name": "editor_81",
+      "value": "결제 계좌"
+    },
+    {
+      "name": "editor_82",
+      "value": "결제 계좌를 선택해 주세요"
+    },
+    {
+      "name": "editor_83",
+      "value": "가맹점 입력(선택)"
+    },
+    {
+      "name": "editor_84",
+      "value": "주소 입력(선택)"
+    },
+    {
+      "name": "editor_85",
+      "value": "지도 위치 선택"
+    },
+    {
+      "name": "editor_86",
+      "value": "정산 대기"
+    },
+    {
+      "name": "editor_87",
+      "value": "수수료 예산 포함"
+    },
+    {
+      "name": "editor_88",
+      "value": "잔액을 일시적으로 사용할 수 없습니다"
+    },
+    {
+      "name": "editor_89",
+      "value": "이체 용도"
+    },
+    {
+      "name": "editor_90",
+      "value": "수입·지출 카테고리 선택"
+    },
+    {
+      "name": "editor_91",
+      "value": "계좌 추가"
+    },
+    {
+      "name": "editor_92",
+      "value": "상위 카테고리 선택됨. 닫아도 유지되며, 하위 카테고리를 계속 선택할 수도 있습니다"
+    },
+    {
+      "name": "editor_93",
+      "value": "선불에는 결제 계좌가 필요합니다. 위의 계좌 추가를 탭한 후 저장을 계속해 주세요."
+    },
+    {
+      "name": "editor_94",
+      "value": "선택할 계좌가 없습니다. 계좌를 추가하거나 이체·입금 계좌가 서로 다른지 확인해 주세요."
+    },
+    {
+      "name": "editor_95",
+      "value": "계좌가 없습니다. 위의 계좌 추가를 탭하거나, 계좌 없이 기록할 수도 있습니다."
+    },
+    {
+      "name": "editor_96",
+      "value": "닫기"
+    },
+    {
+      "name": "editor_97",
+      "value": "금액 계속 입력"
+    },
+    {
+      "name": "editor_98",
+      "value": "할인"
+    },
+    {
+      "name": "editor_99",
+      "value": "할인 금액 편집"
+    },
+    {
+      "name": "editor_100",
+      "value": "선불 저장"
+    },
+    {
+      "name": "editor_101",
+      "value": "이체 편집"
+    },
+    {
+      "name": "editor_102",
+      "value": "수입 편집"
+    },
+    {
+      "name": "editor_103",
+      "value": "이체"
+    },
+    {
+      "name": "editor_104",
+      "value": "실제 이체액 "
+    },
+    {
+      "name": "editor_105",
+      "value": "수입 "
+    },
+    {
+      "name": "editor_106",
+      "value": "실결제 "
+    },
+    {
+      "name": "editor_107",
+      "value": "탭하여 위의 수입 금액 편집"
+    },
+    {
+      "name": "editor_108",
+      "value": "탭하여 위의 원래 금액 편집"
+    },
+    {
+      "name": "editor_109",
+      "value": "수정 사항 저장"
+    },
+    {
+      "name": "editor_110",
+      "value": "선불 저장"
+    },
+    {
+      "name": "editor_111",
+      "value": "거래 저장"
+    },
+    {
+      "name": "editor_112",
+      "value": "기록 창 닫기"
+    },
+    {
+      "name": "recovery_1",
+      "value": "(보관됨)"
+    },
+    {
+      "name": "recovery_2",
+      "value": "입금 기록이 업데이트되었습니다. 페이지 새로고침에 실패했으니 돌아가서 다시 불러와 주세요"
+    },
+    {
+      "name": "recovery_3",
+      "value": "입금 계좌"
+    },
+    {
+      "name": "recovery_4",
+      "value": "환불"
+    },
+    {
+      "name": "recovery_5",
+      "value": "정산"
+    },
+    {
+      "name": "recovery_6",
+      "value": "0보다 큰 입금 금액을 입력해 주세요"
+    },
+    {
+      "name": "recovery_7",
+      "value": "유효한 금액을 입력해 주세요. 소수 자릿수는 원래 지출 통화에 맞아야 합니다"
+    },
+    {
+      "name": "recovery_8",
+      "value": "참고 환율을 일시적으로 사용할 수 없습니다. 직접 입력할 수 있습니다"
+    },
+    {
+      "name": "recovery_9",
+      "value": "입금 기록 삭제"
+    },
+    {
+      "name": "recovery_10",
+      "value": ", 선택됨"
+    },
+    {
+      "name": "recovery_11",
+      "value": "기록"
+    },
+    {
+      "name": "recovery_12",
+      "value": "이번에 원래 지출 금액을 회수 · "
+    },
+    {
+      "name": "recovery_13",
+      "value": "전액 남음"
+    },
+    {
+      "name": "recovery_14",
+      "value": "원래 통화 → 입금 통화 환율"
+    },
+    {
+      "name": "recovery_15",
+      "value": "실제 입금 금액(선택)"
+    },
+    {
+      "name": "recovery_16",
+      "value": "공식 참고 환율 가져오기"
+    },
+    {
+      "name": "recovery_17",
+      "value": "입금 계좌 선택, 현재"
+    },
+    {
+      "name": "recovery_18",
+      "value": "입금 시간"
+    },
+    {
+      "name": "recovery_19",
+      "value": "입금 날짜와 시간 선택"
+    },
+    {
+      "name": "recovery_20",
+      "value": "메모 추가(선택)"
+    },
+    {
+      "name": "recovery_21",
+      "value": "입금 날짜 기준으로 지출과 해당 예산을 차감합니다. 이 가져오기 입금 기록은 원래 계좌 잔액을 유지하며, 수정해도 잔액에 영향을 주지 않습니다."
+    },
+    {
+      "name": "recovery_22",
+      "value": "입금 날짜 기준으로 지출을 차감합니다. 원래 지출이 예산에 포함된 경우 해당 예산도 함께 차감합니다."
+    },
+    {
+      "name": "recovery_23",
+      "value": "확인"
+    },
+    {
+      "name": "recovery_24",
+      "value": "이 기록 삭제"
+    },
+    {
+      "name": "recovery_25",
+      "value": "정산 입금"
+    },
+    {
+      "name": "cloud_1",
+      "value": "아직 동기화가 요청되지 않았습니다"
+    },
+    {
+      "name": "cloud_2",
+      "value": "HUAWEI 계정을 확인하지 못했습니다. 다시 로그인해 주세요"
+    },
+    {
+      "name": "cloud_3",
+      "value": "계정 확인"
+    },
+    {
+      "name": "cloud_4",
+      "value": "이 기기는 일시적으로 클라우드 파일 동기화를 지원하지 않습니다"
+    },
+    {
+      "name": "cloud_5",
+      "value": "클라우드 동기화 초기화"
+    },
+    {
+      "name": "cloud_6",
+      "value": "클라우드 동기화 요청"
+    },
+    {
+      "name": "cloud_7",
+      "value": "동기화를 요청했습니다. 시스템 완료를 기다려 주세요"
+    },
+    {
+      "name": "cloud_8",
+      "value": "동기화 상태 읽기"
+    },
+    {
+      "name": "cloud_9",
+      "value": "백업 폴더 읽기"
+    },
+    {
+      "name": "cloud_10",
+      "value": "HUAWEI 계정에 연결되었습니다. 백업 전에 시스템 클라우드 공간에서 이 앱의 동기화를 켜 주세요"
+    },
+    {
+      "name": "cloud_11",
+      "value": "로그아웃되었습니다"
+    },
+    {
+      "name": "cloud_12",
+      "value": "로그아웃이 완료되지 않았습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "cloud_13",
+      "value": "클라우드 백업 작업"
+    },
+    {
+      "name": "cloud_14",
+      "value": "시스템 클라우드 루트 폴더 목록 보기"
+    },
+    {
+      "name": "cloud_15",
+      "value": "이 계정의 백업 폴더 목록 보기"
+    },
+    {
+      "name": "cloud_16",
+      "value": "백업 파일 속성 읽기"
+    },
+    {
+      "name": "cloud_17",
+      "value": "HUAWEI 계정이 로그아웃되었거나 변경되었습니다. 다시 연결한 후 작업해 주세요"
+    },
+    {
+      "name": "cloud_18",
+      "value": "로그인이 취소되었습니다"
+    },
+    {
+      "name": "cloud_19",
+      "value": "앱 신원 확인에 실패하여 일시적으로 HUAWEI 계정에 로그인할 수 없습니다"
+    },
+    {
+      "name": "cloud_20",
+      "value": "이 기기는 일시적으로 클라우드 파일 동기화를 지원하지 않습니다. 로컬 백업이나 WebDAV를 사용해 주세요"
+    },
+    {
+      "name": "cloud_21",
+      "value": "클라우드 공간이 아직 준비되지 않았습니다. 시스템 HUAWEI 계정으로 로그인하고 이 앱의 동기화를 켜 주세요"
+    },
+    {
+      "name": "cloud_22",
+      "value": "네트워크를 사용할 수 없습니다. 연결 후 다시 시도해 주세요"
+    },
+    {
+      "name": "cloud_23",
+      "value": "배터리가 부족합니다. 충전 후 다시 동기화해 주세요"
+    },
+    {
+      "name": "cloud_24",
+      "value": "전체 백업 패키지의 최대 크기는 32 MiB입니다. 백업 크기를 확인해 주세요"
+    },
+    {
+      "name": "cloud_25",
+      "value": "백업 다운로드가 완료되지 않았습니다. 네트워크와 클라우드 공간을 확인한 후 다시 시도해 주세요"
+    },
+    {
+      "name": "cloud_26",
+      "value": "실패: 파일 시스템이 접근을 거부했습니다. 동기화 스위치를 켠 후에도 폴더 접근 오류가 발생할 수 있습니다. 클라우드 폴더 마운트 상태나 파일 권한을 추가로 확인해야 합니다"
+    },
+    {
+      "name": "cloud_27",
+      "value": "실패: 이 앱에 접근 권한이 없습니다"
+    },
+    {
+      "name": "cloud_28",
+      "value": "실패: 기기의 사용 가능한 저장 공간이 부족합니다"
+    },
+    {
+      "name": "cloud_29",
+      "value": "실패: 시스템 클라우드 동기화 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "cloud_30",
+      "value": "실패했습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "cloud_31",
+      "value": "(오류 코드:"
+    },
+    {
+      "name": "cloud_32",
+      "value": "클라우드 공간 동기화가 완료되었습니다"
+    },
+    {
+      "name": "cloud_33",
+      "value": "동기화 후 백업 폴더 읽기"
+    },
+    {
+      "name": "cloud_34",
+      "value": "클라우드 공간이 부족하여 동기화가 일시 중지되었습니다"
+    },
+    {
+      "name": "cloud_35",
+      "value": "네트워크를 사용할 수 없어 동기화가 일시 중지되었습니다"
+    },
+    {
+      "name": "cloud_36",
+      "value": "동기화가 완료되지 않았습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "cloud_37",
+      "value": "동기화가 일시 중지되었습니다"
+    },
+    {
+      "name": "cloud_38",
+      "value": "클라우드 공간과 동기화하는 중…"
+    },
+    {
+      "name": "cloud_39",
+      "value": "HUAWEI 클라우드 공간에 백업할까요?"
+    },
+    {
+      "name": "cloud_40",
+      "value": "전체 가계부, 계좌, 카테고리, 메모, 사진 첨부를 현재 HUAWEI 계정의 클라우드 공간에 저장합니다. 백업 패키지에는 별도의 비밀번호가 설정되지 않습니다. 기기가 내 계정으로 로그인되어 있는지 확인해 주세요."
+    },
+    {
+      "name": "cloud_41",
+      "value": "백업 시작"
+    },
+    {
+      "name": "cloud_42",
+      "value": "전체 백업 생성 중…"
+    },
+    {
+      "name": "cloud_43",
+      "value": "백업이 클라우드 폴더에 기록되었습니다. 시스템 동기화를 기다리는 중이니 잠시 후 상태를 확인해 주세요"
+    },
+    {
+      "name": "cloud_44",
+      "value": "이 클라우드 백업을 삭제할까요?"
+    },
+    {
+      "name": "cloud_45",
+      "value": " MiB\n삭제는 클라우드와 다른 기기에 동기화되며 이 앱에서 되돌릴 수 없습니다. 현재 가계부와 다른 백업에는 영향을 주지 않습니다."
+    },
+    {
+      "name": "cloud_46",
+      "value": "백업 삭제"
+    },
+    {
+      "name": "cloud_47",
+      "value": "백업이 로컬 클라우드 폴더에서 삭제되었습니다. 클라우드 동기화를 기다리는 중입니다"
+    },
+    {
+      "name": "cloud_48",
+      "value": "백업이 로컬 클라우드 폴더에서 삭제되었지만 동기화 요청에 실패했습니다. 잠시 후 새로고침하여 다시 시도해 주세요"
+    },
+    {
+      "name": "cloud_49",
+      "value": "백업을 내려받아 확인하는 중…"
+    },
+    {
+      "name": "cloud_50",
+      "value": "클라우드 백업으로 현재 가계부를 교체할까요?"
+    },
+    {
+      "name": "cloud_51",
+      "value": "현재 로컬 데이터가 교체되며, 앱은 복원 전 사본을 보관합니다. 여러 기기의 거래는 자동으로 병합되지 않습니다."
+    },
+    {
+      "name": "cloud_52",
+      "value": "가계부가 복원되었습니다. 이전 페이지로 돌아가 다시 불러와 주세요"
+    },
+    {
+      "name": "cloud_53",
+      "value": "복원이 중단되었습니다. 복원 전 사본이 보관되어 있으니 앱을 종료한 후 다시 열어 주세요"
+    },
+    {
+      "name": "cloud_54",
+      "value": "복원이 완료되지 않아 원래 가계부로 되돌렸습니다"
+    },
+    {
+      "name": "cloud_55",
+      "value": "시스템 설정 → HUAWEI 계정 → 클라우드 공간에서 이 앱의 동기화를 켜 주세요"
+    },
+    {
+      "name": "cloud_56",
+      "value": "기록이 없습니다"
+    },
+    {
+      "name": "cloud_57",
+      "value": "HUAWEI 계정 로그인"
+    },
+    {
+      "name": "cloud_58",
+      "value": "연결하여 클라우드 공간에 백업"
+    },
+    {
+      "name": "cloud_59",
+      "value": "로그인하면 가계부를 백업하고 복원할 수 있습니다. 로그인하지 않아도 일반 기록과 로컬 백업은 정상적으로 사용할 수 있습니다."
+    },
+    {
+      "name": "cloud_60",
+      "value": "이 기기는 일시적으로 HUAWEI 계정 로그인 구성 요소를 지원하지 않습니다. 로컬 백업을 계속 사용할 수 있습니다."
+    },
+    {
+      "name": "cloud_61",
+      "value": "클라우드 공간 백업"
+    },
+    {
+      "name": "cloud_62",
+      "value": "최근 시스템 동기화:"
+    },
+    {
+      "name": "cloud_63",
+      "value": "클라우드 공간 설정으로 이동"
+    },
+    {
+      "name": "cloud_64",
+      "value": "처리 중…"
+    },
+    {
+      "name": "cloud_65",
+      "value": "지금 백업"
+    },
+    {
+      "name": "cloud_66",
+      "value": "백업 기록"
+    },
+    {
+      "name": "cloud_67",
+      "value": "새로고침"
+    },
+    {
+      "name": "cloud_68",
+      "value": "기록은 클라우드 폴더에서 가져옵니다. 파일 기록 성공이 업로드 완료를 의미하지는 않으니 시스템 동기화 상태도 함께 확인해 주세요."
+    },
+    {
+      "name": "cloud_69",
+      "value": "백업 기록이 없습니다. 동기화를 켠 후 새로고침하면 확인할 수 있습니다"
+    },
+    {
+      "name": "cloud_70",
+      "value": "백업 기록을 불러오는 중…"
+    },
+    {
+      "name": "cloud_71",
+      "value": "백업 기록을 불러오지 못했습니다. 새로고침하여 다시 시도해 주세요"
+    },
+    {
+      "name": "cloud_72",
+      "value": "백업 더보기"
+    },
+    {
+      "name": "cloud_73",
+      "value": "보고 복원"
+    },
+    {
+      "name": "cloud_74",
+      "value": "가계부 복원"
+    },
+    {
+      "name": "cloud_75",
+      "value": "로그아웃"
+    },
+    {
+      "name": "cloud_76",
+      "value": "클라우드 백업에는 전체 가계부와 첨부 파일이 포함되며, 여러 기기의 거래는 자동으로 병합되지 않습니다. 로그아웃하면 이 앱의 HUAWEI 계정 권한이 취소되어 다음 로그인 시 다시 동의해야 합니다. 시스템 HUAWEI 계정에서는 로그아웃되지 않고, 기존 백업도 삭제되지 않습니다."
+    },
+    {
+      "name": "cloud_77",
+      "value": "로그인만으로는 백업이 자동 생성되지 않습니다. 백업은 직접 확인 후 진행됩니다."
+    },
+    {
+      "name": "export_1",
+      "value": "가계부를 일시적으로 불러올 수 없습니다. 돌아가서 다시 시도해 주세요"
+    },
+    {
+      "name": "export_2",
+      "value": "내보내기 종료일은 시작일보다 빠를 수 없습니다"
+    },
+    {
+      "name": "export_3",
+      "value": "내보내기 범위를 읽지 못했습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "export_4",
+      "value": "전체 계좌"
+    },
+    {
+      "name": "export_5",
+      "value": "CSV를 저장하지 못했습니다. 저장 공간을 확인한 후 다시 시도해 주세요"
+    },
+    {
+      "name": "export_6",
+      "value": "Excel 파일을 저장하지 못했습니다. 저장 공간을 확인한 후 다시 시도해 주세요"
+    },
+    {
+      "name": "export_7",
+      "value": "첨부 ZIP을 저장하지 못했습니다. 사진 리소스를 확인한 후 다시 시도해 주세요"
+    },
+    {
+      "name": "export_8",
+      "value": "거래 내보내기"
+    },
+    {
+      "name": "export_9",
+      "value": "시작일과 종료일이 모두 포함되며, 여러 달에 걸쳐 선택할 수 있습니다."
+    },
+    {
+      "name": "export_10",
+      "value": "내보낼 수 있는 거래를 집계하는 중…"
+    },
+    {
+      "name": "export_11",
+      "value": "내보내는 중"
+    },
+    {
+      "name": "export_12",
+      "value": "CSV 내보내기"
+    },
+    {
+      "name": "export_13",
+      "value": "Excel 내보내기"
+    },
+    {
+      "name": "export_14",
+      "value": "내보내기 항목"
+    },
+    {
+      "name": "export_15",
+      "value": "날짜, 금액, 가맹점, 주소, 좌표, 정산 대기 상태, 연결 지출 ID 등의 항목을 선택할 수 있습니다. 정산과 환불은 별도의 입금 행으로 내보내지며, 다시 가져올 때는 거래 ID, 유형, 연결 지출 ID를 유지하고 원래 지출 또는 대상 가계부에 원래 지출이 있어야 합니다."
+    },
+    {
+      "name": "export_16",
+      "value": "CSV는 UTF-8 BOM과 표준 따옴표 이스케이프를 사용합니다. '사진 포함 ZIP 내보내기'에는 현재 필터 범위의 사진이 포함됩니다. 전체 복원에는 계속 로컬 또는 WebDAV 백업을 사용합니다."
+    },
+    {
+      "name": "export_17",
+      "value": "거래 내보내기"
+    },
+    {
+      "name": "import_1",
+      "value": "CSV 파일|.csv"
+    },
+    {
+      "name": "import_2",
+      "value": "CSV를 읽을 수 없습니다. 파일 인코딩, 따옴표, 헤더 행을 확인해 주세요"
+    },
+    {
+      "name": "import_3",
+      "value": "Excel 통합 문서|.xlsx"
+    },
+    {
+      "name": "import_4",
+      "value": "Excel 파일을 읽을 수 없습니다. 통합 문서와 시트를 확인해 주세요"
+    },
+    {
+      "name": "import_5",
+      "value": "매핑 안 함"
+    },
+    {
+      "name": "import_6",
+      "value": "위챗 거래명세서"
+    },
+    {
+      "name": "import_7",
+      "value": "알리페이 거래명세서"
+    },
+    {
+      "name": "import_8",
+      "value": "Excel 통합 문서"
+    },
+    {
+      "name": "import_9",
+      "value": "CSV 파일"
+    },
+    {
+      "name": "import_10",
+      "value": " · 빈 행"
+    },
+    {
+      "name": "import_11",
+      "value": "탭"
+    },
+    {
+      "name": "import_12",
+      "value": "세미콜론"
+    },
+    {
+      "name": "import_13",
+      "value": "쉼표"
+    },
+    {
+      "name": "import_14",
+      "value": "저장된 템플릿 선택"
+    },
+    {
+      "name": "import_15",
+      "value": "필드 매핑 템플릿이 저장되었습니다"
+    },
+    {
+      "name": "import_16",
+      "value": "템플릿 이름을 입력한 후 저장해 주세요"
+    },
+    {
+      "name": "import_17",
+      "value": "이 필드 매핑 템플릿을 삭제할까요?"
+    },
+    {
+      "name": "import_18",
+      "value": "삭제한 템플릿은 복원할 수 없으며, 이후 다시 저장할 수 있습니다."
+    },
+    {
+      "name": "import_19",
+      "value": "필드 매핑 템플릿이 삭제되었습니다"
+    },
+    {
+      "name": "import_20",
+      "value": "거래 상태로 건너뜀"
+    },
+    {
+      "name": "import_21",
+      "value": "계좌 미일치"
+    },
+    {
+      "name": "import_22",
+      "value": "유효하지 않은 날짜"
+    },
+    {
+      "name": "import_23",
+      "value": "금액 이상"
+    },
+    {
+      "name": "import_24",
+      "value": "카테고리 미일치"
+    },
+    {
+      "name": "import_25",
+      "value": "유형 인식 실패"
+    },
+    {
+      "name": "import_26",
+      "value": "완료"
+    },
+    {
+      "name": "import_27",
+      "value": "가져오는 중"
+    },
+    {
+      "name": "import_28",
+      "value": "실패"
+    },
+    {
+      "name": "import_29",
+      "value": "검증 완료"
+    },
+    {
+      "name": "import_30",
+      "value": "확인 대기"
+    },
+    {
+      "name": "import_31",
+      "value": "비어 있음"
+    },
+    {
+      "name": "import_32",
+      "value": "매핑 안 됨"
+    },
+    {
+      "name": "import_33",
+      "value": "계좌 잔액이 기록에 맞게 업데이트되었습니다"
+    },
+    {
+      "name": "import_34",
+      "value": "현재 계좌 잔액은 변경되지 않았습니다"
+    },
+    {
+      "name": "import_35",
+      "value": "가져오기 미완료: 카테고리와 수입·지출 유형이 일치하지 않습니다"
+    },
+    {
+      "name": "import_36",
+      "value": "가져오기 미완료: 계좌를 사용할 수 없습니다"
+    },
+    {
+      "name": "import_37",
+      "value": "가져오기 미완료: 이체의 이체·입금 계좌가 유효하지 않습니다"
+    },
+    {
+      "name": "import_38",
+      "value": "가져오기 미완료: 상환의 입금 계좌는 부채 계좌여야 합니다"
+    },
+    {
+      "name": "import_39",
+      "value": "파일의 가계부 통화가 현재 가계부와 다릅니다. 같은 통화의 가계부로 전환한 후 가져와 주세요"
+    },
+    {
+      "name": "import_40",
+      "value": "가져올 수 있는 유효한 행이 없습니다"
+    },
+    {
+      "name": "import_41",
+      "value": "미일치"
+    },
+    {
+      "name": "import_42",
+      "value": "거래 가져오기"
+    },
+    {
+      "name": "import_43",
+      "value": "기본적으로 과거 거래만 추가하고 현재 계좌 잔액은 변경하지 않습니다. 미일치 카테고리는 '기타'로, 미일치 계좌는 '계좌 사용 안 함'으로 가져옵니다."
+    },
+    {
+      "name": "import_44",
+      "value": "읽는 중"
+    },
+    {
+      "name": "import_45",
+      "value": "CSV 선택"
+    },
+    {
+      "name": "import_46",
+      "value": "Excel 선택"
+    },
+    {
+      "name": "import_47",
+      "value": "필드 매핑"
+    },
+    {
+      "name": "import_48",
+      "value": "시트"
+    },
+    {
+      "name": "import_49",
+      "value": "헤더 행"
+    },
+    {
+      "name": "import_50",
+      "value": "구분 기호"
+    },
+    {
+      "name": "import_51",
+      "value": "템플릿 이름"
+    },
+    {
+      "name": "import_52",
+      "value": "템플릿 업데이트"
+    },
+    {
+      "name": "import_53",
+      "value": "템플릿 저장"
+    },
+    {
+      "name": "import_54",
+      "value": "템플릿 삭제"
+    },
+    {
+      "name": "import_55",
+      "value": "날짜"
+    },
+    {
+      "name": "import_56",
+      "value": "유형"
+    },
+    {
+      "name": "import_57",
+      "value": "금액"
+    },
+    {
+      "name": "import_58",
+      "value": "카테고리"
+    },
+    {
+      "name": "import_59",
+      "value": "이체 할인"
+    },
+    {
+      "name": "import_60",
+      "value": "수수료 예산 포함"
+    },
+    {
+      "name": "import_61",
+      "value": "출처 번호"
+    },
+    {
+      "name": "import_62",
+      "value": "위도"
+    },
+    {
+      "name": "import_63",
+      "value": "경도"
+    },
+    {
+      "name": "import_64",
+      "value": "위도·경도는 십진수 각도를 사용하며, 둘 다 입력하거나 둘 다 비워야 합니다. 좌표가 없어도 주소 텍스트는 가져올 수 있습니다."
+    },
+    {
+      "name": "import_65",
+      "value": "예산 포함"
+    },
+    {
+      "name": "import_66",
+      "value": "예산 카테고리 색상"
+    },
+    {
+      "name": "import_67",
+      "value": "연결 지출 ID"
+    },
+    {
+      "name": "import_68",
+      "value": "정산·환불은 양수 금액으로 가져오며, 반드시 원래 지출과 연결해야 합니다. 입금 날짜 기준으로 지출을 차감합니다. 연결 기록을 찾지 못하면 전체 묶음을 기록하지 않습니다."
+    },
+    {
+      "name": "import_69",
+      "value": "거래 상태"
+    },
+    {
+      "name": "import_70",
+      "value": "카테고리와 계좌는 기본적으로 기본값 또는 '계좌 사용 안 함'을 사용합니다. 원래 이름을 유지하려면 자동 생성을 켜 주세요."
+    },
+    {
+      "name": "import_71",
+      "value": "없는 카테고리 자동 생성"
+    },
+    {
+      "name": "import_72",
+      "value": "미일치 카테고리를 파일의 원래 이름으로 생성합니다"
+    },
+    {
+      "name": "import_73",
+      "value": "미일치 카테고리는 '기타'로 분류합니다"
+    },
+    {
+      "name": "import_74",
+      "value": "없는 계좌 자동 생성"
+    },
+    {
+      "name": "import_75",
+      "value": "미일치 계좌를 이름으로 생성합니다"
+    },
+    {
+      "name": "import_76",
+      "value": "미일치 계좌는 '계좌 사용 안 함'으로 가져옵니다"
+    },
+    {
+      "name": "import_77",
+      "value": "기록에 맞게 잔액 업데이트"
+    },
+    {
+      "name": "import_78",
+      "value": "제출 후 선택한 계좌의 잔액이 변경됩니다"
+    },
+    {
+      "name": "import_79",
+      "value": "기본적으로 거래만 추가하고 현재 잔액은 변경하지 않습니다"
+    },
+    {
+      "name": "import_80",
+      "value": "이체 수수료 예산 포함"
+    },
+    {
+      "name": "import_81",
+      "value": "수수료가 예산 통계에 반영됩니다"
+    },
+    {
+      "name": "import_82",
+      "value": "수수료는 여전히 지출로 계산되지만 예산을 차지하지 않습니다"
+    },
+    {
+      "name": "import_83",
+      "value": "가져올 수 있음"
+    },
+    {
+      "name": "import_84",
+      "value": "원본:"
+    },
+    {
+      "name": "import_85",
+      "value": "이 중복 항목 가져오기 취소"
+    },
+    {
+      "name": "import_86",
+      "value": "이 중복 항목 그래도 가져오기"
+    },
+    {
+      "name": "import_87",
+      "value": "가져오기 취소"
+    },
+    {
+      "name": "import_88",
+      "value": "가져오기 확인"
+    },
+    {
+      "name": "import_89",
+      "value": "가져오기 기록"
+    },
+    {
+      "name": "import_90",
+      "value": "가져오기를 완료하면 여기에 묶음과 문제 행 기록이 보관됩니다."
+    },
+    {
+      "name": "import_91",
+      "value": "중복"
+    },
+    {
+      "name": "import_92",
+      "value": "문제"
+    },
+    {
+      "name": "import_93",
+      "value": "검증 대기"
+    },
+    {
+      "name": "import_94",
+      "value": "원본 내용 없음"
+    },
+    {
+      "name": "import_95",
+      "value": "거래를 기록하는 중"
+    },
+    {
+      "name": "import_96",
+      "value": "거래 가져오기"
+    },
+    {
+      "name": "search_1",
+      "value": "검색에 일시적으로 실패했습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "search_2",
+      "value": "✓ 전체 계좌"
+    },
+    {
+      "name": "search_3",
+      "value": "선택된 계좌"
+    },
+    {
+      "name": "search_4",
+      "value": "키워드를 입력해 전체 거래 검색"
+    },
+    {
+      "name": "search_5",
+      "value": "검색하는 중…"
+    },
+    {
+      "name": "search_6",
+      "value": "관련 거래를 찾지 못했습니다"
+    },
+    {
+      "name": "swipe_1",
+      "value": "정산"
+    },
+    {
+      "name": "swipe_2",
+      "value": "추가 결제"
+    },
+    {
+      "name": "swipe_3",
+      "value": "프로젝트 편집"
+    },
+    {
+      "name": "swipe_4",
+      "value": "내역 보기"
+    },
+    {
+      "name": "swipe_5",
+      "value": "보기"
+    },
+    {
+      "name": "moneyfield_1",
+      "value": "통화의 소수 자릿수에 맞는 0 이상 금액을 입력해 주세요. 금액 상한도 초과할 수 없습니다"
+    },
+    {
+      "name": "prepaid_1",
+      "value": "선불 추가"
+    },
+    {
+      "name": "prepaid_2",
+      "value": "선불 편집"
+    },
+    {
+      "name": "prepaid_3",
+      "value": "선불 정산"
+    },
+    {
+      "name": "prepaid_4",
+      "value": "잔액 환불"
+    },
+    {
+      "name": "prepaid_5",
+      "value": "선불"
+    },
+    {
+      "name": "prepaid_6",
+      "value": "기한 지남 · 정산하거나 환불을 검토해 주세요"
+    },
+    {
+      "name": "prepaid_7",
+      "value": "오늘 기한"
+    },
+    {
+      "name": "prepaid_8",
+      "value": "일 후 기한"
+    },
+    {
+      "name": "prepaid_9",
+      "value": "정산·환불은 남은 금액을 초과할 수 없습니다. 새로고침 후 조작해 주세요"
+    },
+    {
+      "name": "prepaid_10",
+      "value": "프로젝트에 유효한 내역이나 완료되지 않은 임시 저장이 있어 삭제할 수 없습니다. 새로고침하여 확인해 주세요"
+    },
+    {
+      "name": "prepaid_11",
+      "value": "이것이 마지막 내역입니다. 새로고침 후 취소와 프로젝트 삭제를 확인해 주세요"
+    },
+    {
+      "name": "prepaid_12",
+      "value": "연결된 거래에 다른 참조가 있습니다. 먼저 처리한 후 삭제해 주세요"
+    },
+    {
+      "name": "prepaid_13",
+      "value": "빈 프로젝트 정리 검증을 통과하지 못해 작업을 되돌렸습니다. 새로고침 후 다시 시도해 주세요"
+    },
+    {
+      "name": "prepaid_14",
+      "value": "프로젝트가 변경되었습니다. 새로고침 후 조작해 주세요. 취소할 수 있는 내역은 가장 최근 하나뿐입니다"
+    },
+    {
+      "name": "prepaid_15",
+      "value": "결제·입금 계좌를 사용할 수 없습니다. 다시 선택해 주세요"
+    },
+    {
+      "name": "prepaid_16",
+      "value": "연결된 지출에 이미 환불이나 정산이 있습니다. 먼저 관련 입금 기록을 처리해 주세요"
+    },
+    {
+      "name": "prepaid_17",
+      "value": "유효한 수입·지출 카테고리와 예산 카테고리를 선택해 주세요"
+    },
+    {
+      "name": "prepaid_18",
+      "value": "금액, 날짜, 통화, 환율을 확인한 후 다시 시도해 주세요"
+    },
+    {
+      "name": "prepaid_19",
+      "value": "선불을 일시적으로 불러올 수 없습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "prepaid_20",
+      "value": "현재 정산하거나 환불할 수 있는 잔액이 없습니다"
+    },
+    {
+      "name": "prepaid_21",
+      "value": "선불 통화"
+    },
+    {
+      "name": "prepaid_22",
+      "value": "먼저 '자산 계좌'에서 결제·입금 계좌를 추가해 주세요"
+    },
+    {
+      "name": "prepaid_23",
+      "value": "먼저 해당 수입·지출 카테고리를 추가해 주세요"
+    },
+    {
+      "name": "prepaid_24",
+      "value": "카테고리 선택"
+    },
+    {
+      "name": "prepaid_25",
+      "value": "설정 안 함"
+    },
+    {
+      "name": "prepaid_26",
+      "value": "먼저 유효한 날짜를 선택해 주세요"
+    },
+    {
+      "name": "prepaid_27",
+      "value": "참고 환율을 일시적으로 사용할 수 없습니다. 환율을 직접 입력할 수 있습니다"
+    },
+    {
+      "name": "prepaid_28",
+      "value": "사진이 아직 추가되지 않았습니다. 다시 선택할 수 있습니다"
+    },
+    {
+      "name": "prepaid_29",
+      "value": "저장되었습니다"
+    },
+    {
+      "name": "prepaid_30",
+      "value": "저장되었습니다. 집계 새로고침에 실패했으니 돌아가서 다시 불러와 주세요"
+    },
+    {
+      "name": "prepaid_31",
+      "value": "취소하고 프로젝트를 삭제할까요?"
+    },
+    {
+      "name": "prepaid_32",
+      "value": "가장 최근 내역을 취소할까요?"
+    },
+    {
+      "name": "prepaid_33",
+      "value": "\n연결된 선불 잔액, 계좌 내역, 지출이 함께 취소됩니다."
+    },
+    {
+      "name": "prepaid_34",
+      "value": "\n이것이 마지막 유효한 내역입니다. 취소하면 '"
+    },
+    {
+      "name": "prepaid_35",
+      "value": "' 프로젝트와 취소된 기록도 함께 삭제되어 복원할 수 없습니다. 완료되지 않은 임시 저장이 있으면 삭제되지 않으며, 이번 취소도 실행되지 않습니다."
+    },
+    {
+      "name": "prepaid_36",
+      "value": "취소 후 프로젝트 삭제"
+    },
+    {
+      "name": "prepaid_37",
+      "value": "내역 취소"
+    },
+    {
+      "name": "prepaid_38",
+      "value": "취소되었습니다"
+    },
+    {
+      "name": "prepaid_39",
+      "value": "빈 프로젝트가 삭제되었습니다"
+    },
+    {
+      "name": "prepaid_40",
+      "value": "프로젝트가 삭제되었습니다. 집계 새로고침에 실패했으니 돌아가서 다시 불러와 주세요"
+    },
+    {
+      "name": "prepaid_41",
+      "value": "빈 프로젝트를 삭제할까요?"
+    },
+    {
+      "name": "prepaid_42",
+      "value": "'"
+    },
+    {
+      "name": "prepaid_43",
+      "value": "'와 취소된 기록을 완전히 삭제합니다. 계좌 잔액은 유지되며 복원할 수 없습니다. 유효한 내역이나 완료되지 않은 임시 저장이 있으면 삭제할 수 없습니다."
+    },
+    {
+      "name": "prepaid_44",
+      "value": "빈 프로젝트 삭제"
+    },
+    {
+      "name": "prepaid_45",
+      "value": "프로젝트 이름"
+    },
+    {
+      "name": "prepaid_46",
+      "value": "프로젝트 이름 (예: 헬스클럽 이용권, 선불 카드)"
+    },
+    {
+      "name": "prepaid_47",
+      "value": "가맹점(선택)"
+    },
+    {
+      "name": "prepaid_48",
+      "value": "만료일"
+    },
+    {
+      "name": "prepaid_49",
+      "value": "만료일 지우기"
+    },
+    {
+      "name": "prepaid_50",
+      "value": "순자산 포함"
+    },
+    {
+      "name": "prepaid_51",
+      "value": "프로젝트 메모(선택)"
+    },
+    {
+      "name": "prepaid_52",
+      "value": "이번 선불 금액"
+    },
+    {
+      "name": "prepaid_53",
+      "value": "이번 정산 금액"
+    },
+    {
+      "name": "prepaid_54",
+      "value": "이번 잔액 환불"
+    },
+    {
+      "name": "prepaid_55",
+      "value": "정산 확인"
+    },
+    {
+      "name": "prepaid_56",
+      "value": "환불 확인"
+    },
+    {
+      "name": "prepaid_57",
+      "value": "결제 저장"
+    },
+    {
+      "name": "prepaid_58",
+      "value": "남음 "
+    },
+    {
+      "name": "prepaid_59",
+      "value": "참고 환율: 1 "
+    },
+    {
+      "name": "prepaid_60",
+      "value": "정산 환율: 1 "
+    },
+    {
+      "name": "prepaid_61",
+      "value": "실제 계좌 금액 "
+    },
+    {
+      "name": "prepaid_62",
+      "value": "(선택)"
+    },
+    {
+      "name": "prepaid_63",
+      "value": "참고 환율 가져오기"
+    },
+    {
+      "name": "prepaid_64",
+      "value": "유럽중앙은행(ECB) · 공식 사이트 무료 참고 환율"
+    },
+    {
+      "name": "prepaid_65",
+      "value": "환불 차액 지출 카테고리"
+    },
+    {
+      "name": "prepaid_66",
+      "value": "환불 차액 수입 카테고리"
+    },
+    {
+      "name": "prepaid_67",
+      "value": "지출은 과거 결제 원가로 계산하며, 결제 계좌를 다시 차감하지 않습니다"
+    },
+    {
+      "name": "prepaid_68",
+      "value": "이번 내역 메모(선택)"
+    },
+    {
+      "name": "prepaid_69",
+      "value": "저장 전 사진 제거"
+    },
+    {
+      "name": "prepaid_70",
+      "value": "원본 사진 첨부"
+    },
+    {
+      "name": "prepaid_71",
+      "value": "저장 전 사진을 탭하면 제거할 수 있습니다"
+    },
+    {
+      "name": "prepaid_72",
+      "value": "선불 "
+    },
+    {
+      "name": "prepaid_73",
+      "value": " · 정산 "
+    },
+    {
+      "name": "prepaid_74",
+      "value": " · 환불 "
+    },
+    {
+      "name": "prepaid_75",
+      "value": "만료 "
+    },
+    {
+      "name": "prepaid_76",
+      "value": "남은 과거 원가 ¥"
+    },
+    {
+      "name": "prepaid_77",
+      "value": " · 순자산 포함"
+    },
+    {
+      "name": "prepaid_78",
+      "value": " · 순자산 미포함"
+    },
+    {
+      "name": "prepaid_79",
+      "value": "내역 기록"
+    },
+    {
+      "name": "prepaid_80",
+      "value": " · 과거 원가 ¥"
+    },
+    {
+      "name": "prepaid_81",
+      "value": "결제 "
+    },
+    {
+      "name": "prepaid_82",
+      "value": "입금 "
+    },
+    {
+      "name": "prepaid_83",
+      "value": "환불 차액 "
+    },
+    {
+      "name": "prepaid_84",
+      "value": ", 수입·지출로 별도 기록됨"
+    },
+    {
+      "name": "prepaid_85",
+      "value": "정산 카테고리 기본값 · "
+    },
+    {
+      "name": "prepaid_86",
+      "value": "가장 최근 내역 취소"
+    },
+    {
+      "name": "prepaid_87",
+      "value": "선불 시 자산으로 전환하고 정산 시 지출로 반영합니다. 만료되어도 자동으로 정리되지 않습니다"
+    },
+    {
+      "name": "prepaid_88",
+      "value": "정산 대기"
+    },
+    {
+      "name": "prepaid_89",
+      "value": "정산 완료"
+    },
+    {
+      "name": "prepaid_90",
+      "value": "없음"
+    },
+    {
+      "name": "prepaid_91",
+      "value": "선불과 정산"
+    },
+    {
+      "name": "nature_1",
+      "value": "예산 카테고리를 일시적으로 불러올 수 없습니다. 돌아가서 다시 시도해 주세요"
+    },
+    {
+      "name": "nature_2",
+      "value": "같은 이름의 예산 카테고리가 이미 있습니다"
+    },
+    {
+      "name": "nature_3",
+      "value": "예산 카테고리가 업데이트되었습니다. 닫았다가 다시 열어 주세요"
+    },
+    {
+      "name": "nature_4",
+      "value": "이름을 입력해 주세요"
+    },
+    {
+      "name": "nature_5",
+      "value": "저장하지 못했습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "nature_6",
+      "value": "이 예산 카테고리를 보관할까요?"
+    },
+    {
+      "name": "nature_7",
+      "value": "이 예산 카테고리를 다시 사용할까요?"
+    },
+    {
+      "name": "nature_8",
+      "value": "과거 거래와 예산에는 이 카테고리가 계속 유지되지만, 새로 기록할 때는 표시되지 않습니다."
+    },
+    {
+      "name": "nature_9",
+      "value": "다시 사용하면 새 지출과 카테고리 예산에 다시 사용할 수 있습니다."
+    },
+    {
+      "name": "nature_10",
+      "value": "보관"
+    },
+    {
+      "name": "nature_11",
+      "value": "다시 사용"
+    },
+    {
+      "name": "nature_12",
+      "value": "사용 중인 예산 카테고리를 최소 1개 남겨야 합니다"
+    },
+    {
+      "name": "nature_13",
+      "value": "상태를 업데이트하지 못했습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "nature_14",
+      "value": "내장"
+    },
+    {
+      "name": "nature_15",
+      "value": "의 더보기"
+    },
+    {
+      "name": "nature_16",
+      "value": "불투명한 색상을 #RRGGBB 형식으로 입력해 주세요"
+    },
+    {
+      "name": "nature_17",
+      "value": "이 색상 사용"
+    },
+    {
+      "name": "nature_18",
+      "value": "예산 카테고리 추가"
+    },
+    {
+      "name": "nature_19",
+      "value": "예산 카테고리 편집"
+    },
+    {
+      "name": "nature_20",
+      "value": "탭하여 카테고리 이름 입력 (예: 건강 투자)"
+    },
+    {
+      "name": "nature_21",
+      "value": "색상"
+    },
+    {
+      "name": "nature_22",
+      "value": "사용자 색상"
+    },
+    {
+      "name": "nature_23",
+      "value": "카테고리 색상"
+    },
+    {
+      "name": "nature_24",
+      "value": "과거 거래와 예산은 유지됩니다."
+    },
+    {
+      "name": "nature_25",
+      "value": "지출 목적별로 분류하여 월간 예산 배정에 사용합니다."
+    },
+    {
+      "name": "nature_26",
+      "value": "보관된 예산 카테고리가 없습니다"
+    },
+    {
+      "name": "nature_27",
+      "value": "사용 중인 예산 카테고리가 없습니다"
+    },
+    {
+      "name": "nature_28",
+      "value": "사용자 예산 카테고리 추가"
+    },
+    {
+      "name": "stat_1",
+      "value": "통계 데이터를 일시적으로 불러올 수 없습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "stat_2",
+      "value": "종료일은 시작일보다 빠를 수 없습니다"
+    },
+    {
+      "name": "stat_3",
+      "value": "거래 명세를 일시적으로 불러올 수 없습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "stat_4",
+      "value": "탭하여 날짜 범위 직접 지정"
+    },
+    {
+      "name": "stat_5",
+      "value": "총 지출"
+    },
+    {
+      "name": "stat_6",
+      "value": "총 수입"
+    },
+    {
+      "name": "stat_7",
+      "value": "수지  "
+    },
+    {
+      "name": "stat_8",
+      "value": "현재 가계부"
+    },
+    {
+      "name": "stat_9",
+      "value": "수입·지출 데이터가 없습니다"
+    },
+    {
+      "name": "stat_10",
+      "value": " 지출 "
+    },
+    {
+      "name": "stat_11",
+      "value": " 수입 "
+    },
+    {
+      "name": "stat_12",
+      "value": " · 수입"
+    },
+    {
+      "name": "stat_13",
+      "value": " · 지출"
+    },
+    {
+      "name": "stat_14",
+      "value": "좌우로 드래그해 날짜를 선택하세요. 위쪽은 수입, 아래쪽은 지출이며, 탭하여 금액을 볼 수 있습니다"
+    },
+    {
+      "name": "stat_15",
+      "value": "위쪽은 수입, 아래쪽은 지출입니다. 차트는 양수 금액만 표시하며, 총 지출에서는 정산과 환불을 차감했습니다."
+    },
+    {
+      "name": "stat_16",
+      "value": "수입 추이"
+    },
+    {
+      "name": "stat_17",
+      "value": "지출 추이"
+    },
+    {
+      "name": "stat_18",
+      "value": "이 기간에 수입 추이가 없습니다"
+    },
+    {
+      "name": "stat_19",
+      "value": "이 기간에 지출 추이가 없습니다"
+    },
+    {
+      "name": "stat_20",
+      "value": ", 좌우로 드래그하거나 탭하여 날짜와 금액 보기"
+    },
+    {
+      "name": "stat_21",
+      "value": "기타"
+    },
+    {
+      "name": "stat_22",
+      "value": "양수 순액 합계"
+    },
+    {
+      "name": "stat_23",
+      "value": "카테고리별 수입"
+    },
+    {
+      "name": "stat_24",
+      "value": "카테고리별 지출"
+    },
+    {
+      "name": "stat_25",
+      "value": ", 선택하여 금액 보기"
+    },
+    {
+      "name": "stat_26",
+      "value": "그릴 수 있는 양수 순액이 없습니다"
+    },
+    {
+      "name": "stat_27",
+      "value": "도넛 비율은 순액이 양수인 카테고리만 포함합니다. 순입금 카테고리는 아래 순위에 그대로 남습니다."
+    },
+    {
+      "name": "stat_28",
+      "value": "수입 카테고리 순위"
+    },
+    {
+      "name": "stat_29",
+      "value": "지출 카테고리 순위"
+    },
+    {
+      "name": "stat_30",
+      "value": "1단계 카테고리 기준 집계"
+    },
+    {
+      "name": "stat_31",
+      "value": "접기"
+    },
+    {
+      "name": "stat_32",
+      "value": "전체 보기"
+    },
+    {
+      "name": "stat_33",
+      "value": "이 기간에는 아직 수입이 없습니다"
+    },
+    {
+      "name": "stat_34",
+      "value": "이 기간에는 아직 지출이 없습니다"
+    },
+    {
+      "name": "stat_35",
+      "value": "예산 카테고리 순위"
+    },
+    {
+      "name": "stat_36",
+      "value": "예산에 포함된 지출만 집계"
+    },
+    {
+      "name": "stat_37",
+      "value": "수입 · "
+    },
+    {
+      "name": "stat_38",
+      "value": "지출 · "
+    },
+    {
+      "name": "stat_39",
+      "value": "태그 순위"
+    },
+    {
+      "name": "stat_40",
+      "value": "여러 태그 거래는 각각 집계"
+    },
+    {
+      "name": "stat_41",
+      "value": "통계 범위 직접 지정"
+    },
+    {
+      "name": "stat_42",
+      "value": "시작일과 종료일을 선택합니다. 종료일 당일도 통계에 포함됩니다."
+    },
+    {
+      "name": "stat_43",
+      "value": "통계 보기"
+    },
+    {
+      "name": "stat_44",
+      "value": "거래 명세"
+    },
+    {
+      "name": "stat_45",
+      "value": "명세를 불러오는 중…"
+    },
+    {
+      "name": "stat_46",
+      "value": "현재 조건에 해당하는 명세가 없습니다"
+    },
+    {
+      "name": "stat_47",
+      "value": "거래를 집계하는 중…"
+    },
+    {
+      "name": "stat_48",
+      "value": "태그 순위에서는 여러 태그 거래가 각 태그에 각각 집계됩니다. 이체 원금은 수입·지출과 태그 금액에 포함되지 않습니다."
+    },
+    {
+      "name": "stat_49",
+      "value": "통계"
+    },
+    {
+      "name": "support_1",
+      "value": "불러오는 중…"
+    },
+    {
+      "name": "support_2",
+      "value": "일시적으로 사용할 수 없습니다"
+    },
+    {
+      "name": "support_3",
+      "value": "버전 정보를 불러오지 못했습니다"
+    },
+    {
+      "name": "support_4",
+      "value": "의견 보내기를 나갈까요?"
+    },
+    {
+      "name": "support_5",
+      "value": "나가면 현재 페이지에 입력한 내용이 지워집니다. 계속 편집하거나 먼저 내용을 복사해 주세요."
+    },
+    {
+      "name": "support_6",
+      "value": "계속 편집"
+    },
+    {
+      "name": "support_7",
+      "value": "나가기"
+    },
+    {
+      "name": "support_8",
+      "value": "의견 제목을 입력해 주세요"
+    },
+    {
+      "name": "support_9",
+      "value": "의견 내용을 입력해 주세요"
+    },
+    {
+      "name": "support_10",
+      "value": "메일 임시 저장이 열렸습니다. 메일 앱에서 보내기를 확인해 주세요."
+    },
+    {
+      "name": "support_11",
+      "value": "메일 앱을 열지 못했습니다. 의견 내용을 복사하여 이 주소로 보내 주세요:"
+    },
+    {
+      "name": "support_12",
+      "value": "받는 사람:"
+    },
+    {
+      "name": "support_13",
+      "value": "의견 내용과 받는 사람 주소가 복사되었습니다. 메일에 붙여넣어 보내 주세요."
+    },
+    {
+      "name": "support_14",
+      "value": "복사에 실패했습니다. 필요한 내용을 길게 눌러 선택한 후 다시 시도해 주세요"
+    },
+    {
+      "name": "support_15",
+      "value": "자주 묻는 질문 검색"
+    },
+    {
+      "name": "support_16",
+      "value": ", 접기"
+    },
+    {
+      "name": "support_17",
+      "value": ", 펼치기"
+    },
+    {
+      "name": "support_18",
+      "value": "일치하는 질문이 없습니다. 다른 키워드로 검색해 보세요."
+    },
+    {
+      "name": "support_19",
+      "value": "받는 편지 주소:"
+    },
+    {
+      "name": "support_20",
+      "value": "제목"
+    },
+    {
+      "name": "support_21",
+      "value": "문제나 제안을 간단히 적어 주세요"
+    },
+    {
+      "name": "support_22",
+      "value": "의견 내용"
+    },
+    {
+      "name": "support_23",
+      "value": "조작 단계, 실제 결과, 기대한 결과를 적어 주세요"
+    },
+    {
+      "name": "support_24",
+      "value": "연락처(선택)"
+    },
+    {
+      "name": "support_25",
+      "value": "답장을 받을 연락처"
+    },
+    {
+      "name": "support_26",
+      "value": "입력 내용과 앱 버전을 메일 임시 저장에 담습니다. 메일 앱에서 보내기를 확인해 주세요."
+    },
+    {
+      "name": "support_27",
+      "value": "메일 앱 열기"
+    },
+    {
+      "name": "support_28",
+      "value": "의견 내용 복사"
+    },
+    {
+      "name": "support_29",
+      "value": "수입·지출을 기록하고 계좌와 예산을 관리합니다."
+    },
+    {
+      "name": "support_30",
+      "value": "현재 버전"
+    },
+    {
+      "name": "support_31",
+      "value": "의견 보내기 주소"
+    },
+    {
+      "name": "support_32",
+      "value": "버전 다시 불러오기"
+    },
+    {
+      "name": "tag_1",
+      "value": "태그를 일시적으로 불러올 수 없습니다. 돌아가서 다시 시도해 주세요"
+    },
+    {
+      "name": "tag_2",
+      "value": "같은 이름의 태그가 이미 있습니다"
+    },
+    {
+      "name": "tag_3",
+      "value": "태그가 업데이트되었습니다. 닫았다가 다시 열어 주세요"
+    },
+    {
+      "name": "tag_4",
+      "value": "태그 이름을 입력해 주세요"
+    },
+    {
+      "name": "tag_5",
+      "value": "이 태그를 삭제할까요?"
+    },
+    {
+      "name": "tag_6",
+      "value": "태그가 변경되었거나 일시적으로 삭제할 수 없습니다. 새로고침 후 다시 시도해 주세요"
+    },
+    {
+      "name": "tag_7",
+      "value": "불투명한 색상을 #RRGGBB 형식으로 선택해 주세요"
+    },
+    {
+      "name": "tag_8",
+      "value": "태그 추가"
+    },
+    {
+      "name": "tag_9",
+      "value": "태그 편집"
+    },
+    {
+      "name": "tag_10",
+      "value": "태그 이름"
+    },
+    {
+      "name": "tag_11",
+      "value": "탭하여 태그 이름 입력 (예: 여행)"
+    },
+    {
+      "name": "tag_12",
+      "value": "사용자 태그 색상"
+    },
+    {
+      "name": "tag_13",
+      "value": "태그 색상"
+    },
+    {
+      "name": "tag_14",
+      "value": "사용자 색상: #RRGGBB"
+    },
+    {
+      "name": "tag_15",
+      "value": "거래에 보조 표시를 추가할 수 있으며 여러 개를 선택할 수 있습니다."
+    },
+    {
+      "name": "tag_16",
+      "value": "내 태그"
+    },
+    {
+      "name": "tag_17",
+      "value": "＋ 태그 추가"
+    },
+    {
+      "name": "tag_18",
+      "value": "아직 태그가 없습니다"
+    },
+    {
+      "name": "tag_19",
+      "value": "추가한 후 기록 시 여러 개를 선택할 수 있습니다."
+    },
+    {
+      "name": "tcolor_1",
+      "value": "색상이 저장되지 않았습니다. 다시 선택한 후 시도해 주세요"
+    },
+    {
+      "name": "tcolor_2",
+      "value": ", 다른 수입·지출 유형에서 사용 중이라 선택할 수 없습니다"
+    },
+    {
+      "name": "tcolor_3",
+      "value": "효과 미리보기"
+    },
+    {
+      "name": "tcolor_4",
+      "value": "지출 색상"
+    },
+    {
+      "name": "tcolor_5",
+      "value": "수입 색상"
+    },
+    {
+      "name": "tcolor_6",
+      "value": "이체 색상"
+    },
+    {
+      "name": "tcolor_7",
+      "value": "빨강과 초록은 지출과 수입에 동시에 사용할 수 없습니다. 사용 중인 색상은 다른 항목에서 비활성화됩니다. 검정은 공용으로 사용할 수 있으며 다크 모드에서 테마에 맞게 조정됩니다."
+    },
+    {
+      "name": "tcolor_8",
+      "value": "기본값으로 되돌리기"
+    },
+    {
+      "name": "tcolor_9",
+      "value": "수입·지출·이체 색상"
+    },
+    {
+      "name": "webdav_1",
+      "value": "연결 정보를 읽을 수 없습니다. 다시 입력하고 저장해 주세요."
+    },
+    {
+      "name": "webdav_2",
+      "value": "연결 정보가 삭제되었습니다"
+    },
+    {
+      "name": "webdav_3",
+      "value": "연결 정보가 저장되었습니다"
+    },
+    {
+      "name": "webdav_4",
+      "value": "연결되었습니다. 폴더에小巧记账 백업이 아직 없습니다"
+    },
+    {
+      "name": "webdav_5",
+      "value": "백업이 업로드되었습니다"
+    },
+    {
+      "name": "webdav_6",
+      "value": "백업 확인을 통과했습니다. 아래에서 복원을 확인해 주세요"
+    },
+    {
+      "name": "webdav_7",
+      "value": "WebDAV 백업"
+    },
+    {
+      "name": "webdav_8",
+      "value": "백업은 이 주소 아래의 xiaoqiao 폴더에 저장되며, 없으면 자동으로 생성됩니다. 파일은 암호화되지 않으므로 신뢰할 수 있는 본인 서버를 사용해 주세요."
+    },
+    {
+      "name": "webdav_9",
+      "value": "HTTPS 상위 폴더 주소"
+    },
+    {
+      "name": "webdav_10",
+      "value": "사용자 이름"
+    },
+    {
+      "name": "webdav_11",
+      "value": "비밀번호 / 앱 비밀번호"
+    },
+    {
+      "name": "webdav_12",
+      "value": "연결 저장"
+    },
+    {
+      "name": "webdav_13",
+      "value": "테스트 후 백업 읽기"
+    },
+    {
+      "name": "webdav_14",
+      "value": "현재 가계부 백업 업로드"
+    },
+    {
+      "name": "webdav_15",
+      "value": "연결 정보 삭제"
+    },
+    {
+      "name": "webdavc_1",
+      "value": "유효한 HTTPS 폴더 주소, 사용자 이름, 비밀번호를 입력해 주세요."
+    },
+    {
+      "name": "webdavc_2",
+      "value": "연결 정보의 합계는 1024바이트를 초과할 수 없습니다. 주소를 줄이거나 앱 비밀번호를 사용해 주세요."
+    },
+    {
+      "name": "webdavc_3",
+      "value": "인증에 실패했거나 접근 권한이 없습니다. 계정과 앱 비밀번호를 확인해 주세요."
+    },
+    {
+      "name": "webdavc_4",
+      "value": "서버가 재연결(리디렉션)을 요청했습니다. 최종 HTTPS 폴더 주소를 입력해 주세요."
+    },
+    {
+      "name": "webdavc_5",
+      "value": "xiaoqiao 폴더를 읽을 수 없습니다. 상위 폴더 주소, 권한, 같은 이름 항목이 파일인지 확인해 주세요."
+    },
+    {
+      "name": "webdavc_6",
+      "value": "xiaoqiao 폴더를 만들 수 없습니다. 상위 폴더가 존재하고 생성이 허용되는지 확인해 주세요."
+    },
+    {
+      "name": "webdavc_7",
+      "value": "이 백업은 WebDAV의 32 MiB 한도를 초과합니다. 리소스 용량을 줄인 후 다시 시도해 주세요."
+    },
+    {
+      "name": "webdavc_8",
+      "value": "원격에 같은 이름의 파일이 이미 있습니다. 다시 시도하여 새 백업을 생성해 주세요."
+    },
+    {
+      "name": "webdavc_9",
+      "value": "작업이 완료되지 않았습니다. 네트워크, 서버, 백업 파일을 확인한 후 다시 시도해 주세요."
+    },
+    {
+      "name": "idx_1",
+      "value": "거래 검색"
+    },
+    {
+      "name": "idx_2",
+      "value": "거래"
+    },
+    {
+      "name": "idx_3",
+      "value": "기록"
+    },
+    {
+      "name": "idx_4",
+      "value": "마이"
+    },
+    {
+      "name": "idx_5",
+      "value": "2026년 10월"
+    },
+    {
+      "name": "idx_6",
+      "value": "로컬 가계부를 업그레이드하면 가계부 표지와 최신 기록 기능을 사용할 수 있습니다"
+    },
+    {
+      "name": "idx_7",
+      "value": "가계부를 일시적으로 불러올 수 없습니다. 기존 데이터는 덮어써지지 않습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_8",
+      "value": "일상 가계부"
+    },
+    {
+      "name": "idx_9",
+      "value": "가계부 읽기가 완료될 때까지 기다려 주세요"
+    },
+    {
+      "name": "idx_10",
+      "value": "가계부 목록을 일시적으로 불러올 수 없습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_11",
+      "value": "미리보기 예시는 가계부를 변경하지 않습니다"
+    },
+    {
+      "name": "idx_12",
+      "value": "매월 "
+    },
+    {
+      "name": "idx_13",
+      "value": "일"
+    },
+    {
+      "name": "idx_14",
+      "value": "가계부 전환에 실패했습니다. 돌아가서 새로고침 후 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_15",
+      "value": "가계부 이름을 입력해 주세요"
+    },
+    {
+      "name": "idx_16",
+      "value": "가계부 이름은 최대 40자입니다"
+    },
+    {
+      "name": "idx_17",
+      "value": "같은 이름의 가계부가 이미 있습니다. 다른 이름을 사용해 주세요"
+    },
+    {
+      "name": "idx_18",
+      "value": "거래 내역, 예산, 선불이 이미 있어 가계부 통화를 변경할 수 없습니다"
+    },
+    {
+      "name": "idx_19",
+      "value": "가계부가 다른 곳에서 업데이트되었습니다. 닫았다가 다시 열어 주세요"
+    },
+    {
+      "name": "idx_20",
+      "value": "가계부를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_21",
+      "value": "가계부를 완전히 삭제할까요?"
+    },
+    {
+      "name": "idx_22",
+      "value": "'와 그 "
+    },
+    {
+      "name": "idx_23",
+      "value": "건의 거래, 예산, 전용 사진이 삭제되어 복원할 수 없습니다. 계좌의 현재 잔액은 유지되며, 공통 잔액 이월 기록도 남습니다.\n이번에는 백업을 만들지 않으며, 삭제 후 되돌릴 수 없습니다."
+    },
+    {
+      "name": "idx_24",
+      "value": "완전히 삭제"
+    },
+    {
+      "name": "idx_25",
+      "value": "가계부가 삭제되었습니다. 계좌 잔액은 변하지 않았으며, 일부 사진은 다음 실행 시 정리됩니다"
+    },
+    {
+      "name": "idx_26",
+      "value": "가계부가 완전히 삭제되었습니다. 계좌 잔액은 변하지 않았습니다"
+    },
+    {
+      "name": "idx_27",
+      "value": "먼저 가계부를 다시 사용하고, 정산되지 않은 선불을 정산 또는 환불로 마무리한 뒤 보관 삭제해 주세요"
+    },
+    {
+      "name": "idx_28",
+      "value": "가계부 상태나 내용이 변경되었습니다. 새로고침 후 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_29",
+      "value": "가계부 삭제가 확정되지 않았습니다. 새로고침하여 확인하고, 조작을 반복하지 말아 주세요"
+    },
+    {
+      "name": "idx_30",
+      "value": "이 가계부를 보관할까요?"
+    },
+    {
+      "name": "idx_31",
+      "value": "이 가계부를 다시 사용할까요?"
+    },
+    {
+      "name": "idx_32",
+      "value": "가계부가 보관되었습니다"
+    },
+    {
+      "name": "idx_33",
+      "value": "보관되지 않은 가계부를 최소 1개 남겨야 합니다"
+    },
+    {
+      "name": "idx_34",
+      "value": "가계부 상태를 저장하지 못했습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_35",
+      "value": "가계부 복원이 중단되었습니다. 복원 전 사본이 보관되어 있으니 앱을 종료한 후 다시 열어 주세요."
+    },
+    {
+      "name": "idx_36",
+      "value": "기록 요약을 일시적으로 불러올 수 없습니다"
+    },
+    {
+      "name": "idx_37",
+      "value": ""
+    },
+    {
+      "name": "idx_38",
+      "value": "의 참고 환율이 없습니다. 네트워크를 확인한 후 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_39",
+      "value": "자산 평가를 일시적으로 완료할 수 없습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_40",
+      "value": "계좌를 일시적으로 불러올 수 없습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_41",
+      "value": "계좌 잔액을 불러오지 못했습니다. 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_42",
+      "value": "거래가 삭제되었지만 목록 새로고침에 실패했습니다. 다시 불러와 주세요"
+    },
+    {
+      "name": "idx_43",
+      "value": "로컬 가계부를 업그레이드할까요?"
+    },
+    {
+      "name": "idx_44",
+      "value": "먼저 이 기기에서 백업한 뒤, 카테고리 기록 스냅샷, 카테고리 삭제, 빈 선불 프로젝트 정리 지원으로 업그레이드합니다. 기존 거래와 잔액은 유지되며, 업그레이드에 실패하면 되돌리고 업그레이드 전 백업을 보관합니다."
+    },
+    {
+      "name": "idx_45",
+      "value": "백업 후 업그레이드"
+    },
+    {
+      "name": "idx_46",
+      "value": "업그레이드가 완료되지 않았습니다. 로컬 데이터를 유지한 채 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_47",
+      "value": "먼저 미리보기를 닫고 계좌 읽기가 끝나기를 기다려 주세요"
+    },
+    {
+      "name": "idx_48",
+      "value": "계좌가 변경되었습니다. 새로고침 후 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_49",
+      "value": "계좌가 저장되었습니다"
+    },
+    {
+      "name": "idx_50",
+      "value": "이 계좌를 보관할까요?"
+    },
+    {
+      "name": "idx_51",
+      "value": "이 계좌를 다시 사용할까요?"
+    },
+    {
+      "name": "idx_52",
+      "value": "보관 후에는 일상 기록이나 자산 집계에 사용되지 않으며, 잔액과 과거 거래는 유지됩니다."
+    },
+    {
+      "name": "idx_53",
+      "value": "다시 사용하면 기록 시 이 계좌를 선택할 수 있고, 계좌 설정에 따라 자산 집계에 다시 반영됩니다."
+    },
+    {
+      "name": "idx_54",
+      "value": "계좌가 보관되었습니다"
+    },
+    {
+      "name": "idx_55",
+      "value": "계좌가 다시 사용되었습니다"
+    },
+    {
+      "name": "idx_56",
+      "value": "계좌가 변경되었거나 일시적으로 저장할 수 없습니다. 돌아가서 새로고침 후 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_57",
+      "value": "먼저 거래 페이지로 돌아가 로컬 가계부를 백업하고 업그레이드해 주세요"
+    },
+    {
+      "name": "idx_58",
+      "value": "미리보기 예시는 데이터베이스에 기록하지 않습니다. 미리보기를 닫은 후 기록해 주세요"
+    },
+    {
+      "name": "idx_59",
+      "value": "가계부 읽기가 끝나기를 기다리거나, 다시 읽어 주세요"
+    },
+    {
+      "name": "idx_60",
+      "value": "미리보기 예시는 실제 거래를 열지 않습니다"
+    },
+    {
+      "name": "idx_61",
+      "value": "이 입금 기록은 정산·환불 명세에서 수정해 주세요"
+    },
+    {
+      "name": "idx_62",
+      "value": "거래가 삭제되었거나 일시적으로 읽을 수 없습니다. 돌아가거나 다시 불러와 주세요"
+    },
+    {
+      "name": "idx_63",
+      "value": "거래가 업데이트되었습니다"
+    },
+    {
+      "name": "idx_64",
+      "value": "보관된 속성"
+    },
+    {
+      "name": "idx_65",
+      "value": "미리보기 예시는 데이터를 삭제하지 않습니다"
+    },
+    {
+      "name": "idx_66",
+      "value": "이 거래를 삭제할까요?"
+    },
+    {
+      "name": "idx_67",
+      "value": "거래가 삭제되었습니다. 일부 데이터 새로고침에 실패했습니다"
+    },
+    {
+      "name": "idx_68",
+      "value": "거래가 삭제되었습니다"
+    },
+    {
+      "name": "idx_69",
+      "value": "미리보기 예시는 예산을 변경하지 않습니다"
+    },
+    {
+      "name": "idx_70",
+      "value": "0 이상의 유효한 금액을 입력해 주세요. 소수점은 최대 2자리, 금액 상한을 초과하지 않아야 합니다"
+    },
+    {
+      "name": "idx_71",
+      "value": "예산을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "idx_72",
+      "value": "해당 내역은 선불 프로젝트에서 취소해 주세요"
+    },
+    {
+      "name": "idx_73",
+      "value": "이동"
+    },
+    {
+      "name": "idx_74",
+      "value": "안내 닫기"
+    },
+    {
+      "name": "idx_75",
+      "value": "주황색 배경은 남은 시간을 나타내며, 5초 후 자동으로 닫힙니다"
+    },
+    {
+      "name": "idx_76",
+      "value": "미리보기 예시는 실제 거래를 검색하지 않습니다"
+    },
+    {
+      "name": "idx_77",
+      "value": "미리보기 예시는 고정된 달을 사용합니다"
+    },
+    {
+      "name": "idx_78",
+      "value": "거래 달 선택, 현재"
+    },
+    {
+      "name": "idx_79",
+      "value": "이번 달 예산 초과"
+    },
+    {
+      "name": "idx_80",
+      "value": "이번 달 예산 남음"
+    },
+    {
+      "name": "idx_81",
+      "value": "예산 "
+    },
+    {
+      "name": "idx_82",
+      "value": "이번 달 예산 수정"
+    },
+    {
+      "name": "idx_83",
+      "value": "하루 사용 가능 "
+    },
+    {
+      "name": "idx_84",
+      "value": "초과했습니다"
+    },
+    {
+      "name": "idx_85",
+      "value": "예산 사용 "
+    },
+    {
+      "name": "idx_86",
+      "value": "이번 달 수입"
+    },
+    {
+      "name": "idx_87",
+      "value": "이번 달 지출"
+    },
+    {
+      "name": "idx_88",
+      "value": "이체 계좌:"
+    },
+    {
+      "name": "idx_89",
+      "value": ", 입금 계좌:"
+    },
+    {
+      "name": "idx_90",
+      "value": "계좌:"
+    },
+    {
+      "name": "idx_91",
+      "value": "이체 "
+    },
+    {
+      "name": "idx_92",
+      "value": "수수료 "
+    },
+    {
+      "name": "idx_93",
+      "value": "거래 사진"
+    },
+    {
+      "name": "idx_94",
+      "value": "조건에 맞는 거래가 없습니다"
+    },
+    {
+      "name": "idx_95",
+      "value": "첫 거래부터 시작해 보세요"
+    },
+    {
+      "name": "idx_96",
+      "value": "다른 키워드나 필터 조건을 시도해 보세요"
+    },
+    {
+      "name": "idx_97",
+      "value": "일상의 수입과 지출을 차근차근 기록하세요"
+    },
+    {
+      "name": "idx_98",
+      "value": "첫 거래 기록 시작하기"
+    },
+    {
+      "name": "idx_99",
+      "value": "거래 필터, 적용됨"
+    },
+    {
+      "name": "idx_100",
+      "value": "거래 필터"
+    },
+    {
+      "name": "idx_101",
+      "value": "지출"
+    },
+    {
+      "name": "idx_102",
+      "value": "오늘"
+    },
+    {
+      "name": "idx_103",
+      "value": "태그:"
+    },
+    {
+      "name": "idx_104",
+      "value": "삭제됨"
+    },
+    {
+      "name": "idx_105",
+      "value": "가계부를 불러오는 중…"
+    },
+    {
+      "name": "idx_106",
+      "value": "가계부 백업 후 업그레이드"
+    },
+    {
+      "name": "idx_107",
+      "value": "다시 읽기"
+    },
+    {
+      "name": "idx_108",
+      "value": "정산 대기 "
+    },
+    {
+      "name": "idx_109",
+      "value": "가계부 편집"
+    },
+    {
+      "name": "idx_110",
+      "value": "가계부 보관"
+    },
+    {
+      "name": "idx_111",
+      "value": "총 "
+    },
+    {
+      "name": "idx_112",
+      "value": "건의 거래"
+    },
+    {
+      "name": "idx_113",
+      "value": "가계부 이름"
+    },
+    {
+      "name": "idx_114",
+      "value": "예: 여행 가계부"
+    },
+    {
+      "name": "idx_115",
+      "value": "가계부 통화"
+    },
+    {
+      "name": "idx_116",
+      "value": "가계부 통화 "
+    },
+    {
+      "name": "idx_117",
+      "value": ", 잠김"
+    },
+    {
+      "name": "idx_118",
+      "value": ", 탭하여 선택"
+    },
+    {
+      "name": "idx_119",
+      "value": "거래 내역, 예산, 선불이 이미 있어 통화가 잠겼습니다"
+    },
+    {
+      "name": "idx_120",
+      "value": "수입·지출 집계, 예산, 거래 환산에 사용됩니다"
+    },
+    {
+      "name": "idx_121",
+      "value": "달 시작일"
+    },
+    {
+      "name": "idx_122",
+      "value": "짧은 달은 월말로 처리하고 시작 달 이름을 따릅니다. 변경 후 새 주기의 예산은 따로 설정합니다."
+    },
+    {
+      "name": "idx_123",
+      "value": "새 가계부 만들기"
+    },
+    {
+      "name": "idx_124",
+      "value": "보관된 가계부 접기"
+    },
+    {
+      "name": "idx_125",
+      "value": "보관된 가계부 펼치기"
+    },
+    {
+      "name": "idx_126",
+      "value": "가계부 만들기"
+    },
+    {
+      "name": "idx_127",
+      "value": "가계부 관리"
+    },
+    {
+      "name": "idx_128",
+      "value": "가계부 선택"
+    },
+    {
+      "name": "idx_129",
+      "value": "위챗페이 잔액"
+    },
+    {
+      "name": "idx_130",
+      "value": "일상 체크카드"
+    },
+    {
+      "name": "idx_131",
+      "value": "아직 태그가 없습니다. 설정에서 관리할 수 있습니다."
+    },
+    {
+      "name": "idx_132",
+      "value": "여러 태그를 선택하면 선택한 태그를 모두 포함한 거래만 표시됩니다."
+    },
+    {
+      "name": "idx_133",
+      "value": "초기화"
+    },
+    {
+      "name": "idx_134",
+      "value": "이번 달 예산만 수정하며, 거래나 계좌 잔액은 변경되지 않습니다."
+    },
+    {
+      "name": "idx_135",
+      "value": "계좌 순서가 저장되었습니다"
+    },
+    {
+      "name": "recoverym_1",
+      "value": "이 거래는 선불과 연결되어 있습니다. '선불과 정산' 프로젝트에서 해당 내역을 취소해 주세요"
+    },
+    {
+      "name": "recoverym_2",
+      "value": "정산과 환불의 합계는 원래 지출의 실결제 금액을 초과할 수 없습니다"
+    },
+    {
+      "name": "recoverym_3",
+      "value": "먼저 연결된 정산·환불 기록을 삭제한 후 원래 지출을 삭제해 주세요"
+    },
+    {
+      "name": "recoverym_4",
+      "value": "입금 계좌를 사용할 수 없습니다. 다시 선택해 주세요"
+    },
+    {
+      "name": "recoverym_5",
+      "value": "연결할 수 있는 지출을 찾지 못했습니다. 원래 지출도 함께 가져오거나 연결 지출 ID를 확인해 주세요"
+    },
+    {
+      "name": "recoverym_6",
+      "value": "기록이 변경되었습니다. 다시 연 후 조작해 주세요"
+    },
+    {
+      "name": "recoverym_7",
+      "value": "유효한 양수 금액과 입금 날짜·시간을 입력해 주세요"
+    },
+    {
+      "name": "recoverym_8",
+      "value": "작업이 완료되지 않았습니다. 거래를 다시 불러와 확인하고 중복 입력을 피해 주세요"
+    },
+    {
+      "name": "prepaidm_1",
+      "value": "결제 대기"
+    },
+    {
+      "name": "prepaidm_2",
+      "value": "일부 정산됨"
+    },
+    {
+      "name": "prepaidm_3",
+      "value": "기한 지남"
+    },
+    {
+      "name": "prepaidm_4",
+      "value": "오늘 기한"
+    },
+    {
+      "name": "prepaidm_5",
+      "value": "금액이 선불 사용 가능 잔액을 초과합니다. 새로고침 후 다시 시도해 주세요"
+    },
+    {
+      "name": "prepaidm_6",
+      "value": "프로젝트가 변경되었습니다. 새로고침 후 다시 조작해 주세요"
+    },
+    {
+      "name": "prepaidm_7",
+      "value": "선불과 연결된 거래입니다. 선불 프로젝트에서 해당 내역을 취소해 주세요"
+    },
+    {
+      "name": "prepaidm_8",
+      "value": "취소할 수 있는 내역은 가장 최근 유효 내역 하나뿐입니다. 먼저 이후의 정산이나 입금을 처리해 주세요"
+    },
+    {
+      "name": "prepaidm_9",
+      "value": "사용 가능한 결제·입금 계좌를 선택해 주세요"
+    },
+    {
+      "name": "prepaidm_10",
+      "value": "유효한 카테고리를 선택해 주세요"
+    },
+    {
+      "name": "prepaidm_11",
+      "value": "이 정산에는 이미 환불이나 정산이 있습니다. 먼저 관련 입금 기록을 처리해 주세요"
+    },
+    {
+      "name": "prepaidm_12",
+      "value": "금액, 통화 소수 자릿수, 환율을 확인해 주세요"
+    },
+    {
+      "name": "prepaidm_13",
+      "value": "날짜 형식은 YYYY-MM-DD이어야 하며 유효한 날짜여야 합니다"
+    },
+    {
+      "name": "prepaidm_14",
+      "value": "프로젝트 이름을 입력해 주세요 (최대 40자)"
+    },
+    {
+      "name": "prepaidm_15",
+      "value": "작업이 확정되지 않았습니다. 프로젝트 내역을 새로고침하여 확인하고 중복 기록을 피해 주세요"
+    },
+    {
+      "name": "fxquery_1",
+      "value": "수동 환율 없음"
+    },
+    {
+      "name": "calendar_1",
+      "value": "신정"
+    },
+    {
+      "name": "calendar_2",
+      "value": "밸런타인데이"
+    },
+    {
+      "name": "calendar_3",
+      "value": "세계 여성의 날"
+    },
+    {
+      "name": "calendar_4",
+      "value": "근로자의 날"
+    },
+    {
+      "name": "calendar_5",
+      "value": "청년의 날"
+    },
+    {
+      "name": "calendar_6",
+      "value": "어린이날"
+    },
+    {
+      "name": "calendar_7",
+      "value": "스승의 날"
+    },
+    {
+      "name": "calendar_8",
+      "value": "국경절"
+    },
+    {
+      "name": "calendar_9",
+      "value": "성탄절"
+    },
+    {
+      "name": "calendar_10",
+      "value": "춘절"
+    },
+    {
+      "name": "calendar_11",
+      "value": "정월대보름"
+    },
+    {
+      "name": "calendar_12",
+      "value": "단오절"
+    },
+    {
+      "name": "calendar_13",
+      "value": "칠석"
+    },
+    {
+      "name": "calendar_14",
+      "value": "추석"
+    },
+    {
+      "name": "calendar_15",
+      "value": "중양절"
+    },
+    {
+      "name": "calendar_16",
+      "value": "랍바절"
+    },
+    {
+      "name": "calendar_17",
+      "value": "섣달그믐"
+    },
+    {
+      "name": "calendar_18",
+      "value": "정월"
+    },
+    {
+      "name": "calendar_19",
+      "value": "2월"
+    },
+    {
+      "name": "calendar_20",
+      "value": "3월"
+    },
+    {
+      "name": "calendar_21",
+      "value": "4월"
+    },
+    {
+      "name": "calendar_22",
+      "value": "5월"
+    },
+    {
+      "name": "calendar_23",
+      "value": "6월"
+    },
+    {
+      "name": "calendar_24",
+      "value": "7월"
+    },
+    {
+      "name": "calendar_25",
+      "value": "8월"
+    },
+    {
+      "name": "calendar_26",
+      "value": "9월"
+    },
+    {
+      "name": "calendar_27",
+      "value": "10월"
+    },
+    {
+      "name": "calendar_28",
+      "value": "동월"
+    },
+    {
+      "name": "calendar_29",
+      "value": "섣달"
+    },
+    {
+      "name": "calendar_30",
+      "value": "윤"
+    },
+    {
+      "name": "calendar_31",
+      "value": "칠"
+    },
+    {
+      "name": "calendar_32",
+      "value": "팔"
+    },
+    {
+      "name": "calendar_33",
+      "value": "구"
+    },
+    {
+      "name": "calendar_34",
+      "value": "초십"
+    },
+    {
+      "name": "calendar_35",
+      "value": "이십"
+    },
+    {
+      "name": "calendar_36",
+      "value": "삼십"
+    },
+    {
+      "name": "calendar_37",
+      "value": "초"
+    },
+    {
+      "name": "calendar_38",
+      "value": "십"
+    },
+    {
+      "name": "calendar_39",
+      "value": "입"
+    },
+    {
+      "name": "calendar_40",
+      "value": "만"
+    },
+    {
+      "name": "calendar_41",
+      "value": "억"
+    },
+    {
+      "name": "currdraft_1",
+      "value": "모두 입력해야 하며 최대 "
+    },
+    {
+      "name": "currdraft_2",
+      "value": "자리의 소수까지 지원됩니다. 전환하기 전에 조정해 주세요"
+    },
+    {
+      "name": "currdraft_3",
+      "value": "차감 금액"
+    },
+    {
+      "name": "overview_1",
+      "value": "정산 완료"
+    },
+    {
+      "name": "overview_2",
+      "value": "일부 정산"
+    },
+    {
+      "name": "overview_3",
+      "value": "환불 완료"
+    },
+    {
+      "name": "overview_4",
+      "value": "일부 환불"
+    },
+    {
+      "name": "overview_5",
+      "value": "점심"
+    },
+    {
+      "name": "overview_6",
+      "value": "식비"
+    },
+    {
+      "name": "overview_7",
+      "value": "지하철"
+    },
+    {
+      "name": "overview_8",
+      "value": "교통"
+    },
+    {
+      "name": "overview_9",
+      "value": "급여"
+    },
+    {
+      "name": "overview_10",
+      "value": "스크롤 검증 마지막 항목"
+    },
+    {
+      "name": "psum_1",
+      "value": "불러오기 실패"
+    },
+    {
+      "name": "psum_2",
+      "value": "계산 중…"
+    },
+    {
+      "name": "psum_3",
+      "value": "업데이트 중"
+    },
+    {
+      "name": "psum_4",
+      "value": "업데이트 실패"
+    },
+    {
+      "name": "supportct_1",
+      "value": "로그인하지 않아도 기록할 수 있나요?"
+    },
+    {
+      "name": "supportct_2",
+      "value": "할 수 있습니다. 일상 기록, 가계부, 계좌, 예산, 로컬 백업은 로그인 없이 사용할 수 있습니다. HUAWEI 계정은 클라우드 백업 연결에 사용되며, 이 기기의 가계부를 대체하지 않습니다."
+    },
+    {
+      "name": "supportct_3",
+      "value": "가계부는 어떻게 만들거나 전환하나요?"
+    },
+    {
+      "name": "supportct_4",
+      "value": "'마이 → 가계부 관리'에서 가계부를 만들고 관리합니다. 거래 페이지 상단의 가계부 이름을 탭하면 전환할 수 있습니다. 보관된 가계부는 가계부 관리에서 펼쳐 확인하고 다시 사용할 수 있습니다."
+    },
+    {
+      "name": "supportct_5",
+      "value": "가계부 통화와 달 시작일은 어떻게 설정하나요?"
+    },
+    {
+      "name": "supportct_6",
+      "value": "가계부 관리에서 새 가계부를 만들거나 편집합니다. 기본 통화는 CNY, 달 시작일은 매월 1일입니다. 거래 내역, 예산, 선불이 생기면 가계부 통화는 잠깁니다. 달 이름은 주기 시작 달을 따르며, 시작일에 못 미치는 달은 월말을 사용합니다."
+    },
+    {
+      "name": "supportct_7",
+      "value": "외화와 수동 환율은 어떻게 설정하나요?"
+    },
+    {
+      "name": "supportct_8",
+      "value": "'마이 → 환율 변환'에서 통화를 관리하고 현재 기준으로 수동 환율을 설정할 수 있습니다. 수동 값이 우선 적용되어 온라인 시세로 덮어써지지 않습니다. 새 거래는 현재 규칙으로 환산되고, 저장된 거래의 과거 환산 금액은 유지됩니다."
+    },
+    {
+      "name": "supportct_9",
+      "value": "선불이 바로 지출로 반영되지 않는 이유는?"
+    },
+    {
+      "name": "supportct_10",
+      "value": "선불 결제는 먼저 선불 잔액으로 보관되고, 정산 시 지출로 반영됩니다. 예산과 순자산 반영 여부는 해당 설정에 따릅니다. 남은 금액은 선불 프로젝트에서 환불할 수 있습니다. 마지막 유효 내역을 취소하면 빈 프로젝트 삭제 안내가 함께 표시됩니다."
+    },
+    {
+      "name": "supportct_11",
+      "value": "가계부는 어떻게 백업하거나 복원하나요?"
+    },
+    {
+      "name": "supportct_12",
+      "value": "'마이 → 백업 및 복원'에서 로컬 백업, WebDAV, HUAWEI 클라우드를 선택할 수 있습니다. 복원 전에 미리보기 내용을 확인해 주세요. 복원은 현재 데이터를 교체하며, 여러 기기의 거래를 자동으로 병합하지 않습니다."
+    },
+    {
+      "name": "supportct_13",
+      "value": "거래는 어떻게 가져오거나 내보내나요?"
+    },
+    {
+      "name": "supportct_14",
+      "value": "'마이 → 거래 가져오기'에서 파일을 선택하고, 안내에 따라 매핑과 가져오기 미리보기를 확인한 후 가져옵니다. '마이 → 거래 내보내기'에서는 범위와 형식을 선택해 내보낼 수 있으며, 원래 거래는 변경되지 않습니다."
+    },
+    {
+      "name": "supportct_15",
+      "value": "다크 모드와 수입·지출 색상은 어떻게 바꾸나요?"
+    },
+    {
+      "name": "supportct_16",
+      "value": "'마이 → 설정 → 화면 스타일'에서 다크 모드와 수입·지출·이체 색상을 조정할 수 있습니다. 지출과 수입의 빨강·초록은 서로 배타적이며 검정은 공용으로 사용할 수 있습니다. 색상은 저장되어 전체 백업으로 복원됩니다."
+    },
+    {
+      "name": "supportct_17",
+      "value": "도움말 센터"
+    },
+    {
+      "name": "supportct_18",
+      "value": "의견 보내기"
+    },
+    {
+      "name": "supportct_19",
+      "value": "앱 정보"
+    },
+    {
+      "name": "supportct_20",
+      "value": "小巧记账 · 의견 보내기\n\n제목:"
+    },
+    {
+      "name": "supportct_21",
+      "value": "\n\n의견 내용:\n"
+    },
+    {
+      "name": "supportct_22",
+      "value": "\n\n연락처:"
+    },
+    {
+      "name": "supportct_23",
+      "value": "\n\n앱 버전:"
+    },
+    {
+      "name": "supportct_24",
+      "value": "[小巧记账] "
+    },
+    {
+      "name": "calendar_digit_1",
+      "value": "일"
+    },
+    {
+      "name": "calendar_digit_2",
+      "value": "이"
+    },
+    {
+      "name": "calendar_digit_3",
+      "value": "삼"
+    },
+    {
+      "name": "calendar_digit_4",
+      "value": "사"
+    },
+    {
+      "name": "calendar_digit_5",
+      "value": "오"
+    },
+    {
+      "name": "calendar_digit_6",
+      "value": "육"
+    },
+    {
+      "name": "calendar_digit_7",
+      "value": "칠"
+    },
+    {
+      "name": "calendar_digit_8",
+      "value": "팔"
+    },
+    {
+      "name": "calendar_digit_9",
+      "value": "구"
+    },
+    {
+      "name": "seed_cat_food",
+      "value": "식비"
+    },
+    {
+      "name": "seed_cat_transport",
+      "value": "교통"
+    },
+    {
+      "name": "seed_cat_clothes",
+      "value": "의류"
+    },
+    {
+      "name": "seed_cat_car",
+      "value": "자동차"
+    },
+    {
+      "name": "seed_cat_fun",
+      "value": "여가"
+    },
+    {
+      "name": "seed_cat_care",
+      "value": "케어"
+    },
+    {
+      "name": "seed_cat_home",
+      "value": "생활"
+    },
+    {
+      "name": "seed_cat_study",
+      "value": "학습"
+    },
+    {
+      "name": "seed_cat_health",
+      "value": "의료·건강"
+    },
+    {
+      "name": "seed_cat_social",
+      "value": "경조사"
+    },
+    {
+      "name": "seed_cat_charity",
+      "value": "기부"
+    },
+    {
+      "name": "seed_cat_insurance",
+      "value": "보험"
+    },
+    {
+      "name": "seed_cat_other",
+      "value": "기타"
+    },
+    {
+      "name": "seed_cat_breakfast",
+      "value": "아침 식사"
+    },
+    {
+      "name": "seed_cat_lunch",
+      "value": "점심 식사"
+    },
+    {
+      "name": "seed_cat_dinner",
+      "value": "저녁 식사"
+    },
+    {
+      "name": "seed_cat_late_snack",
+      "value": "야식"
+    },
+    {
+      "name": "seed_cat_takeout",
+      "value": "배달"
+    },
+    {
+      "name": "seed_cat_salary",
+      "value": "급여"
+    },
+    {
+      "name": "seed_cat_bonus",
+      "value": "상여"
+    },
+    {
+      "name": "seed_cat_sidejob",
+      "value": "부업"
+    },
+    {
+      "name": "seed_cat_investment",
+      "value": "투자"
+    },
+    {
+      "name": "seed_cat_redpacket",
+      "value": "세뱃돈"
+    },
+    {
+      "name": "seed_cat_other_income",
+      "value": "기타 수입"
+    },
+    {
+      "name": "seed_nature_survival",
+      "value": "생존 보장"
+    },
+    {
+      "name": "seed_nature_experience",
+      "value": "경험·즐김"
+    },
+    {
+      "name": "seed_nature_growth",
+      "value": "성장·향상"
+    },
+    {
+      "name": "seed_nature_emergency",
+      "value": "돌발 지출"
+    },
+    {
+      "name": "seed_book_default",
+      "value": "일상 가계부"
+    },
+    {
+      "name": "seed_purpose_transfer",
+      "value": "일반 이체"
+    },
+    {
+      "name": "seed_purpose_credit_repayment",
+      "value": "신용카드 상환"
+    },
+    {
+      "name": "seed_purpose_loan_repayment",
+      "value": "차입금 상환"
+    },
+    {
+      "name": "seed_purpose_topup",
+      "value": "충전"
+    },
+    {
+      "name": "seed_purpose_withdrawal",
+      "value": "인출"
+    },
+    {
+      "name": "seed_no_account",
+      "value": "계좌 사용 안 함"
+    },
+    {
+      "name": "seed_transfer_fee",
+      "value": "이체 수수료"
+    },
+    {
+      "name": "seed_unassigned",
+      "value": "미배정"
+    },
+    {
+      "name": "seed_unknown_category",
+      "value": "알 수 없는 카테고리"
+    },
+    {
+      "name": "seed_prepaid",
+      "value": "선불"
+    },
+    {
+      "name": "seed_prepaid_refund",
+      "value": "선불 환불"
+    },
+    {
+      "name": "seed_prepaid_settled",
+      "value": "정산 완료"
+    },
+    {
+      "name": "seed_prepaid_pending",
+      "value": "정산 대기"
+    },
+    {
+      "name": "accttype_cash",
+      "value": "현금"
+    },
+    {
+      "name": "accttype_debit_card",
+      "value": "체크카드"
+    },
+    {
+      "name": "accttype_wechat",
+      "value": "위챗페이 잔액"
+    },
+    {
+      "name": "accttype_lingqiantong",
+      "value": "링첸퉁"
+    },
+    {
+      "name": "accttype_alipay",
+      "value": "알리페이 잔액"
+    },
+    {
+      "name": "accttype_yuebao",
+      "value": "위어바오"
+    },
+    {
+      "name": "accttype_unionpay",
+      "value": "윈산푸(UnionPay)"
+    },
+    {
+      "name": "accttype_qq_wallet",
+      "value": "QQ 월렛"
+    },
+    {
+      "name": "accttype_ecny",
+      "value": "디지털 위안화"
+    },
+    {
+      "name": "accttype_huawei_wallet",
+      "value": "화웨이 월렛"
+    },
+    {
+      "name": "accttype_pdd_wallet",
+      "value": "둬둬 월렛"
+    },
+    {
+      "name": "accttype_paypal",
+      "value": "PayPal"
+    },
+    {
+      "name": "accttype_provident",
+      "value": "주택기금"
+    },
+    {
+      "name": "accttype_pension",
+      "value": "연금"
+    },
+    {
+      "name": "accttype_medical",
+      "value": "의료보험"
+    },
+    {
+      "name": "accttype_other_asset",
+      "value": "기타 자금"
+    },
+    {
+      "name": "accttype_bus",
+      "value": "버스카드"
+    },
+    {
+      "name": "accttype_campus",
+      "value": "캠퍼스카드"
+    },
+    {
+      "name": "accttype_fuel",
+      "value": "주유카드"
+    },
+    {
+      "name": "accttype_meal",
+      "value": "식사카드"
+    },
+    {
+      "name": "accttype_phone",
+      "value": "휴대폰 요금"
+    },
+    {
+      "name": "accttype_shopping",
+      "value": "쇼핑카드"
+    },
+    {
+      "name": "accttype_membership",
+      "value": "멤버십 선불카드"
+    },
+    {
+      "name": "accttype_etc",
+      "value": "ETC"
+    },
+    {
+      "name": "accttype_other_stored",
+      "value": "기타 충전"
+    },
+    {
+      "name": "accttype_credit_card",
+      "value": "신용카드"
+    },
+    {
+      "name": "accttype_mybank_loan",
+      "value": "왕샹다이"
+    },
+    {
+      "name": "accttype_huabei",
+      "value": "후아베이"
+    },
+    {
+      "name": "accttype_jiebei",
+      "value": "제베이"
+    },
+    {
+      "name": "accttype_fenfu",
+      "value": "위챗 펀푸"
+    },
+    {
+      "name": "accttype_weilidai",
+      "value": "웨이리다이"
+    },
+    {
+      "name": "accttype_jd_baitiao",
+      "value": "징둥 바이타오"
+    },
+    {
+      "name": "accttype_jd_jintiao",
+      "value": "징둥 진타오"
+    },
+    {
+      "name": "accttype_douyin_credit",
+      "value": "더우인 웨푸"
+    },
+    {
+      "name": "accttype_meituan_credit",
+      "value": "메이퇀 웨푸"
+    },
+    {
+      "name": "accttype_other_credit",
+      "value": "기타 신용"
+    },
+    {
+      "name": "accttype_stock",
+      "value": "주식"
+    },
+    {
+      "name": "accttype_fund",
+      "value": "펀드"
+    },
+    {
+      "name": "accttype_bond",
+      "value": "채권"
+    },
+    {
+      "name": "accttype_futures",
+      "value": "선물"
+    },
+    {
+      "name": "accttype_gold",
+      "value": "금"
+    },
+    {
+      "name": "accttype_investment",
+      "value": "기타 투자"
+    },
+    {
+      "name": "accttype_other_property",
+      "value": "기타 자산"
+    },
+    {
+      "name": "accttype_group_funds",
+      "value": "자금 계좌"
+    },
+    {
+      "name": "accttype_group_stored",
+      "value": "충전 계좌"
+    },
+    {
+      "name": "accttype_group_credit",
+      "value": "신용 계좌"
+    },
+    {
+      "name": "accttype_group_other",
+      "value": "기타 계좌"
+    },
+    {
+      "name": "keyboard_5",
+      "value": "전체 삭제"
+    },
+    {
+      "name": "recovery_max_refund",
+      "value": "이번에 환불 가능한 최대 금액은 %1$s %2$s입니다"
+    },
+    {
+      "name": "recovery_max_reimburse",
+      "value": "이번에 정산 가능한 최대 금액은 %1$s %2$s입니다"
+    },
+    {
+      "name": "recovery_hint_refund",
+      "value": "최대 환불 가능 금액 %1$s %2$s"
+    },
+    {
+      "name": "recovery_hint_reimburse",
+      "value": "최대 정산 가능 금액 %1$s %2$s"
+    },
+    {
+      "name": "recovery_delete_refund",
+      "value": "이 환불 %1$s %2$s을(를) 삭제할까요? 계좌 잔액, 지출, 예산이 함께 복원됩니다."
+    },
+    {
+      "name": "recovery_delete_reimburse",
+      "value": "이 정산 %1$s %2$s을(를) 삭제할까요? 계좌 잔액, 지출, 예산이 함께 복원됩니다."
+    },
+    {
+      "name": "recovery_edit_refund",
+      "value": "환불 %1$s원, %2$s, %3$s 편집"
+    },
+    {
+      "name": "recovery_edit_reimburse",
+      "value": "정산 %1$s원, %2$s, %3$s 편집"
+    },
+    {
+      "name": "catmgmt_count",
+      "value": "%1$d개"
+    },
+    {
+      "name": "detail_attachments_count",
+      "value": "%1$d장"
+    },
+    {
+      "name": "stat_entry_count",
+      "value": "%1$d건"
+    },
+    {
+      "name": "currency_cny",
+      "value": "위안화"
+    },
+    {
+      "name": "currency_usd",
+      "value": "미국 달러"
+    },
+    {
+      "name": "currency_eur",
+      "value": "유로"
+    },
+    {
+      "name": "currency_hkd",
+      "value": "홍콩 달러"
+    },
+    {
+      "name": "currency_jpy",
+      "value": "엔화"
+    },
+    {
+      "name": "currency_gbp",
+      "value": "파운드"
+    },
+    {
+      "name": "currency_aud",
+      "value": "호주 달러"
+    },
+    {
+      "name": "currency_cad",
+      "value": "캐나다 달러"
+    },
+    {
+      "name": "currency_sgd",
+      "value": "싱가포르 달러"
+    },
+    {
+      "name": "currency_krw",
+      "value": "원화"
+    },
+    {
+      "name": "currency_chf",
+      "value": "스위스 프랑"
+    },
+    {
+      "name": "currency_thb",
+      "value": "태국 바트"
+    },
+    {
+      "name": "currency_nzd",
+      "value": "뉴질랜드 달러"
+    },
+    {
+      "name": "currency_myr",
+      "value": "말레이시아 링기트"
+    },
+    {
+      "name": "currency_idr",
+      "value": "인도네시아 루피아"
+    },
+    {
+      "name": "currency_inr",
+      "value": "인도 루피"
+    },
+    {
+      "name": "currency_php",
+      "value": "필리핀 페소"
+    },
+    {
+      "name": "currency_brl",
+      "value": "브라질 헤알"
+    },
+    {
+      "name": "currency_czk",
+      "value": "체코 코루나"
+    },
+    {
+      "name": "currency_dkk",
+      "value": "덴마크 크로네"
+    },
+    {
+      "name": "currency_huf",
+      "value": "헝가리 포린트"
+    },
+    {
+      "name": "currency_ils",
+      "value": "이스라엘 신 셰켈"
+    },
+    {
+      "name": "currency_isk",
+      "value": "아이슬란드 크로나"
+    },
+    {
+      "name": "currency_mxn",
+      "value": "멕시코 페소"
+    },
+    {
+      "name": "currency_nok",
+      "value": "노르웨이 크로네"
+    },
+    {
+      "name": "currency_pln",
+      "value": "폴란드 즈워티"
+    },
+    {
+      "name": "currency_ron",
+      "value": "루마니아 레우"
+    },
+    {
+      "name": "currency_sek",
+      "value": "스웨덴 크로나"
+    },
+    {
+      "name": "currency_try",
+      "value": "튀르키예 리라"
+    },
+    {
+      "name": "currency_zar",
+      "value": "남아프리카 랜드"
+    },
+    {
+      "name": "settings_language_traditional",
+      "value": "繁體中文"
+    },
+    {
+      "name": "idx_archive_confirm",
+      "value": "'%1$s'의 거래와 예산은 유지되며, 보관 후 일상 선택에는 나타나지 않습니다."
+    },
+    {
+      "name": "idx_restore_confirm",
+      "value": "'%1$s'을(를) 다시 사용하면 다시 전환하고 기록할 수 있습니다."
+    },
+    {
+      "name": "idx_delete_message",
+      "value": "%1$s·%2$s\n삭제한 거래는 복원할 수 없으니 신중하게 삭제해 주세요"
+    },
+    {
+      "name": "idx_a11y_book",
+      "value": "가계부 선택, 현재 %1$s"
+    },
+    {
+      "name": "idx_account_line",
+      "value": "계좌: %1$s"
+    },
+    {
+      "name": "idx_page_not_ready",
+      "value": "%1$s 페이지가 아직 연결되지 않았습니다"
+    },
+    {
+      "name": "import_rows_read",
+      "value": "%1$d행을 읽었습니다. 헤더 행과 필드 매핑을 확인해 주세요"
+    },
+    {
+      "name": "import_row_n",
+      "value": "%1$d행"
+    },
+    {
+      "name": "import_header_switched",
+      "value": "헤더 행을 %1$d행으로 전환했습니다"
+    },
+    {
+      "name": "import_delimiter_applied",
+      "value": "%1$s 구분으로 전환했습니다"
+    },
+    {
+      "name": "import_profile_applied",
+      "value": "템플릿 '%1$s'을(를) 적용했습니다"
+    },
+    {
+      "name": "import_sheet_read",
+      "value": "시트 '%1$s'을(를) 읽었습니다. 헤더 행과 필드 매핑을 확인해 주세요"
+    },
+    {
+      "name": "import_sheet_unreadable",
+      "value": "시트 '%1$s'을(를) 읽을 수 없습니다"
+    },
+    {
+      "name": "import_raw_preview",
+      "value": "날짜 %1$s; 유형 %2$s; 금액 %3$s; 이체 금액 %4$s; 카테고리 %5$s; 이체 %6$s; 입금 %7$s; 용도 %8$s; 상태 %9$s"
+    },
+    {
+      "name": "import_mapped_refund",
+      "value": "매핑 %1$s; %2$s; %3$s; 연결 지출 %4$s; 입금 %5$s"
+    },
+    {
+      "name": "import_mapped_transfer",
+      "value": "매핑 %1$s; %2$s; %3$s; %4$s → %5$s; 수수료 %6$s; 할인 %7$s"
+    },
+    {
+      "name": "import_mapped_default",
+      "value": "매핑 %1$s; %2$s; %3$s; %4$s; %5$s; 상태 %6$s"
+    },
+    {
+      "name": "import_new_prefix",
+      "value": "새로 만들 %1$s"
+    },
+    {
+      "name": "import_not_filled",
+      "value": "미입력"
+    },
+    {
+      "name": "import_amount_invalid",
+      "value": "금액이 유효하지 않음"
+    },
+    {
+      "name": "import_status_unmapped",
+      "value": "매핑 안 됨"
+    },
+    {
+      "name": "import_result_done",
+      "value": "%1$d건을 가져오고 %2$d건을 건너뛰었습니다"
+    },
+    {
+      "name": "import_result_dup",
+      "value": "(중복 %1$d건)"
+    },
+    {
+      "name": "import_failed_generic",
+      "value": "가져오기가 완료되지 않았고, 거래가 기록되지 않았습니다(%1$s)"
+    },
+    {
+      "name": "import_unknown_error",
+      "value": "알 수 없는 오류"
+    },
+    {
+      "name": "import_selected_count",
+      "value": "%1$d건 선택됨"
+    },
+    {
+      "name": "import_issue_dup_count",
+      "value": "문제 %1$d건 · 중복 %2$d건"
+    },
+    {
+      "name": "import_create_summary",
+      "value": "카테고리 %1$d개 · 계좌 %2$d개를 새로 만듭니다"
+    },
+    {
+      "name": "import_skip_reasons",
+      "value": "건너뛴 이유: %1$s"
+    },
+    {
+      "name": "import_dup_button",
+      "value": "중복 %1$d"
+    },
+    {
+      "name": "import_issue_button",
+      "value": "문제 %1$d"
+    },
+    {
+      "name": "import_location",
+      "value": "위치: 위도 %1$s, 경도 %2$s"
+    },
+    {
+      "name": "import_will_create_category",
+      "value": "카테고리 '%1$s'을(를) 새로 만듭니다"
+    },
+    {
+      "name": "import_will_create_account",
+      "value": "계좌 '%1$s'을(를) 새로 만듭니다"
+    },
+    {
+      "name": "import_will_create_to_account",
+      "value": "입금 계좌 '%1$s'을(를) 새로 만듭니다"
+    },
+    {
+      "name": "import_show_more",
+      "value": "50행 더 보기 (남은 %1$d행)"
+    },
+    {
+      "name": "import_batch_counts",
+      "value": "가져오기 %1$d · 건너뜀 %2$d · 문제 %3$d"
+    },
+    {
+      "name": "import_batch_sheet",
+      "value": "시트: %1$s"
+    },
+    {
+      "name": "import_rows_truncated",
+      "value": "처음 50행만 표시됩니다 (전체 %1$d행)"
+    },
+    {
+      "name": "export_done",
+      "value": "%1$d건의 거래를 내보냈습니다"
+    },
+    {
+      "name": "export_done_attachments",
+      "value": "%1$d건의 거래와 %2$d장의 사진을 내보냈습니다"
+    },
+    {
+      "name": "export_zip_button",
+      "value": "사진 포함 ZIP 내보내기(%1$d)"
+    },
+    {
+      "name": "export_range_summary",
+      "value": "%1$s ~ %2$s · %3$s"
+    },
+    {
+      "name": "export_total_entries",
+      "value": "총 %1$d건의 거래"
+    },
+    {
+      "name": "export_zip_suffix",
+      "value": "사진 포함"
+    },
+    {
+      "name": "export_current_book",
+      "value": "현재 가계부"
+    },
+    {
+      "name": "exportcol_date",
+      "value": "날짜"
+    },
+    {
+      "name": "exportcol_time",
+      "value": "시간"
+    },
+    {
+      "name": "exportcol_kind",
+      "value": "유형"
+    },
+    {
+      "name": "exportcol_category",
+      "value": "수입·지출 카테고리"
+    },
+    {
+      "name": "exportcol_account",
+      "value": "계좌"
+    },
+    {
+      "name": "exportcol_toAccount",
+      "value": "입금 계좌"
+    },
+    {
+      "name": "exportcol_note",
+      "value": "메모"
+    },
+    {
+      "name": "exportcol_merchant",
+      "value": "가맹점"
+    },
+    {
+      "name": "exportcol_address",
+      "value": "주소"
+    },
+    {
+      "name": "exportcol_includeInBudget",
+      "value": "예산 포함"
+    },
+    {
+      "name": "exportcol_spendingNature",
+      "value": "예산 카테고리"
+    },
+    {
+      "name": "exportcol_spendingNatureColor",
+      "value": "예산 카테고리 색상"
+    },
+    {
+      "name": "exportcol_originalEntryId",
+      "value": "연결 지출 ID"
+    },
+    {
+      "name": "exportcol_reimbursementPending",
+      "value": "정산 대기"
+    },
+    {
+      "name": "exportcol_latitude",
+      "value": "위도"
+    },
+    {
+      "name": "exportcol_longitude",
+      "value": "경도"
+    },
+    {
+      "name": "exportcol_fx",
+      "value": "다중 통화 스냅샷"
+    },
+    {
+      "name": "exportcol_bookPaid",
+      "value": "위안화 환산 금액"
+    },
+    {
+      "name": "exportcol_currency",
+      "value": "통화"
+    },
+    {
+      "name": "exportcol_gross",
+      "value": "원래 금액"
+    },
+    {
+      "name": "exportcol_discount",
+      "value": "할인"
+    },
+    {
+      "name": "exportcol_paid",
+      "value": "실결제 금액"
+    },
+    {
+      "name": "exportcol_fee",
+      "value": "이체 수수료"
+    },
+    {
+      "name": "exportcol_coupon",
+      "value": "이체 할인"
+    },
+    {
+      "name": "exportcol_transferPurpose",
+      "value": "이체 용도"
+    },
+    {
+      "name": "exportcol_feeBudget",
+      "value": "수수료 예산 포함"
+    },
+    {
+      "name": "exportcol_tags",
+      "value": "태그"
+    },
+    {
+      "name": "exportcol_attachments",
+      "value": "첨부 수"
+    },
+    {
+      "name": "exportcol_id",
+      "value": "거래 ID"
+    },
+    {
+      "name": "webdav_files_found",
+      "value": "연결되었으며, 백업 %1$d개를 찾았습니다"
+    },
+    {
+      "name": "webdav_file_hint",
+      "value": "%1$s KiB · 탭하여 내려받기 및 미리보기"
+    },
+    {
+      "name": "backup_copy_before_restore",
+      "value": "복원 전 사본"
+    },
+    {
+      "name": "backup_local_copy",
+      "value": "로컬 백업"
+    },
+    {
+      "name": "backup_summary_counts",
+      "value": "가계부 %1$d · 거래 %2$d · 계좌 %3$d · 리소스 %4$d"
+    },
+    {
+      "name": "huawei_summary_counts",
+      "value": "가계부 %1$d · 거래 %2$d · 계좌 %3$d"
+    },
+    {
+      "name": "tagmgmt_delete_confirm",
+      "value": "과거 거래의 '%1$s' 태그는 계속 표시되지만, 새로 기록할 때는 선택할 수 없습니다. 태그를 삭제하면 되돌릴 수 없습니다."
+    },
+    {
+      "name": "bookcover_butter",
+      "value": "크림 옐로"
+    },
+    {
+      "name": "bookcover_apricot",
+      "value": "살구"
+    },
+    {
+      "name": "bookcover_coral",
+      "value": "코랄"
+    },
+    {
+      "name": "bookcover_rose",
+      "value": "로즈"
+    },
+    {
+      "name": "bookcover_lilac",
+      "value": "라일락"
+    },
+    {
+      "name": "bookcover_iris",
+      "value": "아이리스"
+    },
+    {
+      "name": "bookcover_mist",
+      "value": "미스트 블루"
+    },
+    {
+      "name": "bookcover_lagoon",
+      "value": "라군 블루"
+    },
+    {
+      "name": "bookcover_mint",
+      "value": "민트"
+    },
+    {
+      "name": "bookcover_sage",
+      "value": "세이지"
+    },
+    {
+      "name": "bookcover_oat",
+      "value": "오트밀"
+    },
+    {
+      "name": "bookcover_graphite",
+      "value": "그래파이트"
+    },
+    {
+      "name": "settings_language_hongkong",
+      "value": "繁體中文（香港）"
+    },
+    {
+      "name": "settings_language_japanese",
+      "value": "日本語"
+    },
+    {
+      "name": "settings_language_korean",
+      "value": "한국어"
+    }
+  ]
+}

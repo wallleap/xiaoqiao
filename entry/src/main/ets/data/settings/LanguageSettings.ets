@@ -8,7 +8,9 @@ export enum AppLanguageMode {
   CHINESE = 1,
   ENGLISH = 2,
   TRADITIONAL = 3,
-  HONGKONG = 4
+  HONGKONG = 4,
+  JAPANESE = 5,
+  KOREAN = 6
 }
 
 const STORE_NAME = 'app_language';
@@ -61,12 +63,15 @@ export class LanguageSettings {
     if (value === 'en-US') { return AppLanguageMode.ENGLISH; }
     if (value === 'zh-Hant-TW') { return AppLanguageMode.TRADITIONAL; }
     if (value === 'zh-Hant-HK') { return AppLanguageMode.HONGKONG; }
+    if (value === 'ja-JP') { return AppLanguageMode.JAPANESE; }
+    if (value === 'ko-KR') { return AppLanguageMode.KOREAN; }
     return AppLanguageMode.SYSTEM;
   }
 
   private static value(mode: AppLanguageMode): string {
     return mode === AppLanguageMode.CHINESE ? 'zh-Hans' : mode === AppLanguageMode.ENGLISH ? 'en-US' :
-      mode === AppLanguageMode.TRADITIONAL ? 'zh-Hant-TW' : mode === AppLanguageMode.HONGKONG ? 'zh-Hant-HK' : 'system';
+      mode === AppLanguageMode.TRADITIONAL ? 'zh-Hant-TW' : mode === AppLanguageMode.HONGKONG ? 'zh-Hant-HK' :
+      mode === AppLanguageMode.JAPANESE ? 'ja-JP' : mode === AppLanguageMode.KOREAN ? 'ko-KR' : 'system';
   }
 
   /**
@@ -79,11 +84,15 @@ export class LanguageSettings {
     if (mode === AppLanguageMode.ENGLISH) { return 'en-US'; }
     if (mode === AppLanguageMode.TRADITIONAL) { return 'zh-Hant-TW'; }
     if (mode === AppLanguageMode.HONGKONG) { return 'zh-Hant-HK'; }
+    if (mode === AppLanguageMode.JAPANESE) { return 'ja-JP'; }
+    if (mode === AppLanguageMode.KOREAN) { return 'ko-KR'; }
     try {
       const system = i18n.getSystemLanguage().toLowerCase();
       if (LanguageSettings.isHongKongSystem(system)) { return 'zh-Hant-HK'; }
       if (LanguageSettings.isTraditionalSystem(system)) { return 'zh-Hant-TW'; }
       if (system.startsWith('zh')) { return 'zh-Hans'; }
+      if (system.startsWith('ja')) { return 'ja-JP'; }
+      if (system.startsWith('ko')) { return 'ko-KR'; }
       if (system.startsWith('en')) { return 'en-US'; }
     } catch (_) { /* Fall through to the platform default tag. */ }
     return 'default';

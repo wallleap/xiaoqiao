@@ -1,0 +1,6040 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "モジュールの説明"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "説明"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "小巧记账"
+    },
+    {
+      "name": "settings_title",
+      "value": "設定"
+    },
+    {
+      "name": "settings_section_appearance",
+      "value": "外観"
+    },
+    {
+      "name": "settings_dark_mode",
+      "value": "ダークモード"
+    },
+    {
+      "name": "settings_follow_system",
+      "value": "システムに従う"
+    },
+    {
+      "name": "settings_appearance_light",
+      "value": "ライト"
+    },
+    {
+      "name": "settings_appearance_dark",
+      "value": "ダーク"
+    },
+    {
+      "name": "settings_dark_mode_acc",
+      "value": "ダークモード：%1$s"
+    },
+    {
+      "name": "settings_transaction_colors",
+      "value": "収支・振替の色"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "言語"
+    },
+    {
+      "name": "settings_app_language",
+      "value": "アプリの言語"
+    },
+    {
+      "name": "settings_app_language_acc",
+      "value": "アプリの言語：%1$s"
+    },
+    {
+      "name": "settings_language_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "settings_language_english",
+      "value": "English"
+    },
+    {
+      "name": "my_menu_settings",
+      "value": "設定"
+    },
+    {
+      "name": "my_login_incomplete",
+      "value": "ログインが完了していません。しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "my_login_cancelled",
+      "value": "ログインをキャンセルしました"
+    },
+    {
+      "name": "my_login_identity_failed",
+      "value": "アプリの本人確認に失敗したため、一時的に HUAWEI アカウントへログインできません"
+    },
+    {
+      "name": "my_login_network_unavailable",
+      "value": "ネットワークを利用できません。接続してもう一度お試しください"
+    },
+    {
+      "name": "my_stat_days",
+      "value": "記帳日数"
+    },
+    {
+      "name": "my_stat_entries",
+      "value": "記帳件数"
+    },
+    {
+      "name": "my_stat_net_assets",
+      "value": "純資産"
+    },
+    {
+      "name": "my_member_center",
+      "value": "会員センター"
+    },
+    {
+      "name": "my_open_membership",
+      "value": "会員になる"
+    },
+    {
+      "name": "my_member_center_acc",
+      "value": "VIP、会員センター"
+    },
+    {
+      "name": "my_open_membership_acc",
+      "value": "VIP、会員登録"
+    },
+    {
+      "name": "my_huawei_account_user",
+      "value": "HUAWEI アカウントのユーザー"
+    },
+    {
+      "name": "my_not_signed_in",
+      "value": "未ログイン"
+    },
+    {
+      "name": "my_signing_in",
+      "value": "ログイン中…"
+    },
+    {
+      "name": "my_tap_to_sign_in",
+      "value": "タップして HUAWEI アカウントでログイン"
+    },
+    {
+      "name": "my_view_account_cloud",
+      "value": "HUAWEI アカウントとクラウドバックアップを表示"
+    },
+    {
+      "name": "my_sign_in_huawei",
+      "value": "HUAWEI アカウントでログイン"
+    },
+    {
+      "name": "my_usage_error_retry",
+      "value": "%1$s、タップして再試行"
+    },
+    {
+      "name": "my_net_assets_error_retry",
+      "value": "純資産：%1$s、タップして再試行"
+    },
+    {
+      "name": "my_shortcut_books",
+      "value": "帳簿管理"
+    },
+    {
+      "name": "my_shortcut_categories",
+      "value": "カテゴリ設定"
+    },
+    {
+      "name": "my_shortcut_spending_natures",
+      "value": "予算カテゴリ"
+    },
+    {
+      "name": "my_shortcut_budget",
+      "value": "予算を変更"
+    },
+    {
+      "name": "my_shortcut_records",
+      "value": "取引明細"
+    },
+    {
+      "name": "my_shortcut_tags",
+      "value": "カスタムタグ"
+    },
+    {
+      "name": "my_shortcut_exchange_rates",
+      "value": "為替換算"
+    },
+    {
+      "name": "my_nav_import",
+      "value": "取引のインポート"
+    },
+    {
+      "name": "my_nav_export",
+      "value": "取引のエクスポート"
+    },
+    {
+      "name": "my_nav_backup_restore",
+      "value": "バックアップと復元"
+    },
+    {
+      "name": "my_nav_help",
+      "value": "ヘルプセンター"
+    },
+    {
+      "name": "my_nav_feedback",
+      "value": "ご意見・ご感想"
+    },
+    {
+      "name": "my_nav_about",
+      "value": "このアプリについて"
+    },
+    {
+      "name": "adjhist_1",
+      "value": "調整履歴を一時的に読み込めません。もう一度お試しください"
+    },
+    {
+      "name": "adjhist_2",
+      "value": "期首残高と過去の調整を記録し、収支や予算には含めません。"
+    },
+    {
+      "name": "adjhist_3",
+      "value": "期首残高"
+    },
+    {
+      "name": "adjhist_4",
+      "value": "残高調整"
+    },
+    {
+      "name": "adjhist_5",
+      "value": "調整前"
+    },
+    {
+      "name": "adjhist_6",
+      "value": "調整後"
+    },
+    {
+      "name": "adjhist_7",
+      "value": "読み込み中…"
+    },
+    {
+      "name": "adjhist_8",
+      "value": "再読み込み"
+    },
+    {
+      "name": "adjhist_9",
+      "value": "調整履歴はまだありません"
+    },
+    {
+      "name": "adjhist_10",
+      "value": "さらに読み込む"
+    },
+    {
+      "name": "adjhist_11",
+      "value": "残高調整履歴"
+    },
+    {
+      "name": "bankpick_1",
+      "value": "工商銀行"
+    },
+    {
+      "name": "bankpick_2",
+      "value": "農業銀行"
+    },
+    {
+      "name": "bankpick_3",
+      "value": "中国銀行"
+    },
+    {
+      "name": "bankpick_4",
+      "value": "建設銀行"
+    },
+    {
+      "name": "bankpick_5",
+      "value": "交通銀行"
+    },
+    {
+      "name": "bankpick_6",
+      "value": "中国郵政儲蓄銀行"
+    },
+    {
+      "name": "bankpick_7",
+      "value": "招商銀行"
+    },
+    {
+      "name": "bankpick_8",
+      "value": "よく使う"
+    },
+    {
+      "name": "bankpick_9",
+      "value": "その他の銀行"
+    },
+    {
+      "name": "bankpick_10",
+      "value": "銀行名または略称を検索"
+    },
+    {
+      "name": "bankpick_11",
+      "value": "該当する銀行がありません"
+    },
+    {
+      "name": "bankpick_12",
+      "value": "発行銀行を選択"
+    },
+    {
+      "name": "calib_1",
+      "value": "口座がアーカイブ済み・削除済みか、一時的に読み込めません。残高を更新するか前の画面へ戻ってください"
+    },
+    {
+      "name": "calib_2",
+      "value": "口座がアーカイブ済み・削除済みか、一時的に読み込めません。口座一覧へ戻ってください"
+    },
+    {
+      "name": "calib_3",
+      "value": "現在の残高と異なる有効な金額を入力してください。小数桁は口座の通貨に合わせてください"
+    },
+    {
+      "name": "calib_4",
+      "value": "残高を調整しますか？"
+    },
+    {
+      "name": "calib_5",
+      "value": "\n現在の残高 "
+    },
+    {
+      "name": "calib_6",
+      "value": "\n調整後の残高 "
+    },
+    {
+      "name": "calib_7",
+      "value": "\n調整差額 "
+    },
+    {
+      "name": "calib_8",
+      "value": "\n収支や予算には含めず、過去の記録もそのまま保持します。"
+    },
+    {
+      "name": "calib_9",
+      "value": "キャンセル"
+    },
+    {
+      "name": "calib_10",
+      "value": "調整を確定"
+    },
+    {
+      "name": "calib_11",
+      "value": "口座または残高が変わりました。残高を更新してからもう一度ご確認ください"
+    },
+    {
+      "name": "calib_12",
+      "value": "調整が確定されていません。先に残高を更新し、調整履歴をご確認のうえ、重複操作をお避けください"
+    },
+    {
+      "name": "calib_13",
+      "value": "現在の帳簿残高 ・ "
+    },
+    {
+      "name": "calib_14",
+      "value": "実際の未払いまたは過払い金額"
+    },
+    {
+      "name": "calib_15",
+      "value": "実際の残高または当座貸越金額"
+    },
+    {
+      "name": "calib_16",
+      "value": "未払い金額"
+    },
+    {
+      "name": "calib_17",
+      "value": "利用可能残高"
+    },
+    {
+      "name": "calib_18",
+      "value": "過払い残高"
+    },
+    {
+      "name": "calib_19",
+      "value": "当座貸越金額"
+    },
+    {
+      "name": "calib_20",
+      "value": "プレビュー"
+    },
+    {
+      "name": "calib_21",
+      "value": "金額が現在の残高と同じです"
+    },
+    {
+      "name": "calib_22",
+      "value": "調整差額が許容範囲を超えています"
+    },
+    {
+      "name": "calib_23",
+      "value": "調整理由（任意）"
+    },
+    {
+      "name": "calib_24",
+      "value": "調整後の残高"
+    },
+    {
+      "name": "calib_25",
+      "value": "調整差額"
+    },
+    {
+      "name": "calib_26",
+      "value": "未払い・貸越はマイナス残高として記録します。収支と予算には含めず、期首や過去の記録も書き換えません。"
+    },
+    {
+      "name": "calib_27",
+      "value": "読み込み中"
+    },
+    {
+      "name": "calib_28",
+      "value": "残高を更新"
+    },
+    {
+      "name": "calib_29",
+      "value": "処理中"
+    },
+    {
+      "name": "calib_30",
+      "value": "プレビューして調整"
+    },
+    {
+      "name": "calib_31",
+      "value": "残高を調整"
+    },
+    {
+      "name": "acctedit_1",
+      "value": "口座"
+    },
+    {
+      "name": "acctedit_2",
+      "value": "クレジットカード"
+    },
+    {
+      "name": "acctedit_3",
+      "value": "キャッシュカード"
+    },
+    {
+      "name": "acctedit_4",
+      "value": "口座タイプを選択"
+    },
+    {
+      "name": "acctedit_5",
+      "value": "追加"
+    },
+    {
+      "name": "acctedit_6",
+      "value": "口座を編集"
+    },
+    {
+      "name": "acctedit_7",
+      "value": "口座名を入力してください"
+    },
+    {
+      "name": "acctedit_8",
+      "value": "カード番号下4桁は半角数字4桁で入力、または空欄にしてください"
+    },
+    {
+      "name": "acctedit_9",
+      "value": "発行銀行を選択してください"
+    },
+    {
+      "name": "acctedit_10",
+      "value": "期初金額を確認してください：負でない完全な金額で、"
+    },
+    {
+      "name": "acctedit_11",
+      "value": " 小数点以下最大 "
+    },
+    {
+      "name": "acctedit_12",
+      "value": " 桁、金額上限を超えないようにしてください"
+    },
+    {
+      "name": "acctedit_13",
+      "value": "口座が変更されました。戻って更新してから編集してください"
+    },
+    {
+      "name": "acctedit_14",
+      "value": "保存が確定されていません。戻って口座をご確認のうえ、重複追加をお避けください"
+    },
+    {
+      "name": "acctedit_15",
+      "value": "クレジット口座のタイプを変更できます。既存の残高は保持されます"
+    },
+    {
+      "name": "acctedit_16",
+      "value": "資産口座のタイプを変更できます。既存の残高は保持されます"
+    },
+    {
+      "name": "acctedit_17",
+      "value": "口座名（例：WeChat残高）"
+    },
+    {
+      "name": "acctedit_18",
+      "value": "通貨 ・ "
+    },
+    {
+      "name": "acctedit_19",
+      "value": "口座タイプ ・ "
+    },
+    {
+      "name": "acctedit_20",
+      "value": "資産口座"
+    },
+    {
+      "name": "acctedit_21",
+      "value": "負債口座"
+    },
+    {
+      "name": "acctedit_22",
+      "value": "発行銀行 ・ "
+    },
+    {
+      "name": "acctedit_23",
+      "value": "カード番号下4桁（任意）"
+    },
+    {
+      "name": "acctedit_24",
+      "value": "メモ（任意）"
+    },
+    {
+      "name": "acctedit_25",
+      "value": "期初未払い金額 ・ "
+    },
+    {
+      "name": "acctedit_26",
+      "value": "期首残高 ・ "
+    },
+    {
+      "name": "acctedit_27",
+      "value": "現在の残高 ・ "
+    },
+    {
+      "name": "acctedit_28",
+      "value": "未払い金額を入力すると、マイナス残高として純資産に計上されます"
+    },
+    {
+      "name": "acctedit_29",
+      "value": "期首残高は収入や予算に含めません"
+    },
+    {
+      "name": "acctedit_30",
+      "value": "残高は記帳に伴って変動します。調整は別途履歴として保持されます"
+    },
+    {
+      "name": "acctedit_31",
+      "value": "調整履歴"
+    },
+    {
+      "name": "acctedit_32",
+      "value": "先に口座情報を保存してから残高を調整してください"
+    },
+    {
+      "name": "acctedit_33",
+      "value": "総資産に含める"
+    },
+    {
+      "name": "acctedit_34",
+      "value": "資産ページの純資産集計に反映します"
+    },
+    {
+      "name": "acctedit_35",
+      "value": "使用を再開"
+    },
+    {
+      "name": "acctedit_36",
+      "value": "口座をアーカイブ"
+    },
+    {
+      "name": "acctedit_37",
+      "value": "保存中"
+    },
+    {
+      "name": "acctedit_38",
+      "value": "口座を保存"
+    },
+    {
+      "name": "accksort_1",
+      "value": "この並べ替えを破棄しますか？"
+    },
+    {
+      "name": "accksort_2",
+      "value": "並べ順はまだ保存されていません。離れると元の順序が保持されます。"
+    },
+    {
+      "name": "accksort_3",
+      "value": "並べ替えを続ける"
+    },
+    {
+      "name": "accksort_4",
+      "value": "破棄"
+    },
+    {
+      "name": "accksort_5",
+      "value": "並べ順が保存されておらず、口座が変更された可能性があります。戻ったあと、もう一度並べ替えを開始してください。"
+    },
+    {
+      "name": "accksort_6",
+      "value": "口座を長押しでドラッグして並べ替えます。保存後は資産一覧と記帳時の口座選択に反映されます。"
+    },
+    {
+      "name": "accksort_7",
+      "value": "、長押しドラッグで並べ替え"
+    },
+    {
+      "name": "accksort_8",
+      "value": "並べ替えには使用中の口座が2つ以上必要です"
+    },
+    {
+      "name": "accksort_9",
+      "value": "保存中…"
+    },
+    {
+      "name": "accksort_10",
+      "value": "並べ順を保存"
+    },
+    {
+      "name": "accksort_11",
+      "value": "口座の並べ替え"
+    },
+    {
+      "name": "accounts_1",
+      "value": "並べ替え"
+    },
+    {
+      "name": "accounts_2",
+      "value": "使用中"
+    },
+    {
+      "name": "accounts_3",
+      "value": "アーカイブ済み"
+    },
+    {
+      "name": "accounts_4",
+      "value": "メニューを一時的に開けません。もう一度お試しください"
+    },
+    {
+      "name": "accounts_5",
+      "value": "総資産"
+    },
+    {
+      "name": "accounts_6",
+      "value": "総負債"
+    },
+    {
+      "name": "accounts_7",
+      "value": "口座を読み込み中…"
+    },
+    {
+      "name": "accounts_8",
+      "value": "純資産 ・ CNY"
+    },
+    {
+      "name": "accounts_9",
+      "value": " ・ 参考レートで評価"
+    },
+    {
+      "name": "accounts_10",
+      "value": "外貨レートを一時的に利用できないため、純資産は評価待ちです："
+    },
+    {
+      "name": "accounts_11",
+      "value": "アーカイブ済みの口座"
+    },
+    {
+      "name": "accounts_12",
+      "value": "マイ口座"
+    },
+    {
+      "name": "accounts_13",
+      "value": "アーカイブ済みの口座はありません"
+    },
+    {
+      "name": "accounts_14",
+      "value": "最初の口座を追加しましょう"
+    },
+    {
+      "name": "accounts_15",
+      "value": "アーカイブした口座はここに表示されます"
+    },
+    {
+      "name": "accounts_16",
+      "value": "現金・銀行カード・未払い金額をまとめて管理"
+    },
+    {
+      "name": "accounts_17",
+      "value": " ・ 総資産に含めない"
+    },
+    {
+      "name": "accounts_18",
+      "value": "資産"
+    },
+    {
+      "name": "accounts_19",
+      "value": "口座を追加"
+    },
+    {
+      "name": "accounts_20",
+      "value": "その他"
+    },
+    {
+      "name": "keyboard_1",
+      "value": "キーボードを閉じる"
+    },
+    {
+      "name": "keyboard_2",
+      "value": "加"
+    },
+    {
+      "name": "keyboard_3",
+      "value": "減"
+    },
+    {
+      "name": "keyboard_4",
+      "value": "1桁削除"
+    },
+    {
+      "name": "amounttext_1",
+      "value": "金額の全桁"
+    },
+    {
+      "name": "amounttext_2",
+      "value": "OK"
+    },
+    {
+      "name": "backup_1",
+      "value": "バックアップを保存中…"
+    },
+    {
+      "name": "backup_2",
+      "value": "復元前のコピーを保存しました"
+    },
+    {
+      "name": "backup_3",
+      "value": "ローカルバックアップを保存しました"
+    },
+    {
+      "name": "backup_4",
+      "value": "バックアップのサイズまたはリソース数が制限を満たしていません。空でないファイル、完全パッケージは最大 32 MiB、リソースは最大 2046 件に対応しています。"
+    },
+    {
+      "name": "backup_5",
+      "value": "完全なバックアップを保存できませんでした。ストレージ容量を確認してもう一度お試しください。"
+    },
+    {
+      "name": "backup_6",
+      "value": "小巧记账バックアップ|.xqbackup"
+    },
+    {
+      "name": "backup_7",
+      "value": "バックアップを確認中…"
+    },
+    {
+      "name": "backup_8",
+      "value": "このバックアップを読み込めません。完全で、現在の帳簿バージョンと互換性のあるバックアップファイルを選択してください。"
+    },
+    {
+      "name": "backup_9",
+      "value": "このバックアップで現在の帳簿を置き換えますか？"
+    },
+    {
+      "name": "backup_10",
+      "value": "現在の帳簿はバックアップのデータで置き換えられます。アプリは先に復元前のコピーを保持します。"
+    },
+    {
+      "name": "backup_11",
+      "value": "置き換えて復元"
+    },
+    {
+      "name": "backup_12",
+      "value": "帳簿を復元中…"
+    },
+    {
+      "name": "backup_13",
+      "value": "復元が中断されました。復元前のコピーは保持されています。アプリを終了して開き直すと元の帳簿が復元されます。"
+    },
+    {
+      "name": "backup_14",
+      "value": "復元が完了せず、元の帳簿に戻しました。"
+    },
+    {
+      "name": "backup_15",
+      "value": "復元を開始できませんでした。バックアップを選び直してください。"
+    },
+    {
+      "name": "backup_16",
+      "value": "帳簿を復元しました"
+    },
+    {
+      "name": "backup_17",
+      "value": "帳簿を復元しました。一部のページの読み込みに失敗したため、戻ってからもう一度お試しください。"
+    },
+    {
+      "name": "backup_18",
+      "value": "HUAWEI アカウントとクラウドバックアップ"
+    },
+    {
+      "name": "backup_19",
+      "value": "ローカルのバックアップと復元"
+    },
+    {
+      "name": "backup_20",
+      "value": "帳簿・画像・カスタムアイコンをまとめてバックアップ、またはバックアップパッケージから復元できます。完全パッケージは最大 32 MiB、画像とアイコンは合計 2046 件まで。"
+    },
+    {
+      "name": "backup_21",
+      "value": "ローカルバックアップを保存"
+    },
+    {
+      "name": "backup_22",
+      "value": "バックアップファイルを選択"
+    },
+    {
+      "name": "backup_23",
+      "value": "復元前コピーをエクスポート"
+    },
+    {
+      "name": "backup_24",
+      "value": "復元プレビュー"
+    },
+    {
+      "name": "backup_25",
+      "value": "復元すると現在の帳簿が置き換えられます。"
+    },
+    {
+      "name": "backup_26",
+      "value": "復元を続ける"
+    },
+    {
+      "name": "backup_27",
+      "value": "プレビューをキャンセル"
+    },
+    {
+      "name": "backup_28",
+      "value": "先に帳簿ページで帳簿の読み込みまたはアップグレードを完了してください。"
+    },
+    {
+      "name": "backup_29",
+      "value": "バックアップと復元"
+    },
+    {
+      "name": "bill_1",
+      "value": "一覧"
+    },
+    {
+      "name": "bill_2",
+      "value": "カレンダー"
+    },
+    {
+      "name": "bill_3",
+      "value": "日付をカスタム"
+    },
+    {
+      "name": "bill_4",
+      "value": "開始日"
+    },
+    {
+      "name": "bill_5",
+      "value": "終了日"
+    },
+    {
+      "name": "bill_6",
+      "value": "確定"
+    },
+    {
+      "name": "bill_7",
+      "value": "一覧を一時的に読み込めません。もう一度お試しください"
+    },
+    {
+      "name": "bill_8",
+      "value": "年"
+    },
+    {
+      "name": "bill_9",
+      "value": "月"
+    },
+    {
+      "name": "bill_10",
+      "value": " から"
+    },
+    {
+      "name": "bill_11",
+      "value": "全期間"
+    },
+    {
+      "name": "bill_12",
+      "value": "明細を一時的に読み込めません。もう一度お試しください"
+    },
+    {
+      "name": "bill_13",
+      "value": "、収入"
+    },
+    {
+      "name": "bill_14",
+      "value": "、支出"
+    },
+    {
+      "name": "bill_15",
+      "value": "月"
+    },
+    {
+      "name": "bill_16",
+      "value": "火"
+    },
+    {
+      "name": "bill_17",
+      "value": "水"
+    },
+    {
+      "name": "bill_18",
+      "value": "木"
+    },
+    {
+      "name": "bill_19",
+      "value": "金"
+    },
+    {
+      "name": "bill_20",
+      "value": "土"
+    },
+    {
+      "name": "bill_21",
+      "value": "日"
+    },
+    {
+      "name": "bill_22",
+      "value": "明細を検索"
+    },
+    {
+      "name": "bill_23",
+      "value": "前の期間"
+    },
+    {
+      "name": "bill_24",
+      "value": "次の期間"
+    },
+    {
+      "name": "bill_25",
+      "value": "すべて"
+    },
+    {
+      "name": "bill_26",
+      "value": "週"
+    },
+    {
+      "name": "bill_27",
+      "value": "カスタム"
+    },
+    {
+      "name": "bill_28",
+      "value": "メモ・収支カテゴリ・口座・タグで検索"
+    },
+    {
+      "name": "bill_29",
+      "value": "支出"
+    },
+    {
+      "name": "bill_30",
+      "value": "収入"
+    },
+    {
+      "name": "bill_31",
+      "value": "+ 件"
+    },
+    {
+      "name": "bill_32",
+      "value": " 件"
+    },
+    {
+      "name": "bill_33",
+      "value": "明細を読み込み中…"
+    },
+    {
+      "name": "bill_34",
+      "value": " ・ 再試行"
+    },
+    {
+      "name": "bill_35",
+      "value": "条件に合う明細はありません"
+    },
+    {
+      "name": "bill_36",
+      "value": "収 "
+    },
+    {
+      "name": "bill_37",
+      "value": "  支 "
+    },
+    {
+      "name": "bill_38",
+      "value": "読み込み中…"
+    },
+    {
+      "name": "bill_39",
+      "value": "読み込みに失敗しました。タップして再試行"
+    },
+    {
+      "name": "bill_40",
+      "value": "これ以上ありません"
+    },
+    {
+      "name": "bill_41",
+      "value": "取引明細"
+    },
+    {
+      "name": "coverpick_1",
+      "value": "帳簿の表紙"
+    },
+    {
+      "name": "coverpick_2",
+      "value": "アイコンは表紙と同色で、ダークモードに自動対応します"
+    },
+    {
+      "name": "coverpick_3",
+      "value": "配色"
+    },
+    {
+      "name": "coverpick_4",
+      "value": "、選択中"
+    },
+    {
+      "name": "coverpick_5",
+      "value": "アイコン"
+    },
+    {
+      "name": "coverpick_6",
+      "value": "Lucide アイコンの英語名で検索（例：house、plane）"
+    },
+    {
+      "name": "coverpick_7",
+      "value": "該当するアイコンがありません"
+    },
+    {
+      "name": "coverpick_8",
+      "value": "さらにアイコンを表示"
+    },
+    {
+      "name": "budget_1",
+      "value": "予算を一時的に読み込めません。戻ってからもう一度お試しください"
+    },
+    {
+      "name": "budget_2",
+      "value": "総予算は配分済みのカテゴリ予算を下回れません。先にカテゴリ枠を調整してください"
+    },
+    {
+      "name": "budget_3",
+      "value": "カテゴリ枠は総予算と他カテゴリ枠の合計を超えられません"
+    },
+    {
+      "name": "budget_4",
+      "value": "予算"
+    },
+    {
+      "name": "budget_5",
+      "value": "この予算カテゴリの今月利用可能な枠を設定します。変更しても既存の記録には影響しません。"
+    },
+    {
+      "name": "budget_6",
+      "value": "保存"
+    },
+    {
+      "name": "budget_7",
+      "value": "枠未設定"
+    },
+    {
+      "name": "budget_8",
+      "value": "使用済み "
+    },
+    {
+      "name": "budget_9",
+      "value": "未配分のみ計上"
+    },
+    {
+      "name": "budget_10",
+      "value": "カテゴリ枠を超過"
+    },
+    {
+      "name": "budget_11",
+      "value": "カテゴリ予算内"
+    },
+    {
+      "name": "budget_12",
+      "value": "今月の総予算"
+    },
+    {
+      "name": "budget_13",
+      "value": "カテゴリ予算の合計"
+    },
+    {
+      "name": "budget_14",
+      "value": "未配分"
+    },
+    {
+      "name": "budget_15",
+      "value": "カテゴリ予算"
+    },
+    {
+      "name": "budget_16",
+      "value": "タップして枠を設定"
+    },
+    {
+      "name": "budget_17",
+      "value": "予算を読み込み中…"
+    },
+    {
+      "name": "budget_18",
+      "value": "カテゴリ枠の合計は総予算を超えられません。予算カテゴリのない支出は総予算の未配分のみに計上されます。"
+    },
+    {
+      "name": "budget_19",
+      "value": "月間予算を変更"
+    },
+    {
+      "name": "catmgmt_1",
+      "value": "カテゴリを一時的に読み込めません。戻ってからもう一度お試しください"
+    },
+    {
+      "name": "catmgmt_2",
+      "value": "収支カテゴリ"
+    },
+    {
+      "name": "catmgmt_3",
+      "value": "サブカテゴリ"
+    },
+    {
+      "name": "catmgmt_4",
+      "value": "並べ替えが完了せず、元の順序に戻しました。更新してもう一度お試しください"
+    },
+    {
+      "name": "catmgmt_5",
+      "value": "親カテゴリなし"
+    },
+    {
+      "name": "catmgmt_6",
+      "value": "同じ階層に同じ名前のカテゴリが既にあります"
+    },
+    {
+      "name": "catmgmt_7",
+      "value": "カテゴリを自分の下位へ移動できません"
+    },
+    {
+      "name": "catmgmt_8",
+      "value": "カテゴリが更新されました。閉じてから開き直してください"
+    },
+    {
+      "name": "catmgmt_9",
+      "value": "保存できませんでした。名前と親カテゴリを確認してください"
+    },
+    {
+      "name": "catmgmt_10",
+      "value": "カテゴリを削除しますか？"
+    },
+    {
+      "name": "catmgmt_11",
+      "value": "「"
+    },
+    {
+      "name": "catmgmt_12",
+      "value": "」を削除すると新規記録には使えなくなります。過去の明細は元のカテゴリ名・アイコン・統計を保持します。この操作は取り消せません。サブカテゴリ・予算・前払いからの参照がある場合は先に対応が必要です。"
+    },
+    {
+      "name": "catmgmt_13",
+      "value": "削除"
+    },
+    {
+      "name": "catmgmt_14",
+      "value": "先にこのカテゴリのサブカテゴリを対応してください"
+    },
+    {
+      "name": "catmgmt_15",
+      "value": "このカテゴリには予算が関連付けられています。先に予算枠を対応してください"
+    },
+    {
+      "name": "catmgmt_16",
+      "value": "このカテゴリは前払いプロジェクトまたは消込記録から参照されているため削除できません"
+    },
+    {
+      "name": "catmgmt_17",
+      "value": "同種の利用可能なカテゴリを最低1つ残す必要があります"
+    },
+    {
+      "name": "catmgmt_18",
+      "value": "カテゴリが変わりました。更新してもう一度お試しください"
+    },
+    {
+      "name": "catmgmt_19",
+      "value": "削除が確定されていません。カテゴリを更新して確認してから操作してください"
+    },
+    {
+      "name": "catmgmt_20",
+      "value": "関連プロジェクトが変わりました。もう一度削除を試してください"
+    },
+    {
+      "name": "catmgmt_21",
+      "value": "このカテゴリは前払いまたは消込から参照されていますが、関連プロジェクトの読み込みに失敗しました。もう一度お試しください"
+    },
+    {
+      "name": "catmgmt_22",
+      "value": "カテゴリを追加"
+    },
+    {
+      "name": "catmgmt_23",
+      "value": "カテゴリを編集"
+    },
+    {
+      "name": "catmgmt_24",
+      "value": "支出カテゴリ"
+    },
+    {
+      "name": "catmgmt_25",
+      "value": "収入カテゴリ"
+    },
+    {
+      "name": "catmgmt_26",
+      "value": "カテゴリ名"
+    },
+    {
+      "name": "catmgmt_27",
+      "value": "親カテゴリ"
+    },
+    {
+      "name": "catmgmt_28",
+      "value": "カテゴリアイコン "
+    },
+    {
+      "name": "catmgmt_29",
+      "value": "選択中"
+    },
+    {
+      "name": "catmgmt_30",
+      "value": "未選択"
+    },
+    {
+      "name": "catmgmt_31",
+      "value": "サブカテゴリの入口"
+    },
+    {
+      "name": "catmgmt_32",
+      "value": "、サブカテゴリを表示"
+    },
+    {
+      "name": "catmgmt_33",
+      "value": "編集"
+    },
+    {
+      "name": "catmgmt_34",
+      "value": "アーカイブ済みカテゴリは並べ替えできません"
+    },
+    {
+      "name": "catmgmt_35",
+      "value": "長押しドラッグで並べ替え"
+    },
+    {
+      "name": "catmgmt_36",
+      "value": "サブカテゴリを追加"
+    },
+    {
+      "name": "catmgmt_37",
+      "value": "カテゴリを読み込み中…"
+    },
+    {
+      "name": "catmgmt_38",
+      "value": "カテゴリはまだありません"
+    },
+    {
+      "name": "catmgmt_39",
+      "value": "」の関連プロジェクト"
+    },
+    {
+      "name": "catmgmt_40",
+      "value": " 件の関連記録（プリセット・下書き・取消済みを含む）"
+    },
+    {
+      "name": "catmgmt_41",
+      "value": "表示する"
+    },
+    {
+      "name": "catmgmt_42",
+      "value": "カテゴリを更新"
+    },
+    {
+      "name": "curr_1",
+      "value": "旗を選択"
+    },
+    {
+      "name": "curr_2",
+      "value": "手動レート"
+    },
+    {
+      "name": "curr_3",
+      "value": "通貨を追加"
+    },
+    {
+      "name": "curr_4",
+      "value": "通貨を編集"
+    },
+    {
+      "name": "curr_5",
+      "value": "通貨を管理"
+    },
+    {
+      "name": "curr_6",
+      "value": "有効状態を保存できませんでした。もう一度お試しください。人民元は有効のままにする必要があります"
+    },
+    {
+      "name": "curr_7",
+      "value": "英大文字3桁のコード・名称・記号を入力してください。小数桁は 0〜4 です"
+    },
+    {
+      "name": "curr_8",
+      "value": "この通貨コードは既に存在します。既存の通貨を編集してください"
+    },
+    {
+      "name": "curr_9",
+      "value": "0 より大きいレートを入力してください。小数点以下最大 12 桁です"
+    },
+    {
+      "name": "curr_10",
+      "value": "保存できませんでした。名称・記号の長さとレートを確認してもう一度お試しください"
+    },
+    {
+      "name": "curr_11",
+      "value": "自動レートへの復元に失敗しました。もう一度お試しください"
+    },
+    {
+      "name": "curr_12",
+      "value": "通貨を削除"
+    },
+    {
+      "name": "curr_13",
+      "value": "口座や履歴データで使われていないカスタム通貨のみ削除できます。"
+    },
+    {
+      "name": "curr_14",
+      "value": "削除できませんでした。使用中の通貨は無効化してください"
+    },
+    {
+      "name": "curr_15",
+      "value": "変更できません"
+    },
+    {
+      "name": "curr_16",
+      "value": "戻る"
+    },
+    {
+      "name": "curr_17",
+      "value": "通貨名またはコードで検索"
+    },
+    {
+      "name": "curr_18",
+      "value": "＋ 通貨を追加"
+    },
+    {
+      "name": "curr_19",
+      "value": "、常に有効"
+    },
+    {
+      "name": "curr_20",
+      "value": "、有効。タップで解除"
+    },
+    {
+      "name": "curr_21",
+      "value": "、無効。タップで有効化"
+    },
+    {
+      "name": "curr_22",
+      "value": "通貨コード"
+    },
+    {
+      "name": "curr_23",
+      "value": "3桁の英字を入力（例：ABC）"
+    },
+    {
+      "name": "curr_24",
+      "value": "通貨名"
+    },
+    {
+      "name": "curr_25",
+      "value": "通貨名を入力（例：米ドル）"
+    },
+    {
+      "name": "curr_26",
+      "value": "通貨記号"
+    },
+    {
+      "name": "curr_27",
+      "value": "記号を入力（例：$、¥）"
+    },
+    {
+      "name": "curr_28",
+      "value": "小数桁数"
+    },
+    {
+      "name": "curr_29",
+      "value": " 桁"
+    },
+    {
+      "name": "curr_30",
+      "value": "旗"
+    },
+    {
+      "name": "curr_31",
+      "value": "通貨コードで代替表示"
+    },
+    {
+      "name": "curr_32",
+      "value": "変更"
+    },
+    {
+      "name": "curr_33",
+      "value": "為替レート"
+    },
+    {
+      "name": "curr_34",
+      "value": " で換算できる "
+    },
+    {
+      "name": "curr_35",
+      "value": "目的通貨"
+    },
+    {
+      "name": "curr_36",
+      "value": " 数量"
+    },
+    {
+      "name": "curr_37",
+      "value": "手動設定したレートは保持され、オンライン相場で上書きされません。"
+    },
+    {
+      "name": "curr_38",
+      "value": "レートを保存"
+    },
+    {
+      "name": "curr_39",
+      "value": "通貨を保存"
+    },
+    {
+      "name": "curr_40",
+      "value": "自動レートに戻す"
+    },
+    {
+      "name": "curr_41",
+      "value": "未使用の通貨を削除"
+    },
+    {
+      "name": "curr_42",
+      "value": "地域コードまたは英語名で検索（例：CN、China）"
+    },
+    {
+      "name": "detail_1",
+      "value": "全額回収済み"
+    },
+    {
+      "name": "detail_2",
+      "value": "精算を記録"
+    },
+    {
+      "name": "detail_3",
+      "value": "返金を記録"
+    },
+    {
+      "name": "detail_4",
+      "value": "精算待ちを解除"
+    },
+    {
+      "name": "detail_5",
+      "value": "精算待ちにする"
+    },
+    {
+      "name": "detail_6",
+      "value": "その他の操作"
+    },
+    {
+      "name": "detail_7",
+      "value": "資金口座"
+    },
+    {
+      "name": "detail_8",
+      "value": "口座を使用しない"
+    },
+    {
+      "name": "detail_9",
+      "value": "送金元口座"
+    },
+    {
+      "name": "detail_10",
+      "value": "送金先口座"
+    },
+    {
+      "name": "detail_11",
+      "value": "添付画像"
+    },
+    {
+      "name": "detail_12",
+      "value": "画像を読み込めません"
+    },
+    {
+      "name": "detail_13",
+      "value": "画像を読み込めません。ファイルが失われたか破損した可能性があります。完全バックアップからの復元をお試しください。"
+    },
+    {
+      "name": "detail_14",
+      "value": "実際の送金額"
+    },
+    {
+      "name": "detail_15",
+      "value": "割引 "
+    },
+    {
+      "name": "detail_16",
+      "value": "帳簿"
+    },
+    {
+      "name": "detail_17",
+      "value": "ソース"
+    },
+    {
+      "name": "detail_18",
+      "value": "前払い消込・返金差額は、前払いプロジェクトで取り消してください"
+    },
+    {
+      "name": "detail_19",
+      "value": "帳簿換算金額"
+    },
+    {
+      "name": "detail_20",
+      "value": "記録時レート"
+    },
+    {
+      "name": "detail_21",
+      "value": "レートのソース"
+    },
+    {
+      "name": "detail_22",
+      "value": "手動"
+    },
+    {
+      "name": "detail_23",
+      "value": "ECB 参考レート"
+    },
+    {
+      "name": "detail_24",
+      "value": "実際の口座金額"
+    },
+    {
+      "name": "detail_25",
+      "value": "入金金額"
+    },
+    {
+      "name": "detail_26",
+      "value": "手数料"
+    },
+    {
+      "name": "detail_27",
+      "value": "返済割引"
+    },
+    {
+      "name": "detail_28",
+      "value": "手数料予算"
+    },
+    {
+      "name": "detail_29",
+      "value": "計上する"
+    },
+    {
+      "name": "detail_30",
+      "value": "計上しない"
+    },
+    {
+      "name": "detail_31",
+      "value": "予算カテゴリ"
+    },
+    {
+      "name": "detail_32",
+      "value": "予算に含めない"
+    },
+    {
+      "name": "detail_33",
+      "value": "資産に含めない"
+    },
+    {
+      "name": "detail_34",
+      "value": "タグ"
+    },
+    {
+      "name": "detail_35",
+      "value": "店舗"
+    },
+    {
+      "name": "detail_36",
+      "value": "住所"
+    },
+    {
+      "name": "detail_37",
+      "value": "履歴インポートの記録です。口座残高は変更しません"
+    },
+    {
+      "name": "detail_38",
+      "value": "時刻"
+    },
+    {
+      "name": "detail_39",
+      "value": "メモ"
+    },
+    {
+      "name": "detail_40",
+      "value": "記録を読み込み中…"
+    },
+    {
+      "name": "detail_41",
+      "value": "記録を削除"
+    },
+    {
+      "name": "detail_42",
+      "value": "記録を編集"
+    },
+    {
+      "name": "detail_43",
+      "value": "取引の詳細"
+    },
+    {
+      "name": "detail_44",
+      "value": "取引へ戻る"
+    },
+    {
+      "name": "map_1",
+      "value": "取引の場所"
+    },
+    {
+      "name": "map_2",
+      "value": "地図を一時的に開けません。住所は保持されています"
+    },
+    {
+      "name": "map_3",
+      "value": "地図を一時的に利用できません"
+    },
+    {
+      "name": "map_4",
+      "value": "再試行"
+    },
+    {
+      "name": "map_5",
+      "value": "取引の場所を地図で表示"
+    },
+    {
+      "name": "map_6",
+      "value": "住所は保持されています"
+    },
+    {
+      "name": "map_7",
+      "value": "タップして場所を表示"
+    },
+    {
+      "name": "map_8",
+      "value": "地図を読み込み中…"
+    },
+    {
+      "name": "map_9",
+      "value": "開いています"
+    },
+    {
+      "name": "map_10",
+      "value": "地図を表示"
+    },
+    {
+      "name": "fxfield_1",
+      "value": "完了"
+    },
+    {
+      "name": "fxfield_2",
+      "value": "タップしてレートを入力"
+    },
+    {
+      "name": "fx_1",
+      "value": "通貨設定の読み込みに失敗しました。もう一度お試しください"
+    },
+    {
+      "name": "fx_2",
+      "value": "レートを読み込み中…"
+    },
+    {
+      "name": "fx_3",
+      "value": "レートを一時的に利用できません。ネットワークを確認するか、通貨設定で手動レートを設定してください"
+    },
+    {
+      "name": "fx_4",
+      "value": "レートを一時的に読み込めません。もう一度お試しください"
+    },
+    {
+      "name": "fx_5",
+      "value": "レートの読み込みに失敗しました。ネットワークまたは手動レート設定を確認してください"
+    },
+    {
+      "name": "fx_6",
+      "value": "キャッシュ済みの相場を読み込みました"
+    },
+    {
+      "name": "fx_7",
+      "value": "レートの読み込みが完了しました"
+    },
+    {
+      "name": "fx_8",
+      "value": " 件の通貨を一時的に利用できません"
+    },
+    {
+      "name": "fx_9",
+      "value": "基準通貨を選択"
+    },
+    {
+      "name": "fx_10",
+      "value": "通貨名またはコードで検索"
+    },
+    {
+      "name": "fx_11",
+      "value": "該当する通貨がありません"
+    },
+    {
+      "name": "fx_12",
+      "value": "、現在の基準通貨"
+    },
+    {
+      "name": "fx_13",
+      "value": "基準通貨"
+    },
+    {
+      "name": "fx_14",
+      "value": "基準通貨を選択、現在"
+    },
+    {
+      "name": "fx_15",
+      "value": " ・ 手動"
+    },
+    {
+      "name": "fx_16",
+      "value": " ・ キャッシュ相場"
+    },
+    {
+      "name": "fx_17",
+      "value": " を換算 "
+    },
+    {
+      "name": "fx_18",
+      "value": "、タップしてレートを変更"
+    },
+    {
+      "name": "fx_19",
+      "value": " で換算可能"
+    },
+    {
+      "name": "fx_20",
+      "value": "オンライン相場：欧州中央銀行（ECB）。手動レート優先・通貨をタップして変更"
+    },
+    {
+      "name": "fx_21",
+      "value": "更新中…"
+    },
+    {
+      "name": "fx_22",
+      "value": "、タップして再試行"
+    },
+    {
+      "name": "fx_23",
+      "value": "有効な目的通貨がありません。右上の ＋ で追加または有効化してください"
+    },
+    {
+      "name": "fx_24",
+      "value": "為替換算"
+    },
+    {
+      "name": "editor_1",
+      "value": "選択したカテゴリは利用できなくなりました。選び直してください"
+    },
+    {
+      "name": "editor_2",
+      "value": "選択した口座は利用できなくなりました。選び直してください"
+    },
+    {
+      "name": "editor_3",
+      "value": "この端末は地図での場所選択に対応していません。住所を手動で入力してください。"
+    },
+    {
+      "name": "editor_4",
+      "value": "地図を一時的に開けません。住所を手動で入力してください。"
+    },
+    {
+      "name": "editor_5",
+      "value": "選択した場所には利用できる住所がありません。選び直すか手動で入力してください。"
+    },
+    {
+      "name": "editor_6",
+      "value": "地図サービスの本人確認に失敗しました。アプリの地図設定を確認してください。"
+    },
+    {
+      "name": "editor_7",
+      "value": "このアプリでは地図サービスがまだ利用できません。"
+    },
+    {
+      "name": "editor_8",
+      "value": "地図への接続に失敗しました。ネットワークを確認してもう一度お試しください。"
+    },
+    {
+      "name": "editor_9",
+      "value": "この端末は地図での場所選択に対応していません。"
+    },
+    {
+      "name": "editor_10",
+      "value": "地図での場所選択は一時的に利用できません。しばらくしてからもう一度お試しください。"
+    },
+    {
+      "name": "editor_11",
+      "value": "元の内容は保持されています。住所を手動で入力することもできます。"
+    },
+    {
+      "name": "editor_12",
+      "value": "画像が空か 32 MiB を超えています。より小さい画像を選択してください"
+    },
+    {
+      "name": "editor_13",
+      "value": "画像形式を認識できません。PNG・JPG・WebP の画像を選択してください"
+    },
+    {
+      "name": "editor_14",
+      "value": "画像の読み込みまたは保存に失敗しました。画像が利用可能か、端末のストレージ容量を確認してください"
+    },
+    {
+      "name": "editor_15",
+      "value": "。追加済みの画像は保持されるため、確認してもう一度お試しください"
+    },
+    {
+      "name": "editor_16",
+      "value": "説明"
+    },
+    {
+      "name": "editor_17",
+      "value": "振替金額"
+    },
+    {
+      "name": "editor_18",
+      "value": "範囲を超えているか、返済割引が返済金額を超えています"
+    },
+    {
+      "name": "editor_19",
+      "value": "割引額を計算できないか範囲を超えています。入力を変更してください"
+    },
+    {
+      "name": "editor_20",
+      "value": "金額を計算できないか範囲を超えています。入力を変更してください"
+    },
+    {
+      "name": "editor_21",
+      "value": "金額通貨の設定に異常があります。通貨を選び直してください"
+    },
+    {
+      "name": "editor_22",
+      "value": " 桁の小数"
+    },
+    {
+      "name": "editor_23",
+      "value": "≈ 換算中…"
+    },
+    {
+      "name": "editor_24",
+      "value": "≈ 利用不可"
+    },
+    {
+      "name": "editor_25",
+      "value": "通貨を選択"
+    },
+    {
+      "name": "editor_26",
+      "value": "、現在の通貨"
+    },
+    {
+      "name": "editor_27",
+      "value": "通貨"
+    },
+    {
+      "name": "editor_28",
+      "value": "読み取り専用"
+    },
+    {
+      "name": "editor_29",
+      "value": "通貨を選択、現在"
+    },
+    {
+      "name": "editor_30",
+      "value": "履歴記録の通貨はロックされており、元の金額と換算記録を保持します。"
+    },
+    {
+      "name": "editor_31",
+      "value": "前払い"
+    },
+    {
+      "name": "editor_32",
+      "value": "前払いを保存しました。消込時に支出へ計上します。「前払いと消込」の入口から管理できます"
+    },
+    {
+      "name": "editor_33",
+      "value": "今回の支払いは前払い残高として保持し、消込時に支出へ計上します。"
+    },
+    {
+      "name": "editor_34",
+      "value": "プロジェクト名（任意）"
+    },
+    {
+      "name": "editor_35",
+      "value": "例：食費チャージ、レッスン前払い"
+    },
+    {
+      "name": "editor_36",
+      "value": "消込時に予算へ計上"
+    },
+    {
+      "name": "editor_37",
+      "value": "前払いを純資産に含める"
+    },
+    {
+      "name": "editor_38",
+      "value": "返済口座として負債口座を選択してください"
+    },
+    {
+      "name": "editor_39",
+      "value": "割引は元の金額より小さくしてください"
+    },
+    {
+      "name": "editor_40",
+      "value": "金額は 0 より大きくしてください"
+    },
+    {
+      "name": "editor_41",
+      "value": "収支カテゴリを選択してください"
+    },
+    {
+      "name": "editor_42",
+      "value": "送金元と送金先に異なる口座を2つ選択してください"
+    },
+    {
+      "name": "editor_43",
+      "value": "前払いには支払い口座の選択が必要です"
+    },
+    {
+      "name": "editor_44",
+      "value": "換算レートを取得できず、保存していません。しばらくしてからもう一度お試しいただくか、「為替換算」で手動レートを設定してください"
+    },
+    {
+      "name": "editor_45",
+      "value": "金額と小数桁を確認してもう一度お試しください"
+    },
+    {
+      "name": "editor_46",
+      "value": "前払いの保存が確定されていません。「前払いと消込」で確認し、重複支払いをお避けください"
+    },
+    {
+      "name": "editor_47",
+      "value": "記録が変更または削除されました。詳細へ戻って更新してから編集してください"
+    },
+    {
+      "name": "editor_48",
+      "value": "実払金額は精算済み・返金済みの合計を下回れません。先に入金記録を調整してください"
+    },
+    {
+      "name": "editor_49",
+      "value": "保存が確定されていません。重複して記帳しないでください。閉じたあとホームを確認するか、しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "editor_50",
+      "value": "消込カテゴリ（プリセット）"
+    },
+    {
+      "name": "editor_51",
+      "value": "カテゴリを管理"
+    },
+    {
+      "name": "editor_52",
+      "value": "予算カテゴリの説明を表示"
+    },
+    {
+      "name": "editor_53",
+      "value": "月間カテゴリ予算と支出目的の分析に使います。未選択でも金額・口座・収支カテゴリには影響しません。"
+    },
+    {
+      "name": "editor_54",
+      "value": "クリア"
+    },
+    {
+      "name": "editor_55",
+      "value": "管理"
+    },
+    {
+      "name": "editor_56",
+      "value": "予算カテゴリはまだありません。右上の管理入口から作成できます。"
+    },
+    {
+      "name": "editor_57",
+      "value": "タグを削除"
+    },
+    {
+      "name": "editor_58",
+      "value": "＋ タグを追加"
+    },
+    {
+      "name": "editor_59",
+      "value": "タグを選択"
+    },
+    {
+      "name": "editor_60",
+      "value": "タグを検索"
+    },
+    {
+      "name": "editor_61",
+      "value": "タグを追加"
+    },
+    {
+      "name": "editor_62",
+      "value": "該当するタグがありません"
+    },
+    {
+      "name": "editor_63",
+      "value": "完了（"
+    },
+    {
+      "name": "editor_64",
+      "value": "予算の説明を表示"
+    },
+    {
+      "name": "editor_65",
+      "value": "計上すると実払金額が予算統計に含まれます。計上しない場合は予算を使いません。"
+    },
+    {
+      "name": "editor_66",
+      "value": "資産の説明を表示"
+    },
+    {
+      "name": "editor_67",
+      "value": "計上すると送金元・送金先両方の口座残高が変わります。計上しない場合はどちらも変わりません。"
+    },
+    {
+      "name": "editor_68",
+      "value": "計上すると選択した口座の残高が変わります。計上しない、または口座未選択の場合は残高に影響しません。"
+    },
+    {
+      "name": "editor_69",
+      "value": "口座を選択"
+    },
+    {
+      "name": "editor_70",
+      "value": "追加済みの取引画像"
+    },
+    {
+      "name": "editor_71",
+      "value": "画像を削除"
+    },
+    {
+      "name": "editor_72",
+      "value": "画像を読み込み中"
+    },
+    {
+      "name": "editor_73",
+      "value": "元画像を追加"
+    },
+    {
+      "name": "editor_74",
+      "value": "タップしてメモを入力"
+    },
+    {
+      "name": "editor_75",
+      "value": "用途"
+    },
+    {
+      "name": "editor_76",
+      "value": "送金元と送金先の口座を入れ替え"
+    },
+    {
+      "name": "editor_77",
+      "value": "返済の送金先口座は負債口座にしてください"
+    },
+    {
+      "name": "editor_78",
+      "value": "元金と返済割引は収支に含めず、手数料は支出に計上します。"
+    },
+    {
+      "name": "editor_79",
+      "value": "元金は収支に含めず、手数料は支出に計上します。"
+    },
+    {
+      "name": "editor_80",
+      "value": "入金口座"
+    },
+    {
+      "name": "editor_81",
+      "value": "支払い口座"
+    },
+    {
+      "name": "editor_82",
+      "value": "支払い口座を選択してください"
+    },
+    {
+      "name": "editor_83",
+      "value": "店舗を入力（任意）"
+    },
+    {
+      "name": "editor_84",
+      "value": "住所を入力（任意）"
+    },
+    {
+      "name": "editor_85",
+      "value": "地図で場所を選択"
+    },
+    {
+      "name": "editor_86",
+      "value": "精算待ち"
+    },
+    {
+      "name": "editor_87",
+      "value": "手数料を予算に計上"
+    },
+    {
+      "name": "editor_88",
+      "value": "残高を一時的に利用できません"
+    },
+    {
+      "name": "editor_89",
+      "value": "振替の用途"
+    },
+    {
+      "name": "editor_90",
+      "value": "収支カテゴリを選択"
+    },
+    {
+      "name": "editor_91",
+      "value": "口座を追加"
+    },
+    {
+      "name": "editor_92",
+      "value": "親カテゴリを選択中。閉じても保持されます。サブカテゴリの選択も続けられます"
+    },
+    {
+      "name": "editor_93",
+      "value": "前払いには支払い口座が必要です。上の口座追加をタップしてから保存を続けてください。"
+    },
+    {
+      "name": "editor_94",
+      "value": "選択できる口座がありません。口座を追加するか、送金元・送金先が異なるか確認してください。"
+    },
+    {
+      "name": "editor_95",
+      "value": "口座がまだありません。上の口座追加をタップするか、口座なしで記帳することもできます。"
+    },
+    {
+      "name": "editor_96",
+      "value": "閉じる"
+    },
+    {
+      "name": "editor_97",
+      "value": "金額の入力を続ける"
+    },
+    {
+      "name": "editor_98",
+      "value": "割引"
+    },
+    {
+      "name": "editor_99",
+      "value": "割引額を編集"
+    },
+    {
+      "name": "editor_100",
+      "value": "前払いを保存"
+    },
+    {
+      "name": "editor_101",
+      "value": "振替を編集"
+    },
+    {
+      "name": "editor_102",
+      "value": "収入を編集"
+    },
+    {
+      "name": "editor_103",
+      "value": "振替"
+    },
+    {
+      "name": "editor_104",
+      "value": "実際の送金額 "
+    },
+    {
+      "name": "editor_105",
+      "value": "収入 "
+    },
+    {
+      "name": "editor_106",
+      "value": "実払 "
+    },
+    {
+      "name": "editor_107",
+      "value": "タップして上の収入金額を編集"
+    },
+    {
+      "name": "editor_108",
+      "value": "タップして上の元の金額を編集"
+    },
+    {
+      "name": "editor_109",
+      "value": "変更を保存"
+    },
+    {
+      "name": "editor_110",
+      "value": "前払いを保存"
+    },
+    {
+      "name": "editor_111",
+      "value": "記録を保存"
+    },
+    {
+      "name": "editor_112",
+      "value": "記帳を閉じる"
+    },
+    {
+      "name": "recovery_1",
+      "value": "（アーカイブ済み）"
+    },
+    {
+      "name": "recovery_2",
+      "value": "入金記録を更新しました。画面の更新に失敗したため、戻ってから読み込み直してください"
+    },
+    {
+      "name": "recovery_3",
+      "value": "入金口座"
+    },
+    {
+      "name": "recovery_4",
+      "value": "返金"
+    },
+    {
+      "name": "recovery_5",
+      "value": "精算"
+    },
+    {
+      "name": "recovery_6",
+      "value": "0 より大きい入金金額を入力してください"
+    },
+    {
+      "name": "recovery_7",
+      "value": "有効な金額を入力してください。小数桁は元の支出通貨に合わせてください"
+    },
+    {
+      "name": "recovery_8",
+      "value": "参考レートを一時的に利用できません。手動で入力できます"
+    },
+    {
+      "name": "recovery_9",
+      "value": "入金記録を削除"
+    },
+    {
+      "name": "recovery_10",
+      "value": "、選択済み"
+    },
+    {
+      "name": "recovery_11",
+      "value": "記録"
+    },
+    {
+      "name": "recovery_12",
+      "value": "今回は元の支出金額を全額回収 ・ "
+    },
+    {
+      "name": "recovery_13",
+      "value": "全額残り"
+    },
+    {
+      "name": "recovery_14",
+      "value": "元通貨 → 入金通貨レート"
+    },
+    {
+      "name": "recovery_15",
+      "value": "実際の入金金額（任意）"
+    },
+    {
+      "name": "recovery_16",
+      "value": "公式参考レートを取得"
+    },
+    {
+      "name": "recovery_17",
+      "value": "入金口座を選択、現在"
+    },
+    {
+      "name": "recovery_18",
+      "value": "入金日時"
+    },
+    {
+      "name": "recovery_19",
+      "value": "入金日時を選択"
+    },
+    {
+      "name": "recovery_20",
+      "value": "メモを追加（任意）"
+    },
+    {
+      "name": "recovery_21",
+      "value": "入金日をもとに支出と対応予算を相殺します。このインポートの入金記録は元の口座残高を保持し、変更しても残高には影響しません。"
+    },
+    {
+      "name": "recovery_22",
+      "value": "入金日をもとに支出を相殺します。元の支出が予算に計上されている場合は、対応予算も相殺します。"
+    },
+    {
+      "name": "recovery_23",
+      "value": "確定"
+    },
+    {
+      "name": "recovery_24",
+      "value": "この記録を削除"
+    },
+    {
+      "name": "recovery_25",
+      "value": "精算入金"
+    },
+    {
+      "name": "cloud_1",
+      "value": "同期はまだ要求されていません"
+    },
+    {
+      "name": "cloud_2",
+      "value": "HUAWEI アカウントを確認できませんでした。ログインし直してください"
+    },
+    {
+      "name": "cloud_3",
+      "value": "アカウントを確認"
+    },
+    {
+      "name": "cloud_4",
+      "value": "この端末はクラウドファイル同期に一時的に対応していません"
+    },
+    {
+      "name": "cloud_5",
+      "value": "クラウド同期を初期化"
+    },
+    {
+      "name": "cloud_6",
+      "value": "クラウド同期を要求"
+    },
+    {
+      "name": "cloud_7",
+      "value": "同期を要求しました。システムの完了をお待ちください"
+    },
+    {
+      "name": "cloud_8",
+      "value": "同期状態を読み込む"
+    },
+    {
+      "name": "cloud_9",
+      "value": "バックアップフォルダーを読み込む"
+    },
+    {
+      "name": "cloud_10",
+      "value": "HUAWEI アカウントに接続済みです。バックアップ前にシステムのクラウドスペースでこのアプリの同期を有効にしてください"
+    },
+    {
+      "name": "cloud_11",
+      "value": "ログアウトしました"
+    },
+    {
+      "name": "cloud_12",
+      "value": "ログアウトが完了していません。もう一度お試しください"
+    },
+    {
+      "name": "cloud_13",
+      "value": "クラウドバックアップの操作"
+    },
+    {
+      "name": "cloud_14",
+      "value": "システムクラウドのルートフォルダーを一覧"
+    },
+    {
+      "name": "cloud_15",
+      "value": "このアカウントのバックアップフォルダーを一覧"
+    },
+    {
+      "name": "cloud_16",
+      "value": "バックアップファイルの属性を読み込む"
+    },
+    {
+      "name": "cloud_17",
+      "value": "HUAWEI アカウントがログアウトされたか変更されました。接続し直してから操作してください"
+    },
+    {
+      "name": "cloud_18",
+      "value": "ログインをキャンセルしました"
+    },
+    {
+      "name": "cloud_19",
+      "value": "アプリの本人確認に失敗したため、一時的に HUAWEI アカウントへログインできません"
+    },
+    {
+      "name": "cloud_20",
+      "value": "この端末はクラウドファイル同期に一時的に対応していません。ローカルバックアップまたは WebDAV をご利用ください"
+    },
+    {
+      "name": "cloud_21",
+      "value": "クラウドスペースの準備ができていません。システムの HUAWEI アカウントでログインし、このアプリの同期を有効にしてください"
+    },
+    {
+      "name": "cloud_22",
+      "value": "ネットワークを利用できません。接続してもう一度お試しください"
+    },
+    {
+      "name": "cloud_23",
+      "value": "バッテリー残量が少ないため、充電してからもう一度同期してください"
+    },
+    {
+      "name": "cloud_24",
+      "value": "完全バックアップパッケージの上限は 32 MiB です。バックアップのサイズを確認してください"
+    },
+    {
+      "name": "cloud_25",
+      "value": "バックアップのダウンロードが完了していいません。ネットワークとクラウドスペースを確認してもう一度お試しください"
+    },
+    {
+      "name": "cloud_26",
+      "value": "失敗：ファイルシステムがアクセスを拒否しました。同期スイッチがオンでもフォルダーアクセスの異常が発生する可能性があります。クラウドフォルダーのマウント状態やファイル権限を詳しく確認する必要があります"
+    },
+    {
+      "name": "cloud_27",
+      "value": "失敗：このアプリにアクセス権限がありません"
+    },
+    {
+      "name": "cloud_28",
+      "value": "失敗：端末の空きストレージが不足しています"
+    },
+    {
+      "name": "cloud_29",
+      "value": "失敗：システムのクラウド同期サービスへ接続できません。しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "cloud_30",
+      "value": "失敗しました。しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "cloud_31",
+      "value": "（エラーコード："
+    },
+    {
+      "name": "cloud_32",
+      "value": "クラウドスペースとの同期が完了しました"
+    },
+    {
+      "name": "cloud_33",
+      "value": "同期後にバックアップフォルダーを読み込む"
+    },
+    {
+      "name": "cloud_34",
+      "value": "クラウドスペースが不足しているため、同期を一時停止しました"
+    },
+    {
+      "name": "cloud_35",
+      "value": "ネットワークを利用できないため、同期を一時停止しました"
+    },
+    {
+      "name": "cloud_36",
+      "value": "同期が完了していません。しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "cloud_37",
+      "value": "同期を一時停止しました"
+    },
+    {
+      "name": "cloud_38",
+      "value": "クラウドスペースと同期中…"
+    },
+    {
+      "name": "cloud_39",
+      "value": "HUAWEI クラウドスペースへバックアップしますか？"
+    },
+    {
+      "name": "cloud_40",
+      "value": "完全な帳簿・口座・カテゴリ・メモ・添付画像を現在の HUAWEI アカウントのクラウドスペースへ書き込みます。バックアップパッケージに別のパスワードは設定されません。端末があなたのアカウントでログインしていることを確認してください。"
+    },
+    {
+      "name": "cloud_41",
+      "value": "バックアップを開始"
+    },
+    {
+      "name": "cloud_42",
+      "value": "完全バックアップを生成中…"
+    },
+    {
+      "name": "cloud_43",
+      "value": "バックアップをクラウドフォルダーへ書き込みました。システムの同期を待っています。後ほど同期状態をご確認ください"
+    },
+    {
+      "name": "cloud_44",
+      "value": "このクラウドバックアップを削除しますか？"
+    },
+    {
+      "name": "cloud_45",
+      "value": " MiB\n削除はクラウドや他の端末へ同期され、このアプリからは取り消せません。現在の帳簿や他のバックアップには影響しません。"
+    },
+    {
+      "name": "cloud_46",
+      "value": "バックアップを削除"
+    },
+    {
+      "name": "cloud_47",
+      "value": "バックアップをローカルのクラウドフォルダーから削除しました。クラウドへの同期を待っています"
+    },
+    {
+      "name": "cloud_48",
+      "value": "バックアップをローカルのクラウドフォルダーから削除しましたが、同期要求に失敗しました。後ほど更新してもう一度お試しください"
+    },
+    {
+      "name": "cloud_49",
+      "value": "バックアップをダウンロードして検証中…"
+    },
+    {
+      "name": "cloud_50",
+      "value": "クラウドバックアップで現在の帳簿を置き換えますか？"
+    },
+    {
+      "name": "cloud_51",
+      "value": "現在のローカルデータは置き換えられ、アプリは復元前のコピーを保持します。複数端末の記録は自動的に統合されません。"
+    },
+    {
+      "name": "cloud_52",
+      "value": "帳簿を復元しました。前の画面に戻って読み込み直してください"
+    },
+    {
+      "name": "cloud_53",
+      "value": "復元が中断されました。復元前のコピーは保持されています。アプリを終了して開き直してください"
+    },
+    {
+      "name": "cloud_54",
+      "value": "復元が完了せず、元の帳簿に戻しました"
+    },
+    {
+      "name": "cloud_55",
+      "value": "システム設定 → HUAWEI アカウント → クラウドスペース でこのアプリの同期を有効にしてください"
+    },
+    {
+      "name": "cloud_56",
+      "value": "記録はまだありません"
+    },
+    {
+      "name": "cloud_57",
+      "value": "HUAWEI アカウントでログイン"
+    },
+    {
+      "name": "cloud_58",
+      "value": "接続してクラウドスペースへバックアップ"
+    },
+    {
+      "name": "cloud_59",
+      "value": "ログインすると帳簿のバックアップと復元ができます。未ログインでも通常の記帳やローカルバックアップはご利用いただけます。"
+    },
+    {
+      "name": "cloud_60",
+      "value": "この端末は HUAWEI アカウントのログインコンポーネントに一時的に対応していません。ローカルバックアップを引き続きご利用いただけます。"
+    },
+    {
+      "name": "cloud_61",
+      "value": "クラウドスペースへのバックアップ"
+    },
+    {
+      "name": "cloud_62",
+      "value": "最近のシステム同期："
+    },
+    {
+      "name": "cloud_63",
+      "value": "クラウドスペースの設定へ"
+    },
+    {
+      "name": "cloud_64",
+      "value": "処理中…"
+    },
+    {
+      "name": "cloud_65",
+      "value": "今すぐバックアップ"
+    },
+    {
+      "name": "cloud_66",
+      "value": "バックアップ記録"
+    },
+    {
+      "name": "cloud_67",
+      "value": "更新"
+    },
+    {
+      "name": "cloud_68",
+      "value": "記録はクラウドフォルダーから読み込まれます。ファイルの書き込み成功はアップロード完了を意味しないため、システムの同期状態も併せてご確認ください。"
+    },
+    {
+      "name": "cloud_69",
+      "value": "バックアップ記録はまだありません。同期を有効にしてから更新すると表示されます"
+    },
+    {
+      "name": "cloud_70",
+      "value": "バックアップ記録を読み込み中…"
+    },
+    {
+      "name": "cloud_71",
+      "value": "バックアップ記録の読み込みに失敗しました。更新してもう一度お試しください"
+    },
+    {
+      "name": "cloud_72",
+      "value": "バックアップのその他の操作"
+    },
+    {
+      "name": "cloud_73",
+      "value": "表示して復元"
+    },
+    {
+      "name": "cloud_74",
+      "value": "帳簿を復元"
+    },
+    {
+      "name": "cloud_75",
+      "value": "ログアウト"
+    },
+    {
+      "name": "cloud_76",
+      "value": "クラウドバックアップには完全な帳簿と添付ファイルが含まれ、複数端末の記録は自動的に統合されません。ログアウトするとこのアプリの HUAWEI アカウント認可が取り消され、次回ログイン時に再度同意が必要です。システムの HUAWEI アカウントからはログアウトせず、既存のバックアップも削除されません。"
+    },
+    {
+      "name": "cloud_77",
+      "value": "ログインしただけではバックアップは自動作成されません。バックアップは手動で確認のうえ実行します。"
+    },
+    {
+      "name": "export_1",
+      "value": "帳簿を一時的に読み込めません。戻ってからもう一度お試しください"
+    },
+    {
+      "name": "export_2",
+      "value": "エクスポート終了日は開始日より前になれません"
+    },
+    {
+      "name": "export_3",
+      "value": "エクスポート範囲の読み込みに失敗しました。もう一度お試しください"
+    },
+    {
+      "name": "export_4",
+      "value": "すべての口座"
+    },
+    {
+      "name": "export_5",
+      "value": "CSV を保存できませんでした。ストレージ容量を確認してもう一度お試しください"
+    },
+    {
+      "name": "export_6",
+      "value": "Excel ファイルを保存できませんでした。ストレージ容量を確認してもう一度お試しください"
+    },
+    {
+      "name": "export_7",
+      "value": "添付 ZIP を保存できませんでした。画像リソースを確認してもう一度お試しください"
+    },
+    {
+      "name": "export_8",
+      "value": "記録をエクスポート"
+    },
+    {
+      "name": "export_9",
+      "value": "開始日・終了日の両方を含みます。月をまたいで選択できます。"
+    },
+    {
+      "name": "export_10",
+      "value": "エクスポート可能な記録を集計中…"
+    },
+    {
+      "name": "export_11",
+      "value": "エクスポート中"
+    },
+    {
+      "name": "export_12",
+      "value": "CSV をエクスポート"
+    },
+    {
+      "name": "export_13",
+      "value": "Excel をエクスポート"
+    },
+    {
+      "name": "export_14",
+      "value": "エクスポート項目"
+    },
+    {
+      "name": "export_15",
+      "value": "日付・金額・店舗・住所・座標・精算待ち状態・関連支出ID などの項目を選択できます。精算と返金は個別の入金行としてエクスポートされ、再インポート時には記録ID・種別・関連支出ID の保持と、元の支出または転送先帳簿の元の支出の存在が必要です。"
+    },
+    {
+      "name": "export_16",
+      "value": "CSV は UTF-8 BOM と標準的な引用符エスケープを使用します。「画像付き ZIP をエクスポート」には現在の絞り込み範囲の画像が含まれます。完全な復元には引き続きローカルまたは WebDAV バックアップを使用します。"
+    },
+    {
+      "name": "export_17",
+      "value": "記録のエクスポート"
+    },
+    {
+      "name": "import_1",
+      "value": "CSV ファイル|.csv"
+    },
+    {
+      "name": "import_2",
+      "value": "CSV を読み込めません。ファイルのエンコーディング・引用符・ヘッダー行を確認してください"
+    },
+    {
+      "name": "import_3",
+      "value": "Excel ブック|.xlsx"
+    },
+    {
+      "name": "import_4",
+      "value": "Excel ファイルを読み込めません。ブックとワークシートを確認してください"
+    },
+    {
+      "name": "import_5",
+      "value": "マッピングしない"
+    },
+    {
+      "name": "import_6",
+      "value": "WeChat 明細"
+    },
+    {
+      "name": "import_7",
+      "value": "Alipay 明細"
+    },
+    {
+      "name": "import_8",
+      "value": "Excel ブック"
+    },
+    {
+      "name": "import_9",
+      "value": "CSV ファイル"
+    },
+    {
+      "name": "import_10",
+      "value": " ・ 空行"
+    },
+    {
+      "name": "import_11",
+      "value": "タブ"
+    },
+    {
+      "name": "import_12",
+      "value": "セミコロン"
+    },
+    {
+      "name": "import_13",
+      "value": "カンマ"
+    },
+    {
+      "name": "import_14",
+      "value": "保存済みテンプレートを選択"
+    },
+    {
+      "name": "import_15",
+      "value": "項目マッピングのテンプレートを保存しました"
+    },
+    {
+      "name": "import_16",
+      "value": "テンプレート名を入力してから保存してください"
+    },
+    {
+      "name": "import_17",
+      "value": "この項目マッピングのテンプレートを削除しますか？"
+    },
+    {
+      "name": "import_18",
+      "value": "削除したテンプレートは復元できません。後で保存し直せます。"
+    },
+    {
+      "name": "import_19",
+      "value": "項目マッピングのテンプレートを削除しました"
+    },
+    {
+      "name": "import_20",
+      "value": "取引状態のためスキップ"
+    },
+    {
+      "name": "import_21",
+      "value": "口座が未一致"
+    },
+    {
+      "name": "import_22",
+      "value": "日付が無効"
+    },
+    {
+      "name": "import_23",
+      "value": "金額に異常"
+    },
+    {
+      "name": "import_24",
+      "value": "カテゴリが未一致"
+    },
+    {
+      "name": "import_25",
+      "value": "種別を認識できず"
+    },
+    {
+      "name": "import_26",
+      "value": "完了"
+    },
+    {
+      "name": "import_27",
+      "value": "インポート中"
+    },
+    {
+      "name": "import_28",
+      "value": "失敗"
+    },
+    {
+      "name": "import_29",
+      "value": "検証済み"
+    },
+    {
+      "name": "import_30",
+      "value": "確認待ち"
+    },
+    {
+      "name": "import_31",
+      "value": "空"
+    },
+    {
+      "name": "import_32",
+      "value": "未マッピング"
+    },
+    {
+      "name": "import_33",
+      "value": "口座残高を記録に合わせて更新しました"
+    },
+    {
+      "name": "import_34",
+      "value": "現在の口座残高は変わっていません"
+    },
+    {
+      "name": "import_35",
+      "value": "インポート未完了：カテゴリと収支種別が一致しません"
+    },
+    {
+      "name": "import_36",
+      "value": "インポート未完了：口座を利用できません"
+    },
+    {
+      "name": "import_37",
+      "value": "インポート未完了：振替の送金元・送金先口座が無効です"
+    },
+    {
+      "name": "import_38",
+      "value": "インポート未完了：返済の送金先口座は負債口座である必要があります"
+    },
+    {
+      "name": "import_39",
+      "value": "ファイルの帳簿通貨が現在の帳簿と異なります。同じ通貨の帳簿へ切り替えてからインポートしてください"
+    },
+    {
+      "name": "import_40",
+      "value": "インポートできる有効な行がありません"
+    },
+    {
+      "name": "import_41",
+      "value": "未一致"
+    },
+    {
+      "name": "import_42",
+      "value": "記録をインポート"
+    },
+    {
+      "name": "import_43",
+      "value": "既定では履歴記録のみ補完し、現在の口座残高は変更しません。未一致カテゴリは「その他」へ、未一致口座は「口座を使用しない」としてインポートします。"
+    },
+    {
+      "name": "import_44",
+      "value": "読み込み中"
+    },
+    {
+      "name": "import_45",
+      "value": "CSV を選択"
+    },
+    {
+      "name": "import_46",
+      "value": "Excel を選択"
+    },
+    {
+      "name": "import_47",
+      "value": "項目マッピング"
+    },
+    {
+      "name": "import_48",
+      "value": "ワークシート"
+    },
+    {
+      "name": "import_49",
+      "value": "ヘッダー行"
+    },
+    {
+      "name": "import_50",
+      "value": "区切り文字"
+    },
+    {
+      "name": "import_51",
+      "value": "テンプレート名"
+    },
+    {
+      "name": "import_52",
+      "value": "テンプレートを更新"
+    },
+    {
+      "name": "import_53",
+      "value": "テンプレートを保存"
+    },
+    {
+      "name": "import_54",
+      "value": "テンプレートを削除"
+    },
+    {
+      "name": "import_55",
+      "value": "日付"
+    },
+    {
+      "name": "import_56",
+      "value": "種別"
+    },
+    {
+      "name": "import_57",
+      "value": "金額"
+    },
+    {
+      "name": "import_58",
+      "value": "カテゴリ"
+    },
+    {
+      "name": "import_59",
+      "value": "振替割引"
+    },
+    {
+      "name": "import_60",
+      "value": "手数料の予算計上"
+    },
+    {
+      "name": "import_61",
+      "value": "ソース番号"
+    },
+    {
+      "name": "import_62",
+      "value": "緯度"
+    },
+    {
+      "name": "import_63",
+      "value": "経度"
+    },
+    {
+      "name": "import_64",
+      "value": "緯度経度は10進数表記で、両方入力するか両方空欄にしてください。座標がなくても住所テキストはインポートできます。"
+    },
+    {
+      "name": "import_65",
+      "value": "予算に計上"
+    },
+    {
+      "name": "import_66",
+      "value": "予算カテゴリの色"
+    },
+    {
+      "name": "import_67",
+      "value": "関連支出ID"
+    },
+    {
+      "name": "import_68",
+      "value": "精算・返金は正の金額でインポートし、必ず元の支出に関連付けてください。入金日をもとに支出を相殺します。関連記録が見つからない場合、バッチ全体を書き込みません。"
+    },
+    {
+      "name": "import_69",
+      "value": "取引状態"
+    },
+    {
+      "name": "import_70",
+      "value": "カテゴリと口座は既定でフォールバックまたは「口座を使用しない」になります。元の名称を保持したい場合は自動作成を有効にしてください。"
+    },
+    {
+      "name": "import_71",
+      "value": "未一致カテゴリを自動作成"
+    },
+    {
+      "name": "import_72",
+      "value": "未一致カテゴリをファイルの元の名称で作成します"
+    },
+    {
+      "name": "import_73",
+      "value": "未一致カテゴリは「その他」に分類します"
+    },
+    {
+      "name": "import_74",
+      "value": "未一致口座を自動作成"
+    },
+    {
+      "name": "import_75",
+      "value": "未一致口座を名称で作成します"
+    },
+    {
+      "name": "import_76",
+      "value": "未一致口座は「口座を使用しない」としてインポートします"
+    },
+    {
+      "name": "import_77",
+      "value": "残差を記録に合わせて更新"
+    },
+    {
+      "name": "import_78",
+      "value": "送信後に選択した口座の残高が変わります"
+    },
+    {
+      "name": "import_79",
+      "value": "既定では記録のみ補完し、現在の残高は変更しません"
+    },
+    {
+      "name": "import_80",
+      "value": "振替手数料を予算に計上"
+    },
+    {
+      "name": "import_81",
+      "value": "手数料は予算統計に含まれます"
+    },
+    {
+      "name": "import_82",
+      "value": "手数料は引き続き支出に計上されますが、予算には使いません"
+    },
+    {
+      "name": "import_83",
+      "value": "インポート可能"
+    },
+    {
+      "name": "import_84",
+      "value": "元の内容："
+    },
+    {
+      "name": "import_85",
+      "value": "この重複項目のインポートをキャンセル"
+    },
+    {
+      "name": "import_86",
+      "value": "この重複項目をインポートする"
+    },
+    {
+      "name": "import_87",
+      "value": "インポートをキャンセル"
+    },
+    {
+      "name": "import_88",
+      "value": "インポートを確定"
+    },
+    {
+      "name": "import_89",
+      "value": "インポート記録"
+    },
+    {
+      "name": "import_90",
+      "value": "インポート完了後、ここにバッチと問題行の記録が保持されます。"
+    },
+    {
+      "name": "import_91",
+      "value": "重複"
+    },
+    {
+      "name": "import_92",
+      "value": "問題"
+    },
+    {
+      "name": "import_93",
+      "value": "検証待ち"
+    },
+    {
+      "name": "import_94",
+      "value": "元の内容なし"
+    },
+    {
+      "name": "import_95",
+      "value": "記録を書き込み中"
+    },
+    {
+      "name": "import_96",
+      "value": "記録のインポート"
+    },
+    {
+      "name": "search_1",
+      "value": "検索に一時的に失敗しました。もう一度お試しください"
+    },
+    {
+      "name": "search_2",
+      "value": "✓ すべての口座"
+    },
+    {
+      "name": "search_3",
+      "value": "選択済みの口座"
+    },
+    {
+      "name": "search_4",
+      "value": "キーワードで全明細を検索"
+    },
+    {
+      "name": "search_5",
+      "value": "検索中…"
+    },
+    {
+      "name": "search_6",
+      "value": "該当する明細が見つかりませんでした"
+    },
+    {
+      "name": "swipe_1",
+      "value": "消込"
+    },
+    {
+      "name": "swipe_2",
+      "value": "支払いを追加"
+    },
+    {
+      "name": "swipe_3",
+      "value": "プロジェクトを編集"
+    },
+    {
+      "name": "swipe_4",
+      "value": "一覧を表示"
+    },
+    {
+      "name": "swipe_5",
+      "value": "表示"
+    },
+    {
+      "name": "moneyfield_1",
+      "value": "通貨の小数桁に合った負でない金額を入力してください。金額上限も超えないでください"
+    },
+    {
+      "name": "prepaid_1",
+      "value": "前払いを追加"
+    },
+    {
+      "name": "prepaid_2",
+      "value": "前払いを編集"
+    },
+    {
+      "name": "prepaid_3",
+      "value": "前払いを消込"
+    },
+    {
+      "name": "prepaid_4",
+      "value": "残額を返金"
+    },
+    {
+      "name": "prepaid_5",
+      "value": "前払い"
+    },
+    {
+      "name": "prepaid_6",
+      "value": "期限切れ ・ 消込または返金をご検討ください"
+    },
+    {
+      "name": "prepaid_7",
+      "value": "本日期限"
+    },
+    {
+      "name": "prepaid_8",
+      "value": " 日後に期限"
+    },
+    {
+      "name": "prepaid_9",
+      "value": "消込・返金は残額を超えられません。更新してから操作してください"
+    },
+    {
+      "name": "prepaid_10",
+      "value": "プロジェクトには有効な明細または未完了の下書きがあるため削除できません。更新してご確認ください"
+    },
+    {
+      "name": "prepaid_11",
+      "value": "これは最後の明細です。更新して取り消しとプロジェクト削除をご確認ください"
+    },
+    {
+      "name": "prepaid_12",
+      "value": "関連記録に他の参照があります。先に対応してから削除してください"
+    },
+    {
+      "name": "prepaid_13",
+      "value": "空プロジェクトのクリーンアップ検証に失敗したため、操作をロールバックしました。更新してもう一度お試しください"
+    },
+    {
+      "name": "prepaid_14",
+      "value": "プロジェクトが変わっています。更新してから操作してください。取り消せるのは直近の1件の明細のみです"
+    },
+    {
+      "name": "prepaid_15",
+      "value": "支払い・入金口座を利用できません。選び直してください"
+    },
+    {
+      "name": "prepaid_16",
+      "value": "関連支出には既に返金または精算があります。先に関連の入金記録を対応してください"
+    },
+    {
+      "name": "prepaid_17",
+      "value": "有効な収支カテゴリと予算カテゴリを選択してください"
+    },
+    {
+      "name": "prepaid_18",
+      "value": "金額・日付・通貨・レートを確認してもう一度お試しください"
+    },
+    {
+      "name": "prepaid_19",
+      "value": "前払いを一時的に読み込めません。もう一度お試しください"
+    },
+    {
+      "name": "prepaid_20",
+      "value": "現在、消込または返金できる残額はありません"
+    },
+    {
+      "name": "prepaid_21",
+      "value": "前払い通貨"
+    },
+    {
+      "name": "prepaid_22",
+      "value": "先に「資産口座」で支払い・入金口座を追加してください"
+    },
+    {
+      "name": "prepaid_23",
+      "value": "先に対応する収支カテゴリを追加してください"
+    },
+    {
+      "name": "prepaid_24",
+      "value": "カテゴリを選択"
+    },
+    {
+      "name": "prepaid_25",
+      "value": "設定しない"
+    },
+    {
+      "name": "prepaid_26",
+      "value": "先に有効な日付を選択してください"
+    },
+    {
+      "name": "prepaid_27",
+      "value": "参考レートを一時的に利用できません。手動で入力できます"
+    },
+    {
+      "name": "prepaid_28",
+      "value": "画像は未追加です。選び直せます"
+    },
+    {
+      "name": "prepaid_29",
+      "value": "保存しました"
+    },
+    {
+      "name": "prepaid_30",
+      "value": "保存しました。集計の更新に失敗したため、戻ってから読み込み直してください"
+    },
+    {
+      "name": "prepaid_31",
+      "value": "取り消してプロジェクトを削除しますか？"
+    },
+    {
+      "name": "prepaid_32",
+      "value": "直近の明細を取り消しますか？"
+    },
+    {
+      "name": "prepaid_33",
+      "value": "\n関連する前払い残高・口座明細・支出が一緒に取り消されます。"
+    },
+    {
+      "name": "prepaid_34",
+      "value": "\nこれは最後の有効な明細です。取り消すと「"
+    },
+    {
+      "name": "prepaid_35",
+      "value": "」プロジェクトと取消済み記録も同時に削除され、復元できません。未完了の下書きがある場合は削除されず、今回の取り消しも実行されません。"
+    },
+    {
+      "name": "prepaid_36",
+      "value": "取り消してプロジェクトを削除"
+    },
+    {
+      "name": "prepaid_37",
+      "value": "明細を取り消す"
+    },
+    {
+      "name": "prepaid_38",
+      "value": "取り消しました"
+    },
+    {
+      "name": "prepaid_39",
+      "value": "空のプロジェクトを削除しました"
+    },
+    {
+      "name": "prepaid_40",
+      "value": "プロジェクトを削除しました。集計の更新に失敗したため、戻ってから読み込み直してください"
+    },
+    {
+      "name": "prepaid_41",
+      "value": "空のプロジェクトを削除しますか？"
+    },
+    {
+      "name": "prepaid_42",
+      "value": "「"
+    },
+    {
+      "name": "prepaid_43",
+      "value": "」と取消済み記録を完全に削除します。口座残高は変わらず、復元できません。有効な明細または未完了の下書きがある場合は削除できません。"
+    },
+    {
+      "name": "prepaid_44",
+      "value": "空のプロジェクトを削除"
+    },
+    {
+      "name": "prepaid_45",
+      "value": "プロジェクト名"
+    },
+    {
+      "name": "prepaid_46",
+      "value": "プロジェクト名（例：フィットネスクラス、プリペイドカード）"
+    },
+    {
+      "name": "prepaid_47",
+      "value": "店舗（任意）"
+    },
+    {
+      "name": "prepaid_48",
+      "value": "期限日"
+    },
+    {
+      "name": "prepaid_49",
+      "value": "期限日をクリア"
+    },
+    {
+      "name": "prepaid_50",
+      "value": "純資産に含める"
+    },
+    {
+      "name": "prepaid_51",
+      "value": "プロジェクトメモ（任意）"
+    },
+    {
+      "name": "prepaid_52",
+      "value": "今回の前払い金額"
+    },
+    {
+      "name": "prepaid_53",
+      "value": "今回の消込金額"
+    },
+    {
+      "name": "prepaid_54",
+      "value": "今回の残額返金"
+    },
+    {
+      "name": "prepaid_55",
+      "value": "消込を確定"
+    },
+    {
+      "name": "prepaid_56",
+      "value": "返金を確定"
+    },
+    {
+      "name": "prepaid_57",
+      "value": "支払いを保存"
+    },
+    {
+      "name": "prepaid_58",
+      "value": "残り "
+    },
+    {
+      "name": "prepaid_59",
+      "value": "参考レート：1 "
+    },
+    {
+      "name": "prepaid_60",
+      "value": "決済レート：1 "
+    },
+    {
+      "name": "prepaid_61",
+      "value": "実際の口座金額 "
+    },
+    {
+      "name": "prepaid_62",
+      "value": "（任意）"
+    },
+    {
+      "name": "prepaid_63",
+      "value": "参考レートを取得"
+    },
+    {
+      "name": "prepaid_64",
+      "value": "欧州中央銀行（ECB）・公式サイトの無料参考レート"
+    },
+    {
+      "name": "prepaid_65",
+      "value": "返金差額の支出カテゴリ"
+    },
+    {
+      "name": "prepaid_66",
+      "value": "返金差額の収入カテゴリ"
+    },
+    {
+      "name": "prepaid_67",
+      "value": "支出は過去の支払い原価で計上し、支払い口座を再度差し引きません"
+    },
+    {
+      "name": "prepaid_68",
+      "value": "今回の明細メモ（任意）"
+    },
+    {
+      "name": "prepaid_69",
+      "value": "保存前の画像を削除"
+    },
+    {
+      "name": "prepaid_70",
+      "value": "元画像を添付"
+    },
+    {
+      "name": "prepaid_71",
+      "value": "保存前の画像をタップすると削除できます"
+    },
+    {
+      "name": "prepaid_72",
+      "value": "前払い "
+    },
+    {
+      "name": "prepaid_73",
+      "value": " ・ 消込 "
+    },
+    {
+      "name": "prepaid_74",
+      "value": " ・ 返金 "
+    },
+    {
+      "name": "prepaid_75",
+      "value": "期限 "
+    },
+    {
+      "name": "prepaid_76",
+      "value": "残りの過去原価 ¥"
+    },
+    {
+      "name": "prepaid_77",
+      "value": " ・ 純資産に含める"
+    },
+    {
+      "name": "prepaid_78",
+      "value": " ・ 純資産に含めない"
+    },
+    {
+      "name": "prepaid_79",
+      "value": "明細記録"
+    },
+    {
+      "name": "prepaid_80",
+      "value": " ・ 過去原価 ¥"
+    },
+    {
+      "name": "prepaid_81",
+      "value": "支払い "
+    },
+    {
+      "name": "prepaid_82",
+      "value": "入金 "
+    },
+    {
+      "name": "prepaid_83",
+      "value": "返金差額 "
+    },
+    {
+      "name": "prepaid_84",
+      "value": "、収支に個別記録済み"
+    },
+    {
+      "name": "prepaid_85",
+      "value": "消込カテゴリのプリセット ・ "
+    },
+    {
+      "name": "prepaid_86",
+      "value": "直近の明細を取り消す"
+    },
+    {
+      "name": "prepaid_87",
+      "value": "前払い時は資産へ、消込時は支出へ計上します。期限が来ても自動的にはリセットされません"
+    },
+    {
+      "name": "prepaid_88",
+      "value": "消込待ち"
+    },
+    {
+      "name": "prepaid_89",
+      "value": "精算済み"
+    },
+    {
+      "name": "prepaid_90",
+      "value": "なし"
+    },
+    {
+      "name": "prepaid_91",
+      "value": "前払いと消込"
+    },
+    {
+      "name": "nature_1",
+      "value": "予算カテゴリを一時的に読み込めません。戻ってからもう一度お試しください"
+    },
+    {
+      "name": "nature_2",
+      "value": "同じ名前の予算カテゴリが既にあります"
+    },
+    {
+      "name": "nature_3",
+      "value": "予算カテゴリが更新されました。閉じてから開き直してください"
+    },
+    {
+      "name": "nature_4",
+      "value": "名称を入力してください"
+    },
+    {
+      "name": "nature_5",
+      "value": "保存できませんでした。しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "nature_6",
+      "value": "この予算カテゴリをアーカイブしますか？"
+    },
+    {
+      "name": "nature_7",
+      "value": "この予算カテゴリの使用を再開しますか？"
+    },
+    {
+      "name": "nature_8",
+      "value": "履歴記録と予算はこのカテゴリを保持し続けますが、新規記帳には表示されなくなります。"
+    },
+    {
+      "name": "nature_9",
+      "value": "再開すると新しい支出とカテゴリ予算に再び使えるようになります。"
+    },
+    {
+      "name": "nature_10",
+      "value": "アーカイブ"
+    },
+    {
+      "name": "nature_11",
+      "value": "再開"
+    },
+    {
+      "name": "nature_12",
+      "value": "使用中の予算カテゴリを最低1つ残す必要があります"
+    },
+    {
+      "name": "nature_13",
+      "value": "状態を更新できません。もう一度お試しください"
+    },
+    {
+      "name": "nature_14",
+      "value": "内蔵"
+    },
+    {
+      "name": "nature_15",
+      "value": "のその他の操作"
+    },
+    {
+      "name": "nature_16",
+      "value": "不透明な色を #RRGGBB 形式で入力してください"
+    },
+    {
+      "name": "nature_17",
+      "value": "この色を使用"
+    },
+    {
+      "name": "nature_18",
+      "value": "予算カテゴリを追加"
+    },
+    {
+      "name": "nature_19",
+      "value": "予算カテゴリを編集"
+    },
+    {
+      "name": "nature_20",
+      "value": "タップしてカテゴリ名を入力（例：健康への投資）"
+    },
+    {
+      "name": "nature_21",
+      "value": "色"
+    },
+    {
+      "name": "nature_22",
+      "value": "カスタム色"
+    },
+    {
+      "name": "nature_23",
+      "value": "カテゴリの色"
+    },
+    {
+      "name": "nature_24",
+      "value": "履歴記録と予算は保持されます。"
+    },
+    {
+      "name": "nature_25",
+      "value": "支出の目的別に分類し、月間予算の配分に使います。"
+    },
+    {
+      "name": "nature_26",
+      "value": "アーカイブ済みの予算カテゴリはありません"
+    },
+    {
+      "name": "nature_27",
+      "value": "使用中の予算カテゴリはありません"
+    },
+    {
+      "name": "nature_28",
+      "value": "カスタム予算カテゴリを追加"
+    },
+    {
+      "name": "stat_1",
+      "value": "統計データを一時的に読み込めません。しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "stat_2",
+      "value": "終了日は開始日より前になれません"
+    },
+    {
+      "name": "stat_3",
+      "value": "記録明細を一時的に読み込めません。しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "stat_4",
+      "value": "タップして日付範囲をカスタム"
+    },
+    {
+      "name": "stat_5",
+      "value": "支出合計"
+    },
+    {
+      "name": "stat_6",
+      "value": "収入合計"
+    },
+    {
+      "name": "stat_7",
+      "value": "収支差  "
+    },
+    {
+      "name": "stat_8",
+      "value": "現在の帳簿"
+    },
+    {
+      "name": "stat_9",
+      "value": "収支データはまだありません"
+    },
+    {
+      "name": "stat_10",
+      "value": " 支出 "
+    },
+    {
+      "name": "stat_11",
+      "value": " 収入 "
+    },
+    {
+      "name": "stat_12",
+      "value": " ・ 収入"
+    },
+    {
+      "name": "stat_13",
+      "value": " ・ 支出"
+    },
+    {
+      "name": "stat_14",
+      "value": "横にドラッグして日付を選択。上が収入、下が支出です。タップして金額を確認できます"
+    },
+    {
+      "name": "stat_15",
+      "value": "上が収入、下が支出です。グラフは正の金額のみ表示し、支出合計からは精算と返金を差し引いています。"
+    },
+    {
+      "name": "stat_16",
+      "value": "収入の推移"
+    },
+    {
+      "name": "stat_17",
+      "value": "支出の推移"
+    },
+    {
+      "name": "stat_18",
+      "value": "この期間の収入推移はありません"
+    },
+    {
+      "name": "stat_19",
+      "value": "この期間の支出推移はありません"
+    },
+    {
+      "name": "stat_20",
+      "value": "、横にドラッグするかタップして日付と金額を確認"
+    },
+    {
+      "name": "stat_21",
+      "value": "その他"
+    },
+    {
+      "name": "stat_22",
+      "value": "正の純額合計"
+    },
+    {
+      "name": "stat_23",
+      "value": "カテゴリ別収入"
+    },
+    {
+      "name": "stat_24",
+      "value": "カテゴリ別支出"
+    },
+    {
+      "name": "stat_25",
+      "value": "、選択して金額を表示"
+    },
+    {
+      "name": "stat_26",
+      "value": "描画できる正の純額がありません"
+    },
+    {
+      "name": "stat_27",
+      "value": "ドーナツの割合は純額が正のカテゴリのみ含みます。純入金のカテゴリは下のランキングに残ります。"
+    },
+    {
+      "name": "stat_28",
+      "value": "収入カテゴリのランキング"
+    },
+    {
+      "name": "stat_29",
+      "value": "支出カテゴリのランキング"
+    },
+    {
+      "name": "stat_30",
+      "value": "第1階層カテゴリで集計"
+    },
+    {
+      "name": "stat_31",
+      "value": "折りたたむ"
+    },
+    {
+      "name": "stat_32",
+      "value": "すべて表示"
+    },
+    {
+      "name": "stat_33",
+      "value": "この期間にはまだ収入がありません"
+    },
+    {
+      "name": "stat_34",
+      "value": "この期間にはまだ支出がありません"
+    },
+    {
+      "name": "stat_35",
+      "value": "予算カテゴリのランキング"
+    },
+    {
+      "name": "stat_36",
+      "value": "予算に計上した支出のみ集計"
+    },
+    {
+      "name": "stat_37",
+      "value": "収入 ・ "
+    },
+    {
+      "name": "stat_38",
+      "value": "支出 ・ "
+    },
+    {
+      "name": "stat_39",
+      "value": "タグのランキング"
+    },
+    {
+      "name": "stat_40",
+      "value": "複数タグの記録はそれぞれに計上"
+    },
+    {
+      "name": "stat_41",
+      "value": "統計範囲をカスタム"
+    },
+    {
+      "name": "stat_42",
+      "value": "開始日と終了日を選択します。終了日当日も統計に含まれます。"
+    },
+    {
+      "name": "stat_43",
+      "value": "統計を表示"
+    },
+    {
+      "name": "stat_44",
+      "value": "記録明細"
+    },
+    {
+      "name": "stat_45",
+      "value": "明細を読み込み中…"
+    },
+    {
+      "name": "stat_46",
+      "value": "この条件の明細はありません"
+    },
+    {
+      "name": "stat_47",
+      "value": "記録を集計中…"
+    },
+    {
+      "name": "stat_48",
+      "value": "タグのランキングでは、複数タグの記録が各タグにそれぞれ計上されます。振替の元金は収支とタグ金額に含まれません。"
+    },
+    {
+      "name": "stat_49",
+      "value": "統計"
+    },
+    {
+      "name": "support_1",
+      "value": "読み込み中…"
+    },
+    {
+      "name": "support_2",
+      "value": "一時的に利用できません"
+    },
+    {
+      "name": "support_3",
+      "value": "バージョン情報の読み込みに失敗しました"
+    },
+    {
+      "name": "support_4",
+      "value": "ご意見・ご感想の入力を中断しますか？"
+    },
+    {
+      "name": "support_5",
+      "value": "中断するとこのページの入力内容は消去されます。編集を続けるか、先に内容をコピーしてください。"
+    },
+    {
+      "name": "support_6",
+      "value": "編集を続ける"
+    },
+    {
+      "name": "support_7",
+      "value": "中断する"
+    },
+    {
+      "name": "support_8",
+      "value": "フィードバックの件名を入力してください"
+    },
+    {
+      "name": "support_9",
+      "value": "フィードバックの内容を入力してください"
+    },
+    {
+      "name": "support_10",
+      "value": "メールの下書きを開きました。メールアプリで送信を確定してください。"
+    },
+    {
+      "name": "support_11",
+      "value": "メールアプリを開けませんでした。フィードバック内容をコピーしてこちらへお送りください："
+    },
+    {
+      "name": "support_12",
+      "value": "宛先："
+    },
+    {
+      "name": "support_13",
+      "value": "フィードバック内容と宛先メールアドレスをコピーしました。メールに貼り付けてお送りください。"
+    },
+    {
+      "name": "support_14",
+      "value": "コピーに失敗しました。必要な内容を選択してからもう一度お試しください"
+    },
+    {
+      "name": "support_15",
+      "value": "よくある質問を検索"
+    },
+    {
+      "name": "support_16",
+      "value": "、折りたたむ"
+    },
+    {
+      "name": "support_17",
+      "value": "、展開"
+    },
+    {
+      "name": "support_18",
+      "value": "該当する質問がありません。別のキーワードでお試しください。"
+    },
+    {
+      "name": "support_19",
+      "value": "宛先メールアドレス："
+    },
+    {
+      "name": "support_20",
+      "value": "件名"
+    },
+    {
+      "name": "support_21",
+      "value": "問題やご提案を簡潔にまとめてください"
+    },
+    {
+      "name": "support_22",
+      "value": "フィードバック内容"
+    },
+    {
+      "name": "support_23",
+      "value": "操作手順・実際の結果・期待する結果を記入してください"
+    },
+    {
+      "name": "support_24",
+      "value": "連絡先（任意）"
+    },
+    {
+      "name": "support_25",
+      "value": "返信先となる連絡先"
+    },
+    {
+      "name": "support_26",
+      "value": "入力内容とアプリのバージョンをメールの下書きに挿入します。メールアプリで送信を確定してください。"
+    },
+    {
+      "name": "support_27",
+      "value": "メールアプリを開く"
+    },
+    {
+      "name": "support_28",
+      "value": "フィードバック内容をコピー"
+    },
+    {
+      "name": "support_29",
+      "value": "収支の記録、口座と予算の管理。"
+    },
+    {
+      "name": "support_30",
+      "value": "現在のバージョン"
+    },
+    {
+      "name": "support_31",
+      "value": "フィードバック宛先"
+    },
+    {
+      "name": "support_32",
+      "value": "バージョンを再取得"
+    },
+    {
+      "name": "tag_1",
+      "value": "タグを一時的に読み込めません。戻ってからもう一度お試しください"
+    },
+    {
+      "name": "tag_2",
+      "value": "同じ名前のタグが既にあります"
+    },
+    {
+      "name": "tag_3",
+      "value": "タグが更新されました。閉じてから開き直してください"
+    },
+    {
+      "name": "tag_4",
+      "value": "タグ名を入力してください"
+    },
+    {
+      "name": "tag_5",
+      "value": "このタグを削除しますか？"
+    },
+    {
+      "name": "tag_6",
+      "value": "タグが変更されたか一時的に削除できません。更新してもう一度お試しください"
+    },
+    {
+      "name": "tag_7",
+      "value": "不透明な色を #RRGGBB 形式で選択してください"
+    },
+    {
+      "name": "tag_8",
+      "value": "タグを追加"
+    },
+    {
+      "name": "tag_9",
+      "value": "タグを編集"
+    },
+    {
+      "name": "tag_10",
+      "value": "タグ名"
+    },
+    {
+      "name": "tag_11",
+      "value": "タップしてタグ名を入力（例：旅行）"
+    },
+    {
+      "name": "tag_12",
+      "value": "カスタムタグの色"
+    },
+    {
+      "name": "tag_13",
+      "value": "タグの色"
+    },
+    {
+      "name": "tag_14",
+      "value": "カスタム色：#RRGGBB"
+    },
+    {
+      "name": "tag_15",
+      "value": "記録に補足の目印を付けられます。複数選択できます。"
+    },
+    {
+      "name": "tag_16",
+      "value": "マイタグ"
+    },
+    {
+      "name": "tag_17",
+      "value": "＋ タグを追加"
+    },
+    {
+      "name": "tag_18",
+      "value": "タグはまだありません"
+    },
+    {
+      "name": "tag_19",
+      "value": "追加すると記帳時に複数選択できます。"
+    },
+    {
+      "name": "tcolor_1",
+      "value": "色が保存されていません。選び直してもう一度お試しください"
+    },
+    {
+      "name": "tcolor_2",
+      "value": "、別の収支種別で使用中のため選択できません"
+    },
+    {
+      "name": "tcolor_3",
+      "value": "効果のプレビュー"
+    },
+    {
+      "name": "tcolor_4",
+      "value": "支出の色"
+    },
+    {
+      "name": "tcolor_5",
+      "value": "収入の色"
+    },
+    {
+      "name": "tcolor_6",
+      "value": "振替の色"
+    },
+    {
+      "name": "tcolor_7",
+      "value": "赤と緑は支出と収入で同時に使えません。使用中の色はもう一方で無効になります。黒は共用でき、ダークモードではテーマに合わせて調整されます。"
+    },
+    {
+      "name": "tcolor_8",
+      "value": "デフォルトに戻す"
+    },
+    {
+      "name": "tcolor_9",
+      "value": "収支・振替の色"
+    },
+    {
+      "name": "webdav_1",
+      "value": "接続情報を読み込めません。入力し直して保存してください。"
+    },
+    {
+      "name": "webdav_2",
+      "value": "接続情報を削除しました"
+    },
+    {
+      "name": "webdav_3",
+      "value": "接続情報を保存しました"
+    },
+    {
+      "name": "webdav_4",
+      "value": "接続に成功しました。フォルダーに小巧记账のバックアップはまだありません"
+    },
+    {
+      "name": "webdav_5",
+      "value": "バックアップをアップロードしました"
+    },
+    {
+      "name": "webdav_6",
+      "value": "バックアップの検証に通りました。下で復元を確認してください"
+    },
+    {
+      "name": "webdav_7",
+      "value": "WebDAV バックアップ"
+    },
+    {
+      "name": "webdav_8",
+      "value": "バックアップはこのアドレス配下の xiaoqiao フォルダーへ保存され、存在しない場合は自動作成されます。ファイルは暗号化されないため、信頼できるご自身のサーバーをご利用ください。"
+    },
+    {
+      "name": "webdav_9",
+      "value": "HTTPS の親フォルダーURL"
+    },
+    {
+      "name": "webdav_10",
+      "value": "ユーザー名"
+    },
+    {
+      "name": "webdav_11",
+      "value": "パスワード / アプリパスワード"
+    },
+    {
+      "name": "webdav_12",
+      "value": "接続を保存"
+    },
+    {
+      "name": "webdav_13",
+      "value": "テストしてバックアップを読み込む"
+    },
+    {
+      "name": "webdav_14",
+      "value": "現在の帳簿をアップロード"
+    },
+    {
+      "name": "webdav_15",
+      "value": "接続情報を削除"
+    },
+    {
+      "name": "webdavc_1",
+      "value": "有効な HTTPS フォルダーURL・ユーザー名・パスワードを入力してください。"
+    },
+    {
+      "name": "webdavc_2",
+      "value": "接続情報の合計は 1024 バイトを超えられません。URL を短くするかアプリパスワードをご利用ください。"
+    },
+    {
+      "name": "webdavc_3",
+      "value": "認証に失敗したかアクセス権限がありません。アカウントとアプリパスワードを確認してください。"
+    },
+    {
+      "name": "webdavc_4",
+      "value": "サーバーがリダイレクトを返しました。最終的な HTTPS フォルダーURL を入力してください。"
+    },
+    {
+      "name": "webdavc_5",
+      "value": "xiaoqiao フォルダーを読み込めません。親フォルダーURL・権限・同名項目がファイルでないかを確認してください。"
+    },
+    {
+      "name": "webdavc_6",
+      "value": "xiaoqiao フォルダーを作成できません。親フォルダーが存在し、作成が許可されているか確認してください。"
+    },
+    {
+      "name": "webdavc_7",
+      "value": "このバックアップは WebDAV の 32 MiB 上限を超えています。リソースの容量を減らしてもう一度お試しください。"
+    },
+    {
+      "name": "webdavc_8",
+      "value": "リモートに同名のファイルが既に存在します。もう一度実行して新しいバックアップを生成してください。"
+    },
+    {
+      "name": "webdavc_9",
+      "value": "操作が完了していません。ネットワーク・サーバー・バックアップファイルを確認してもう一度お試しください。"
+    },
+    {
+      "name": "idx_1",
+      "value": "記録を検索"
+    },
+    {
+      "name": "idx_2",
+      "value": "記録"
+    },
+    {
+      "name": "idx_3",
+      "value": "記帳"
+    },
+    {
+      "name": "idx_4",
+      "value": "マイページ"
+    },
+    {
+      "name": "idx_5",
+      "value": "2026年10月"
+    },
+    {
+      "name": "idx_6",
+      "value": "ローカルの帳簿をアップグレードすると、帳簿の表紙と最新の記帳機能を使えます"
+    },
+    {
+      "name": "idx_7",
+      "value": "帳簿を一時的に読み込めません。既存データは上書きされません。もう一度お試しください"
+    },
+    {
+      "name": "idx_8",
+      "value": "日常帳簿"
+    },
+    {
+      "name": "idx_9",
+      "value": "帳簿の読み込み完了をお待ちください"
+    },
+    {
+      "name": "idx_10",
+      "value": "帳簿一覧を一時的に読み込めません。もう一度お試しください"
+    },
+    {
+      "name": "idx_11",
+      "value": "プレビューのサンプルは帳簿を変更しません"
+    },
+    {
+      "name": "idx_12",
+      "value": "毎月 "
+    },
+    {
+      "name": "idx_13",
+      "value": " 日"
+    },
+    {
+      "name": "idx_14",
+      "value": "帳簿の切り替えに失敗しました。戻って更新してもう一度お試しください"
+    },
+    {
+      "name": "idx_15",
+      "value": "帳簿名を入力してください"
+    },
+    {
+      "name": "idx_16",
+      "value": "帳簿名は最大40文字です"
+    },
+    {
+      "name": "idx_17",
+      "value": "同じ名前の帳簿が既にあります。別の名前にしてください"
+    },
+    {
+      "name": "idx_18",
+      "value": "明細・予算・前払いが既にあるため、帳簿の通貨は変更できません"
+    },
+    {
+      "name": "idx_19",
+      "value": "帳簿は別の場所で更新されました。閉じてから開き直してください"
+    },
+    {
+      "name": "idx_20",
+      "value": "帳簿を保存できませんでした。しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "idx_21",
+      "value": "帳簿を完全に削除しますか？"
+    },
+    {
+      "name": "idx_22",
+      "value": "」とその "
+    },
+    {
+      "name": "idx_23",
+      "value": " 件の取引・予算・専用画像が削除され、復元できません。口座の現在残高は変わらず、共通の残高繰越記録は保持されます。\n今回はバックアップを作成せず、削除後は取り消せません。"
+    },
+    {
+      "name": "idx_24",
+      "value": "完全に削除"
+    },
+    {
+      "name": "idx_25",
+      "value": "帳簿を削除しました。口座残高は変わっていません。一部の画像は次回起動時に整理されます"
+    },
+    {
+      "name": "idx_26",
+      "value": "帳簿を完全に削除しました。口座残高は変わっていません"
+    },
+    {
+      "name": "idx_27",
+      "value": "先に帳簿の使用を再開し、未清算の前払いを消込または返金で精算してから、アーカイブ削除してください"
+    },
+    {
+      "name": "idx_28",
+      "value": "帳簿の状態または内容が変わりました。更新してもう一度お試しください"
+    },
+    {
+      "name": "idx_29",
+      "value": "帳簿の削除が確定されていません。更新して確認し、操作を繰り返さないでください"
+    },
+    {
+      "name": "idx_30",
+      "value": "この帳簿をアーカイブしますか？"
+    },
+    {
+      "name": "idx_31",
+      "value": "この帳簿の使用を再開しますか？"
+    },
+    {
+      "name": "idx_32",
+      "value": "帳簿をアーカイブしました"
+    },
+    {
+      "name": "idx_33",
+      "value": "アーカイブされていない帳簿を最低1つ残す必要があります"
+    },
+    {
+      "name": "idx_34",
+      "value": "帳簿の状態を保存できませんでした。もう一度お試しください"
+    },
+    {
+      "name": "idx_35",
+      "value": "帳簿の復元が中断されました。復元前のコピーは保持されています。アプリを終了して開き直してください。"
+    },
+    {
+      "name": "idx_36",
+      "value": "記帳の集計を一時的に読み込めません"
+    },
+    {
+      "name": "idx_37",
+      "value": ""
+    },
+    {
+      "name": "idx_38",
+      "value": " の参考レートが不足しています。ネットワークを確認してもう一度お試しください"
+    },
+    {
+      "name": "idx_39",
+      "value": "資産評価を一時的に完了できません。もう一度お試しください"
+    },
+    {
+      "name": "idx_40",
+      "value": "口座を一時的に読み込めません。もう一度お試しください"
+    },
+    {
+      "name": "idx_41",
+      "value": "口座残高の読み込みに失敗しました。もう一度お試しください"
+    },
+    {
+      "name": "idx_42",
+      "value": "記録を削除しましたが、一覧の更新に失敗しました。読み込み直してください"
+    },
+    {
+      "name": "idx_43",
+      "value": "ローカルの帳簿をアップグレードしますか？"
+    },
+    {
+      "name": "idx_44",
+      "value": "先に端末内でバックアップを作成し、そのあとカテゴリ履歴スナップショット・カテゴリ削除・空の前払いプロジェクト整理へ対応します。既存の記録と残高は保持されます。アップグレードに失敗した場合はロールバックし、アップグレード前のバックアップを保持します。"
+    },
+    {
+      "name": "idx_45",
+      "value": "バックアップしてアップグレード"
+    },
+    {
+      "name": "idx_46",
+      "value": "アップグレードが完了していません。ローカルデータを保持したままもう一度お試しください"
+    },
+    {
+      "name": "idx_47",
+      "value": "先にプレビューを閉じ、口座の読み込み完了をお待ちください"
+    },
+    {
+      "name": "idx_48",
+      "value": "口座が変更されました。更新してもう一度お試しください"
+    },
+    {
+      "name": "idx_49",
+      "value": "口座を保存しました"
+    },
+    {
+      "name": "idx_50",
+      "value": "この口座をアーカイブしますか？"
+    },
+    {
+      "name": "idx_51",
+      "value": "この口座の使用を再開しますか？"
+    },
+    {
+      "name": "idx_52",
+      "value": "アーカイブ後は日常の記帳や資産集計には使われません。残高と履歴記録は保持されます。"
+    },
+    {
+      "name": "idx_53",
+      "value": "再開すると記帳時にこの口座を選択でき、口座設定に従って資産集計に再び反映されます。"
+    },
+    {
+      "name": "idx_54",
+      "value": "口座をアーカイブしました"
+    },
+    {
+      "name": "idx_55",
+      "value": "口座の使用を再開しました"
+    },
+    {
+      "name": "idx_56",
+      "value": "口座が変更されたか一時的に保存できません。戻って更新してもう一度お試しください"
+    },
+    {
+      "name": "idx_57",
+      "value": "先に記録ページへ戻り、ローカルの帳簿をバックアップしてアップグレードしてください"
+    },
+    {
+      "name": "idx_58",
+      "value": "プレビューのサンプルはデータベースに書き込みません。プレビューを閉じてから記帳してください"
+    },
+    {
+      "name": "idx_59",
+      "value": "帳簿の読み込み完了をお待ちいただくか、もう一度読み込んでください"
+    },
+    {
+      "name": "idx_60",
+      "value": "プレビューのサンプルは実際の記録を開きません"
+    },
+    {
+      "name": "idx_61",
+      "value": "この入金記録は精算・返金の明細で編集してください"
+    },
+    {
+      "name": "idx_62",
+      "value": "記録が削除されたか、一時的に読み込めません。戻るか、読み込み直してください"
+    },
+    {
+      "name": "idx_63",
+      "value": "記録を更新しました"
+    },
+    {
+      "name": "idx_64",
+      "value": "アーカイブ済みの性質"
+    },
+    {
+      "name": "idx_65",
+      "value": "プレビューのサンプルはデータを削除しません"
+    },
+    {
+      "name": "idx_66",
+      "value": "この記録を削除しますか？"
+    },
+    {
+      "name": "idx_67",
+      "value": "記録を削除しました。一部データの更新に失敗しています"
+    },
+    {
+      "name": "idx_68",
+      "value": "記録を削除しました"
+    },
+    {
+      "name": "idx_69",
+      "value": "プレビューのサンプルは予算を変更しません"
+    },
+    {
+      "name": "idx_70",
+      "value": "0 以上の有効な金額を入力してください。小数点以下は最大2桁、金額上限を超えないようにしてください"
+    },
+    {
+      "name": "idx_71",
+      "value": "予算を保存できませんでした。しばらくしてからもう一度お試しください"
+    },
+    {
+      "name": "idx_72",
+      "value": "対応する明細は前払いプロジェクトで取り消してください"
+    },
+    {
+      "name": "idx_73",
+      "value": "移動する"
+    },
+    {
+      "name": "idx_74",
+      "value": "ヒントを閉じる"
+    },
+    {
+      "name": "idx_75",
+      "value": "オレンジ色の背景は残り時間を表し、5秒後に自動的に閉じます"
+    },
+    {
+      "name": "idx_76",
+      "value": "プレビューのサンプルは実際の明細を検索しません"
+    },
+    {
+      "name": "idx_77",
+      "value": "プレビューのサンプルは固定の月を使用します"
+    },
+    {
+      "name": "idx_78",
+      "value": "明細の月を選択、現在"
+    },
+    {
+      "name": "idx_79",
+      "value": "今月の予算を超過"
+    },
+    {
+      "name": "idx_80",
+      "value": "今月の予算残り"
+    },
+    {
+      "name": "idx_81",
+      "value": "予算 "
+    },
+    {
+      "name": "idx_82",
+      "value": "今月の予算を変更"
+    },
+    {
+      "name": "idx_83",
+      "value": "1日あたり利用可能 "
+    },
+    {
+      "name": "idx_84",
+      "value": "超過しました"
+    },
+    {
+      "name": "idx_85",
+      "value": "予算使用済み "
+    },
+    {
+      "name": "idx_86",
+      "value": "今月の収入"
+    },
+    {
+      "name": "idx_87",
+      "value": "今月の支出"
+    },
+    {
+      "name": "idx_88",
+      "value": "送金元口座："
+    },
+    {
+      "name": "idx_89",
+      "value": "、送金先口座："
+    },
+    {
+      "name": "idx_90",
+      "value": "口座："
+    },
+    {
+      "name": "idx_91",
+      "value": "送金 "
+    },
+    {
+      "name": "idx_92",
+      "value": "手数料 "
+    },
+    {
+      "name": "idx_93",
+      "value": "取引画像"
+    },
+    {
+      "name": "idx_94",
+      "value": "条件に合う記録はありません"
+    },
+    {
+      "name": "idx_95",
+      "value": "最初の1件から始めましょう"
+    },
+    {
+      "name": "idx_96",
+      "value": "別のキーワードや絞り込み条件をお試しください"
+    },
+    {
+      "name": "idx_97",
+      "value": "日々の収支を、丁寧に記録しよう"
+    },
+    {
+      "name": "idx_98",
+      "value": "最初の記帳を始める"
+    },
+    {
+      "name": "idx_99",
+      "value": "記録を絞り込み、適用済み"
+    },
+    {
+      "name": "idx_100",
+      "value": "記録を絞り込む"
+    },
+    {
+      "name": "idx_101",
+      "value": "支"
+    },
+    {
+      "name": "idx_102",
+      "value": "今日"
+    },
+    {
+      "name": "idx_103",
+      "value": "タグ："
+    },
+    {
+      "name": "idx_104",
+      "value": "削除済み"
+    },
+    {
+      "name": "idx_105",
+      "value": "帳簿を読み込み中…"
+    },
+    {
+      "name": "idx_106",
+      "value": "帳簿をバックアップしてアップグレード"
+    },
+    {
+      "name": "idx_107",
+      "value": "読み込み直す"
+    },
+    {
+      "name": "idx_108",
+      "value": "消込待ち "
+    },
+    {
+      "name": "idx_109",
+      "value": "帳簿を編集"
+    },
+    {
+      "name": "idx_110",
+      "value": "帳簿をアーカイブ"
+    },
+    {
+      "name": "idx_111",
+      "value": "計 "
+    },
+    {
+      "name": "idx_112",
+      "value": " 件の取引"
+    },
+    {
+      "name": "idx_113",
+      "value": "帳簿名"
+    },
+    {
+      "name": "idx_114",
+      "value": "例：旅行帳簿"
+    },
+    {
+      "name": "idx_115",
+      "value": "帳簿の通貨"
+    },
+    {
+      "name": "idx_116",
+      "value": "帳簿の通貨 "
+    },
+    {
+      "name": "idx_117",
+      "value": "、ロック中"
+    },
+    {
+      "name": "idx_118",
+      "value": "、タップして選択"
+    },
+    {
+      "name": "idx_119",
+      "value": "明細・予算・前払いが既にあるため、通貨はロックされています"
+    },
+    {
+      "name": "idx_120",
+      "value": "収集計・予算・記録の換算に使用します"
+    },
+    {
+      "name": "idx_121",
+      "value": "月の開始日"
+    },
+    {
+      "name": "idx_122",
+      "value": "短い月は月末とし、開始月の名前で呼びます。変更後の新しい周期の予算は別途設定します。"
+    },
+    {
+      "name": "idx_123",
+      "value": "新しい帳簿を作成"
+    },
+    {
+      "name": "idx_124",
+      "value": "アーカイブ済みの帳簿を折りたたむ"
+    },
+    {
+      "name": "idx_125",
+      "value": "アーカイブ済みの帳簿を展開"
+    },
+    {
+      "name": "idx_126",
+      "value": "帳簿を作成"
+    },
+    {
+      "name": "idx_127",
+      "value": "帳簿管理"
+    },
+    {
+      "name": "idx_128",
+      "value": "帳簿を選択"
+    },
+    {
+      "name": "idx_129",
+      "value": "WeChat残高"
+    },
+    {
+      "name": "idx_130",
+      "value": "日常のキャッシュカード"
+    },
+    {
+      "name": "idx_131",
+      "value": "タグがまだありません。設定で管理できます。"
+    },
+    {
+      "name": "idx_132",
+      "value": "複数のタグを選択した場合、選んだタグをすべて含む記録のみ表示されます。"
+    },
+    {
+      "name": "idx_133",
+      "value": "リセット"
+    },
+    {
+      "name": "idx_134",
+      "value": "現在の月の予算のみを変更し、記録や口座残高は変わりません。"
+    },
+    {
+      "name": "idx_135",
+      "value": "口座の並べ順を保存しました"
+    },
+    {
+      "name": "recoverym_1",
+      "value": "この記録は前払いに関連しています。「前払いと消込」プロジェクトで対応する明細を取り消してください"
+    },
+    {
+      "name": "recoverym_2",
+      "value": "精算と返金の合計は元の支出の実払金額を超えられません"
+    },
+    {
+      "name": "recoverym_3",
+      "value": "先に関連する精算・返金記録を削除してから、元の支出を削除してください"
+    },
+    {
+      "name": "recoverym_4",
+      "value": "入金口座を利用できません。選び直してください"
+    },
+    {
+      "name": "recoverym_5",
+      "value": "関連付けできる支出が見つかりません。元の支出も一緒にインポートするか、関連支出IDをご確認ください"
+    },
+    {
+      "name": "recoverym_6",
+      "value": "記録が変わっています。開き直してから操作してください"
+    },
+    {
+      "name": "recoverym_7",
+      "value": "有効な正の金額と入金日時を入力してください"
+    },
+    {
+      "name": "recoverym_8",
+      "value": "操作が完了していません。記録を読み込み直して確認し、重複入力をお避けください"
+    },
+    {
+      "name": "prepaidm_1",
+      "value": "支払い待ち"
+    },
+    {
+      "name": "prepaidm_2",
+      "value": "一部消込済み"
+    },
+    {
+      "name": "prepaidm_3",
+      "value": "期限切れ"
+    },
+    {
+      "name": "prepaidm_4",
+      "value": "本日期限"
+    },
+    {
+      "name": "prepaidm_5",
+      "value": "金額が前払いの利用可能残額を超えています。更新してもう一度お試しください"
+    },
+    {
+      "name": "prepaidm_6",
+      "value": "プロジェクトが変わっています。更新してもう一度操作してください"
+    },
+    {
+      "name": "prepaidm_7",
+      "value": "これは前払いに関連する記録です。前払いプロジェクトで対応する明細を取り消してください"
+    },
+    {
+      "name": "prepaidm_8",
+      "value": "取り消せるのは直近の有効な明細1件のみです。先に以降の消込または入金を対応してください"
+    },
+    {
+      "name": "prepaidm_9",
+      "value": "利用できる支払い・入金口座を選択してください"
+    },
+    {
+      "name": "prepaidm_10",
+      "value": "有効なカテゴリを選択してください"
+    },
+    {
+      "name": "prepaidm_11",
+      "value": "この消込には既に返金または精算があります。先に関連の入金記録を対応してください"
+    },
+    {
+      "name": "prepaidm_12",
+      "value": "金額・通貨の小数桁・レートを確認してください"
+    },
+    {
+      "name": "prepaidm_13",
+      "value": "日付は YYYY-MM-DD 形式の有効な日付にしてください"
+    },
+    {
+      "name": "prepaidm_14",
+      "value": "プロジェクト名を入力してください（最大40文字）"
+    },
+    {
+      "name": "prepaidm_15",
+      "value": "操作が確定されていません。プロジェクトの明細を更新して確認し、重複記録をお避けください"
+    },
+    {
+      "name": "fxquery_1",
+      "value": "手動レートが不足しています"
+    },
+    {
+      "name": "calendar_1",
+      "value": "元日"
+    },
+    {
+      "name": "calendar_2",
+      "value": "バレンタインデー"
+    },
+    {
+      "name": "calendar_3",
+      "value": "国際女性デー"
+    },
+    {
+      "name": "calendar_4",
+      "value": "メーデー"
+    },
+    {
+      "name": "calendar_5",
+      "value": "青年の日"
+    },
+    {
+      "name": "calendar_6",
+      "value": "こどもの日"
+    },
+    {
+      "name": "calendar_7",
+      "value": "教師の日"
+    },
+    {
+      "name": "calendar_8",
+      "value": "建国記念日"
+    },
+    {
+      "name": "calendar_9",
+      "value": "クリスマス"
+    },
+    {
+      "name": "calendar_10",
+      "value": "春節"
+    },
+    {
+      "name": "calendar_11",
+      "value": "元宵節"
+    },
+    {
+      "name": "calendar_12",
+      "value": "端午の節句"
+    },
+    {
+      "name": "calendar_13",
+      "value": "七夕"
+    },
+    {
+      "name": "calendar_14",
+      "value": "中秋節"
+    },
+    {
+      "name": "calendar_15",
+      "value": "重陽節"
+    },
+    {
+      "name": "calendar_16",
+      "value": "臘八節"
+    },
+    {
+      "name": "calendar_17",
+      "value": "大晦日"
+    },
+    {
+      "name": "calendar_18",
+      "value": "正月"
+    },
+    {
+      "name": "calendar_19",
+      "value": "二月"
+    },
+    {
+      "name": "calendar_20",
+      "value": "三月"
+    },
+    {
+      "name": "calendar_21",
+      "value": "四月"
+    },
+    {
+      "name": "calendar_22",
+      "value": "五月"
+    },
+    {
+      "name": "calendar_23",
+      "value": "六月"
+    },
+    {
+      "name": "calendar_24",
+      "value": "七月"
+    },
+    {
+      "name": "calendar_25",
+      "value": "八月"
+    },
+    {
+      "name": "calendar_26",
+      "value": "九月"
+    },
+    {
+      "name": "calendar_27",
+      "value": "十月"
+    },
+    {
+      "name": "calendar_28",
+      "value": "十一月"
+    },
+    {
+      "name": "calendar_29",
+      "value": "十二月"
+    },
+    {
+      "name": "calendar_30",
+      "value": "閏"
+    },
+    {
+      "name": "calendar_31",
+      "value": "七"
+    },
+    {
+      "name": "calendar_32",
+      "value": "八"
+    },
+    {
+      "name": "calendar_33",
+      "value": "九"
+    },
+    {
+      "name": "calendar_34",
+      "value": "初十"
+    },
+    {
+      "name": "calendar_35",
+      "value": "二十"
+    },
+    {
+      "name": "calendar_36",
+      "value": "三十"
+    },
+    {
+      "name": "calendar_37",
+      "value": "初"
+    },
+    {
+      "name": "calendar_38",
+      "value": "十"
+    },
+    {
+      "name": "calendar_39",
+      "value": "廿"
+    },
+    {
+      "name": "calendar_40",
+      "value": "万"
+    },
+    {
+      "name": "calendar_41",
+      "value": "億"
+    },
+    {
+      "name": "currdraft_1",
+      "value": "すべて入力してください。小数点以下最大 "
+    },
+    {
+      "name": "currdraft_2",
+      "value": " 桁です。切り替え前に調整してください"
+    },
+    {
+      "name": "currdraft_3",
+      "value": "相殺金額"
+    },
+    {
+      "name": "overview_1",
+      "value": "精算済み"
+    },
+    {
+      "name": "overview_2",
+      "value": "一部精算"
+    },
+    {
+      "name": "overview_3",
+      "value": "返金済み"
+    },
+    {
+      "name": "overview_4",
+      "value": "一部返金"
+    },
+    {
+      "name": "overview_5",
+      "value": "昼食"
+    },
+    {
+      "name": "overview_6",
+      "value": "食事"
+    },
+    {
+      "name": "overview_7",
+      "value": "地下鉄"
+    },
+    {
+      "name": "overview_8",
+      "value": "交通"
+    },
+    {
+      "name": "overview_9",
+      "value": "給与"
+    },
+    {
+      "name": "overview_10",
+      "value": "スクロール検証の最終項目"
+    },
+    {
+      "name": "psum_1",
+      "value": "読み込みに失敗しました"
+    },
+    {
+      "name": "psum_2",
+      "value": "計算中…"
+    },
+    {
+      "name": "psum_3",
+      "value": "更新中"
+    },
+    {
+      "name": "psum_4",
+      "value": "更新に失敗しました"
+    },
+    {
+      "name": "supportct_1",
+      "value": "ログインしなくても記帳できますか？"
+    },
+    {
+      "name": "supportct_2",
+      "value": "できます。日常の記帳・帳簿・口座・予算・ローカルバックアップは未ログインで利用できます。HUAWEI アカウントはクラウドバックアップへの接続に使われ、端末内の帳簿を置き換えるものではありません。"
+    },
+    {
+      "name": "supportct_3",
+      "value": "帳簿の作成や切り替えはどうしますか？"
+    },
+    {
+      "name": "supportct_4",
+      "value": "「マイページ → 帳簿管理」で帳簿を作成・管理できます。記録ページ上部の帳簿名をタップすると切り替えられます。アーカイブ済みの帳簿は帳簿管理で展開して表示・再開できます。"
+    },
+    {
+      "name": "supportct_5",
+      "value": "帳簿の通貨と月の開始日はどう設定しますか？"
+    },
+    {
+      "name": "supportct_6",
+      "value": "帳簿管理で新しい帳簿を作成するか編集します。既定の通貨は CNY、月の開始日は毎月1日です。明細・予算・前払いが生じた帳簿の通貨はロックされます。月の名前は周期開始月で付け、開始日に満たない月は月末を採用します。"
+    },
+    {
+      "name": "supportct_7",
+      "value": "外貨と手動レートの設定方法は？"
+    },
+    {
+      "name": "supportct_8",
+      "value": "「マイページ → 為替換算」で通貨を管理し、現在の基準に対して手動レートを設定できます。手動値は優先され、オンライン相場で上書きされません。新しい記録は現在の規則で換算され、保存済み記録の過去の換算金額は保持されます。"
+    },
+    {
+      "name": "supportct_9",
+      "value": "前払いがすぐ支出に計上されないのはなぜですか？"
+    },
+    {
+      "name": "supportct_10",
+      "value": "前払いの支払いはまず前払い残高として保持され、消込時に支出へ計上されます。予算や純資産への計上は対応する設定によります。残額は前払いプロジェクトで返金できます。最後の有効な明細を取り消す場合、空プロジェクトの同時削除の確認が表示されます。"
+    },
+    {
+      "name": "supportct_11",
+      "value": "帳簿のバックアップや復元はどうしますか？"
+    },
+    {
+      "name": "supportct_12",
+      "value": "「マイページ → バックアップと復元」でローカルバックアップ・WebDAV・HUAWEI クラウドを選択できます。復元前にプレビュー内容をご確認ください。復元は現在のデータを置き換え、複数端末の記録を自動統合しません。"
+    },
+    {
+      "name": "supportct_13",
+      "value": "記録のインポートやエクスポートはどうしますか？"
+    },
+    {
+      "name": "supportct_14",
+      "value": "「マイページ → 取引のインポート」でファイルを選択し、画面の案内に沿ってマッピングとインポートプレビューを確認してからインポートします。「マイページ → 取引のエクスポート」では範囲と形式を選んでエクスポートでき、元の記録は変更されません。"
+    },
+    {
+      "name": "supportct_15",
+      "value": "ダークモードと収支の色の変更方法は？"
+    },
+    {
+      "name": "supportct_16",
+      "value": "「マイページ → 設定 → 外観」でダークモードと収支・振替の色を調整できます。支出と収入の赤・緑は相互排他で、黒は共用できます。色は永続保存され、完全バックアップで復元されます。"
+    },
+    {
+      "name": "supportct_17",
+      "value": "ヘルプセンター"
+    },
+    {
+      "name": "supportct_18",
+      "value": "ご意見・ご感想"
+    },
+    {
+      "name": "supportct_19",
+      "value": "このアプリについて"
+    },
+    {
+      "name": "supportct_20",
+      "value": "小巧记账・ご意見・ご感想\n\n件名："
+    },
+    {
+      "name": "supportct_21",
+      "value": "\n\nフィードバック内容：\n"
+    },
+    {
+      "name": "supportct_22",
+      "value": "\n\n連絡先："
+    },
+    {
+      "name": "supportct_23",
+      "value": "\n\nアプリのバージョン："
+    },
+    {
+      "name": "supportct_24",
+      "value": "[小巧记账] "
+    },
+    {
+      "name": "calendar_digit_1",
+      "value": "一"
+    },
+    {
+      "name": "calendar_digit_2",
+      "value": "二"
+    },
+    {
+      "name": "calendar_digit_3",
+      "value": "三"
+    },
+    {
+      "name": "calendar_digit_4",
+      "value": "四"
+    },
+    {
+      "name": "calendar_digit_5",
+      "value": "五"
+    },
+    {
+      "name": "calendar_digit_6",
+      "value": "六"
+    },
+    {
+      "name": "calendar_digit_7",
+      "value": "七"
+    },
+    {
+      "name": "calendar_digit_8",
+      "value": "八"
+    },
+    {
+      "name": "calendar_digit_9",
+      "value": "九"
+    },
+    {
+      "name": "seed_cat_food",
+      "value": "食事"
+    },
+    {
+      "name": "seed_cat_transport",
+      "value": "交通"
+    },
+    {
+      "name": "seed_cat_clothes",
+      "value": "服飾"
+    },
+    {
+      "name": "seed_cat_car",
+      "value": "自動車"
+    },
+    {
+      "name": "seed_cat_fun",
+      "value": "娯楽"
+    },
+    {
+      "name": "seed_cat_care",
+      "value": "身だしなみ"
+    },
+    {
+      "name": "seed_cat_home",
+      "value": "生活"
+    },
+    {
+      "name": "seed_cat_study",
+      "value": "学習"
+    },
+    {
+      "name": "seed_cat_health",
+      "value": "医療・健康"
+    },
+    {
+      "name": "seed_cat_social",
+      "value": "交際"
+    },
+    {
+      "name": "seed_cat_charity",
+      "value": "公益"
+    },
+    {
+      "name": "seed_cat_insurance",
+      "value": "保険"
+    },
+    {
+      "name": "seed_cat_other",
+      "value": "その他"
+    },
+    {
+      "name": "seed_cat_breakfast",
+      "value": "朝食"
+    },
+    {
+      "name": "seed_cat_lunch",
+      "value": "昼食"
+    },
+    {
+      "name": "seed_cat_dinner",
+      "value": "夕食"
+    },
+    {
+      "name": "seed_cat_late_snack",
+      "value": "夜食"
+    },
+    {
+      "name": "seed_cat_takeout",
+      "value": "出前"
+    },
+    {
+      "name": "seed_cat_salary",
+      "value": "給与"
+    },
+    {
+      "name": "seed_cat_bonus",
+      "value": "賞与"
+    },
+    {
+      "name": "seed_cat_sidejob",
+      "value": "副業"
+    },
+    {
+      "name": "seed_cat_investment",
+      "value": "資産運用"
+    },
+    {
+      "name": "seed_cat_redpacket",
+      "value": "お年玉"
+    },
+    {
+      "name": "seed_cat_other_income",
+      "value": "その他の収入"
+    },
+    {
+      "name": "seed_nature_survival",
+      "value": "生活保障"
+    },
+    {
+      "name": "seed_nature_experience",
+      "value": "体験・楽しみ"
+    },
+    {
+      "name": "seed_nature_growth",
+      "value": "成長・向上"
+    },
+    {
+      "name": "seed_nature_emergency",
+      "value": "突発支出"
+    },
+    {
+      "name": "seed_book_default",
+      "value": "日常帳簿"
+    },
+    {
+      "name": "seed_purpose_transfer",
+      "value": "通常の振替"
+    },
+    {
+      "name": "seed_purpose_credit_repayment",
+      "value": "クレジットカードの返済"
+    },
+    {
+      "name": "seed_purpose_loan_repayment",
+      "value": "借入金の返済"
+    },
+    {
+      "name": "seed_purpose_topup",
+      "value": "チャージ"
+    },
+    {
+      "name": "seed_purpose_withdrawal",
+      "value": "出金"
+    },
+    {
+      "name": "seed_no_account",
+      "value": "口座を使用しない"
+    },
+    {
+      "name": "seed_transfer_fee",
+      "value": "振替手数料"
+    },
+    {
+      "name": "seed_unassigned",
+      "value": "未配分"
+    },
+    {
+      "name": "seed_unknown_category",
+      "value": "不明なカテゴリ"
+    },
+    {
+      "name": "seed_prepaid",
+      "value": "前払い"
+    },
+    {
+      "name": "seed_prepaid_refund",
+      "value": "前払いの返金"
+    },
+    {
+      "name": "seed_prepaid_settled",
+      "value": "精算済み"
+    },
+    {
+      "name": "seed_prepaid_pending",
+      "value": "消込待ち"
+    },
+    {
+      "name": "accttype_cash",
+      "value": "現金"
+    },
+    {
+      "name": "accttype_debit_card",
+      "value": "キャッシュカード"
+    },
+    {
+      "name": "accttype_wechat",
+      "value": "WeChat残高"
+    },
+    {
+      "name": "accttype_lingqiantong",
+      "value": "零銭通"
+    },
+    {
+      "name": "accttype_alipay",
+      "value": "Alipay残高"
+    },
+    {
+      "name": "accttype_yuebao",
+      "value": "余額宝"
+    },
+    {
+      "name": "accttype_unionpay",
+      "value": "雲閃付（UnionPay）"
+    },
+    {
+      "name": "accttype_qq_wallet",
+      "value": "QQウォレット"
+    },
+    {
+      "name": "accttype_ecny",
+      "value": "デジタル人民元"
+    },
+    {
+      "name": "accttype_huawei_wallet",
+      "value": "Huaweiウォレット"
+    },
+    {
+      "name": "accttype_pdd_wallet",
+      "value": "多多ウォレット"
+    },
+    {
+      "name": "accttype_paypal",
+      "value": "PayPal"
+    },
+    {
+      "name": "accttype_provident",
+      "value": "公積金"
+    },
+    {
+      "name": "accttype_pension",
+      "value": "年金"
+    },
+    {
+      "name": "accttype_medical",
+      "value": "医療保険"
+    },
+    {
+      "name": "accttype_other_asset",
+      "value": "その他の資金"
+    },
+    {
+      "name": "accttype_bus",
+      "value": "交通ICカード"
+    },
+    {
+      "name": "accttype_campus",
+      "value": "キャンパスカード"
+    },
+    {
+      "name": "accttype_fuel",
+      "value": "給油カード"
+    },
+    {
+      "name": "accttype_meal",
+      "value": "食事カード"
+    },
+    {
+      "name": "accttype_phone",
+      "value": "携帯電話料金"
+    },
+    {
+      "name": "accttype_shopping",
+      "value": "ショッピングカード"
+    },
+    {
+      "name": "accttype_membership",
+      "value": "会員プリペイドカード"
+    },
+    {
+      "name": "accttype_etc",
+      "value": "ETC"
+    },
+    {
+      "name": "accttype_other_stored",
+      "value": "その他のプリペイド"
+    },
+    {
+      "name": "accttype_credit_card",
+      "value": "クレジットカード"
+    },
+    {
+      "name": "accttype_mybank_loan",
+      "value": "網商貸"
+    },
+    {
+      "name": "accttype_huabei",
+      "value": "花唄"
+    },
+    {
+      "name": "accttype_jiebei",
+      "value": "借唄"
+    },
+    {
+      "name": "accttype_fenfu",
+      "value": "WeChat分付"
+    },
+    {
+      "name": "accttype_weilidai",
+      "value": "微粒貸"
+    },
+    {
+      "name": "accttype_jd_baitiao",
+      "value": "京東白条"
+    },
+    {
+      "name": "accttype_jd_jintiao",
+      "value": "京東金条"
+    },
+    {
+      "name": "accttype_douyin_credit",
+      "value": "抖音月付"
+    },
+    {
+      "name": "accttype_meituan_credit",
+      "value": "美団月付"
+    },
+    {
+      "name": "accttype_other_credit",
+      "value": "その他の信用"
+    },
+    {
+      "name": "accttype_stock",
+      "value": "株式"
+    },
+    {
+      "name": "accttype_fund",
+      "value": "投資信託"
+    },
+    {
+      "name": "accttype_bond",
+      "value": "債券"
+    },
+    {
+      "name": "accttype_futures",
+      "value": "先物"
+    },
+    {
+      "name": "accttype_gold",
+      "value": "金"
+    },
+    {
+      "name": "accttype_investment",
+      "value": "その他の投資"
+    },
+    {
+      "name": "accttype_other_property",
+      "value": "その他の資産"
+    },
+    {
+      "name": "accttype_group_funds",
+      "value": "資金口座"
+    },
+    {
+      "name": "accttype_group_stored",
+      "value": "プリペイド口座"
+    },
+    {
+      "name": "accttype_group_credit",
+      "value": "信用口座"
+    },
+    {
+      "name": "accttype_group_other",
+      "value": "その他の口座"
+    },
+    {
+      "name": "keyboard_5",
+      "value": "クリア"
+    },
+    {
+      "name": "recovery_max_refund",
+      "value": "今回の返金上限は %1$s %2$s です"
+    },
+    {
+      "name": "recovery_max_reimburse",
+      "value": "今回の精算上限は %1$s %2$s です"
+    },
+    {
+      "name": "recovery_hint_refund",
+      "value": "返金上限は %1$s %2$s です"
+    },
+    {
+      "name": "recovery_hint_reimburse",
+      "value": "精算上限は %1$s %2$s です"
+    },
+    {
+      "name": "recovery_delete_refund",
+      "value": "この返金 %1$s %2$s を削除しますか？口座残高・支出・予算は同時に復元されます。"
+    },
+    {
+      "name": "recovery_delete_reimburse",
+      "value": "この精算 %1$s %2$s を削除しますか？口座残高・支出・予算は同時に復元されます。"
+    },
+    {
+      "name": "recovery_edit_refund",
+      "value": "返金 %1$s円、%2$s、%3$s を編集"
+    },
+    {
+      "name": "recovery_edit_reimburse",
+      "value": "精算 %1$s円、%2$s、%3$s を編集"
+    },
+    {
+      "name": "catmgmt_count",
+      "value": "%1$d 件"
+    },
+    {
+      "name": "detail_attachments_count",
+      "value": "%1$d 枚"
+    },
+    {
+      "name": "stat_entry_count",
+      "value": "%1$d 件"
+    },
+    {
+      "name": "currency_cny",
+      "value": "人民元"
+    },
+    {
+      "name": "currency_usd",
+      "value": "米ドル"
+    },
+    {
+      "name": "currency_eur",
+      "value": "ユーロ"
+    },
+    {
+      "name": "currency_hkd",
+      "value": "香港ドル"
+    },
+    {
+      "name": "currency_jpy",
+      "value": "日本円"
+    },
+    {
+      "name": "currency_gbp",
+      "value": "英ポンド"
+    },
+    {
+      "name": "currency_aud",
+      "value": "豪ドル"
+    },
+    {
+      "name": "currency_cad",
+      "value": "カナダドル"
+    },
+    {
+      "name": "currency_sgd",
+      "value": "シンガポールドル"
+    },
+    {
+      "name": "currency_krw",
+      "value": "韓国ウォン"
+    },
+    {
+      "name": "currency_chf",
+      "value": "スイスフラン"
+    },
+    {
+      "name": "currency_thb",
+      "value": "タイバーツ"
+    },
+    {
+      "name": "currency_nzd",
+      "value": "NZドル"
+    },
+    {
+      "name": "currency_myr",
+      "value": "マレーシアリンギ"
+    },
+    {
+      "name": "currency_idr",
+      "value": "インドネシアルピア"
+    },
+    {
+      "name": "currency_inr",
+      "value": "インドルピー"
+    },
+    {
+      "name": "currency_php",
+      "value": "フィリピンペソ"
+    },
+    {
+      "name": "currency_brl",
+      "value": "ブラジルレアル"
+    },
+    {
+      "name": "currency_czk",
+      "value": "チェココルナ"
+    },
+    {
+      "name": "currency_dkk",
+      "value": "デンマーククローネ"
+    },
+    {
+      "name": "currency_huf",
+      "value": "ハンガリーフォリント"
+    },
+    {
+      "name": "currency_ils",
+      "value": "イスラエル新シェケル"
+    },
+    {
+      "name": "currency_isk",
+      "value": "アイスランドクローナ"
+    },
+    {
+      "name": "currency_mxn",
+      "value": "メキシコペソ"
+    },
+    {
+      "name": "currency_nok",
+      "value": "ノルウェークローネ"
+    },
+    {
+      "name": "currency_pln",
+      "value": "ポーランドズウォティ"
+    },
+    {
+      "name": "currency_ron",
+      "value": "ルーマニアレウ"
+    },
+    {
+      "name": "currency_sek",
+      "value": "スウェーデンクローナ"
+    },
+    {
+      "name": "currency_try",
+      "value": "トルコリラ"
+    },
+    {
+      "name": "currency_zar",
+      "value": "南アフリカランド"
+    },
+    {
+      "name": "settings_language_traditional",
+      "value": "繁體中文"
+    },
+    {
+      "name": "idx_archive_confirm",
+      "value": "「%1$s」の記録と予算は保持され、アーカイブ後は日常の選択肢に表示されなくなります。"
+    },
+    {
+      "name": "idx_restore_confirm",
+      "value": "「%1$s」の使用を再開すると、再び切り替えて記帳できます。"
+    },
+    {
+      "name": "idx_delete_message",
+      "value": "%1$s・%2$s\n削除した記録は復元できません。ご確認のうえ実行してください"
+    },
+    {
+      "name": "idx_a11y_book",
+      "value": "帳簿を選択、現在%1$s"
+    },
+    {
+      "name": "idx_account_line",
+      "value": "口座：%1$s"
+    },
+    {
+      "name": "idx_page_not_ready",
+      "value": "%1$sページはまだ準備中です"
+    },
+    {
+      "name": "import_rows_read",
+      "value": "%1$d 行を読み取りました。ヘッダー行と項目マッピングを確認してください"
+    },
+    {
+      "name": "import_row_n",
+      "value": "%1$d 行目"
+    },
+    {
+      "name": "import_header_switched",
+      "value": "ヘッダー行を第 %1$d 行に切り替えました"
+    },
+    {
+      "name": "import_delimiter_applied",
+      "value": "%1$s 区切りに切り替えました"
+    },
+    {
+      "name": "import_profile_applied",
+      "value": "テンプレート「%1$s」を適用しました"
+    },
+    {
+      "name": "import_sheet_read",
+      "value": "ワークシート「%1$s」を読み取りました。ヘッダー行と項目マッピングを確認してください"
+    },
+    {
+      "name": "import_sheet_unreadable",
+      "value": "ワークシート「%1$s」を読み取れません"
+    },
+    {
+      "name": "import_raw_preview",
+      "value": "日付 %1$s；種別 %2$s；金額 %3$s；振替金額 %4$s；カテゴリ %5$s；送金元 %6$s；送金先 %7$s；用途 %8$s；状態 %9$s"
+    },
+    {
+      "name": "import_mapped_refund",
+      "value": "マッピング %1$s；%2$s；%3$s；関連支出 %4$s；入金 %5$s"
+    },
+    {
+      "name": "import_mapped_transfer",
+      "value": "マッピング %1$s；%2$s；%3$s；%4$s → %5$s；手数料 %6$s；割引 %7$s"
+    },
+    {
+      "name": "import_mapped_default",
+      "value": "マッピング %1$s；%2$s；%3$s；%4$s；%5$s；状態 %6$s"
+    },
+    {
+      "name": "import_new_prefix",
+      "value": "新規 %1$s"
+    },
+    {
+      "name": "import_not_filled",
+      "value": "未入力"
+    },
+    {
+      "name": "import_amount_invalid",
+      "value": "金額が無効"
+    },
+    {
+      "name": "import_status_unmapped",
+      "value": "未マッピング"
+    },
+    {
+      "name": "import_result_done",
+      "value": "%1$d 件をインポートし、%2$d 件をスキップしました"
+    },
+    {
+      "name": "import_result_dup",
+      "value": "（うち重複 %1$d 件）"
+    },
+    {
+      "name": "import_failed_generic",
+      "value": "インポートが完了せず、記録は書き込まれていません（%1$s）"
+    },
+    {
+      "name": "import_unknown_error",
+      "value": "不明なエラー"
+    },
+    {
+      "name": "import_selected_count",
+      "value": "%1$d 件を選択中"
+    },
+    {
+      "name": "import_issue_dup_count",
+      "value": "問題 %1$d 件 ・ 重複 %2$d 件"
+    },
+    {
+      "name": "import_create_summary",
+      "value": "カテゴリ %1$d 件・口座 %2$d 件を新規作成します"
+    },
+    {
+      "name": "import_skip_reasons",
+      "value": "スキップの理由：%1$s"
+    },
+    {
+      "name": "import_dup_button",
+      "value": "重複 %1$d"
+    },
+    {
+      "name": "import_issue_button",
+      "value": "問題 %1$d"
+    },
+    {
+      "name": "import_location",
+      "value": "場所：緯度 %1$s、経度 %2$s"
+    },
+    {
+      "name": "import_will_create_category",
+      "value": "カテゴリ「%1$s」を新規作成します"
+    },
+    {
+      "name": "import_will_create_account",
+      "value": "口座「%1$s」を新規作成します"
+    },
+    {
+      "name": "import_will_create_to_account",
+      "value": "送金先口座「%1$s」を新規作成します"
+    },
+    {
+      "name": "import_show_more",
+      "value": "さらに50行表示（残り %1$d 行）"
+    },
+    {
+      "name": "import_batch_counts",
+      "value": "インポート %1$d ・ スキップ %2$d ・ 問題 %3$d"
+    },
+    {
+      "name": "import_batch_sheet",
+      "value": "ワークシート：%1$s"
+    },
+    {
+      "name": "import_rows_truncated",
+      "value": "最初の50行のみ表示中（全 %1$d 行）"
+    },
+    {
+      "name": "export_done",
+      "value": "%1$d 件の記録をエクスポートしました"
+    },
+    {
+      "name": "export_done_attachments",
+      "value": "%1$d 件の記録と %2$d 枚の画像をエクスポートしました"
+    },
+    {
+      "name": "export_zip_button",
+      "value": "画像付き ZIP をエクスポート（%1$d）"
+    },
+    {
+      "name": "export_range_summary",
+      "value": "%1$s ～ %2$s ・ %3$s"
+    },
+    {
+      "name": "export_total_entries",
+      "value": "計 %1$d 件の記録"
+    },
+    {
+      "name": "export_zip_suffix",
+      "value": "画像付き"
+    },
+    {
+      "name": "export_current_book",
+      "value": "現在の帳簿"
+    },
+    {
+      "name": "exportcol_date",
+      "value": "日付"
+    },
+    {
+      "name": "exportcol_time",
+      "value": "時刻"
+    },
+    {
+      "name": "exportcol_kind",
+      "value": "種別"
+    },
+    {
+      "name": "exportcol_category",
+      "value": "収支カテゴリ"
+    },
+    {
+      "name": "exportcol_account",
+      "value": "口座"
+    },
+    {
+      "name": "exportcol_toAccount",
+      "value": "送金先口座"
+    },
+    {
+      "name": "exportcol_note",
+      "value": "メモ"
+    },
+    {
+      "name": "exportcol_merchant",
+      "value": "店舗"
+    },
+    {
+      "name": "exportcol_address",
+      "value": "住所"
+    },
+    {
+      "name": "exportcol_includeInBudget",
+      "value": "予算に計上"
+    },
+    {
+      "name": "exportcol_spendingNature",
+      "value": "予算カテゴリ"
+    },
+    {
+      "name": "exportcol_spendingNatureColor",
+      "value": "予算カテゴリの色"
+    },
+    {
+      "name": "exportcol_originalEntryId",
+      "value": "関連支出ID"
+    },
+    {
+      "name": "exportcol_reimbursementPending",
+      "value": "精算待ち"
+    },
+    {
+      "name": "exportcol_latitude",
+      "value": "緯度"
+    },
+    {
+      "name": "exportcol_longitude",
+      "value": "経度"
+    },
+    {
+      "name": "exportcol_fx",
+      "value": "多通貨スナップショット"
+    },
+    {
+      "name": "exportcol_bookPaid",
+      "value": "人民元換算金額"
+    },
+    {
+      "name": "exportcol_currency",
+      "value": "通貨"
+    },
+    {
+      "name": "exportcol_gross",
+      "value": "元の金額"
+    },
+    {
+      "name": "exportcol_discount",
+      "value": "割引"
+    },
+    {
+      "name": "exportcol_paid",
+      "value": "実払金額"
+    },
+    {
+      "name": "exportcol_fee",
+      "value": "振替手数料"
+    },
+    {
+      "name": "exportcol_coupon",
+      "value": "振替割引"
+    },
+    {
+      "name": "exportcol_transferPurpose",
+      "value": "振替の用途"
+    },
+    {
+      "name": "exportcol_feeBudget",
+      "value": "手数料の予算計上"
+    },
+    {
+      "name": "exportcol_tags",
+      "value": "タグ"
+    },
+    {
+      "name": "exportcol_attachments",
+      "value": "添付数"
+    },
+    {
+      "name": "exportcol_id",
+      "value": "記録ID"
+    },
+    {
+      "name": "webdav_files_found",
+      "value": "接続に成功し、%1$d 件のバックアップが見つかりました"
+    },
+    {
+      "name": "webdav_file_hint",
+      "value": "%1$s KiB ・ タップしてダウンロードとプレビュー"
+    },
+    {
+      "name": "backup_copy_before_restore",
+      "value": "復元前のコピー"
+    },
+    {
+      "name": "backup_local_copy",
+      "value": "ローカルバックアップ"
+    },
+    {
+      "name": "backup_summary_counts",
+      "value": "帳簿 %1$d ・ 記録 %2$d ・ 口座 %3$d ・ リソース %4$d"
+    },
+    {
+      "name": "huawei_summary_counts",
+      "value": "帳簿 %1$d ・ 記録 %2$d ・ 口座 %3$d"
+    },
+    {
+      "name": "tagmgmt_delete_confirm",
+      "value": "履歴記録の「%1$s」タグは表示され続けますが、新規記帳時には選択できなくなります。タグの削除は取り消せません。"
+    },
+    {
+      "name": "bookcover_butter",
+      "value": "バターイエロー"
+    },
+    {
+      "name": "bookcover_apricot",
+      "value": "アプリコット"
+    },
+    {
+      "name": "bookcover_coral",
+      "value": "コーラル"
+    },
+    {
+      "name": "bookcover_rose",
+      "value": "ローズ"
+    },
+    {
+      "name": "bookcover_lilac",
+      "value": "ライラック"
+    },
+    {
+      "name": "bookcover_iris",
+      "value": "アイリス"
+    },
+    {
+      "name": "bookcover_mist",
+      "value": "ミストブルー"
+    },
+    {
+      "name": "bookcover_lagoon",
+      "value": "ラグーンブルー"
+    },
+    {
+      "name": "bookcover_mint",
+      "value": "ミント"
+    },
+    {
+      "name": "bookcover_sage",
+      "value": "セージ"
+    },
+    {
+      "name": "bookcover_oat",
+      "value": "オートミール"
+    },
+    {
+      "name": "bookcover_graphite",
+      "value": "グラファイト"
+    },
+    {
+      "name": "settings_language_hongkong",
+      "value": "繁體中文（香港）"
+    },
+    {
+      "name": "settings_language_japanese",
+      "value": "日本語"
+    },
+    {
+      "name": "settings_language_korean",
+      "value": "한국어"
+    }
+  ]
+}
