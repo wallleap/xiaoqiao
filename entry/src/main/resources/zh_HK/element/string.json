@@ -6172,6 +6172,9 @@
     { "name": "settings_week_thursday", "value": "週四" },
     { "name": "settings_week_friday", "value": "週五" },
     { "name": "settings_week_saturday", "value": "週六" },
-    { "name": "settings_week_sunday", "value": "週日" }
+    { "name": "settings_week_sunday", "value": "週日" },
+    { "name": "common_1", "value": "；" },
+    { "name": "common_2", "value": "，" },
+    { "name": "common_3", "value": "、" }
   ]
 }

@@ -528,7 +528,8 @@ export struct LedgerImportPage {
         }, metadata);
       this.clearImport();
       this.importMessage = I18nText.format($r('app.string.import_result_done'), count, skippedCount) +
-        (duplicateCount > 0 ? I18nText.format($r('app.string.import_result_dup'), duplicateCount) : '') + '；' +
+        (duplicateCount > 0 ? I18nText.format($r('app.string.import_result_dup'), duplicateCount) : '') +
+        I18nText.get($r('app.string.common_1')) +
         (applyBalance ? I18nText.get($r('app.string.import_33')) : I18nText.get($r('app.string.import_34')));
       await this.onImported();
       await this.load();

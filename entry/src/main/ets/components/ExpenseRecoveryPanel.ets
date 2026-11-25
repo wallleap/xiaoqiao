@@ -87,7 +87,7 @@ export struct ExpenseRecoveryPanel {
   private available(): bigint { return this.remaining() + BigInt(this.editing?.amountMinor || '0'); }
 
   private options(): SelectOption[] {
-    const values: SelectOption[] = [{ value: $r('app.string.detail_8') }];
+    const values: SelectOption[] = [{ value: I18nText.get($r('app.string.detail_8')) }];
     for (const account of this.accounts) {
       values.push({ value: account.name + ' · ' + account.currencyId });
     }
@@ -305,7 +305,7 @@ export struct ExpenseRecoveryPanel {
         Button($r('app.string.calib_9'), { type: ButtonType.Normal }).width(48).height(44).padding(0).fontSize('14fp')
           .fontColor($r('app.color.xq_font_secondary')).backgroundColor(Color.Transparent)
           .enabled(!this.working).onClick(() => { this.stopInputs(); this.showForm = false; })
-        Text((this.editing === undefined ? $r('app.string.recovery_11') : $r('app.string.catmgmt_33')) + this.kindLabel()).fontSize('18fp')
+        Text(I18nText.get(this.editing === undefined ? $r('app.string.recovery_11') : $r('app.string.catmgmt_33')) + this.kindLabel()).fontSize('18fp')
           .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Center)
         Blank().width(48)
       }.width('100%').padding({ bottom: 12 })

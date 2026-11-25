@@ -291,3 +291,9 @@ base/en_US/zh_TW/zh_HK 同步追加两条语言名资源（各 1509 条）；`I1
 设置页在外观与语言之间新增「周期」分组，单张卡片一行「周起始日」，右侧显示当前值（周一…周日）与下拉箭头，整行用 bindMenu 弹出七项原生菜单，当前项以 `xq_font_emphasize` 区分；沿用外观／语言的 52vp 行高、20vp 圆角与菜单材质。
 
 新增 `data/settings/WeekStartSettings.ets`，preferences 存储 `week_start_day`（1=周一 … 7=周日，默认 1），`EntryAbility.onCreate` 初始化，设置页打开时重新读取并支持即时修改；Index 通过 `@State weekStartDay` 传给统计页（`@Prop` + Watch 重新计算区间）和账户详情页，设置页通过 `onWeekStartChanged` 回传。`currentRange` 增加可选 `weekStartDay` 参数，周区间起始日按设置偏移；统计页、账单明细的周流水、账户详情周历与星期表头均跟随设置。月份、年份与自定义区间不受影响。
+
+## 2026-11-25：多语言 Resource 拼接与标点硬编码清理
+
+审计"多语言仍以 Resource 数组/对象参与字符串逻辑"的缺陷并全部修复：8 处 Resource 直接拼接字符串（ExpenseRecoveryPanel 标题、StatisticsPage 标签统计、EntryDetailPage 汇率来源、AccountsPage 净资产说明、Index 账本币种无障碍文案、CurrencyManagerSheet 汇率说明、AccountEditor 发卡行、ExchangeRatesPage 反馈消息，运行时会显示 [object Object]）统一包 `I18nText.get()`；ExpenseRecoveryPanel `options()` 首项"不使用账户"由 Resource 改为具体字符串（修复未选账户时行值与选择器首行误显"到账账户"）；BillDetailsPage 三处 `ForEach([$r(...)], (label: string))`（周标题/流水区间/收支种类）数组改为 `I18nText.get()` 字符串，键生成器拿到真实字符串；Index 账本币种选择器补 `SeedNames.currency` 映射（此前英文界面显示中文币种名）。
+
+标点硬编码接入资源：新增 `common_1`（分句分隔符：中'；'/en'; '/ja'。'/ko'. '）、`common_2`（逗号：中'，'/en', '/ja'。'/ko', '）、`common_3`（枚举分隔符：中'、'/en', '/ja'・/ko', '）六语言各 1562 条键序对齐，替换 LedgerImportPage 导入结果 '；'、ExchangeRatesPage '，'、AccountsPage 与 Index 的 join('、')。arkts_check 仅既有 `$xxx` 双向绑定误报（新提交后共 23 处），devecocli build 通过。

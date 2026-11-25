@@ -288,7 +288,7 @@ export struct AccountEditor {
               Text(this.typeName() + ' · ' + (this.kind === 'asset' ? $r('app.string.acctedit_20') : $r('app.string.acctedit_21'))).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
               }
               if (isBankAccountType(this.typeKey)) {
-                Button(I18nText.get($r('app.string.acctedit_22')) + (ACCOUNT_STYLES.find((item: AccountStyle) => item.key === this.issuerKey)?.name || $r('app.string.bankpick_9')))
+                Button(I18nText.get($r('app.string.acctedit_22')) + (ACCOUNT_STYLES.find((item: AccountStyle) => item.key === this.issuerKey)?.name || I18nText.get($r('app.string.bankpick_9'))))
                   .fontSize('14fp').width('100%').fontColor($r('app.color.xq_font_primary'))
                   .backgroundColor($r('app.color.xq_app_surface_keyboard'))
                   .onClick(() => { this.bankQuery = ''; this.bankReturnStep = 2; this.step = 1; })

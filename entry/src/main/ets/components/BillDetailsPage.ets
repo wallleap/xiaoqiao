@@ -276,7 +276,7 @@ export struct BillDetailsPage {
   private monthCalendar() {
     Column({ space: 3 }) {
       Row() {
-        ForEach([$r('app.string.bill_15'), $r('app.string.bill_16'), $r('app.string.bill_17'), $r('app.string.bill_18'), $r('app.string.bill_19'), $r('app.string.bill_20'), $r('app.string.bill_21')], (label: string) => {
+        ForEach([I18nText.get($r('app.string.bill_15')), I18nText.get($r('app.string.bill_16')), I18nText.get($r('app.string.bill_17')), I18nText.get($r('app.string.bill_18')), I18nText.get($r('app.string.bill_19')), I18nText.get($r('app.string.bill_20')), I18nText.get($r('app.string.bill_21'))], (label: string) => {
           Text(label).fontSize('11fp').fontColor($r('app.color.xq_font_tertiary')).layoutWeight(1).textAlign(TextAlign.Center).height(24)
         }, (label: string) => label)
       }.width('100%')
@@ -383,7 +383,7 @@ export struct BillDetailsPage {
   @Builder
   private flowRangeControls() {
     Row({ space: 4 }) {
-      ForEach([$r('app.string.bill_25'), $r('app.string.bill_8'), $r('app.string.bill_9'), $r('app.string.bill_26'), $r('app.string.bill_27')], (label: string, index: number) => {
+      ForEach([I18nText.get($r('app.string.bill_25')), I18nText.get($r('app.string.bill_8')), I18nText.get($r('app.string.bill_9')), I18nText.get($r('app.string.bill_26')), I18nText.get($r('app.string.bill_27'))], (label: string, index: number) => {
         if (this.flowRange === index) {
           Button(label, { type: ButtonType.Capsule }).layoutWeight(1).height(32).fontSize('12fp').padding({ left: 4, right: 4 })
             .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
@@ -425,7 +425,7 @@ export struct BillDetailsPage {
           })
           .accessibilityText($r('app.string.bill_22')).onClick(() => { this.onSearch(); })
         Row({ space: 8 }) {
-          ForEach([$r('app.string.bill_25'), $r('app.string.bill_29'), $r('app.string.bill_30')], (label: string, index: number) => {
+          ForEach([I18nText.get($r('app.string.bill_25')), I18nText.get($r('app.string.bill_29')), I18nText.get($r('app.string.bill_30'))], (label: string, index: number) => {
             Button(label, { type: ButtonType.Capsule }).height(36).fontSize('14fp')
               .backgroundColor(this.kind === index ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card'))
               .fontColor(this.kind === index ? Color.White : $r('app.color.xq_font_secondary')).onClick(() => { this.selectKind(index); })

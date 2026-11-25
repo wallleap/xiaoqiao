@@ -273,7 +273,7 @@ export struct EntryDetailPage {
         }
         if (this.entry.bookFx !== undefined) {
           this.field(I18nText.get($r('app.string.detail_20')), '1 ' + this.entry.currencyCode + ' = ' + this.entry.bookFx.rate + ' ' + (this.entry.bookCurrencyId || 'CNY'))
-          this.field(I18nText.get($r('app.string.detail_21')), (this.entry.bookFx.source === 'manual' ? $r('app.string.detail_22') : $r('app.string.detail_23')) + ' · ' + this.entry.bookFx.date)
+          this.field(I18nText.get($r('app.string.detail_21')), I18nText.get(this.entry.bookFx.source === 'manual' ? $r('app.string.detail_22') : $r('app.string.detail_23')) + ' · ' + this.entry.bookFx.date)
         }
         if (this.entry.kind !== 'transfer' && this.entry.accountCurrencyId !== undefined && this.entry.accountCurrencyId !== this.entry.currencyId && this.entry.accountMinor !== undefined) {
           this.field(I18nText.get($r('app.string.detail_24')), this.entry.accountCurrencyId + ' ' + Money.fromMinorText(this.entry.accountMinor,currencyUnit(this.entry.accountCurrencyId)).toDecimalString())

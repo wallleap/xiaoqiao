@@ -96,8 +96,8 @@ export struct ExchangeRatesPage {
           else {
             const unavailable = this.rows.filter((row: ExchangeRateRow) => !row.rate).length;
             const cached = this.rows.some((row: ExchangeRateRow) => row.cached);
-            this.showFeedback((cached ? $r('app.string.fx_6') : $r('app.string.fx_7')) +
-              (unavailable > 0 ? '，' + unavailable.toString() + I18nText.get($r('app.string.fx_8')) : ''));
+            this.showFeedback(I18nText.get(cached ? $r('app.string.fx_6') : $r('app.string.fx_7')) +
+              (unavailable > 0 ? I18nText.get($r('app.string.common_2')) + unavailable.toString() + I18nText.get($r('app.string.fx_8')) : ''));
           }
         }
       }

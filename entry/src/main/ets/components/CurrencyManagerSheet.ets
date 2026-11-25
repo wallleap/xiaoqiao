@@ -328,7 +328,7 @@ export struct CurrencyManagerSheet {
         if (this.code !== this.baseCode) {
           Column({ space: 8 }) {
             this.fieldLabel(I18nText.get($r('app.string.curr_33')))
-            Text('1 ' + this.baseCode + I18nText.get($r('app.string.curr_34')) + (this.code || $r('app.string.curr_35')) + I18nText.get($r('app.string.curr_36')))
+            Text('1 ' + this.baseCode + I18nText.get($r('app.string.curr_34')) + (this.code || I18nText.get($r('app.string.curr_35'))) + I18nText.get($r('app.string.curr_36')))
               .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
             ExchangeRateField({ value: $rate, disabled: this.working })
             Text($r('app.string.curr_37')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')

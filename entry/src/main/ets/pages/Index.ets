@@ -348,7 +348,7 @@ struct Index {
     if (this.bookBusy || (currency && this.editingBook?.currencyLocked)) { return; }
     const choices = enabledCurrencies(this.bookCurrencyId);
     const days: string[] = []; for (let day = 1; day <= 31; day++) { days.push(I18nText.get($r('app.string.idx_12')) + day.toString() + I18nText.get($r('app.string.idx_13'))); }
-    this.getUIContext().showTextPickerDialog({ range: currency ? choices.map((item: CurrencyDefinition) => item.code + ' · ' + item.name) : days,
+    this.getUIContext().showTextPickerDialog({       range: currency ? choices.map((item: CurrencyDefinition) => item.code + ' · ' + SeedNames.currency(item.code, item.name)) : days,
       selected: currency ? Math.max(0, choices.findIndex((item: CurrencyDefinition) => item.code === this.bookCurrencyId)) : this.bookMonthStartDay - 1,
       selectedTextStyle: { color: $r('app.color.xq_brand') }, acceptButtonStyle: { fontColor: $r('app.color.xq_brand') },
       onAccept: (result: TextPickerResult) => {
@@ -473,7 +473,7 @@ struct Index {
         this.personalNetMinor = overview.netMinor;
       } else {
         this.personalNetError = (overview.valuationMissing || []).length > 0 ?
-          I18nText.get($r('app.string.idx_37')) + (overview.valuationMissing || []).join('、') + I18nText.get($r('app.string.idx_38')) : I18nText.get($r('app.string.idx_39'));
+          I18nText.get($r('app.string.idx_37')) + (overview.valuationMissing || []).join(I18nText.get($r('app.string.common_3'))) + I18nText.get($r('app.string.idx_38')) : I18nText.get($r('app.string.idx_39'));
       }
     } catch (_) {
       this.accountError = I18nText.get($r('app.string.idx_40'));
@@ -2031,7 +2031,7 @@ struct Index {
           .backgroundColor(this.editingBook?.currencyLocked ? $r('app.color.xq_app_surface_keyboard') : $r('app.color.xq_app_surface_card'))
           .border({ width: 1, color: this.editingBook?.currencyLocked ? $r('app.color.xq_exchange_form_readonly_border') : $r('app.color.xq_exchange_form_border') }).borderRadius(12)
           .enabled(!this.bookBusy).onClick(() => { this.pickBookSetting(true); }).id('book-currency-setting')
-          .accessibilityText(I18nText.get($r('app.string.idx_116')) + this.bookCurrencyId + (this.editingBook?.currencyLocked ? $r('app.string.idx_117') : $r('app.string.idx_118')))
+          .accessibilityText(I18nText.get($r('app.string.idx_116')) + this.bookCurrencyId + I18nText.get(this.editingBook?.currencyLocked ? $r('app.string.idx_117') : $r('app.string.idx_118')))
         Text(this.editingBook?.currencyLocked ? $r('app.string.idx_119') : $r('app.string.idx_120'))
           .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       }.width('100%')

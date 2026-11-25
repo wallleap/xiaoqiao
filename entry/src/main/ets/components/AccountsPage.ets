@@ -126,7 +126,7 @@ export struct AccountsPage {
           } else {
             Stack({ alignContent: Alignment.TopEnd }) {
               Column({ space: 16 }) {
-                Text(I18nText.get($r('app.string.accounts_8')) + (this.overview?.accounts.some((item: AccountProfile) => !item.archived && item.includeInNetAssets && item.currencyId !== 'CNY' && item.balanceMinor !== '0') ? $r('app.string.accounts_9') : '')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ right: 80 })
+                Text(I18nText.get($r('app.string.accounts_8')) + (this.overview?.accounts.some((item: AccountProfile) => !item.archived && item.includeInNetAssets && item.currencyId !== 'CNY' && item.balanceMinor !== '0') ? I18nText.get($r('app.string.accounts_9')) : '')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ right: 80 })
                 Text(this.amount(this.overview?.netMinor ?? '0')).fontSize('36fp').fontFamily('XiaoQiaoDINBold')
                   .fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary')).width('100%')
                   .maxLines(1).minFontSize('20fp').maxFontSize('36fp').padding({ right: 80 }).id('accounts-net')
@@ -135,7 +135,7 @@ export struct AccountsPage {
                   this.total(false)
                 }.width('100%')
                 if ((this.overview?.valuationMissing?.length || 0) > 0) {
-                  Text(I18nText.get($r('app.string.accounts_10')) + this.overview?.valuationMissing?.join('、')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+                  Text(I18nText.get($r('app.string.accounts_10')) + this.overview?.valuationMissing?.join(I18nText.get($r('app.string.common_3')))).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
                 }
               }.padding(20).width('100%')
               Image($r('app.media.cards')).width(72).height(72).objectFit(ImageFit.Contain).draggable(false)
