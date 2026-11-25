@@ -13,6 +13,7 @@ import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
+import { InlineFieldLabel } from './FormFieldContainer';
 
 export type RecoveryMenuAction = RecoveryKind | 'togglePending';
 
@@ -147,7 +148,7 @@ export struct ExpenseRecoveryPanel {
     this.getUIContext().showTextPickerDialog({ range: names, selected: Math.max(0, ids.indexOf(this.accountId)),
       selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
       acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
-      cancelButtonStyle: { fontColor: $r('app.color.xq_font_secondary') },
+      cancelButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
       onAccept: (result: TextPickerResult) => {
         if (!this.active || !this.showForm) { return; }
         const index = typeof result.index === 'number' ? result.index : result.index[0];
@@ -163,7 +164,7 @@ export struct ExpenseRecoveryPanel {
     this.getUIContext().showDatePickerDialog({ selected: new Date(this.dateText + 'T' + this.timeText + ':00'),
       selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
       acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
-      cancelButtonStyle: { fontColor: $r('app.color.xq_font_secondary') },
+      cancelButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
       onDateAccept: (date: Date) => { accepted = date; },
       onDidDisappear: () => {
         if (!this.active || !this.showForm || accepted === undefined) { return; }
@@ -177,7 +178,7 @@ export struct ExpenseRecoveryPanel {
     this.getUIContext().showTimePickerDialog({ selected: new Date(dateText + 'T' + this.timeText + ':00'), useMilitaryTime: true,
       selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
       acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
-      cancelButtonStyle: { fontColor: $r('app.color.xq_font_secondary') },
+      cancelButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
       onAccept: (result: TimePickerResult) => {
         if (!this.active || !this.showForm) { return; }
         this.dateText = dateText;
@@ -334,6 +335,9 @@ export struct ExpenseRecoveryPanel {
             }.width('100%')
             if (this.accountId && (this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.currencyId || this.editing?.accountCurrencyId) !== this.entry.currencyId) {
               TextInput({ text: this.accountRate, placeholder: $r('app.string.recovery_14') }).fontSize('14fp').type(InputType.NUMBER_DECIMAL)
+                .height(48).padding({ left: 14, right: 14 }).caretColor($r('app.color.xq_brand'))
+                .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+                .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
                 .enabled(!this.working).onChange((value: string) => { this.accountRate = value; this.rateSource = 'manual'; this.rateDate = this.dateText; })
               MoneyAmountField({ value: $actualAccount, fieldId: 'recovery-actual-account',
                 currency: currencyUnit(this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.currencyId || this.editing?.accountCurrencyId || this.entry.currencyId),
@@ -360,19 +364,21 @@ export struct ExpenseRecoveryPanel {
               Image($r('app.media.lucide_calendar_check1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
               Text($r('app.string.recovery_18')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
               Blank()
-              Text(this.dateText + ' ' + this.timeText).fontSize('13fp').fontColor($r('app.color.xq_font_primary'))
+              Text(this.dateText + ' ' + this.timeText).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
                 .textAlign(TextAlign.End).maxLines(2).constraintSize({ maxWidth: '56%' })
               this.chevron()
             }.width('100%').constraintSize({ minHeight: 56 }).onClick(() => { this.pickDateTime(); })
               .accessibilityText($r('app.string.recovery_19')).id('recovery-date')
           }.padding({ left: 14, right: 14 }).width('100%').borderRadius(14).backgroundColor($r('app.color.xq_app_surface_page'))
-          Column({ space: 8 }) {
-            Text($r('app.string.detail_39')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+          Row({ space: 12 }) {
+            InlineFieldLabel({ label: I18nText.get($r('app.string.detail_39')) })
             TextInput({ text: this.noteText, placeholder: $r('app.string.recovery_20'), controller: this.noteController })
-              .height(48).fontSize('14fp').maxLength(500).fontColor($r('app.color.xq_font_primary'))
-              .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
+              .layoutWeight(1).height(48).fontSize('14fp').maxLength(500).fontColor($r('app.color.xq_font_primary'))
+              .padding({ left: 14, right: 14 }).caretColor($r('app.color.xq_brand'))
+              .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+              .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
               .onChange((value: string) => { this.noteText = value; }).onSubmit(() => { this.noteController.stopEditing(); })
-          }.width('100%')
+          }.width('100%').alignItems(VerticalAlign.Center)
           Text(this.editing?.balanceMode === 'preserve' ? $r('app.string.recovery_21') :
             $r('app.string.recovery_22'))
             .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')

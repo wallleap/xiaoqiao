@@ -20,7 +20,12 @@ export struct WebDavPanel {
   @State private error: boolean = false;
   @State private loading: boolean = true;
   @State private saved: boolean = false;
+  @State private focusedField: string = '';
   private readonly credentials: DavCredentials = new DavCredentials();
+
+  private fieldBorder(key: string): ResourceColor {
+    return this.focusedField === key ? $r('app.color.xq_brand') : $r('app.color.xq_app_divider_subtle')
+  }
 
   aboutToAppear(): void { this.load(); }
   private async load(): Promise<void> {
@@ -73,10 +78,25 @@ export struct WebDavPanel {
       Text($r('app.string.webdav_8'))
         .fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
       TextInput({ placeholder: $r('app.string.webdav_9'), text: this.endpoint }).maxLength(2048).type(InputType.URL)
+        .fontSize('14fp').placeholderFont({ size: '14fp' }).height(48).padding({ left: 14, right: 14 })
+        .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
+        .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
+        .border({ width: 1, color: this.fieldBorder('endpoint') })
+        .onFocus(() => { this.focusedField = 'endpoint'; }).onBlur(() => { this.focusedField = ''; })
         .enabled(this.canOperate && !this.loading).id('dav-endpoint').onChange((value: string) => { this.endpoint = value; this.changed(); })
       TextInput({ placeholder: $r('app.string.webdav_10'), text: this.username }).maxLength(512)
+        .fontSize('14fp').placeholderFont({ size: '14fp' }).height(48).padding({ left: 14, right: 14 })
+        .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
+        .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
+        .border({ width: 1, color: this.fieldBorder('username') })
+        .onFocus(() => { this.focusedField = 'username'; }).onBlur(() => { this.focusedField = ''; })
         .enabled(this.canOperate && !this.loading).id('dav-username').onChange((value: string) => { this.username = value; this.changed(); })
       TextInput({ placeholder: $r('app.string.webdav_11'), text: this.password }).maxLength(4096).type(InputType.Password)
+        .fontSize('14fp').placeholderFont({ size: '14fp' }).height(48).padding({ left: 14, right: 14 })
+        .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
+        .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
+        .border({ width: 1, color: this.fieldBorder('password') })
+        .onFocus(() => { this.focusedField = 'password'; }).onBlur(() => { this.focusedField = ''; })
         .enabled(this.canOperate && !this.loading).id('dav-password').onChange((value: string) => { this.password = value; this.changed(); })
       Row({ space: 8 }) { this.action(I18nText.get($r('app.string.webdav_12')), 'save'); this.action(I18nText.get($r('app.string.webdav_13')), 'list'); }.width('100%')
       Button($r('app.string.webdav_14')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')

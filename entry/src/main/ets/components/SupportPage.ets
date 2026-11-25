@@ -4,6 +4,7 @@ import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, Sc
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { SupportPageKind, HelpQuestion, FeedbackDraft, FEEDBACK_EMAIL, supportTitle, searchHelp, feedbackText, feedbackMailUri } from '../presentation/support/SupportContent';
 import { I18nText } from '../utils/I18nText';
+import { InlineFieldLabel, SearchField } from './FormFieldContainer';
 
 /** Three local-information subpages share navigation and return handling, without requiring a ledger or login. */
 @Component
@@ -103,12 +104,8 @@ export struct SupportPage {
   }
   @Builder
   private helpContent() {
-    TextInput({ text: this.query, placeholder: $r('app.string.support_15') }).height(48).fontSize('14fp').padding({ left: 14, right: 14 })
-      .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
-      .backgroundColor($r('app.color.xq_app_surface_card')).borderRadius(12)
-      .border({ width: 1, color: this.focusedField === 'query' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
-      .onFocus(() => { this.focusedField = 'query'; }).onBlur(() => { this.focusedField = ''; })
-      .onChange((value: string) => { this.query = value; }).maxLength(80).id('help-query')
+    SearchField({ value: this.query, placeholder: I18nText.get($r('app.string.support_15')), variant: 'page',
+      fieldId: 'help-query', onChange: (value: string) => { this.query = value; } })
     ForEach(searchHelp(this.query), (item: HelpQuestion) => {
       Column() {
         Button({ type: ButtonType.Normal }) {
@@ -136,16 +133,16 @@ export struct SupportPage {
     Text(I18nText.get($r('app.string.support_19')) + FEEDBACK_EMAIL).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       .padding({ left: 8, right: 8 }).copyOption(CopyOptions.LocalDevice)
     Column({ space: 16 }) {
-      Column({ space: 8 }) {
-        Text($r('app.string.support_20')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-        TextInput({ text: this.titleText, placeholder: $r('app.string.support_21') }).height(48).fontSize('14fp').padding({ left: 14, right: 14 })
+      Row({ space: 12 }) {
+        InlineFieldLabel({ label: I18nText.get($r('app.string.support_20')), labelWidth: 112 })
+        TextInput({ text: this.titleText, placeholder: $r('app.string.support_21') }).layoutWeight(1).height(48).fontSize('14fp').placeholderFont({ size: '14fp' }).padding({ left: 14, right: 14 })
           .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
           .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
           .border({ width: 1, color: this.focusedField === 'title' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
           .onFocus(() => { this.focusedField = 'title'; }).onBlur(() => { this.focusedField = ''; })
           .onChange((value: string) => { this.titleText = value; this.titleError = ''; }).maxLength(80).enabled(!this.working).id('feedback-title')
-        if (this.titleError) { Text(this.titleError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
-      }.width('100%')
+      }.width('100%').alignItems(VerticalAlign.Center)
+      if (this.titleError) { Text(this.titleError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
       Column({ space: 8 }) {
         Text($r('app.string.support_22')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
         TextArea({ text: this.detailText, placeholder: $r('app.string.support_23') }).height(160).fontSize('14fp').padding(14)
@@ -156,15 +153,15 @@ export struct SupportPage {
           .onChange((value: string) => { this.detailText = value; this.detailError = ''; }).maxLength(2000).enabled(!this.working).id('feedback-detail')
         if (this.detailError) { Text(this.detailError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
       }.width('100%')
-      Column({ space: 8 }) {
-        Text($r('app.string.support_24')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-        TextInput({ text: this.contactText, placeholder: $r('app.string.support_25') }).height(48).fontSize('14fp').padding({ left: 14, right: 14 })
+      Row({ space: 12 }) {
+        InlineFieldLabel({ label: I18nText.get($r('app.string.support_24')), labelWidth: 112 })
+        TextInput({ text: this.contactText, placeholder: $r('app.string.support_25') }).layoutWeight(1).height(48).fontSize('14fp').placeholderFont({ size: '14fp' }).padding({ left: 14, right: 14 })
           .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
           .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
           .border({ width: 1, color: this.focusedField === 'contact' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
           .onFocus(() => { this.focusedField = 'contact'; }).onBlur(() => { this.focusedField = ''; })
           .onChange((value: string) => { this.contactText = value; }).maxLength(100).enabled(!this.working).id('feedback-contact')
-      }.width('100%')
+      }.width('100%').alignItems(VerticalAlign.Center)
     }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
     Text($r('app.string.support_26')).fontSize('12fp')
       .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })

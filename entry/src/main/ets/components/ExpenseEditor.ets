@@ -37,6 +37,7 @@ import { LedgerAttachment, LedgerAttachmentDraft } from '../domain/model/LedgerA
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
+import { FormFieldContainer, FieldChevron, SearchField } from './FormFieldContainer';
 
 const EXPENSE_OPTION_MANAGE_ID = 'expense-option-manage';
 const EXPENSE_RESUME_AMOUNT_ID = 'expense-resume-amount';
@@ -54,6 +55,11 @@ class AmountFocusFrame extends FrameCallback {
 interface ExpenseImageAttachment extends LedgerAttachmentDraft {
   filePath: string;
   persisted: boolean;
+}
+
+interface CurrencyRateHint {
+  code: string;
+  rate: string;
 }
 
 enum ExpenseErrorField { Amount, Discount, Fee, Coupon, Category, Accounts, Attachments, Save }
@@ -129,6 +135,8 @@ export struct ExpenseEditor {
   @State private occurredAtLabel: string = '';
   @State private includeBudget: boolean = true;
   @State private includeAssets: boolean = true;
+  @State private focusedBudgetRule: boolean = false;
+  @State private focusedAssetsRule: boolean = false;
   @State private saving: boolean = false;
   @State private saved: boolean = false;
   @State private conflicted: boolean = false;
@@ -140,6 +148,8 @@ export struct ExpenseEditor {
   @State private showCurrencyPicker: boolean = false;
   @State private currencySearch: string = '';
   @State private currencyError: string = '';
+  @State private currencyRateHints: CurrencyRateHint[] = [];
+  private currencyRateRequest: number = 0;
   private openingCurrencyPicker: boolean = false;
   private currencySheetMaterial: SystemUiMaterial | undefined = undefined;
   @State private currencyBottomInset: number = 0;
@@ -731,7 +741,40 @@ export struct ExpenseEditor {
       await this.measureCurrencyBottomInset();
       if (!this.active) { return; }
       this.currencySearch = ''; this.currencyError = ''; this.showCurrencyPicker = true;
+      this.loadCurrencyRateHints();
     } finally { this.openingCurrencyPicker = false; }
+  }
+
+  private currencyRateHint(code: string): string {
+    const hint = this.currencyRateHints.find((item: CurrencyRateHint) => item.code === code);
+    return hint !== undefined && hint.rate.length > 0 ? hint.rate : '—';
+  }
+
+  /** Show the live rate of each choice against the book currency; failures keep the unavailable marker. */
+  private async loadCurrencyRateHints(): Promise<void> {
+    const request = ++this.currencyRateRequest;
+    const target = this.bookCurrencyId; const date = this.fxDate();
+    const codes = enabledCurrencies().map((item: CurrencyDefinition) => item.code);
+    const initial: CurrencyRateHint[] = [];
+    codes.forEach((code: string) => {
+      const hint: CurrencyRateHint = { code: code, rate: code === target ? '1' : '—' };
+      initial.push(hint);
+    });
+    this.currencyRateHints = initial;
+    await Promise.all(codes.map(async (code: string): Promise<void> => {
+      if (code === target) { return; }
+      try {
+        const quote = await OfficialExchangeRates.quote(code, target, date);
+        if (!this.active || request !== this.currencyRateRequest) { return; }
+        const next: CurrencyRateHint[] = this.currencyRateHints.slice();
+        for (let index = 0; index < next.length; index++) {
+          if (next[index].code === code) { next[index] = { code: code, rate: quote.rate }; }
+        }
+        this.currencyRateHints = next;
+      } catch (_) {
+        // Keep the unavailable marker for this row; other rows are unaffected.
+      }
+    }));
   }
   private async measureCurrencyBottomInset(): Promise<void> {
     this.currencyBottomInset = 0;
@@ -787,12 +830,8 @@ export struct ExpenseEditor {
     Column({ space: 12 }) {
       Text($r('app.string.editor_25')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
         .width('100%').constraintSize({ minHeight: 40 }).padding({ right: 48 })
-      Search({ value: this.currencySearch, placeholder: $r('app.string.curr_17') }).width('100%').height(40)
-        .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-        .backgroundColor($r('app.color.xq_exchange_form_field_background')).borderRadius(12)
-        .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
-        .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
-        .onChange((value: string) => { this.currencySearch = value; }).id('expense-currency-search')
+      SearchField({ value: this.currencySearch, placeholder: I18nText.get($r('app.string.curr_17')), fieldId: 'expense-currency-search',
+        onChange: (value: string) => { this.currencySearch = value; } })
       if (this.currencyError) { Text(this.currencyError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').id('expense-currency-error') }
       if (this.currencyChoices().length === 0) { Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
       List({ space: 8 }) {
@@ -802,9 +841,14 @@ export struct ExpenseEditor {
               Row({ space: 12 }) {
                 CurrencyFlagBadge({ currencyCode: currency.code, flagWidth: 32 })
                 Column({ space: 4 }) {
-                  Text(SeedNames.currency(currency.code, currency.name)).fontSize('15fp').fontWeight(this.currencyCode === currency.code ? FontWeight.Medium : FontWeight.Regular)
-                    .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-                  Text(currency.code).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+                  Row({ space: 6 }) {
+                    Text(SeedNames.currency(currency.code, currency.name)).fontSize('15fp').fontWeight(this.currencyCode === currency.code ? FontWeight.Medium : FontWeight.Regular)
+                      .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
+                    Text(currency.code).fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).flexShrink(0)
+                  }.width('100%')
+                  Text(I18nText.format($r('app.string.editor_currency_rate'), this.currencyRateHint(currency.code)))
+                    .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
                 }.layoutWeight(1).alignItems(HorizontalAlign.Start)
                 if (this.currencyCode === currency.code) {
                   Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand')).draggable(false)
@@ -860,7 +904,7 @@ export struct ExpenseEditor {
             Text($r('app.string.editor_28')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).flexShrink(0)
           }
         }.constraintSize({ maxWidth: '78%' }).justifyContent(FlexAlign.End)
-      }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center)
+      }.width('100%').constraintSize({ minHeight: 44 }).alignItems(VerticalAlign.Center)
         .enabled(!this.saving && this.editingEntry === undefined && !this.quoteBusy)
         .accessibilityText(I18nText.get($r('app.string.editor_29')) + this.currencyCode).id('expense-currency-selector')
         .onClick(() => { this.selectCurrency(); })
@@ -869,7 +913,7 @@ export struct ExpenseEditor {
         Text($r('app.string.editor_30')).fontSize('12fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%').id('expense-currency-readonly-reason')
       }
-    }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 }).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
+    }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 }).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
   }
 
   private prepaidMode(): boolean { return this.prepaid && !this.isIncome && !this.isTransfer && this.editingEntry === undefined; }
@@ -927,12 +971,11 @@ export struct ExpenseEditor {
             Column({ space: 8 }) {
               Text($r('app.string.editor_34')).fontSize('14fp').fontWeight(FontWeight.Regular)
                 .fontColor($r('app.color.xq_font_secondary')).width('100%')
-              TextInput({ text: this.prepaidName, placeholder: $r('app.string.editor_35') })
-                .fontSize('14fp').fontWeight(FontWeight.Regular).height(48).width('100%').maxLength(40)
-                .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-                .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).padding({ left: 14, right: 14 })
-                .border({ width: 1, color: this.focusedFormField === 'prepaidName' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
-                .caretColor($r('app.color.xq_brand')).enabled(!this.saving && !this.saved && !this.conflicted)
+              TextInput({ text: this.prepaidName, placeholder: $r('app.string.editor_35') }).height(48)
+                .fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
+                .maxLength(40).caretColor($r('app.color.xq_brand')).enabled(!this.saving && !this.saved && !this.conflicted)
+                .padding({ left: 14, right: 14 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
+                .border({ width: 1, color: this.focusedFormField === 'prepaidName' ? $r('app.color.xq_brand') : $r('app.color.xq_app_divider_subtle') })
                 .onChange((value: string) => { this.prepaidName = value; })
                 .onFocus(() => { this.keyboardVisible = false; this.focusedFormField = 'prepaidName'; })
                 .onBlur(() => { if (this.focusedFormField === 'prepaidName') { this.focusedFormField = ''; } })
@@ -1233,12 +1276,8 @@ export struct ExpenseEditor {
         Blank()
         this.managementButton(I18nText.get($r('app.string.editor_55')), 'tags', 'expense-manage-tags')
       }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
-      TextInput({ text: this.tagSearch, placeholder: $r('app.string.editor_60') }).height(40).fontSize('14fp')
-        .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-        .backgroundColor($r('app.color.xq_exchange_form_field_background')).borderRadius(12)
-        .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).padding({ left: 14, right: 14 })
-        .caretColor($r('app.color.xq_brand'))
-        .onChange((value: string) => { this.tagSearch = value; }).id('expense-tag-search')
+      SearchField({ value: this.tagSearch, placeholder: I18nText.get($r('app.string.editor_60')), fieldId: 'expense-tag-search',
+        onChange: (value: string) => { this.tagSearch = value; } })
       Scroll() {
         Column() {
           ForEach(this.tags.filter((tag: TagChoice) => tag.name.toLowerCase().includes(this.tagSearch.trim().toLowerCase())), (tag: TagChoice) => {
@@ -1270,45 +1309,56 @@ export struct ExpenseEditor {
       .justifyContent(FlexAlign.Start).expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 
+  private ruleMenuOptions(): MenuOptions {
+    const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
+      options.systemMaterial = this.sheetMaterial;
+    }
+    return options;
+  }
+
+  @Builder
+  private budgetRuleMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.detail_29') })
+        .contentFontColor(this.includeBudget ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .selected(this.includeBudget)
+        .onClick(() => { this.includeBudget = true; })
+      MenuItem({ content: $r('app.string.detail_30') })
+        .contentFontColor(!this.includeBudget ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .selected(!this.includeBudget)
+        .onClick(() => { this.includeBudget = false; })
+    }
+  }
+
+  @Builder
+  private assetsRuleMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.detail_29') })
+        .contentFontColor(this.includeAssets ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .selected(this.includeAssets)
+        .onClick(() => { this.includeAssets = true; })
+      MenuItem({ content: $r('app.string.detail_30') })
+        .contentFontColor(!this.includeAssets ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .selected(!this.includeAssets)
+        .onClick(() => { this.includeAssets = false; })
+    }
+  }
+
   @Builder
   private ruleSelect(budget: boolean) {
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) {
-        Select([{ value: $r('app.string.detail_29') }, { value: $r('app.string.detail_30') }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
-          .value((budget ? this.includeBudget : this.includeAssets) ? $r('app.string.detail_29') : $r('app.string.detail_30'))
-          .font({ size: '14fp' }).fontColor($r('app.color.xq_font_primary')).height(32).width(88)
-          .optionFontColor($r('app.color.xq_font_primary'))
-          .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
-          .selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary'))
-          .backgroundColor(Color.Transparent).id(budget ? 'expense-budget-rule' : 'expense-assets-rule')
-          .menuSystemMaterial(this.sheetMaterial)
-          .onSelect((index: number) => {
-            if (budget) { this.includeBudget = index === 0; } else { this.includeAssets = index === 0; }
-          })
-      } else {
-        Select([{ value: $r('app.string.detail_29') }, { value: $r('app.string.detail_30') }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
-          .value((budget ? this.includeBudget : this.includeAssets) ? $r('app.string.detail_29') : $r('app.string.detail_30'))
-          .font({ size: '14fp' }).fontColor($r('app.color.xq_font_primary')).height(32).width(88)
-          .optionFontColor($r('app.color.xq_font_primary'))
-          .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
-          .selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary'))
-          .backgroundColor(Color.Transparent).id(budget ? 'expense-budget-rule' : 'expense-assets-rule')
-          .onSelect((index: number) => {
-            if (budget) { this.includeBudget = index === 0; } else { this.includeAssets = index === 0; }
-          })
+    Button({ type: ButtonType.Normal, stateEffect: false }) {
+      FormFieldContainer({ variant: 'page', mode: 'edit',
+        focused: budget ? this.focusedBudgetRule : this.focusedAssetsRule,
+        fieldHeight: 32, horizontalPadding: 8 }) {
+        Row({ space: 2 }) {
+          Text((budget ? this.includeBudget : this.includeAssets) ? $r('app.string.detail_29') : $r('app.string.detail_30'))
+            .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
+          FieldChevron()
+        }.width('100%').justifyContent(FlexAlign.Center)
       }
-    } else {
-      Select([{ value: $r('app.string.detail_29') }, { value: $r('app.string.detail_30') }]).selected((budget ? this.includeBudget : this.includeAssets) ? 0 : 1)
-        .value((budget ? this.includeBudget : this.includeAssets) ? $r('app.string.detail_29') : $r('app.string.detail_30'))
-        .font({ size: '14fp' }).fontColor($r('app.color.xq_font_primary')).height(32).width(88)
-        .optionFontColor($r('app.color.xq_font_primary'))
-        .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
-        .selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary'))
-        .backgroundColor(Color.Transparent).id(budget ? 'expense-budget-rule' : 'expense-assets-rule')
-        .onSelect((index: number) => {
-          if (budget) { this.includeBudget = index === 0; } else { this.includeAssets = index === 0; }
-        })
-    }
+    }.width(88).backgroundColor(Color.Transparent).border({ width: 0 })
+    .bindMenu(budget ? this.budgetRuleMenu : this.assetsRuleMenu, this.ruleMenuOptions())
   }
 
   @Builder
@@ -1400,7 +1450,7 @@ export struct ExpenseEditor {
             diameter: 18 }).flexShrink(0)
         }
         Text(this.accounts.find((item: LedgerAccount) => item.id === (outgoing ? this.accountId : this.toAccountId))?.name || $r('app.string.editor_69'))
-          .fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+          .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
           .layoutWeight(1).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
           .id(outgoing ? 'expense-account-value' : 'expense-to-account-value')
         Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
@@ -1536,7 +1586,7 @@ export struct ExpenseEditor {
                 .fontColor($r('app.color.xq_font_primary')).flexShrink(1).id('expense-account-value')
             }.constraintSize({ maxWidth: '70%' }).alignItems(VerticalAlign.Center)
             Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-          }.constraintSize({ minHeight: 32 }).width('100%').alignItems(VerticalAlign.Center).onClick(() => { this.optionKind = 1; this.showOptions = true; })
+          }.constraintSize({ minHeight: 44 }).width('100%').alignItems(VerticalAlign.Center).onClick(() => { this.optionKind = 1; this.showOptions = true; })
           if (this.errorText.length > 0 && this.errorField === ExpenseErrorField.Accounts) {
             this.errorMessage()
           }
@@ -1549,18 +1599,19 @@ export struct ExpenseEditor {
             .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.xq_font_primary'))
             .constraintSize({ maxWidth: '70%' }).id('expense-date-value')
           Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-        }.constraintSize({ minHeight: 32 }).width('100%').alignItems(VerticalAlign.Center).onClick(() => { this.pickDate(); })
-        Divider().color($r('app.color.xq_comp_background_tertiary'))
+        }.constraintSize({ minHeight: 44 }).width('100%').alignItems(VerticalAlign.Center).onClick(() => { this.pickDate(); })
+      }.padding({ left: 16, right: 16, top: 12, bottom: 12 }).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+      Column() {
         Row({ space: 12 }) {
           Text($r('app.string.detail_35')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-          TextInput({ text: this.merchantName, placeholder: $r('app.string.editor_83') })
-            .id('expense-merchant').accessibilityText($r('app.string.detail_35')).layoutWeight(1).height(48).fontSize('14fp')
+          TextInput({ text: this.merchantName, placeholder: $r('app.string.editor_83') }).height(48).layoutWeight(1)
+            .id('expense-merchant').accessibilityText($r('app.string.detail_35')).fontSize('14fp')
             .fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary'))
             .placeholderFont({ size: '14fp', weight: FontWeight.Regular })
             .placeholderColor($r('app.color.xq_font_secondary'))
-            .backgroundColor($r('app.color.xq_app_surface_page')).padding({ left: 14, right: 14 }).borderRadius(12)
-            .border({ width: 1, color: this.focusedFormField === 'merchant' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
             .caretColor($r('app.color.xq_brand'))
+            .padding({ left: 14, right: 14 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
+            .border({ width: 1, color: this.focusedFormField === 'merchant' ? $r('app.color.xq_brand') : $r('app.color.xq_app_divider_subtle') })
             .enabled(!this.saving && !this.saved && !this.conflicted)
             .onFocus(() => { this.keyboardVisible = false; this.focusedFormField = 'merchant'; })
             .onBlur(() => { if (this.focusedFormField === 'merchant') { this.focusedFormField = ''; } })
@@ -1571,14 +1622,14 @@ export struct ExpenseEditor {
         Divider().color($r('app.color.xq_comp_background_tertiary'))
         Row({ space: 12 }) {
           Text($r('app.string.detail_36')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-          TextInput({ text: this.addressText, placeholder: $r('app.string.editor_84') })
-            .id('expense-address').accessibilityText($r('app.string.detail_36')).layoutWeight(1).height(48).fontSize('14fp')
+          TextInput({ text: this.addressText, placeholder: $r('app.string.editor_84') }).height(48).layoutWeight(1)
+            .id('expense-address').accessibilityText($r('app.string.detail_36')).fontSize('14fp')
             .fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary'))
             .placeholderFont({ size: '14fp', weight: FontWeight.Regular })
             .placeholderColor($r('app.color.xq_font_secondary'))
-            .backgroundColor($r('app.color.xq_app_surface_page')).padding({ left: 14, right: 14 }).borderRadius(12)
-            .border({ width: 1, color: this.focusedFormField === 'address' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
             .caretColor($r('app.color.xq_brand'))
+            .padding({ left: 14, right: 14 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
+            .border({ width: 1, color: this.focusedFormField === 'address' ? $r('app.color.xq_brand') : $r('app.color.xq_app_divider_subtle') })
             .enabled(!this.saving && !this.saved && !this.conflicted)
             .onFocus(() => { this.keyboardVisible = false; this.focusedFormField = 'address'; })
             .onBlur(() => { if (this.focusedFormField === 'address') { this.focusedFormField = ''; } })

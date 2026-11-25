@@ -6175,6 +6175,18 @@
     { "name": "settings_week_sunday", "value": "周日" },
     { "name": "common_1", "value": "；" },
     { "name": "common_2", "value": "，" },
-    { "name": "common_3", "value": "、" }
+    { "name": "common_3", "value": "、" },
+    { "name": "export_books_all", "value": "全部账本" },
+    { "name": "export_books_count", "value": "已选 %1$d 个账本" },
+    { "name": "export_books_multiple", "value": "多个账本" },
+    { "name": "export_range_month", "value": "本月" },
+    { "name": "export_range_last_month", "value": "上月" },
+    { "name": "export_range_quarter", "value": "本季度" },
+    { "name": "export_range_year", "value": "本年" },
+    { "name": "export_select_all", "value": "全选" },
+    { "name": "export_clear_all", "value": "取消全选" },
+    { "name": "export_invert_selection", "value": "反选" },
+    { "name": "export_accounts_count", "value": "已选 %1$d 个账户" },
+    { "name": "editor_currency_rate", "value": "汇率 %1$s" }
   ]
 }

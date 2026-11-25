@@ -1544,20 +1544,31 @@ export class LedgerWorkspace {
     });
   }
 
-  async snapshot(month: string): Promise<LedgerSnapshot> {
+  /** Reads one month of a book. Without bookId this refreshes and uses the active book; with bookId it stays read-only. */
+  async snapshot(month: string, bookId?: string): Promise<LedgerSnapshot> {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<LedgerSnapshot> => {
-      this.activeBookId = await this.activeBookFromMeta(db);
-      await this.readBookSettings(db, this.activeBookId);
-      const period = MonthlyBudget.period(month, this.monthStartDay);
-      const book = await db.querySql('SELECT name,base_currency_id FROM books WHERE id=? AND deleted_at_ms IS NULL', [this.activeBookId]);
+      const requestedBookId: string = bookId === undefined ? '' : bookId;
+      if (requestedBookId.length === 0) {
+        this.activeBookId = await this.activeBookFromMeta(db);
+        await this.readBookSettings(db, this.activeBookId);
+      }
+      const targetBookId: string = requestedBookId.length > 0 ? requestedBookId : this.activeBookId;
+      const book = await db.querySql('SELECT name,base_currency_id,month_start_day FROM books WHERE id=? AND deleted_at_ms IS NULL', [targetBookId]);
       let bookName: string = '';
+      let bookCurrency: CurrencyUnit = this.bookCurrency;
+      let monthStartDay: number = this.monthStartDay;
       try {
         if (!book.goToFirstRow()) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
         bookName = book.getString(0);
+        if (requestedBookId.length > 0) {
+          bookCurrency = currencyUnit(book.getString(1));
+          monthStartDay = book.getLong(2);
+        }
       } finally { book.close(); }
+      const period = MonthlyBudget.period(month, monthStartDay);
       const categories: ExpenseCategory[] = [];
       const incomeCategories: ExpenseCategory[] = [];
-      const categoryRows = await db.querySql("SELECT id,name,COALESCE(parent_id,''),COALESCE(icon_key,'other'),kind FROM categories WHERE book_id=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL ORDER BY sort_order,id", [this.activeBookId]);
+      const categoryRows = await db.querySql("SELECT id,name,COALESCE(parent_id,''),COALESCE(icon_key,'other'),kind FROM categories WHERE book_id=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL ORDER BY sort_order,id", [targetBookId]);
       try {
         while (categoryRows.goToNextRow()) {
           const target = categoryRows.getString(4) === 'income' ? incomeCategories : categories;
@@ -1574,7 +1585,7 @@ export class LedgerWorkspace {
       } finally { natureRows.close(); }
       const tags: TagChoice[] = [];
       const tagRows = await db.querySql("SELECT id,name,COALESCE(color_token,'neutral') FROM tags " +
-        'WHERE book_id=? AND deleted_at_ms IS NULL ORDER BY sort_order,created_at_ms,id', [this.activeBookId]);
+        'WHERE book_id=? AND deleted_at_ms IS NULL ORDER BY sort_order,created_at_ms,id', [targetBookId]);
       try {
         while (tagRows.goToNextRow()) {
           tags.push({ id: tagRows.getString(0), name: tagRows.getString(1), colorKey: tagRows.getString(2) });
@@ -1591,7 +1602,7 @@ export class LedgerWorkspace {
       let income: bigint = BigInt(0);
       let expense: bigint = BigInt(0);
       let budgetUsed: bigint = BigInt(0);
-      const rows = await db.querySql("SELECT t.id,t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' ELSE '转账' END ELSE c.name END,COALESCE(c.icon_key,'transfer'),COALESCE(a.name,'不使用账户'),t.occurred_local_date,t.occurred_at_ms,t.occurred_offset_minutes,t.kind,CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),COALESCE(ai.name,''),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.purpose,'transfer'),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(t.merchant_name_snapshot,mc.name,''),COALESCE(t.address_text,''),COALESCE(m.account_id,d.from_account_id,''),COALESCE(t.merchant_id,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT),COALESCE((SELECT name FROM spending_natures WHERE id=t.spending_nature_id),''),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT),COALESCE((SELECT COALESCE(custom_color,color_token) FROM spending_natures WHERE id=t.spending_nature_id),''),t.currency_id,CAST(t.paid_minor AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT) FROM transactions t LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id LEFT JOIN merchants mc ON mc.id=t.merchant_id WHERE t.book_id=? AND t.posting_state='posted' AND t.deleted_at_ms IS NULL AND (t.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=t.import_batch_id AND b.status='committed')) AND t.kind IN ('expense','income','transfer') AND t.occurred_local_date>=? AND t.occurred_local_date<? ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC", [this.activeBookId, period.start, period.endExclusive]);
+      const rows = await db.querySql("SELECT t.id,t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' ELSE '转账' END ELSE c.name END,COALESCE(c.icon_key,'transfer'),COALESCE(a.name,'不使用账户'),t.occurred_local_date,t.occurred_at_ms,t.occurred_offset_minutes,t.kind,CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),COALESCE(ai.name,''),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.purpose,'transfer'),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(t.merchant_name_snapshot,mc.name,''),COALESCE(t.address_text,''),COALESCE(m.account_id,d.from_account_id,''),COALESCE(t.merchant_id,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT),COALESCE((SELECT name FROM spending_natures WHERE id=t.spending_nature_id),''),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT),COALESCE((SELECT COALESCE(custom_color,color_token) FROM spending_natures WHERE id=t.spending_nature_id),''),t.currency_id,CAST(t.paid_minor AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT) FROM transactions t LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id LEFT JOIN merchants mc ON mc.id=t.merchant_id WHERE t.book_id=? AND t.posting_state='posted' AND t.deleted_at_ms IS NULL AND (t.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=t.import_batch_id AND b.status='committed')) AND t.kind IN ('expense','income','transfer') AND t.occurred_local_date>=? AND t.occurred_local_date<? ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC", [targetBookId, period.start, period.endExclusive]);
       try {
         while (rows.goToNextRow()) {
           const isIncome = rows.getString(8) === 'income';
@@ -1614,7 +1625,7 @@ export class LedgerWorkspace {
               { latitudeE6: rows.getLong(24), longitudeE6: rows.getLong(25) } });
         }
       } finally { rows.close(); }
-      const receipts = await db.querySql("SELECT r.id,r.transaction_id,r.kind,CAST(r.book_minor AS TEXT),COALESCE(a.name,'不使用账户'),COALESCE(r.account_id,''),r.local_date,r.occurred_at_ms,r.offset_minutes,r.note,c.name,COALESCE(c.icon_key,'other'),COALESCE(r.merchant_name_snapshot,''),COALESCE(r.address_text,''),r.latitude_e6,r.longitude_e6 FROM v_expense_recoveries r LEFT JOIN accounts a ON a.id=r.account_id LEFT JOIN v_historical_categories c ON c.id=r.category_id WHERE r.book_id=? AND r.local_date>=? AND r.local_date<?", [this.activeBookId, period.start, period.endExclusive]);
+      const receipts = await db.querySql("SELECT r.id,r.transaction_id,r.kind,CAST(r.book_minor AS TEXT),COALESCE(a.name,'不使用账户'),COALESCE(r.account_id,''),r.local_date,r.occurred_at_ms,r.offset_minutes,r.note,c.name,COALESCE(c.icon_key,'other'),COALESCE(r.merchant_name_snapshot,''),COALESCE(r.address_text,''),r.latitude_e6,r.longitude_e6 FROM v_expense_recoveries r LEFT JOIN accounts a ON a.id=r.account_id LEFT JOIN v_historical_categories c ON c.id=r.category_id WHERE r.book_id=? AND r.local_date>=? AND r.local_date<?", [targetBookId, period.start, period.endExclusive]);
       try {
         while (receipts.goToNextRow()) {
           const value = receipts.getString(3);
@@ -1628,7 +1639,7 @@ export class LedgerWorkspace {
             location: receipts.isColumnNull(14) || receipts.isColumnNull(15) ? undefined : { latitudeE6: receipts.getLong(14), longitudeE6: receipts.getLong(15) } });
         }
       } finally { receipts.close(); }
-      const prepaidRows=await db.querySql("SELECT e.id,p.id,e.kind,p.name,p.currency_id,CAST(e.amount_minor AS TEXT),CAST(e.book_minor AS TEXT),COALESCE(e.account_id,''),COALESCE(a.name,''),e.local_date,e.occurred_at_ms,e.offset_minutes,p.merchant,e.quote_json,CAST(p.remaining_minor AS TEXT),e.account_currency_id,CAST(e.cash_minor AS TEXT) FROM v_prepaid_events e JOIN v_prepaid_balances p ON p.id=e.project_id LEFT JOIN accounts a ON a.id=e.account_id WHERE p.book_id=? AND e.kind IN ('fund','refund') AND e.local_date>=? AND e.local_date<?",[this.activeBookId,period.start,period.endExclusive]);
+      const prepaidRows=await db.querySql("SELECT e.id,p.id,e.kind,p.name,p.currency_id,CAST(e.amount_minor AS TEXT),CAST(e.book_minor AS TEXT),COALESCE(e.account_id,''),COALESCE(a.name,''),e.local_date,e.occurred_at_ms,e.offset_minutes,p.merchant,e.quote_json,CAST(p.remaining_minor AS TEXT),e.account_currency_id,CAST(e.cash_minor AS TEXT) FROM v_prepaid_events e JOIN v_prepaid_balances p ON p.id=e.project_id LEFT JOIN accounts a ON a.id=e.account_id WHERE p.book_id=? AND e.kind IN ('fund','refund') AND e.local_date>=? AND e.local_date<?",[targetBookId,period.start,period.endExclusive]);
       try { while (prepaidRows.goToNextRow()) {
         const context=prepaidEntryContext(prepaidRows.getString(13));
         const original=prepaidRows.getString(5); const book=prepaidRows.getString(6); const code=prepaidRows.getString(4);
@@ -1638,7 +1649,7 @@ export class LedgerWorkspace {
           account:prepaidRows.getString(8),accountId:prepaidRows.getString(7),date:prepaidRows.getString(9),occurredAtMs:prepaidRows.getLong(10),offsetMinutes:prepaidRows.getLong(11),
           income:false,minor:book,grossMinor:context?.grossMinor || original,discountMinor:context?.discountMinor || '0',merchant:prepaidRows.getString(12),
           tagIds:context?.tagIds || [],tagNames:context?.tagNames || [],address:context?.addressText || '',location:context?.location,
-          fx:{ bookCurrencyId: this.bookCurrency.id, currencyId:code,paidMinor:original,grossMinor:context?.grossMinor || original,discountMinor:context?.discountMinor || '0',bookMinor:book,
+          fx:{ bookCurrencyId: bookCurrency.id, currencyId:code,paidMinor:original,grossMinor:context?.grossMinor || original,discountMinor:context?.discountMinor || '0',bookMinor:book,
             accountCurrencyId:prepaidRows.getString(15),accountMinor:prepaidRows.getString(16) }
         });
       } } finally { prepaidRows.close(); }
@@ -1649,7 +1660,7 @@ export class LedgerWorkspace {
           try { if (recovery.goToFirstRow()) {
             const original = recovery.getString(2);
             const parentQuote = await RdbFxSnapshots.read(db,recovery.getString(0),'book');
-            entry.fx = { bookCurrencyId: this.bookCurrency.id, currencyId: recovery.getString(1), paidMinor: original, grossMinor: original, discountMinor: '0',
+            entry.fx = { bookCurrencyId: bookCurrency.id, currencyId: recovery.getString(1), paidMinor: original, grossMinor: original, discountMinor: '0',
               bookMinor: recovery.getString(3), accountCurrencyId: recovery.getString(4), accountMinor: recovery.getString(5),
               bookFx: parentQuote === undefined ? undefined : { rate: parentQuote.rate, source: parentQuote.source, date: parentQuote.date, actual: true },
               accountFx: recovery.getString(6) ? JSON.parse(recovery.getString(6)) as FxConversion : undefined };
@@ -1659,7 +1670,7 @@ export class LedgerWorkspace {
         const monetary = await db.querySql("SELECT t.currency_id,CAST(t.paid_minor AS TEXT),CAST(t.book_minor AS TEXT),COALESCE(m.currency_id,t.currency_id),CAST(COALESCE(abs(m.delta_minor),t.paid_minor) AS TEXT),COALESCE(d.to_currency_id,t.currency_id),CAST(COALESCE(d.in_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT) FROM transactions t LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg=t.kind LEFT JOIN v_transfer_details d ON d.transaction_id=t.id WHERE t.id=?", [entry.id]);
         try {
           if (monetary.goToFirstRow()) {
-            entry.fx = { bookCurrencyId: this.bookCurrency.id, currencyId: monetary.getString(0), paidMinor: monetary.getString(1), grossMinor: entry.grossMinor, discountMinor: entry.discountMinor,
+            entry.fx = { bookCurrencyId: bookCurrency.id, currencyId: monetary.getString(0), paidMinor: monetary.getString(1), grossMinor: entry.grossMinor, discountMinor: entry.discountMinor,
               bookMinor: monetary.getString(2), accountCurrencyId: monetary.getString(3), accountMinor: monetary.getString(4),
               receivedCurrencyId: entry.transfer ? monetary.getString(5) : undefined, receivedMinor: entry.transfer ? monetary.getString(6) : undefined,
               bookFeeMinor: monetary.getString(7), bookFx: await RdbFxSnapshots.read(db,entry.id,'book'), accountFx: await RdbFxSnapshots.read(db,entry.id,'settlement') };
@@ -1667,14 +1678,14 @@ export class LedgerWorkspace {
         } finally { monetary.close(); }
       }
       entries.sort((a: SavedLedgerEntry, b: SavedLedgerEntry) => b.occurredAtMs - a.occurredAtMs || a.id.localeCompare(b.id));
-      const usage = await db.querySql('SELECT CAST(COALESCE(SUM(amount_minor),0) AS TEXT) FROM v_budget_expense_flows WHERE book_id=? AND local_date>=? AND local_date<?', [this.activeBookId, period.start, period.endExclusive]);
+      const usage = await db.querySql('SELECT CAST(COALESCE(SUM(amount_minor),0) AS TEXT) FROM v_budget_expense_flows WHERE book_id=? AND local_date>=? AND local_date<?', [targetBookId, period.start, period.endExclusive]);
       try { usage.goToFirstRow(); budgetUsed = BigInt(usage.getString(0)); } finally { usage.close(); }
       const tagNames: Map<string, string[]> = new Map();
       const tagIds: Map<string, string[]> = new Map();
       const entryTagRows = await db.querySql('SELECT tt.transaction_id,g.id,g.name FROM transaction_tags tt ' +
         'JOIN tags g ON g.id=tt.tag_id JOIN v_posted_transactions tx ON tx.id=tt.transaction_id ' +
         'WHERE tt.book_id=? AND (tx.occurred_local_date>=? AND tx.occurred_local_date<? OR EXISTS(SELECT 1 FROM v_expense_recoveries r WHERE r.transaction_id=tx.id AND r.local_date>=? AND r.local_date<?)) ORDER BY g.sort_order,g.created_at_ms,g.id',
-        [this.activeBookId, period.start, period.endExclusive, period.start, period.endExclusive]);
+        [targetBookId, period.start, period.endExclusive, period.start, period.endExclusive]);
       try {
         while (entryTagRows.goToNextRow()) {
           const transactionId = entryTagRows.getString(0);
@@ -1697,7 +1708,7 @@ export class LedgerWorkspace {
         'a.byte_size,a.mime_type FROM transaction_attachments ta JOIN attachments a ON a.id=ta.attachment_id ' +
         'JOIN v_posted_transactions tx ON tx.id=ta.transaction_id WHERE tx.book_id=? ' +
         'AND tx.occurred_local_date>=? AND tx.occurred_local_date<? AND a.state=\'ready\' AND a.deleted_at_ms IS NULL ' +
-        'ORDER BY ta.transaction_id,ta.sort_order', [this.activeBookId, period.start, period.endExclusive]);
+        'ORDER BY ta.transaction_id,ta.sort_order', [targetBookId, period.start, period.endExclusive]);
       try {
         while (attachmentRows.goToNextRow()) {
           const transactionId = attachmentRows.getString(0);
@@ -1710,13 +1721,13 @@ export class LedgerWorkspace {
       for (const entry of entries) {
         entry.attachments = entryAttachments.get(entry.id) || [];
       }
-      let budgetTotal: string = Money.parse('2500', this.bookCurrency).minor.toString();
+      let budgetTotal: string = Money.parse('2500', bookCurrency).minor.toString();
       let budgetId: string = '';
       const budget = await db.querySql('SELECT id,CAST(total_minor AS TEXT),currency_id FROM budgets WHERE book_id=? AND period_start_date=? AND period_end_date_exclusive=? AND deleted_at_ms IS NULL',
-        [this.activeBookId, period.start, period.endExclusive]);
+        [targetBookId, period.start, period.endExclusive]);
       try {
         if (budget.goToFirstRow()) {
-          if (budget.getString(2) !== this.bookCurrency.id) { throw new Error('CURRENCY_MISMATCH'); }
+          if (budget.getString(2) !== bookCurrency.id) { throw new Error('CURRENCY_MISMATCH'); }
           budgetId = budget.getString(0); budgetTotal = budget.getString(1);
         }
       } finally { budget.close(); }
@@ -1725,14 +1736,14 @@ export class LedgerWorkspace {
         "CAST(COALESCE((SELECT SUM(t.amount_minor) FROM v_budget_expense_flows t WHERE t.spending_nature_id=n.id AND t.book_id=? AND t.local_date>=? AND t.local_date<?),0) AS TEXT)," +
         'n.archived_at_ms FROM spending_natures n LEFT JOIN budget_nature_lines l ON l.spending_nature_id=n.id AND l.budget_id=? ' +
         'WHERE n.deleted_at_ms IS NULL AND (n.archived_at_ms IS NULL OR l.id IS NOT NULL OR EXISTS(SELECT 1 FROM v_budget_expense_flows f WHERE f.spending_nature_id=n.id AND f.book_id=? AND f.local_date>=? AND f.local_date<?)) ORDER BY n.sort_order,n.created_at_ms,n.id',
-        [this.activeBookId, period.start, period.endExclusive, budgetId, this.activeBookId, period.start, period.endExclusive]);
+        [targetBookId, period.start, period.endExclusive, budgetId, targetBookId, period.start, period.endExclusive]);
       try {
         while (lines.goToNextRow()) {
           budgetNatureLines.push({ natureId: lines.getString(0), name: SeedNames.nature(lines.getString(1)), colorKey: lines.getString(2),
             amountMinor: lines.getString(3), usedMinor: lines.getString(4), archived: !lines.isColumnNull(5) });
         }
       } finally { lines.close(); }
-      return { currencyId: this.bookCurrency.id, monthStartDay: this.monthStartDay, periodStart: period.start, periodEndExclusive: period.endExclusive, bookId: this.activeBookId, bookName: SeedNames.book(this.activeBookId, bookName), categories: categories, incomeCategories: incomeCategories,
+      return { currencyId: bookCurrency.id, monthStartDay: monthStartDay, periodStart: period.start, periodEndExclusive: period.endExclusive, bookId: targetBookId, bookName: SeedNames.book(targetBookId, bookName), categories: categories, incomeCategories: incomeCategories,
         spendingNatures: spendingNatures, tags: tags, budgetNatureLines: budgetNatureLines, accounts: accounts,
         entries: entries, incomeMinor: income.toString(), expenseMinor: expense.toString(),
         budgetTotalMinor: budgetTotal, budgetUsedMinor: budgetUsed.toString() };

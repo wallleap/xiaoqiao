@@ -8,6 +8,7 @@ import { SPENDING_NATURE_COLORS, SpendingNatureProfile, isCustomNatureColor } fr
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
+import { InlineFieldLabel } from './FormFieldContainer';
 
 const CUSTOM_COLOR_ID = 'spending-nature-custom-color';
 
@@ -223,8 +224,10 @@ export struct SpendingNaturePage {
         Row().width(32).height(32).borderRadius(8)
           .backgroundColor(isCustomNatureColor(this.customColor) ? this.customColor : '#FF5425')
           .border({ width: 1, color: $r('app.color.xq_comp_divider') })
-        TextInput({ text: this.customColor, placeholder: '#RRGGBB' }).layoutWeight(1).height(44).maxLength(7)
-          .fontSize('16fp').backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(8)
+        TextInput({ text: this.customColor, placeholder: '#RRGGBB' }).layoutWeight(1).height(48).maxLength(7)
+          .fontSize('14fp').placeholderFont({ size: '14fp' }).padding({ left: 14, right: 14 })
+          .backgroundColor($r('app.color.xq_exchange_form_field_background')).borderRadius(12)
+          .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
           .onChange((value: string) => { this.customColor = value; this.colorError = ''; })
       }.width('100%')
       if (this.colorError.length > 0) { Text(this.colorError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
@@ -241,15 +244,17 @@ export struct SpendingNaturePage {
         .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ right: 40 })
       Scroll() {
         Column({ space: 16 }) {
-          Text($r('app.string.catmgmt_26')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-          TextInput({ text: this.name, placeholder: $r('app.string.nature_20') }).width('100%').fontSize('16fp').height(52).maxLength(20)
-            .fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
-            .placeholderColor($r('app.color.xq_font_tertiary')).padding({ left: 16, right: 16 })
-            .caretColor($r('app.color.xq_brand')).borderRadius(12)
-            .backgroundColor($r('app.color.xq_app_surface_page'))
-            .border({ width: 1, color: this.nameFocused ? $r('app.color.xq_brand') : Color.Transparent })
-            .onFocus(() => { this.nameFocused = true; }).onBlur(() => { this.nameFocused = false; })
-            .id('spending-nature-name').onChange((value: string) => { this.name = value; this.error = ''; })
+          Row({ space: 12 }) {
+            InlineFieldLabel({ label: I18nText.get($r('app.string.catmgmt_26')) })
+            TextInput({ text: this.name, placeholder: $r('app.string.nature_20') }).layoutWeight(1).fontSize('14fp').height(48).maxLength(20)
+              .fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
+              .placeholderColor($r('app.color.xq_font_tertiary')).padding({ left: 14, right: 14 })
+              .caretColor($r('app.color.xq_brand')).borderRadius(12)
+              .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+              .border({ width: 1, color: this.nameFocused ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
+              .onFocus(() => { this.nameFocused = true; }).onBlur(() => { this.nameFocused = false; })
+              .id('spending-nature-name').onChange((value: string) => { this.name = value; this.error = ''; })
+          }.width('100%').alignItems(VerticalAlign.Center)
           Text($r('app.string.nature_21')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
           Flex({ wrap: FlexWrap.Wrap }) {
             if (ApiInfo.isLightSenseApiAvailable()) {
@@ -314,7 +319,8 @@ export struct SpendingNaturePage {
 
   build() {
     HdsNavigation() {
-      Scroll(this.scroller) {
+      Column() {
+        Scroll(this.scroller) {
         Column({ space: 16 }) {
           Text(this.showArchived ? $r('app.string.nature_24') : $r('app.string.nature_25'))
             .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
@@ -335,13 +341,18 @@ export struct SpendingNaturePage {
               }.width('100%')
             }
           }
+        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
+      }.id('spending-nature-scroll').width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        Row() {
           Button($r('app.string.nature_28'), { type: ButtonType.Capsule }).width('100%').height(48)
-            .fontSize('14fp').fontWeight(FontWeight.Medium)
+            .fontSize('15fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.busy && !this.loading).id('spending-nature-create').onClick(() => { this.beginCreate(); })
-        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
-      }.id('spending-nature-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
-        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        }.width('100%').constraintSize({ maxWidth: 640 })
+          .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+          .zIndex(1)
+      }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: $r('app.string.detail_31') }, stackBuilder: (): void => { this.archiveAction(); }, divider: { showType: DividerShowType.OFF },

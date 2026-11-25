@@ -16,6 +16,7 @@ import { currentRange, localDate, parseLocalDate, rangeTitle, shiftedRange,
   StatisticsDateRange, StatisticsRange } from '../presentation/statistics/StatisticsPeriod';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
+import { DateRangeFields } from './FormFieldContainer';
 
 const RING_SIZE = 144;
 const RING_CENTER = RING_SIZE / 2;
@@ -1049,31 +1050,25 @@ export struct StatisticsPage {
         .fontColor($r('app.color.xq_font_primary')).width('100%')
       Text($r('app.string.stat_42')).fontSize('12fp')
         .fontColor($r('app.color.xq_font_secondary')).width('100%')
-      Row({ space: 12 }) {
-        Column({ space: 6 }) {
-          Text($r('app.string.bill_4')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-          Button(this.customStart.replace(/-/g, '/'), { type: ButtonType.Normal }).width('100%').height(48)
-            .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
-            .backgroundColor($r('app.color.xq_app_surface_page')).id('statistics-custom-start')
-            .onClick(() => { this.pickCustomDate(true); })
-        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-        Column({ space: 6 }) {
-          Text($r('app.string.bill_5')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-          Button(this.customEnd.replace(/-/g, '/'), { type: ButtonType.Normal }).width('100%').height(48)
-            .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
-            .backgroundColor($r('app.color.xq_app_surface_page')).id('statistics-custom-end')
-            .onClick(() => { this.pickCustomDate(false); })
-        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      }.width('100%')
+      DateRangeFields({
+        startLabel: I18nText.get($r('app.string.bill_4')),
+        endLabel: I18nText.get($r('app.string.bill_5')),
+        startText: this.customStart,
+        endText: this.customEnd,
+        startFieldId: 'statistics-custom-start',
+        endFieldId: 'statistics-custom-end',
+        onPickStart: () => { this.pickCustomDate(true); },
+        onPickEnd: () => { this.pickCustomDate(false); }
+      })
       if (this.customError.length > 0) {
         Text(this.customError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
       }
       Row({ space: 12 }) {
-        Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
-          .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_page'))
+        Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(48)
+          .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
           .onClick(() => { this.showSheet = false; })
-        Button($r('app.string.stat_43'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
-          .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).id('statistics-custom-apply')
+        Button($r('app.string.stat_43'), { type: ButtonType.Capsule }).layoutWeight(1).height(48)
+          .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).id('statistics-custom-apply')
           .onClick(() => { this.applyCustomRange(); })
       }.width('100%')
     }.padding(24).width('100%').height('100%')

@@ -1,3 +1,5 @@
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { CurrencyProfile, CurrencyFlagChoice, ManualCurrencyRate, currencyProfiles, currencySettings,
   BUILTIN_CURRENCY_CODES, configuredFlag, validManualRate } from '../core/money/CurrencySettings';
@@ -9,6 +11,7 @@ import { ExchangeRateField } from './ExchangeRateField';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
+import { SearchField } from './FormFieldContainer';
 
 @Component
 export struct CurrencyManagerSheet {
@@ -32,6 +35,7 @@ export struct CurrencyManagerSheet {
   @State private revision: number = 0;
   @State private flagColumns: number = 4;
   @State private focusedField: string = '';
+  @State private bottomInset: number = 0;
   private original: CurrencyProfile | undefined = undefined;
   private alive: boolean = false;
   private readonly selectionVersions: Map<string, number> = new Map();
@@ -40,8 +44,21 @@ export struct CurrencyManagerSheet {
     this.alive = true; this.profiles = currencyProfiles();
     const target = this.profiles.find((item: CurrencyProfile) => item.code === this.initialTarget);
     if (target !== undefined) { this.edit(target, true); }
+    this.measureBottomInset();
   }
   aboutToDisappear(): void { this.alive = false; }
+  private async measureBottomInset(): Promise<void> {
+    this.bottomInset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      this.bottomInset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) {
+      Diag.error('CurrencyManagerSheet.measureBottomInset', error as Error);
+    }
+  }
   private setMode(mode: string): void {
     if (mode === this.mode) { return; }
     this.mode = mode; this.onModeChanged(mode);
@@ -196,13 +213,12 @@ export struct CurrencyManagerSheet {
       onAccept: (value: TextPickerResult) => { const index = typeof value.index === 'number' ? value.index : value.index[0]; this.minorDigits = index.toString(); } });
   }
   @Builder
-  private fieldLabel(label: string, locked: boolean = false) {
-    Row() {
-      Text(label).fontSize('13fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-      Blank()
-      if (locked) { Text($r('app.string.curr_15')).fontSize('11fp').fontColor($r('app.color.xq_font_tertiary')) }
-    }.width('100%')
+  private inlineLabel(label: string) {
+    // Fixed label column so every field's control starts at the same x regardless of label length.
+    Text(label).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width(72)
+      .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
   }
+
   @Builder
   private back() {
     if (this.showBack()) {
@@ -214,9 +230,8 @@ export struct CurrencyManagerSheet {
   }
   @Builder
   private management() {
-    Search({ value: this.keyword, placeholder: $r('app.string.curr_17') }).height(40)
-      .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-      .backgroundColor($r('app.color.xq_app_surface_keyboard')).onChange((value: string) => { this.keyword = value; })
+    SearchField({ value: this.keyword, placeholder: I18nText.get($r('app.string.curr_17')),
+      onChange: (value: string) => { this.keyword = value; } })
     Button($r('app.string.curr_18')).stateEffect(false).width('100%').height(44).backgroundColor($r('app.color.xq_exchange_currency_card_background'))
       .fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working).onClick(() => { this.edit(undefined); })
     List({ space: 8 }) {
@@ -251,6 +266,7 @@ export struct CurrencyManagerSheet {
         }
       }, (profile: CurrencyProfile) => this.profileKey(profile))
     }.width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      .contentEndOffset(16 + this.bottomInset)
       .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
   }
   @Builder
@@ -258,58 +274,70 @@ export struct CurrencyManagerSheet {
     Scroll() {
       Column({ space: 20 }) {
         if (this.mode === 'edit') {
-          Column({ space: 8 }) {
-            this.fieldLabel(I18nText.get($r('app.string.curr_22')), this.original !== undefined)
+          Row({ space: 12 }) {
+            this.inlineLabel(I18nText.get($r('app.string.curr_22')))
             if (this.original !== undefined) {
-              Text(this.code).fontSize('16fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-                .height(48).padding({ left: 14, right: 14 })
-                .backgroundColor($r('app.color.xq_exchange_form_readonly_background')).border({ width: 1, color: $r('app.color.xq_exchange_form_readonly_border') }).borderRadius(12)
+              Row({ space: 8 }) {
+                Text(this.code).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+                Image($r('app.media.lucide_lock1')).width(14).height(14)
+                  .fillColor($r('app.color.xq_font_tertiary')).draggable(false)
+              }.layoutWeight(1).height(48).padding({ left: 14, right: 14 })
+                .backgroundColor($r('app.color.xq_exchange_form_readonly_background'))
+                .border({ width: 1, color: $r('app.color.xq_exchange_form_readonly_border') }).borderRadius(12)
             } else {
-              TextInput({ text: this.code, placeholder: $r('app.string.curr_23') }).maxLength(3).fontSize('16fp').height(48)
+              TextInput({ text: this.code, placeholder: $r('app.string.curr_23') }).maxLength(3).fontSize('14fp').height(48)
+                .layoutWeight(1)
                 .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
                 .backgroundColor($r('app.color.xq_exchange_form_field_background')).caretColor($r('app.color.xq_brand'))
                 .padding({ left: 14, right: 14 }).border({ width: 1, color: this.fieldBorder('code') }).borderRadius(12)
                 .enabled(!this.working).onChange((value: string) => { this.code = value.toUpperCase(); })
                 .onFocus(() => { this.focusedField = 'code'; }).onBlur(() => { this.focusedField = ''; }).id('currency-code')
             }
-          }.width('100%')
-          Column({ space: 8 }) {
-            this.fieldLabel(I18nText.get($r('app.string.curr_24')))
-            TextInput({ text: this.name, placeholder: $r('app.string.curr_25') }).maxLength(40).fontSize('16fp').height(48)
+          }.width('100%').alignItems(VerticalAlign.Center)
+          Row({ space: 12 }) {
+            this.inlineLabel(I18nText.get($r('app.string.curr_24')))
+            TextInput({ text: this.name, placeholder: $r('app.string.curr_25') }).maxLength(40).fontSize('14fp').height(48)
+              .layoutWeight(1)
               .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
               .backgroundColor($r('app.color.xq_exchange_form_field_background')).caretColor($r('app.color.xq_brand'))
               .padding({ left: 14, right: 14 }).border({ width: 1, color: this.fieldBorder('name') }).borderRadius(12)
               .enabled(!this.working).onChange((value: string) => { this.name = value; })
               .onFocus(() => { this.focusedField = 'name'; }).onBlur(() => { this.focusedField = ''; }).id('currency-name')
-          }.width('100%')
-          Column({ space: 8 }) {
-            this.fieldLabel(I18nText.get($r('app.string.curr_26')))
-            TextInput({ text: this.symbol, placeholder: $r('app.string.curr_27') }).maxLength(12).fontSize('16fp').height(48)
+          }.width('100%').alignItems(VerticalAlign.Center)
+          Row({ space: 12 }) {
+            this.inlineLabel(I18nText.get($r('app.string.curr_26')))
+            TextInput({ text: this.symbol, placeholder: $r('app.string.curr_27') }).maxLength(12).fontSize('14fp').height(48)
+              .layoutWeight(1)
               .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
               .backgroundColor($r('app.color.xq_exchange_form_field_background')).caretColor($r('app.color.xq_brand'))
               .padding({ left: 14, right: 14 }).border({ width: 1, color: this.fieldBorder('symbol') }).borderRadius(12)
               .enabled(!this.working).onChange((value: string) => { this.symbol = value; })
               .onFocus(() => { this.focusedField = 'symbol'; }).onBlur(() => { this.focusedField = ''; }).id('currency-symbol')
-          }.width('100%')
-          Column({ space: 8 }) {
-            this.fieldLabel(I18nText.get($r('app.string.curr_28')), this.original !== undefined)
+          }.width('100%').alignItems(VerticalAlign.Center)
+          Row({ space: 12 }) {
+            this.inlineLabel(I18nText.get($r('app.string.curr_28')))
             if (this.original !== undefined) {
-              Text(this.minorDigits + I18nText.get($r('app.string.curr_29'))).fontSize('16fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-                .height(48).padding({ left: 14, right: 14 })
-                .backgroundColor($r('app.color.xq_exchange_form_readonly_background')).border({ width: 1, color: $r('app.color.xq_exchange_form_readonly_border') }).borderRadius(12)
+              Row({ space: 8 }) {
+                Text(this.minorDigits + I18nText.get($r('app.string.curr_29'))).fontSize('14fp')
+                  .fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+                Image($r('app.media.lucide_lock1')).width(14).height(14)
+                  .fillColor($r('app.color.xq_font_tertiary')).draggable(false)
+              }.layoutWeight(1).height(48).padding({ left: 14, right: 14 })
+                .backgroundColor($r('app.color.xq_exchange_form_readonly_background'))
+                .border({ width: 1, color: $r('app.color.xq_exchange_form_readonly_border') }).borderRadius(12)
             } else {
               Button({ type: ButtonType.Normal, stateEffect: false }) {
                 Row() {
-                  Text(this.minorDigits + I18nText.get($r('app.string.curr_29'))).fontSize('16fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
+                  Text(this.minorDigits + I18nText.get($r('app.string.curr_29'))).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
                   Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
                 }.width('100%')
-              }.width('100%').height(48).padding({ left: 14, right: 14 })
+              }.layoutWeight(1).height(48).padding({ left: 14, right: 14 })
                 .backgroundColor($r('app.color.xq_exchange_form_field_background')).border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
                 .enabled(!this.working).onClick(() => { this.chooseMinorDigits(); }).id('currency-scale-picker')
             }
-          }.width('100%')
-          Column({ space: 8 }) {
-            this.fieldLabel(I18nText.get($r('app.string.curr_30')))
+          }.width('100%').alignItems(VerticalAlign.Center)
+          Row({ space: 12 }) {
+            this.inlineLabel(I18nText.get($r('app.string.curr_30')))
             Button({ type: ButtonType.Normal, stateEffect: false }) {
               Row({ space: 10 }) {
                 if (regionFlag(this.region) !== undefined) {
@@ -320,19 +348,21 @@ export struct CurrencyManagerSheet {
                 Text($r('app.string.curr_32')).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
                 Image($r('app.media.lucide_chevron_right1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
               }.width('100%')
-            }.width('100%').height(52).padding({ left: 14, right: 14 })
+            }.layoutWeight(1).height(48).padding({ left: 14, right: 14 })
               .backgroundColor($r('app.color.xq_exchange_form_field_background')).border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
               .enabled(!this.working).onClick(() => { this.keyword = ''; this.setMode('flags'); }).id('currency-flag-picker')
-          }.width('100%')
+          }.width('100%').alignItems(VerticalAlign.Center)
         }
         if (this.code !== this.baseCode) {
-          Column({ space: 8 }) {
-            this.fieldLabel(I18nText.get($r('app.string.curr_33')))
-            Text('1 ' + this.baseCode + I18nText.get($r('app.string.curr_34')) + (this.code || I18nText.get($r('app.string.curr_35'))) + I18nText.get($r('app.string.curr_36')))
-              .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            ExchangeRateField({ value: $rate, disabled: this.working })
-            Text($r('app.string.curr_37')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-          }.width('100%')
+          Row({ space: 12 }) {
+            this.inlineLabel(I18nText.get($r('app.string.curr_33')))
+            Column({ space: 6 }) {
+              Text('1 ' + this.baseCode + I18nText.get($r('app.string.curr_34')) + (this.code || I18nText.get($r('app.string.curr_35'))) + I18nText.get($r('app.string.curr_36')))
+                .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              ExchangeRateField({ value: $rate, disabled: this.working })
+              Text($r('app.string.curr_37')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+          }.width('100%').alignItems(VerticalAlign.Top)
         }
         Button(this.working ? $r('app.string.accksort_9') : this.mode === 'rate' ? $r('app.string.curr_38') : $r('app.string.curr_39')).stateEffect(false).width('100%').height(46)
           .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White).enabled(!this.working).onClick(() => { this.save(); })
@@ -347,13 +377,13 @@ export struct CurrencyManagerSheet {
       }.width('100%').padding(12).justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
         .borderRadius(16).backgroundColor($r('app.color.xq_exchange_form_panel_background'))
     }.width('100%').layoutWeight(1).align(Alignment.TopStart).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      .padding({ bottom: 16 + this.bottomInset })
       .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
   }
   @Builder
   private flagPicker() {
-    Search({ value: this.keyword, placeholder: $r('app.string.curr_42') }).height(40)
-      .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-      .backgroundColor($r('app.color.xq_app_surface_keyboard')).onChange((value: string) => { this.keyword = value; })
+    SearchField({ value: this.keyword, placeholder: I18nText.get($r('app.string.curr_42')),
+      onChange: (value: string) => { this.keyword = value; } })
     Button({ type: ButtonType.Normal, stateEffect: false }) {
       Row({ space: 12 }) {
         Text(this.code || 'ABC').fontSize('12fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_secondary'))
@@ -379,6 +409,7 @@ export struct CurrencyManagerSheet {
         }.height(72)
       }, (flag: RegionFlag) => flag.region)
     }.columnsTemplate(gridColumnsTemplate(this.flagColumns)).columnsGap(8).rowsGap(8).width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      .padding({ bottom: 16 + this.bottomInset })
       .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
       .onAreaChange((_old: Area, area: Area) => { const ui = this.getUIContext(); this.flagColumns = adaptiveColumns(Number(area.width),64,8,8,ui.fp2px(12)/ui.vp2px(12)); })
   }
@@ -392,7 +423,8 @@ export struct CurrencyManagerSheet {
       if (this.mode === 'list') { this.management() }
       else if (this.mode === 'flags') { this.flagPicker() }
       else { this.editor() }
-    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 16 })
+    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 0 })
       .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 }

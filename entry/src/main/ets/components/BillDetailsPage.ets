@@ -15,6 +15,7 @@ import { Money } from '../core/money/Money';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { ApiInfo } from '../utils/ApiInfo';
 import { I18nText } from '../utils/I18nText';
+import { DateRangeFields } from './FormFieldContainer';
 
 const TITLE_SEARCH_ID = 'bill-details-title-search';
 
@@ -111,7 +112,7 @@ export struct BillDetailsPage {
     this.getUIContext().showDatePickerDialog({ selected: parseLocalDate(start ? this.draftStart : this.draftEnd),
       selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
       acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
-      cancelButtonStyle: { fontColor: $r('app.color.xq_font_secondary') },
+      cancelButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
       onDateAccept: (date: Date) => {
         if (!this.active || !this.isFlow() || !this.showRangeSheet) { return; }
         if (start) { this.draftStart = localDate(date); } else { this.draftEnd = localDate(date); }
@@ -122,21 +123,15 @@ export struct BillDetailsPage {
     Column({ space: 20 }) {
       Text($r('app.string.bill_3')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
         .width('100%').padding({ right: 48 })
-      Row({ space: 12 }) {
-        Column({ space: 8 }) {
-          Text($r('app.string.bill_4')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-          Button(this.draftStart.replace(/-/g, '/')).fontSize('14fp').height(44).width('100%')
-            .backgroundColor($r('app.color.xq_app_surface_card')).fontColor($r('app.color.xq_font_primary'))
-            .onClick(() => { this.pickRangeDate(true); })
-        }.layoutWeight(1)
-        Column({ space: 8 }) {
-          Text($r('app.string.bill_5')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-          Button(this.draftEnd.replace(/-/g, '/')).fontSize('14fp').height(44).width('100%')
-            .backgroundColor($r('app.color.xq_app_surface_card')).fontColor($r('app.color.xq_font_primary'))
-            .onClick(() => { this.pickRangeDate(false); })
-        }.layoutWeight(1)
-      }.width('100%')
-      Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(44)
+      DateRangeFields({
+        startLabel: I18nText.get($r('app.string.bill_4')),
+        endLabel: I18nText.get($r('app.string.bill_5')),
+        startText: this.draftStart,
+        endText: this.draftEnd,
+        onPickStart: () => { this.pickRangeDate(true); },
+        onPickEnd: () => { this.pickRangeDate(false); }
+      })
+      Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(48)
         .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
         .onClick(() => {
           this.flowPeriod = currentRange('custom', new Date(), this.draftStart, this.draftEnd);

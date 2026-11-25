@@ -61,6 +61,17 @@
 
 顶部36和底部28为设备参考，原生开发需结合窗口安全区和Navigation/TabBar的系统布局处理，避免机械叠加状态栏、导航栏与自定义留白。现有SVG保留模拟系统栏；首页TabBar在零系统inset的844vp画板中实测左右16、底部28。不能把这个绝对坐标直接搬到所有真机。原生安全区、软键盘与文字放大需接入后验证。
 
+## 系统安全区与沉浸
+
+安全区不是间距 Token：状态栏、导航条高度由系统和窗口决定，不能写死成固定的 16／28 vp，也不能在固定留白上再叠加。
+
+- 页面与子页面：根视图同时处理顶部系统布局安全区和上下系统安全区，内容不顶进状态栏；标题材质按 HDS 沉浸配置，见 [表单、Sheet 与子页面规范](../forms-sheets-subpages.md) 的「HDS 子页面的固定做法」。
+- Sheet：根内容 `padding({ bottom: 0 })` 并 `expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])`，背景连续覆盖手势条；末尾留白放到滚动容器的末尾偏移，List 用 `contentEndOffset(16 + 实测导航条高度)`。列表不能直接贴底，也不在根容器保留固定 bottom padding。
+- 导航条高度在每次打开前读取 `window.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR)` 并 px 转 vp；读取失败回退 0，保留 16 vp 基础间距；旋转或窗口变化后重新读取。
+- 完整实现约定见 [表单、Sheet 与子页面规范](../forms-sheets-subpages.md) 的「底部手势区」条目，参考实现 `ExpenseEditor.currencyPicker` / `measureCurrencyBottomInset`。
+
+已按此实现的：ExpenseEditor 的币种、账户与转账用途列表，LedgerExportPage 的账户选择 Sheet。其它既有 Sheet 尚未逐个复核。
+
 ## 文件与开发使用
 
 - layout.tokens.json：官方基础Token及明确vp单位。

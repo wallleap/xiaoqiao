@@ -10,6 +10,7 @@ import { categoryIcon, categoryIconKey } from '../presentation/ledger/CategoryIc
 import { COLORFUL_CATEGORY_ICONS, ColorfulCategoryIcon } from '../presentation/ledger/ColorfulCategoryIcons';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
+import { FormFieldContainer, FieldChevron, InlineFieldLabel } from './FormFieldContainer';
 
 const CATEGORY_PARENT_ID = 'category-parent';
 
@@ -53,6 +54,8 @@ export struct CategoryManagementPage {
   private readonly rowGap: number = 12;
   @State private showArchived: boolean = false;
   @State @Watch('kindSelectionChanged') private kindSelection: number[] = [0];
+  @State private focusedParent: boolean = false;
+  @State private focusedName: boolean = false;
   @State private kindOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
     buttons: [{ text: $r('app.string.bill_29') }, { text: $r('app.string.bill_30') }] as ItemRestriction<SegmentButtonTextItem>,
     fontSize: '13fp', selectedFontSize: '13fp',
@@ -369,39 +372,41 @@ export struct CategoryManagementPage {
     return options;
   }
 
+  private parentMenuOptions(): MenuOptions {
+    const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
+      options.systemMaterial = this.sheetMaterial;
+    }
+    return options;
+  }
+
+  @Builder
+  private parentMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.catmgmt_5') })
+        .contentFontColor(this.parentId.length === 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .selected(this.parentId.length === 0)
+        .onClick(() => { this.parentId = ''; })
+      ForEach(this.parentChoices(), (item: CategoryProfile) => {
+        MenuItem({ content: this.categoryPath(item) })
+          .contentFontColor(this.parentId === item.id ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+          .selected(this.parentId === item.id)
+          .onClick(() => { this.parentId = item.id; })
+      }, (item: CategoryProfile) => item.id)
+    }
+  }
+
   @Builder
   private parentSelect() {
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) {
-          Select(this.parentSelectOptions())
-            .selected(this.parentId.length === 0 ? 0 : Math.max(0, this.parentChoices().findIndex((item: CategoryProfile) => item.id === this.parentId) + 1))
-            .value(this.selectedParentLabel()).font({ size: '14fp' }).height(44)
-            .constraintSize({ maxWidth: '100%' }).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-            .fontColor($r('app.color.xq_font_primary')).optionFontColor($r('app.color.xq_font_primary'))
-            .selectedOptionFontColor($r('app.color.xq_font_emphasize')).selectedOptionFont({ size: '14fp', weight: FontWeight.Medium })
-            .menuAlign(MenuAlignType.START).selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary')).id(CATEGORY_PARENT_ID)
-            .menuSystemMaterial(this.sheetMaterial)
-            .onSelect((index: number) => { this.parentId = index === 0 ? '' : this.parentChoices()[index - 1]?.id || ''; })
-      } else {
-          Select(this.parentSelectOptions())
-            .selected(this.parentId.length === 0 ? 0 : Math.max(0, this.parentChoices().findIndex((item: CategoryProfile) => item.id === this.parentId) + 1))
-            .value(this.selectedParentLabel()).font({ size: '14fp' }).height(44)
-            .constraintSize({ maxWidth: '100%' }).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-            .fontColor($r('app.color.xq_font_primary')).optionFontColor($r('app.color.xq_font_primary'))
-            .selectedOptionFontColor($r('app.color.xq_font_emphasize')).selectedOptionFont({ size: '14fp', weight: FontWeight.Medium })
-            .menuAlign(MenuAlignType.START).selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary')).id(CATEGORY_PARENT_ID)
-            .onSelect((index: number) => { this.parentId = index === 0 ? '' : this.parentChoices()[index - 1]?.id || ''; })
+    Button({ type: ButtonType.Normal, stateEffect: false }) {
+      FormFieldContainer({ variant: 'sheet', mode: 'edit', focused: this.focusedParent, fieldHeight: 48 }) {
+        Row() {
+          Text(this.selectedParentLabel()).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).layoutWeight(1)
+          FieldChevron()
+        }.width('100%')
       }
-    } else {
-        Select(this.parentSelectOptions())
-          .selected(this.parentId.length === 0 ? 0 : Math.max(0, this.parentChoices().findIndex((item: CategoryProfile) => item.id === this.parentId) + 1))
-          .value(this.selectedParentLabel()).font({ size: '14fp' }).height(44)
-          .constraintSize({ maxWidth: '100%' }).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-          .fontColor($r('app.color.xq_font_primary')).optionFontColor($r('app.color.xq_font_primary'))
-          .selectedOptionFontColor($r('app.color.xq_font_emphasize')).selectedOptionFont({ size: '14fp', weight: FontWeight.Medium })
-          .menuAlign(MenuAlignType.START).selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary')).id(CATEGORY_PARENT_ID)
-          .onSelect((index: number) => { this.parentId = index === 0 ? '' : this.parentChoices()[index - 1]?.id || ''; })
-    }
+    }.layoutWeight(1).enabled(!this.busy).backgroundColor(Color.Transparent).border({ width: 0 })
+    .bindMenu(this.parentMenu, this.parentMenuOptions())
   }
 
   @Builder
@@ -417,14 +422,22 @@ export struct CategoryManagementPage {
           onChange: (selected: number[]) => { this.kindSelection = [selected[0] === 1 ? 1 : 0]; this.kind = selected[0] === 1 ? 'income' : 'expense'; this.parentId = ''; this.browsingParentId = ''; }
         }).width(240).id('category-kind')
       }
-      TextInput({ text: this.name, placeholder: $r('app.string.catmgmt_26') }).fontSize('16fp').height(48).maxLength(20)
-        .borderRadius(12).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-        .id('category-name').onChange((value: string) => { this.name = value; this.error = ''; })
-      Text($r('app.string.catmgmt_27')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      Row() {
+      Row({ space: 12 }) {
+        InlineFieldLabel({ label: I18nText.get($r('app.string.catmgmt_26')) })
+        TextInput({ text: this.name }).layoutWeight(1).height(48)
+          .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
+          .maxLength(20).id('category-name').padding({ left: 14, right: 14 })
+          .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+          .border({ width: 1, color: this.focusedName ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
+          .borderRadius(12)
+          .onFocus(() => { this.focusedName = true; }).onBlur(() => { this.focusedName = false; })
+          .onChange((value: string) => { this.name = value; this.error = ''; })
+      }.width('100%').alignItems(VerticalAlign.Center)
+      Row({ space: 12 }) {
+        InlineFieldLabel({ label: I18nText.get($r('app.string.catmgmt_27')) })
         this.parentSelect()
-      }.width('100%').justifyContent(FlexAlign.Start)
-      Text($r('app.string.coverpick_5')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      }.width('100%').alignItems(VerticalAlign.Center)
+      Text($r('app.string.coverpick_5')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       Grid() {
         ForEach(COLORFUL_CATEGORY_ICONS, (option: ColorfulCategoryIcon) => {
           GridItem() {
@@ -507,11 +520,9 @@ export struct CategoryManagementPage {
 
   build() {
     HdsNavigation() {
-      Scroll(this.scroller) {
+      Column() {
+        Scroll(this.scroller) {
         Column({ space: 12 }) {
-          Button(this.browsingParentId.length > 0 ? $r('app.string.catmgmt_36') : $r('app.string.catmgmt_22'), { type: ButtonType.Capsule }).width('100%').height(46).fontSize('15fp')
-            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.interactionLocked())
-            .id('category-create').onClick(() => { this.beginCreate(); })
           if (this.loading) {
             Text($r('app.string.catmgmt_37')).fontSize('14fp').padding(24)
           } else if (this.visibleRows().length === 0) {
@@ -548,10 +559,18 @@ export struct CategoryManagementPage {
               .enabled(!this.interactionLocked()).onClick(() => { this.load(); }).id('category-refresh')
           }
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
-      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+      }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .scrollable(this.draggedId.length > 0 ? ScrollDirection.None : ScrollDirection.Vertical)
         .onAreaChange((_old: Area, area: Area) => { this.viewportTop = Number(area.globalPosition.y); this.viewportHeight = Number(area.height); })
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        Row() {
+          Button(this.browsingParentId.length > 0 ? $r('app.string.catmgmt_36') : $r('app.string.catmgmt_22'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('15fp')
+            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.interactionLocked())
+            .id('category-create').onClick(() => { this.beginCreate(); })
+        }.width('100%').constraintSize({ maxWidth: 640 })
+          .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+          .zIndex(1)
+      }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: this.browsingTitle() }, stackBuilder: (): void => { this.kindAction(); }, divider: { showType: DividerShowType.OFF },

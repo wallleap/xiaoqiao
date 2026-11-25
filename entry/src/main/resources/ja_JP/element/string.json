@@ -6175,6 +6175,18 @@
     { "name": "settings_week_sunday", "value": "日曜日" },
     { "name": "common_1", "value": "。" },
     { "name": "common_2", "value": "。" },
-    { "name": "common_3", "value": "・" }
+    { "name": "common_3", "value": "・" },
+    { "name": "export_books_all", "value": "すべての帳簿" },
+    { "name": "export_books_count", "value": "%1$d 冊の帳簿を選択中" },
+    { "name": "export_books_multiple", "value": "複数の帳簿" },
+    { "name": "export_range_month", "value": "今月" },
+    { "name": "export_range_last_month", "value": "先月" },
+    { "name": "export_range_quarter", "value": "今四半期" },
+    { "name": "export_range_year", "value": "今年" },
+    { "name": "export_select_all", "value": "すべて選択" },
+    { "name": "export_clear_all", "value": "すべて解除" },
+    { "name": "export_invert_selection", "value": "反転" },
+    { "name": "export_accounts_count", "value": "%1$d 件の口座を選択中" },
+    { "name": "editor_currency_rate", "value": "レート %1$s" }
   ]
 }

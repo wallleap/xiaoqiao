@@ -2,6 +2,7 @@ import { BOOK_PALETTES, BookPalette } from '../domain/model/BookCoverCatalog';
 import { BOOK_ICON_CHOICES, BookIconChoice, bookCoverColors } from '../presentation/books/BookCoverResources';
 import { BookCoverBadge } from './BookCoverBadge';
 import { I18nText } from '../utils/I18nText';
+import { SearchField } from './FormFieldContainer';
 
 @Component
 export struct BookCoverPicker {
@@ -57,10 +58,8 @@ export struct BookCoverPicker {
         }, (palette: BookPalette) => palette.key)
       }.width('100%')
       Text($r('app.string.coverpick_5')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      Search({ value: this.query, placeholder: $r('app.string.coverpick_6') })
-        .height(40).textFont({ size: '12fp' }).placeholderFont({ size: '12fp' })
-        .backgroundColor($r('app.color.xq_app_surface_keyboard')).enabled(!this.disabled)
-        .onChange((value: string) => { this.query = value; this.shown = 48; })
+      SearchField({ value: this.query, placeholder: I18nText.get($r('app.string.coverpick_6')), variant: 'page',
+        disabled: this.disabled, onChange: (value: string) => { this.query = value; this.shown = 48; } })
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(this.icons().slice(0, this.shown), (icon: BookIconChoice) => {
           Column() {

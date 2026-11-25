@@ -6,6 +6,7 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TAG_COLORS, TagProfile, isCustomTagColor } from '../domain/model/TagProfile';
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
 import { I18nText } from '../utils/I18nText';
+import { InlineFieldLabel } from './FormFieldContainer';
 
 const TAG_CREATE_ID = 'tag-create';
 
@@ -133,14 +134,16 @@ export struct TagManagementPage {
     Column({ space: 16 }) {
       Text(this.editing === undefined ? $r('app.string.tag_8') : $r('app.string.tag_9')).fontSize('20fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ right: 40 })
-      Text($r('app.string.tag_10')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      TextInput({ text: this.name, placeholder: $r('app.string.tag_11') }).width('100%').fontSize('16fp').height(52).maxLength(20)
-        .fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
-        .placeholderColor($r('app.color.xq_font_tertiary')).padding({ left: 16, right: 16 })
-        .caretColor($r('app.color.xq_brand')).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page'))
-        .border({ width: 1, color: this.nameFocused ? $r('app.color.xq_brand') : Color.Transparent })
-        .onFocus(() => { this.nameFocused = true; }).onBlur(() => { this.nameFocused = false; })
-        .id('tag-name').onChange((value: string) => { this.name = value; this.error = ''; })
+      Row({ space: 12 }) {
+        InlineFieldLabel({ label: I18nText.get($r('app.string.tag_10')) })
+        TextInput({ text: this.name, placeholder: $r('app.string.tag_11') }).layoutWeight(1).fontSize('14fp').height(48).maxLength(20)
+          .fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
+          .placeholderColor($r('app.color.xq_font_tertiary')).padding({ left: 14, right: 14 })
+          .caretColor($r('app.color.xq_brand')).borderRadius(12).backgroundColor($r('app.color.xq_exchange_form_field_background'))
+          .border({ width: 1, color: this.nameFocused ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
+          .onFocus(() => { this.nameFocused = true; }).onBlur(() => { this.nameFocused = false; })
+          .id('tag-name').onChange((value: string) => { this.name = value; this.error = ''; })
+      }.width('100%').alignItems(VerticalAlign.Center)
       Text($r('app.string.nature_21')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
         if (ApiInfo.isLightSenseApiAvailable()) {
@@ -171,8 +174,9 @@ export struct TagManagementPage {
       }.width('100%')
       if (!this.nativeColorPickerAvailable()) {
         TextInput({ text: isCustomTagColor(this.colorKey) ? this.colorKey : '', placeholder: $r('app.string.tag_14') })
-          .width('100%').height(44).maxLength(7).fontSize('14fp').borderRadius(12)
-          .backgroundColor($r('app.color.xq_app_surface_page'))
+          .width('100%').height(48).maxLength(7).fontSize('14fp').placeholderFont({ size: '14fp' }).padding({ left: 14, right: 14 }).borderRadius(12)
+          .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+          .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
           .onChange((value: string) => { if (isCustomTagColor(value)) { this.acceptPickedColor(value); } })
       }
       if (this.error.length > 0) {
@@ -191,7 +195,8 @@ export struct TagManagementPage {
 
   build() {
     HdsNavigation() {
-      Scroll(this.scroller) {
+      Column() {
+        Scroll(this.scroller) {
         Column({ space: 16 }) {
           Text($r('app.string.tag_15')).fontSize('12fp')
             .fontColor($r('app.color.xq_font_secondary')).width('100%')
@@ -199,12 +204,6 @@ export struct TagManagementPage {
             Text($r('app.string.tag_16')).fontSize('16fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_primary'))
             Text(I18nText.format($r('app.string.catmgmt_count'), this.values.length)).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).margin({ left: 8 })
-            Blank()
-            if (this.values.length > 0) {
-              Button($r('app.string.tag_17')).height(40).padding({ left: 8, right: 0 }).fontSize('14fp')
-                .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent).enabled(!this.busy)
-                .id(TAG_CREATE_ID).onClick(() => { this.beginCreate(); })
-            }
           }.width('100%')
           if (this.loading) {
             Text($r('app.string.adjhist_7')).fontSize('14fp').padding(24)
@@ -216,9 +215,6 @@ export struct TagManagementPage {
               Image($r('app.media.lucide_tags1')).width(40).height(40).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
               Text($r('app.string.tag_18')).fontSize('16fp').fontColor($r('app.color.xq_font_primary'))
               Text($r('app.string.tag_19')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-              Button($r('app.string.tag_8'), { type: ButtonType.Capsule }).height(44).fontSize('14fp').margin({ top: 12 })
-                .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
-                .id(TAG_CREATE_ID).onClick(() => { this.beginCreate(); })
             }.width('100%').padding(32)
           } else {
             Column() {
@@ -243,8 +239,17 @@ export struct TagManagementPage {
             }.width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
           }
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
-      }.id('tag-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+      }.id('tag-scroll').width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        Row() {
+          Button($r('app.string.tag_8'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('15fp')
+            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+            .enabled(!this.busy && !this.loading)
+            .id(TAG_CREATE_ID).onClick(() => { this.beginCreate(); })
+        }.width('100%').constraintSize({ maxWidth: 640 })
+          .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+          .zIndex(1)
+      }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: $r('app.string.detail_34') }, divider: { showType: DividerShowType.OFF },

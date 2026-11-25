@@ -7,6 +7,7 @@ import { enabledCurrencies } from '../core/money/CurrencySettings';
 import { ExchangeRatesPage } from '../components/ExchangeRatesPage';
 import { BookCoverBadge } from '../components/BookCoverBadge';
 import { BookCoverPicker } from '../components/BookCoverPicker';
+import { SearchField } from '../components/FormFieldContainer';
 import { LedgerAttachmentDraft } from '../domain/model/LedgerAttachment';
 import { CategoryIconBadge } from '../components/CategoryIconBadge';
 import { AccountAvatar } from '../components/AccountAvatar';
@@ -131,6 +132,7 @@ struct Index {
   @State private bookManagement: boolean = false;
   @State private showBookManagement: boolean = false;
   @State private archivedBooksExpanded: boolean = false;
+  @State private bookBottomInset: number = 0;
   private readonly bookScroller: Scroller = new Scroller();
   private bookSelectionMaterial: SystemUiMaterial | undefined = undefined;
   private preparingBookSelectionMaterial: Promise<void> | undefined = undefined;
@@ -141,6 +143,9 @@ struct Index {
   @State private books: LedgerBook[] = [];
   @State private bookName: string = '';
   @State private bookCurrencyId: string = 'CNY';
+  @State private bookCurrencySearch: string = '';
+  @State private showBookCurrencySheet: boolean = false;
+  @State private bookNameFocused: boolean = false;
   @State private bookMonthStartDay: number = 1;
   @State private bookPalette: string = 'butter';
   @State private bookIcon: string = 'lucide_notebook_text1';
@@ -287,6 +292,7 @@ struct Index {
   private async openBookSheet(management: boolean = false): Promise<void> {
     this.bookManagement = management;
     this.archivedBooksExpanded = false;
+    await this.measureBookBottomInset();
     if (!management) { await this.prepareBookSelectionMaterial(); }
     if (this.preview) {
       this.books = [{ id: 'preview-book', name: I18nText.get($r('app.string.idx_8')), revision: 1, archived: false }];
@@ -303,6 +309,17 @@ struct Index {
       this.books = await this.workspace.books();
       this.showSelection = !management; this.showBookManagement = management;
     } catch (_) { this.notify(I18nText.get($r('app.string.idx_10'))); }
+  }
+
+  private async measureBookBottomInset(): Promise<void> {
+    this.bookBottomInset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      this.bookBottomInset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (_) { /* Keep the normal 16 vp list clearance if the window is unavailable. */ }
   }
 
   private prepareBookSelectionMaterial(): Promise<void> {
@@ -351,16 +368,38 @@ struct Index {
 
   private pickBookSetting(currency: boolean): void {
     if (this.bookBusy || (currency && this.editingBook?.currencyLocked)) { return; }
-    const choices = enabledCurrencies(this.bookCurrencyId);
+    if (currency) { this.bookCurrencySearch = ''; this.showBookCurrencySheet = true; return; }
     const days: string[] = []; for (let day = 1; day <= 31; day++) { days.push(I18nText.get($r('app.string.idx_12')) + day.toString() + I18nText.get($r('app.string.idx_13'))); }
-    this.getUIContext().showTextPickerDialog({       range: currency ? choices.map((item: CurrencyDefinition) => item.code + ' · ' + SeedNames.currency(item.code, item.name)) : days,
-      selected: currency ? Math.max(0, choices.findIndex((item: CurrencyDefinition) => item.code === this.bookCurrencyId)) : this.bookMonthStartDay - 1,
+    this.getUIContext().showTextPickerDialog({ range: days,
+      selected: this.bookMonthStartDay - 1,
       selectedTextStyle: { color: $r('app.color.xq_brand') }, acceptButtonStyle: { fontColor: $r('app.color.xq_brand') },
       onAccept: (result: TextPickerResult) => {
         const index = typeof result.index === 'number' ? result.index : result.index[0];
-        if (currency && index >= 0 && index < choices.length) { this.bookCurrencyId = choices[index].code; }
-        else if (!currency && index >= 0 && index < 31) { this.bookMonthStartDay = index + 1; }
+        if (index >= 0 && index < 31) { this.bookMonthStartDay = index + 1; }
       } });
+  }
+
+  private bookCurrencyChoices(): CurrencyDefinition[] {
+    const keyword = this.bookCurrencySearch.trim().toLowerCase();
+    return enabledCurrencies(this.bookCurrencyId).filter((item: CurrencyDefinition) => !keyword || (item.code + ' ' + item.name).toLowerCase().includes(keyword));
+  }
+
+  private bookCurrencySheetOptions(): SheetOptions {
+    const options: SheetOptions = { height: '75%', showClose: true, dragBar: false,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
+    if (ApiInfo.isLightSenseApiAvailable() && this.materialReady && !this.forceLegacyMaterials && this.bookSelectionMaterial !== undefined) {
+      options.systemMaterial = this.bookSelectionMaterial;
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_page');
+    }
+    return options;
+  }
+
+  private applyBookCurrency(currency: CurrencyDefinition): void {
+    if (this.bookBusy || this.editingBook?.currencyLocked) { return; }
+    this.bookCurrencyId = currency.code;
+    this.bookError = '';
+    this.showBookCurrencySheet = false;
   }
 
   private async switchBook(book: LedgerBook): Promise<void> {
@@ -726,6 +765,8 @@ struct Index {
     LedgerExportPage({
       workspace: this.workspace,
       monthKey: this.selectedMonth,
+      accountProfiles: this.accountError.length === 0 ? (this.accountOverview?.accounts || []) : [],
+      sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onClose: () => { this.showLedgerExport = false; }
     })
   }
@@ -2056,19 +2097,21 @@ struct Index {
   private bookEditorForm() {
     Column({ space: 20 }) {
       Column({ space: 8 }) {
-        Text($r('app.string.idx_113')).fontSize('13fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-        TextInput({ text: this.bookName, placeholder: $r('app.string.idx_114') }).height(48).fontSize('16fp')
+        Text($r('app.string.idx_113')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
+        TextInput({ text: this.bookName, placeholder: $r('app.string.idx_114') }).height(48).fontSize('14fp')
           .maxLength(40).fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
           .caretColor($r('app.color.xq_brand')).backgroundColor($r('app.color.xq_app_surface_card'))
-          .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
+          .padding({ left: 14, right: 14 })
+          .border({ width: 1, color: this.bookNameFocused ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') }).borderRadius(12)
           .enabled(!this.bookBusy).id('ledger-book-name').onChange((value: string) => { this.bookName = value; this.bookError = ''; })
+          .onFocus(() => { this.bookNameFocused = true; }).onBlur(() => { this.bookNameFocused = false; })
           .onSubmit(() => { this.saveBook(); })
       }.width('100%')
       Column({ space: 8 }) {
-        Text($r('app.string.idx_115')).fontSize('13fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
+        Text($r('app.string.idx_115')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
         Row({ space: 10 }) {
           CurrencyFlagBadge({ currencyCode: this.bookCurrencyId, flagWidth: 28 })
-          Text(this.bookCurrencyId + ' · ' + SeedNames.currency(this.bookCurrencyId, currencyDefinition(this.bookCurrencyId).name)).fontSize('16fp')
+          Text(this.bookCurrencyId + ' · ' + SeedNames.currency(this.bookCurrencyId, currencyDefinition(this.bookCurrencyId).name)).fontSize('14fp')
             .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           Image(this.editingBook?.currencyLocked ? $r('app.media.lucide_lock_keyhole1') : $r('app.media.lucide_chevron_down1')).draggable(false)
             .width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
@@ -2081,10 +2124,10 @@ struct Index {
           .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       }.width('100%')
       Column({ space: 8 }) {
-        Text($r('app.string.idx_121')).fontSize('13fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
+        Text($r('app.string.idx_121')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
         Button({ type: ButtonType.Normal, stateEffect: false }) {
           Row({ space: 10 }) {
-            Text(I18nText.get($r('app.string.idx_12')) + this.bookMonthStartDay.toString() + I18nText.get($r('app.string.idx_13'))).fontSize('16fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+            Text(I18nText.get($r('app.string.idx_12')) + this.bookMonthStartDay.toString() + I18nText.get($r('app.string.idx_13'))).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
             Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
           }.width('100%')
         }.width('100%').constraintSize({ minHeight: 48 }).padding(14)
@@ -2096,15 +2139,21 @@ struct Index {
       }.width('100%')
       BookCoverPicker({ paletteKey: $bookPalette, iconKey: $bookIcon, disabled: this.bookBusy,
         currentBook: this.editingBook !== undefined && this.editingBook.id === this.ledger?.bookId })
-      Row({ space: 12 }) {
-        Button($r('app.string.calib_9'), { type: ButtonType.Capsule, stateEffect: false }).layoutWeight(1).height(44).fontSize('14fp')
-          .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-          .enabled(!this.bookBusy).onClick(() => { this.backFromBookManagement(); })
-        Button(this.bookBusy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule, stateEffect: false }).layoutWeight(1).height(44).fontSize('14fp')
-          .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.bookBusy)
-          .id('ledger-book-save').onClick(() => { this.saveBook(); })
-      }.width('100%')
     }.width('100%').alignItems(HorizontalAlign.Start).id('ledger-book-editor-form')
+  }
+
+  @Builder
+  private bookEditorFooter() {
+    Row({ space: 12 }) {
+      Button($r('app.string.calib_9'), { type: ButtonType.Capsule, stateEffect: false }).layoutWeight(1).height(44).fontSize('14fp')
+        .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
+        .enabled(!this.bookBusy).onClick(() => { this.backFromBookManagement(); })
+      Button(this.bookBusy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule, stateEffect: false }).layoutWeight(1).height(44).fontSize('14fp')
+        .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.bookBusy)
+        .id('ledger-book-save').onClick(() => { this.saveBook(); })
+    }.width('100%').constraintSize({ maxWidth: 640 })
+      .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+      .zIndex(1)
   }
 
   @Builder
@@ -2113,13 +2162,15 @@ struct Index {
       ForEach(this.books.filter((book: LedgerBook) => !book.archived), (book: LedgerBook) => {
         this.bookRow(book)
       }, (book: LedgerBook) => book.id)
-      Button({ type: ButtonType.Normal, stateEffect: false }) {
-        Row({ space: 8 }) {
-          Image($r('app.media.lucide_plus1')).width(20).height(20).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
-          Text($r('app.string.idx_123')).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-        }.justifyContent(FlexAlign.Center)
-      }.width('100%').height(48).borderRadius(14).backgroundColor(this.bookManagement ? $r('app.color.xq_app_surface_card') : $r('app.color.xq_exchange_currency_card_background'))
-        .enabled(!this.bookBusy && !this.preview).id('ledger-book-new').onClick(() => { this.beginCreateBook(); })
+      if (!this.bookManagement) {
+        Button({ type: ButtonType.Normal, stateEffect: false }) {
+          Row({ space: 8 }) {
+            Image($r('app.media.lucide_plus1')).width(20).height(20).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
+            Text($r('app.string.idx_123')).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+          }.justifyContent(FlexAlign.Center)
+        }.width('100%').height(48).borderRadius(14).backgroundColor($r('app.color.xq_exchange_currency_card_background'))
+          .enabled(!this.bookBusy && !this.preview).id('ledger-book-new').onClick(() => { this.beginCreateBook(); })
+      }
       if (this.bookManagement && this.books.some((book: LedgerBook) => book.archived)) {
         Column() {
           Button({ type: ButtonType.Normal, stateEffect: false }) {
@@ -2150,18 +2201,77 @@ struct Index {
   }
 
   @Builder
+  private bookListFooter() {
+    Row() {
+      Button({ type: ButtonType.Normal, stateEffect: false }) {
+        Row({ space: 8 }) {
+          Image($r('app.media.lucide_plus1')).width(20).height(20).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
+          Text($r('app.string.idx_123')).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+        }.justifyContent(FlexAlign.Center)
+      }.width('100%').height(48).borderRadius(14).backgroundColor($r('app.color.xq_app_surface_card'))
+        .enabled(!this.bookBusy && !this.preview).id('ledger-book-new').onClick(() => { this.beginCreateBook(); })
+    }.width('100%').constraintSize({ maxWidth: 640 })
+      .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+      .zIndex(1)
+  }
+
+  @Builder
+  private bookCurrencySheet() {
+    Column({ space: 12 }) {
+      Text($r('app.string.editor_25')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
+        .width('100%').constraintSize({ minHeight: 40 }).padding({ right: 48 })
+      SearchField({ value: this.bookCurrencySearch, placeholder: I18nText.get($r('app.string.curr_17')),
+        fieldId: 'book-currency-search', onChange: (value: string) => { this.bookCurrencySearch = value; } })
+      if (this.bookCurrencyChoices().length === 0) {
+        Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      }
+      List({ space: 8 }) {
+        ForEach(this.bookCurrencyChoices(), (currency: CurrencyDefinition) => {
+          ListItem() {
+            Button({ type: ButtonType.Normal, stateEffect: true }) {
+              Row({ space: 12 }) {
+                CurrencyFlagBadge({ currencyCode: currency.code, flagWidth: 32 })
+                Column({ space: 4 }) {
+                  Text(SeedNames.currency(currency.code, currency.name)).fontSize('15fp')
+                    .fontWeight(this.bookCurrencyId === currency.code ? FontWeight.Medium : FontWeight.Regular)
+                    .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                  Text(currency.code).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+                }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+                if (this.bookCurrencyId === currency.code) {
+                  Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand')).draggable(false)
+                }
+              }.width('100%').constraintSize({ minHeight: 40 })
+            }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 })
+              .backgroundColor($r('app.color.xq_exchange_currency_card_background')).borderRadius(14)
+              .enabled(!this.bookBusy).accessibilityText(SeedNames.currency(currency.code, currency.name) + ' ' + currency.code +
+                (this.bookCurrencyId === currency.code ? I18nText.get($r('app.string.editor_26')) : ''))
+              .id('book-currency-' + currency.code).onClick(() => { this.applyBookCurrency(currency); })
+          }
+        }, (currency: CurrencyDefinition) => currency.code)
+      }.width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        .contentEndOffset(16 + this.bookBottomInset)
+        .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
+    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 0 }).justifyContent(FlexAlign.Start)
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+  }
+
+  @Builder
   private bookManagementPage() {
     HdsNavigation() {
-      Scroll(this.bookScroller) {
-        Column({ space: 16 }) {
-        if (this.bookEditing) { this.bookEditorForm() }
-        else { this.bookListContent() }
+      Column() {
+        Scroll(this.bookScroller) {
+          Column({ space: 16 }) {
+          if (this.bookEditing) { this.bookEditorForm() }
+          else { this.bookListContent() }
+          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
+        }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         if (this.bookError.length > 0) {
-          Text(this.bookError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').id('ledger-book-error')
+          Text(this.bookError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').constraintSize({ maxWidth: 640 })
+            .padding({ left: 16, right: 16, bottom: 8 }).id('ledger-book-error')
         }
-        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
-      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
-        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        if (this.bookEditing) { this.bookEditorFooter() } else { this.bookListFooter() }
+      }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: this.bookEditing ? (this.editingBook === undefined ? $r('app.string.idx_126') : $r('app.string.idx_109')) : $r('app.string.idx_127') },
@@ -2174,6 +2284,7 @@ struct Index {
       .backgroundColor($r('app.color.xq_app_surface_page'))
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]).id('book-management-page')
+      .bindSheet($$this.showBookCurrencySheet, this.bookCurrencySheet(), this.bookCurrencySheetOptions())
   }
 
   @Builder
@@ -2183,10 +2294,12 @@ struct Index {
         Text($r('app.string.idx_128')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
       }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
       Scroll() { this.bookListContent() }.layoutWeight(1).width('100%').align(Alignment.Top)
+        .padding({ bottom: 16 + this.bookBottomInset })
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
-    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 16 })
+    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 0 })
       .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start).id('ledger-book-sheet')
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 
   @Builder

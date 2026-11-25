@@ -12,6 +12,7 @@ import { ApiInfo } from '../utils/ApiInfo';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
+import { SearchField } from './FormFieldContainer';
 
 const BASE_SELECTOR_ID = 'exchange-base-selector';
 
@@ -202,11 +203,8 @@ export struct ExchangeRatesPage {
     Column({ space: 16 }) {
       Text($r('app.string.fx_9')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
         .width('100%').padding({ right: 48 })
-      Search({ value: this.baseKeyword, placeholder: $r('app.string.fx_10') }).height(40)
-        .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
-        .backgroundColor($r('app.color.xq_app_surface_card'))
-        .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
-        .onChange((value: string) => { this.baseKeyword = value; }).id('exchange-base-search')
+      SearchField({ value: this.baseKeyword, placeholder: I18nText.get($r('app.string.fx_10')), fieldId: 'exchange-base-search',
+        onChange: (value: string) => { this.baseKeyword = value; } })
       if (this.baseChoices().length === 0) {
         Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       }
@@ -300,10 +298,8 @@ export struct ExchangeRatesPage {
             this.baseSelector()
             Text('1 ' + this.baseCode + I18nText.get($r('app.string.fx_19'))).fontSize('20fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
             Text($r('app.string.fx_20')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            Search({ value: this.keyword, placeholder: $r('app.string.curr_17') }).height(44)
-              .backgroundColor($r('app.color.xq_app_surface_card')).textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
-              .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
-              .onChange((value: string) => { this.keyword = value; }).id('exchange-currency-search')
+            SearchField({ value: this.keyword, placeholder: I18nText.get($r('app.string.curr_17')), variant: 'page',
+              fieldId: 'exchange-currency-search', onChange: (value: string) => { this.keyword = value; } })
           }.width('100%').padding({ bottom: 4 })
         }
         if (this.loading) {

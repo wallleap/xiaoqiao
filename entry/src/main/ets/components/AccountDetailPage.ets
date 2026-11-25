@@ -13,6 +13,7 @@ import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { AccountAvatar } from './AccountAvatar';
 import { LedgerSwipeActions } from './LedgerSwipeActions';
+import { DateRangeFields } from './FormFieldContainer';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
@@ -319,7 +320,7 @@ export struct AccountDetailPage {
       selected: parseLocalDate(start ? this.draftStart : this.draftEnd),
       selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
       acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
-      cancelButtonStyle: { fontColor: $r('app.color.xq_font_secondary') },
+      cancelButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
       onDateAccept: (date: Date) => {
         if (!this.active || !this.showRangeSheet) { return; }
         if (start) { this.draftStart = localDate(date); } else { this.draftEnd = localDate(date); }
@@ -687,37 +688,15 @@ export struct AccountDetailPage {
           .onClick(() => { this.showRangeSheet = false; })
       }.width('100%').height(44)
       if (this.pickerMode === 'custom') {
-        Column({ space: 16 }) {
-          Column({ space: 8 }) {
-            Text($r('app.string.bill_4')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            Button({ type: ButtonType.Normal }) {
-              Row() {
-                Text(this.draftStart).fontSize('15fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-                  .textAlign(TextAlign.Start)
-                Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
-                  .fillColor($r('app.color.xq_icon_secondary'))
-              }.width('100%').padding({ left: 14, right: 14 })
-            }.width('100%').height(48).borderRadius(12)
-              .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-              .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
-              .onClick(() => { this.pickRangeDate(true); })
-          }.width('100%').alignItems(HorizontalAlign.Start)
-          Column({ space: 8 }) {
-            Text($r('app.string.bill_5')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            Button({ type: ButtonType.Normal }) {
-              Row() {
-                Text(this.draftEnd).fontSize('15fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-                  .textAlign(TextAlign.Start)
-                Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
-                  .fillColor($r('app.color.xq_icon_secondary'))
-              }.width('100%').padding({ left: 14, right: 14 })
-            }.width('100%').height(48).borderRadius(12)
-              .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-              .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
-              .onClick(() => { this.pickRangeDate(false); })
-          }.width('100%').alignItems(HorizontalAlign.Start)
-        }.width('100%').padding(12).borderRadius(20).backgroundColor($r('app.color.xq_exchange_form_panel_background'))
-        Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(44)
+        DateRangeFields({
+          startLabel: I18nText.get($r('app.string.bill_4')),
+          endLabel: I18nText.get($r('app.string.bill_5')),
+          startText: this.draftStart,
+          endText: this.draftEnd,
+          onPickStart: () => { this.pickRangeDate(true); },
+          onPickEnd: () => { this.pickRangeDate(false); }
+        })
+        Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(48)
           .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
           .onClick(() => { this.applyCustom(); })
       } else {

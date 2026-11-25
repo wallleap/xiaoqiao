@@ -137,8 +137,9 @@ export struct AccountCalibrationPage {
                 Text(this.afterText() === this.money(this.current.balanceMinor) ? $r('app.string.calib_21') : $r('app.string.calib_22'))
                   .fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
               }
-              TextInput({ text: this.reason, placeholder: $r('app.string.calib_23'), controller: this.reasonController }).fontSize('14fp').maxLength(200)
-                .backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12).enabled(!this.busy).id('calibration-reason')
+              TextInput({ text: this.reason, placeholder: $r('app.string.calib_23'), controller: this.reasonController }).fontSize('14fp').placeholderFont({ size: '14fp' }).height(48).maxLength(200).padding({ left: 14, right: 14 })
+                .backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12)
+                .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') }).enabled(!this.busy).id('calibration-reason')
                 .onChange((value: string) => { this.reason = value; })
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             Column({ space: 12 }) {

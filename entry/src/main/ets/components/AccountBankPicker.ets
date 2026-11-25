@@ -1,16 +1,15 @@
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
-import { ApiInfo } from '../utils/ApiInfo';
 import { BANK_ACCOUNT_STYLES, BankAccountStyle } from '../domain/model/BankAccountStyles';
 import { ACCOUNT_STYLES, AccountStyle } from '../domain/model/AccountProfile';
 import { AccountAvatar } from './AccountAvatar';
 import { I18nText } from '../utils/I18nText';
+import { SearchField } from './FormFieldContainer';
 
 /** Native alphabet index + grouped list, following ArkUI's list navigation API. */
 @Component
 export struct AccountBankPicker {
   onBack: () => void = () => {};
-  searchMaterial: SystemUiMaterial | undefined = undefined;
   statusBarContentColor: string = '#E5000000';
   onSelectBank: (key: string) => void = () => {};
   @Prop accountKind: string = 'asset';
@@ -71,25 +70,8 @@ export struct AccountBankPicker {
   @Builder
   private bankSearch() {
     Row() {
-      if (ApiInfo.isLightSenseApiAvailable()) {
-        Search({ value: this.query, placeholder: $r('app.string.bankpick_10') })
-          .height(44).width('100%').borderRadius(22)
-          .backgroundColor(this.searchMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
-          .systemMaterial(this.searchMaterial).textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
-          .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-          .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
-          .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
-          .onChange((value: string) => { this.query = value; })
-      } else {
-        Search({ value: this.query, placeholder: $r('app.string.bankpick_10') })
-          .height(44).width('100%').borderRadius(22)
-          .backgroundColor($r('app.color.xq_app_surface_card'))
-          .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
-          .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-          .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
-          .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
-          .onChange((value: string) => { this.query = value; })
-      }
+      SearchField({ value: this.query, placeholder: I18nText.get($r('app.string.bankpick_10')), variant: 'page',
+        onChange: (value: string) => { this.query = value; } })
     }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
   }
 

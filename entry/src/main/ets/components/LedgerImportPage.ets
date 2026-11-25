@@ -13,6 +13,7 @@ import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportPrev
 import { LedgerSnapshot } from '../domain/model/LedgerSnapshot';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { I18nText } from '../utils/I18nText';
+import { FormFieldContainer, FieldChevron } from './FormFieldContainer';
 
 @Component
 export struct LedgerImportPage {
@@ -52,6 +53,11 @@ export struct LedgerImportPage {
   @State private importProfiles: ImportProfile[] = [];
   @State private selectedImportProfileId: string = '';
   @State private importProfileName: string = '';
+  @State private focusedImportSheet: boolean = false;
+  @State private focusedImportHeader: boolean = false;
+  @State private focusedImportDelimiter: boolean = false;
+  @State private focusedImportProfile: boolean = false;
+  @State private activeMappingField: string = '';
   @State private importBatches: ImportBatchSummary[] = [];
   @State private selectedImportBatchId: string = '';
   @State private selectedBatchRows: ImportBatchRowDetail[] = [];
@@ -257,6 +263,62 @@ export struct LedgerImportPage {
     if (index < 0 || index >= this.importRawRows.length) { return; }
     this.applyImportRows(this.importRawRows, index, this.importDelimiter);
     this.importMessage = I18nText.format($r('app.string.import_header_switched'), index + 1);
+  }
+
+  private sheetMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+  @Builder
+  private sheetMenu() {
+    Menu() {
+      ForEach(this.xlsxSheets, (s: XlsxSheetInfo, idx: number) => {
+        MenuItem({ content: s.name })
+          .contentFontColor(idx === this.selectedSheetIndex() ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+          .selected(idx === this.selectedSheetIndex())
+          .onClick(() => { this.selectXlsxSheet(idx); })
+      }, (s: XlsxSheetInfo, idx: number) => `${s.name}-${idx}`)
+    }
+  }
+
+  private headerMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+  @Builder
+  private headerMenu() {
+    Menu() {
+      ForEach(Array.from({ length: Math.min(50, this.importRawRows.length) }, (_v: void, i: number): number => i), (idx: number) => {
+        MenuItem({ content: this.headerRowLabel(idx) })
+          .contentFontColor(idx === this.importHeaderIndex ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+          .selected(idx === this.importHeaderIndex)
+          .onClick(() => { this.selectHeaderRow(idx); })
+      }, (idx: number) => `hdr-${idx}`)
+    }
+  }
+
+  private delimiterMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+  @Builder
+  private delimiterMenu() {
+    Menu() {
+      ForEach([I18nText.get($r('app.string.import_13')), I18nText.get($r('app.string.import_11')), I18nText.get($r('app.string.import_12'))], (label: string, idx: number) => {
+        MenuItem({ content: label })
+          .contentFontColor(idx === this.selectedDelimiterIndex() ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+          .selected(idx === this.selectedDelimiterIndex())
+          .onClick(() => { this.selectDelimiter(idx); })
+      }, (label: string, idx: number) => `delim-${idx}`)
+    }
+  }
+
+  private profileMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+  @Builder
+  private profileMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.import_14') })
+        .contentFontColor(this.selectedImportProfileId.length === 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .selected(this.selectedImportProfileId.length === 0)
+        .onClick(() => { this.applyImportProfile(0); })
+      ForEach(this.importProfiles, (profile: ImportProfile, idx: number) => {
+        MenuItem({ content: profile.name })
+          .contentFontColor(this.selectedImportProfileId === profile.id ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+          .selected(this.selectedImportProfileId === profile.id)
+          .onClick(() => { this.applyImportProfile(idx + 1); })
+      }, (profile: ImportProfile, idx: number) => `prof-${profile.id}-${idx}`)
+    }
   }
 
   private delimiterLabel(value: string): string {
@@ -575,17 +637,68 @@ export struct LedgerImportPage {
     return this.snapshot?.accounts.find((item) => item.id === id)?.name || I18nText.get($r('app.string.import_41'));
   }
 
+  private mappingMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+
+  private mappingFieldIndex(): number {
+    switch (this.activeMappingField) {
+      case 'date': return this.importMapping.date;
+      case 'time': return this.importMapping.time;
+      case 'type': return this.importMapping.type;
+      case 'amount': return this.importMapping.amount;
+      case 'category': return this.importMapping.category;
+      case 'transferAmount': return this.importMapping.transferAmount;
+      case 'account': return this.importMapping.account;
+      case 'toAccount': return this.importMapping.toAccount;
+      case 'purpose': return this.importMapping.purpose;
+      case 'fee': return this.importMapping.fee;
+      case 'coupon': return this.importMapping.coupon;
+      case 'feeBudget': return this.importMapping.feeBudget;
+      case 'note': return this.importMapping.note;
+      case 'sourceId': return this.importMapping.sourceId;
+      case 'merchant': return this.importMapping.merchant;
+      case 'address': return this.importMapping.address;
+      case 'latitude': return this.importMapping.latitude ?? -1;
+      case 'longitude': return this.importMapping.longitude ?? -1;
+      case 'includeInBudget': return this.importMapping.includeInBudget ?? -1;
+      case 'spendingNature': return this.importMapping.spendingNature ?? -1;
+      case 'spendingNatureColor': return this.importMapping.spendingNatureColor ?? -1;
+      case 'originalEntryId': return this.importMapping.originalEntryId ?? -1;
+      case 'reimbursementPending': return this.importMapping.reimbursementPending ?? -1;
+      case 'status': return this.importMapping.status;
+      default: return -1;
+    }
+  }
+
+  @Builder
+  private mappingMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.import_5') })
+        .contentFontColor(this.mappingFieldIndex() === -1 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        .selected(this.mappingFieldIndex() === -1)
+        .onClick(() => { this.updateMapping(this.activeMappingField, -1); })
+      ForEach(this.importHeaders, (header: string, idx: number) => {
+        MenuItem({ content: header })
+          .contentFontColor(this.mappingFieldIndex() === idx ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+          .selected(this.mappingFieldIndex() === idx)
+          .onClick(() => { this.updateMapping(this.activeMappingField, idx); })
+      }, (header: string, idx: number) => `map-${header}-${idx}`)
+    }
+  }
+
   @Builder
   private mappingRow(label: string, field: string, selected: number) {
     Row({ space: 12 }) {
       Text(label).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(72)
-      Select(this.mappingOptions()).selected(selected + 1).value(this.mappingLabel(selected))
-        .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
-        .optionFontColor($r('app.color.xq_font_primary'))
-        .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
-        .selectedOptionBgColor($r('app.color.xq_comp_emphasize_tertiary'))
-        .backgroundColor($r('app.color.xq_app_surface_page')).height(40).layoutWeight(1)
-        .id('csv-map-' + field).onSelect((index: number) => { this.updateMapping(field, index); })
+      Button({ type: ButtonType.Normal, stateEffect: false }) {
+        FormFieldContainer({ variant: 'page', mode: 'edit', fieldHeight: 48 }) {
+          Row() {
+            Text(this.mappingLabel(selected)).fontSize('14fp').fontColor(selected >= 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary')).layoutWeight(1)
+            FieldChevron()
+          }.width('100%')
+        }
+      }.layoutWeight(1).backgroundColor(Color.Transparent).border({ width: 0 })
+        .onClick(() => { this.activeMappingField = field; })
+        .bindMenu(this.mappingMenu, this.mappingMenuOptions())
     }.width('100%')
   }
 
@@ -623,48 +736,61 @@ export struct LedgerImportPage {
             Row({ space: 12 }) {
               Text($r('app.string.import_48')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
               Blank()
-              Select(this.sheetOptions()).selected(this.selectedSheetIndex())
-                .value(this.xlsxSheets[this.selectedSheetIndex()]?.name || $r('app.string.import_48'))
-                .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
-                .optionFontColor($r('app.color.xq_font_primary'))
-                .backgroundColor($r('app.color.xq_app_surface_page')).height(40)
-                .id('data-import-sheet')
-                .onSelect((index: number) => { this.selectXlsxSheet(index); })
+              Button({ type: ButtonType.Normal, stateEffect: false }) {
+                FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportSheet, fieldHeight: 48 }) {
+                  Row() {
+                    Text(this.xlsxSheets[this.selectedSheetIndex()]?.name || I18nText.get($r('app.string.import_48')))
+                      .fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).layoutWeight(1)
+                    FieldChevron()
+                  }.width('100%')
+                }
+              }.width(180).backgroundColor(Color.Transparent).border({ width: 0 })
+                .bindMenu(this.sheetMenu, this.sheetMenuOptions())
             }.width('100%')
           }
           Row({ space: 12 }) {
             Text($r('app.string.import_49')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
-            Select(this.headerRowOptions()).selected(this.importHeaderIndex).value(this.headerRowLabel(this.importHeaderIndex))
-              .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
-              .optionFontColor($r('app.color.xq_font_primary'))
-              .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
-              .backgroundColor($r('app.color.xq_app_surface_page')).height(40).layoutWeight(1)
-              .id('data-import-header-row').onSelect((index: number) => { this.selectHeaderRow(index); })
+            Button({ type: ButtonType.Normal, stateEffect: false }) {
+              FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportHeader, fieldHeight: 48 }) {
+                Row() {
+                  Text(this.headerRowLabel(this.importHeaderIndex)).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).layoutWeight(1)
+                  FieldChevron()
+                }.width('100%')
+              }
+            }.layoutWeight(1).backgroundColor(Color.Transparent).border({ width: 0 })
+              .bindMenu(this.headerMenu, this.headerMenuOptions())
           }.width('100%')
           if (this.importText.length > 0) {
             Row({ space: 12 }) {
               Text($r('app.string.import_50')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
-              Select(this.delimiterOptions()).selected(this.selectedDelimiterIndex())
-                .value(this.delimiterLabel(this.importDelimiter))
-                .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
-                .optionFontColor($r('app.color.xq_font_primary'))
-                .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
-                .backgroundColor($r('app.color.xq_app_surface_page')).height(40).layoutWeight(1)
-                .id('data-import-delimiter').onSelect((index: number) => { this.selectDelimiter(index); })
+              Button({ type: ButtonType.Normal, stateEffect: false }) {
+                FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportDelimiter, fieldHeight: 48 }) {
+                  Row() {
+                    Text(this.delimiterLabel(this.importDelimiter)).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).layoutWeight(1)
+                    FieldChevron()
+                  }.width('100%')
+                }
+              }.layoutWeight(1).backgroundColor(Color.Transparent).border({ width: 0 })
+                .bindMenu(this.delimiterMenu, this.delimiterMenuOptions())
             }.width('100%')
           }
           Column({ space: 8 }) {
             Row({ space: 10 }) {
-              Select(this.importProfileOptions()).selected(this.selectedImportProfileIndex())
-                .value(this.selectedImportProfileId.length > 0 ? this.importProfileName : $r('app.string.import_14'))
-                .font({ size: '13fp' }).fontColor($r('app.color.xq_font_primary'))
-                .optionFontColor($r('app.color.xq_font_primary'))
-                .selectedOptionFontColor($r('app.color.xq_font_emphasize'))
-                .backgroundColor($r('app.color.xq_app_surface_page')).height(40).layoutWeight(1)
-                .id('data-import-profile').onSelect((index: number) => { this.applyImportProfile(index); })
+              Button({ type: ButtonType.Normal, stateEffect: false }) {
+                FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportProfile, fieldHeight: 48 }) {
+                  Row() {
+                    Text(this.selectedImportProfileId.length > 0 ? this.importProfileName : I18nText.get($r('app.string.import_14')))
+                      .fontSize('14fp').fontColor(this.selectedImportProfileId.length > 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary')).layoutWeight(1)
+                    FieldChevron()
+                  }.width('100%')
+                }
+              }.layoutWeight(1).backgroundColor(Color.Transparent).border({ width: 0 })
+                .bindMenu(this.profileMenu, this.profileMenuOptions())
               TextInput({ text: this.importProfileName, placeholder: $r('app.string.import_51') })
-                .fontSize('13fp').fontColor($r('app.color.xq_font_primary'))
-                .backgroundColor($r('app.color.xq_app_surface_page')).height(40).layoutWeight(1)
+                .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
+                .height(48).layoutWeight(1).padding({ left: 14, right: 14 })
+                .backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12)
+                .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') })
                 .id('data-import-profile-name')
                 .onChange((value: string) => { this.importProfileName = value; })
             }.width('100%')

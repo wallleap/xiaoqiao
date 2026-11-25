@@ -245,7 +245,7 @@ export struct AccountEditor {
       AccountAdjustmentHistoryPage({ account: this.original, workspace: this.workspace, onClose: () => { this.balancePage = 0; } })
     } else if (this.step === 1) {
       AccountBankPicker({ accountKind: this.kind, query: $bankQuery, scroller: this.bankScroller,
-        searchMaterial: this.sheetMaterial, statusBarContentColor: this.statusBarColor(),
+        statusBarContentColor: this.statusBarColor(),
         onBack: () => { this.back(); }, onSelectBank: (key: string) => { this.chooseBank(key); } })
     } else {
     HdsNavigation() {
@@ -260,10 +260,11 @@ export struct AccountEditor {
             Column({ space: 16 }) {
               AccountAvatar({ iconKey: this.styleKey, brandColor: this.style()?.color || this.original?.brandColor || '#5378B8',
                 iconVariant: this.style()?.variant || this.original?.iconVariant || 'monochrome', diameter: 64 })
-              TextInput({ text: this.name, placeholder: $r('app.string.acctedit_17') }).fontSize('16fp').height(48)
+              TextInput({ text: this.name, placeholder: $r('app.string.acctedit_17') }).fontSize('14fp').height(48)
                 .backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12).maxLength(40)
                 .id('account-name').onChange((value: string) => { this.name = value; })
-              Button(I18nText.get($r('app.string.acctedit_18')) + this.currencyCode).fontSize('14fp').width('100%')
+              Button(I18nText.get($r('app.string.acctedit_18')) + this.currencyCode).fontSize('14fp').width('100%').height(48)
+                .padding({ left: 14, right: 14 }).borderRadius(12)
                 .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
                 .enabled(this.original === undefined && !this.busy).onClick(() => {
                   try { this.openingController.stopEditing(); } catch (_) {}
@@ -280,7 +281,7 @@ export struct AccountEditor {
                   });
                 })
               if (this.original !== undefined) {
-                Button(I18nText.get($r('app.string.acctedit_19')) + this.typeName(), { type: ButtonType.Capsule }).fontSize('14fp').height(44).width('100%')
+                Button(I18nText.get($r('app.string.acctedit_19')) + this.typeName(), { type: ButtonType.Capsule }).fontSize('14fp').height(48).width('100%')
                   .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
                   .enabled(!this.busy && !this.operationBusy && !this.conflict).id('account-change-type')
                   .onClick(() => { this.openTypeSelection(); })
@@ -289,11 +290,12 @@ export struct AccountEditor {
               }
               if (isBankAccountType(this.typeKey)) {
                 Button(I18nText.get($r('app.string.acctedit_22')) + (ACCOUNT_STYLES.find((item: AccountStyle) => item.key === this.issuerKey)?.name || I18nText.get($r('app.string.bankpick_9'))))
-                  .fontSize('14fp').width('100%').fontColor($r('app.color.xq_font_primary'))
+                  .fontSize('14fp').width('100%').height(48).padding({ left: 14, right: 14 }).borderRadius(12)
+                  .fontColor($r('app.color.xq_font_primary'))
                   .backgroundColor($r('app.color.xq_app_surface_keyboard'))
                   .onClick(() => { this.bankQuery = ''; this.bankReturnStep = 2; this.step = 1; })
                 TextInput({ text: this.cardTail, placeholder: $r('app.string.acctedit_23') }).type(InputType.Number).maxLength(4)
-                  .height(48).fontSize('16fp').backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12)
+                  .height(48).fontSize('14fp').backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12)
                   .onChange((value: string) => { this.changeTail(value); })
               }
               TextArea({ text: this.note, placeholder: $r('app.string.acctedit_24') }).fontSize('14fp').height(88).maxLength(500)

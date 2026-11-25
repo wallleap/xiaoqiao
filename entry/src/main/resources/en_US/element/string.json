@@ -6175,6 +6175,18 @@
     { "name": "settings_week_sunday", "value": "Sunday" },
     { "name": "common_1", "value": "; " },
     { "name": "common_2", "value": ", " },
-    { "name": "common_3", "value": ", " }
+    { "name": "common_3", "value": ", " },
+    { "name": "export_books_all", "value": "All books" },
+    { "name": "export_books_count", "value": "%1$d books selected" },
+    { "name": "export_books_multiple", "value": "Multiple books" },
+    { "name": "export_range_month", "value": "This month" },
+    { "name": "export_range_last_month", "value": "Last month" },
+    { "name": "export_range_quarter", "value": "This quarter" },
+    { "name": "export_range_year", "value": "This year" },
+    { "name": "export_select_all", "value": "Select all" },
+    { "name": "export_clear_all", "value": "Clear all" },
+    { "name": "export_invert_selection", "value": "Invert" },
+    { "name": "export_accounts_count", "value": "%1$d accounts selected" },
+    { "name": "editor_currency_rate", "value": "Rate %1$s" }
   ]
 }

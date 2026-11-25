@@ -52,8 +52,7 @@ export default function dataExchangeFlowTest() {
       const settingsScroll = await driver.waitForComponent(ON.id('settings-scroll'), 5000);
       await (await settingsScroll.scrollSearch(ON.id('settings-ledger-export'))).click();
       await driver.waitForComponent(ON.id('ledger-export-page'), 5000);
-      await driver.waitForComponent(ON.id('data-export-start'), 5000);
-      await driver.waitForComponent(ON.id('data-export-end'), 5000);
+      await driver.waitForComponent(ON.id('data-export-range'), 5000);
       await driver.waitForComponent(ON.id('data-export-kind-all'), 5000);
       await driver.waitForComponent(ON.id('data-export-account'), 5000);
       await driver.waitForComponent(ON.text('共 1 笔账目'), 5000);

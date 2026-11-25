@@ -72,13 +72,13 @@ export function ledgerExportValue(entry: SavedLedgerEntry, key: string): string 
 }
 
 export function filterLedgerEntries(entries: SavedLedgerEntry[], kind: string = 'all',
-  accountName: string = ''): SavedLedgerEntry[] {
+  accountNames: string[] = []): SavedLedgerEntry[] {
   return entries.filter((entry: SavedLedgerEntry) => {
     if (entry.prepaidId) { return false; }
     if (kind === 'income' && (entry.transfer || !entry.income)) { return false; }
     if (kind === 'expense' && (entry.transfer || entry.income)) { return false; }
-    if (accountName.length > 0 && entry.account !== accountName &&
-      (!entry.transfer || entry.toAccount !== accountName)) { return false; }
+    if (accountNames.length > 0 && !accountNames.includes(entry.account) &&
+      (!entry.transfer || !accountNames.includes(entry.toAccount || ''))) { return false; }
     return true;
   });
 }
