@@ -19,7 +19,7 @@ import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { ChipGroup, ChipSize, curves, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
-  HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType } from '@kit.UIDesignKit';
+  HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountsPage } from '../components/AccountsPage';
 import { AccountDetailPage } from '../components/AccountDetailPage';
@@ -134,6 +134,7 @@ struct Index {
   @State private archivedBooksExpanded: boolean = false;
   @State private bookBottomInset: number = 0;
   private readonly bookScroller: Scroller = new Scroller();
+  private readonly bookSheetScroller: Scroller = new Scroller();
   private bookSelectionMaterial: SystemUiMaterial | undefined = undefined;
   private preparingBookSelectionMaterial: Promise<void> | undefined = undefined;
   @State private account: string = '';
@@ -2008,7 +2009,8 @@ struct Index {
   private selectionSheetOptions(): SheetOptions {
     const bookHeight: number | SheetSize = this.bookEditing ? SheetSize.LARGE : Math.min(620, 340 + Math.max(0, this.books.length - 1) * (this.bookManagement ? 112 : 68));
     const options: SheetOptions = {
-      height: this.selectionKind === 0 ? bookHeight : this.selectionKind === 2 ? 360 : 600, showClose: true,
+      height: this.selectionKind === 0 ? bookHeight : this.selectionKind === 2 ? 360 : 600,
+      showClose: this.selectionKind !== 0,
       keyboardAvoidMode: this.selectionKind === 2 ? SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE : SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
     };
     if (this.selectionKind === 0) {
@@ -2289,17 +2291,36 @@ struct Index {
 
   @Builder
   private bookSheet() {
-    Column({ space: 12 }) {
-      Row() {
-        Text($r('app.string.idx_128')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-      }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
-      Scroll() { this.bookListContent() }.layoutWeight(1).width('100%').align(Alignment.Top)
-        .padding({ bottom: 16 + this.bookBottomInset })
-        .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+    HdsNavigation() {
+      Scroll(this.bookSheetScroller) { this.bookListContent() }.width('100%').align(Alignment.Top)
+        .padding({ left: 16, right: 16, top: 12, bottom: 16 + this.bookBottomInset })
+        .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
-    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 0 })
-      .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start).id('ledger-book-sheet')
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.idx_128') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showSelection = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.bookSheetScroller])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .id('ledger-book-sheet')
   }
 
   @Builder
