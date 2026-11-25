@@ -22,6 +22,7 @@ import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountsPage } from '../components/AccountsPage';
 import { AccountDetailPage } from '../components/AccountDetailPage';
+import { AccountStatementItem } from '../domain/model/AccountStatement';
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { LocalBackupPage } from '../components/LocalBackupPage';
 import { BackupRestorePage } from '../components/BackupRestorePage';
@@ -725,7 +726,11 @@ struct Index {
         onClose: () => { this.closeAccountDetail(); },
         onEdit: (value: AccountProfile) => { this.openAccount(value); },
         onDelete: (value: AccountProfile) => { this.deleteAccountFromDetail(value); },
-        onOpenEntry: (transactionId: string) => { this.openDetail(transactionId); } })
+        onOpenEntry: (transactionId: string) => { this.openDetail(transactionId); },
+        onEditEntry: (transactionId: string) => { this.openDetail(transactionId, true); },
+        onDeleteEntry: (item: AccountStatementItem, label: string) => { this.deleteStatementEntry(item, label); },
+        editable: !this.preview, busy: this.deleting,
+        menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
     }
   }
 
@@ -864,6 +869,19 @@ struct Index {
           this.confirmDelete({ id: this.detail.id, category: this.detail.kind === 'transfer' ? transferPurposeLabel(this.detail.transferPurpose || 'transfer') : this.detail.categoryPath, minor: this.detail.kind === 'transfer' ? (this.detail.transferOutMinor || this.detail.bookMinor) : this.detail.bookMinor });
         }
       } })
+  }
+
+  private confirmDeleteLedgerEntry(entry: LedgerEntry): void {
+    this.confirmDelete({ id: entry.id,
+      category: entry.recoveryKind ? (entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25'))) : entry.category,
+      minor: entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.minor });
+  }
+
+  private deleteStatementEntry(item: AccountStatementItem, label: string): void {
+    if (item.transactionId.length === 0) { return; }
+    const delta = BigInt(item.deltaMinor);
+    this.confirmDelete({ id: item.transactionId, category: label,
+      minor: (delta < BigInt(0) ? -delta : delta).toString() });
   }
 
   private async confirmDelete(entry: EntryDeleteTarget): Promise<void> {
@@ -2388,7 +2406,12 @@ struct Index {
             onClose: () => { this.showBillDetails = false; }, onOpenEntry: (entry: LedgerEntry) => {
               if (entry.prepaidId) { this.prepaidProjectId = entry.prepaidId; this.showPrepaid = true; }
               else { this.openDetail(entry.id); }
-            } })
+            },
+            onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
+            onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
+            onPrepaidAction: (entry: LedgerEntry, action: string) => { this.openPrepaidAction(entry, action); },
+            editable: !this.preview, busy: this.deleting,
+            menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
         }.width('100%').height('100%').visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
         if (this.showDetail && !this.showSearchPage) { this.detailPage() }
       }.width('100%').height('100%')
@@ -2418,7 +2441,11 @@ struct Index {
               onClose: () => { this.showSearchPage = false; }, onOpenEntry: (entry: LedgerEntry) => {
                 if (entry.prepaidId) { this.prepaidProjectId = entry.prepaidId; this.showPrepaid = true; }
                 else { this.openDetail(entry.id); }
-              } })
+              },
+              onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
+              onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
+              onPrepaidAction: (entry: LedgerEntry, action: string) => { this.openPrepaidAction(entry, action); },
+              editable: !this.preview, busy: this.deleting })
           }.width('100%').height('100%').visibility(this.showDetail ? Visibility.Hidden : Visibility.Visible)
           if (this.showDetail && !this.searchCovered()) { this.detailPage() }
         }.width('100%').height('100%').visibility(this.searchCovered() ? Visibility.Hidden : Visibility.Visible)

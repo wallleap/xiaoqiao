@@ -1,6 +1,7 @@
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { MonthlyBudget } from '../domain/model/MonthlyBudget';
 import { CategoryIconBadge } from './CategoryIconBadge';
+import { LedgerSwipeActions } from './LedgerSwipeActions';
 import { BillCalendarDay, billCalendarDays, billDateKey, trimBillDecimal, compactBillAmount } from '../presentation/ledger/BillCalendar';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
@@ -33,6 +34,13 @@ export struct BillDetailsPage {
   onClose: () => void = () => {};
   onSearch: () => void = () => {};
   onOpenEntry: (entry: LedgerEntry) => void = () => {};
+  onEditEntry: (entry: LedgerEntry) => void = () => {};
+  onDeleteEntry: (entry: LedgerEntry) => void = () => {};
+  onPrepaidAction: (entry: LedgerEntry, action: string) => void = () => {};
+  editable: boolean = true;
+  @Prop busy: boolean = false;
+  menuMaterial: SystemUiMaterial | undefined = undefined;
+  @State private activeSwipeId: string = '';
   @State private month: string = '';
   @State @Watch('viewChanged') private viewSelection: number[] = [1];
   @State private showTitleSearch: boolean = false;
@@ -179,6 +187,7 @@ export struct BillDetailsPage {
   }
 
   private async reload(): Promise<void> {
+    this.activeSwipeId = '';
     if (this.isFlow()) { await this.fetchFlow(false); return; }
     this.hasMore = false; this.loadingMore = false;
     if (!this.workspace || !this.month) { return; }
@@ -308,7 +317,9 @@ export struct BillDetailsPage {
       Text(this.sign(entry) + this.amount(entry)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
         .fontColor(this.transactionColor(entry.prepaidId ? (entry.prepaidKind === 'refund' ? 'income' : 'transfer') : entry.transfer ? 'transfer' : entry.income || entry.recoveryKind ? 'income' : 'expense'))
         .maxLines(1).constraintSize({ maxWidth: '42%' })
-    }.width('100%').padding({ top: 16, bottom: 16 }).onClick(() => { this.onOpenEntry(entry); })
+    }.width('100%').padding(16).borderRadius(16)
+      .backgroundColor($r('app.color.xq_comp_common_contrary'))
+      .onClick(() => { this.onOpenEntry(entry); })
   }
   @Builder
   private viewAction() {
@@ -442,12 +453,17 @@ export struct BillDetailsPage {
                     Text(I18nText.get($r('app.string.bill_36')) + this.bookAmount(this.totals(date).incomeMinor) + I18nText.get($r('app.string.bill_37')) + this.bookAmount(this.totals(date).expenseMinor))
                       .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
                   }.width('100%').padding({ left: 8, right: 8, top: 24, bottom: 12 })
-                  Column() {
+                  Column({ space: 8 }) {
                     ForEach(this.visible().filter((entry: LedgerEntry) => entry.date === date), (entry: LedgerEntry) => {
-                      this.entryRow(entry)
-                      Divider().color($r('app.color.xq_app_divider_subtle'))
+                      LedgerSwipeActions({ entryId: entry.id, activeId: $activeSwipeId, busy: this.busy,
+                        editable: this.editable, prepaid: !!entry.prepaidId,
+                        onPrepaidAction: (action: string) => { this.onPrepaidAction(entry, action); },
+                        onEdit: () => { this.onEditEntry(entry); },
+                        onDelete: () => { this.onDeleteEntry(entry); },
+                        menuMaterial: this.menuMaterial,
+                        content: () => { this.entryRow(entry); } }).width('100%')
                     }, (entry: LedgerEntry) => entry.id)
-                  }.padding({ left: 14, right: 14 }).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+                  }.width('100%')
                 }.width('100%')
               }
             }, (date: string) => date)

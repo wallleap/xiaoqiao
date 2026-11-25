@@ -12,6 +12,7 @@ import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } f
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { AccountAvatar } from './AccountAvatar';
+import { LedgerSwipeActions } from './LedgerSwipeActions';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
@@ -29,6 +30,12 @@ export struct AccountDetailPage {
   onEdit: (account: AccountProfile) => void = () => {};
   onDelete: (account: AccountProfile) => void = () => {};
   onOpenEntry: (transactionId: string) => void = () => {};
+  onEditEntry: (transactionId: string) => void = () => {};
+  onDeleteEntry: (item: AccountStatementItem, label: string) => void = () => {};
+  editable: boolean = true;
+  @Prop busy: boolean = false;
+  menuMaterial: SystemUiMaterial | undefined = undefined;
+  @State private activeSwipeId: string = '';
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   segmentMaterial: SystemUiMaterial | undefined = undefined;
   weekStartDay: number = 1;
@@ -90,6 +97,7 @@ export struct AccountDetailPage {
   private monthStartDay(): number { return this.workspace?.monthStartDay || 1; }
 
   private reload(): void {
+    this.activeSwipeId = '';
     this.range = currentRange(this.rangeMode, new Date(), this.draftStart, this.draftEnd, this.monthStartDay(), this.weekStartDay);
     this.load(false);
   }
@@ -638,7 +646,8 @@ export struct AccountDetailPage {
         Text(I18nText.get($r('app.string.acctdetail_21')) + ' ' + this.balanceText(item.balanceAfterMinor))
           .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).maxLines(1)
       }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '46%' })
-    }.width('100%').padding({ top: 16, bottom: 16 })
+    }.width('100%').padding(16).borderRadius(16)
+      .backgroundColor($r('app.color.xq_comp_common_contrary'))
       .onClick(() => { if (item.transactionId) { this.onOpenEntry(item.transactionId); } })
   }
 
@@ -757,15 +766,19 @@ export struct AccountDetailPage {
           ForEach(this.dates(), (date: string) => {
             ListItemGroup({ header: this.dayHeader(date) }) {
               ListItem() {
-                Column() {
-                  ForEach(this.itemsFor(date), (item: AccountStatementItem, index: number) => {
-                    this.entryRow(item)
-                    if (index < this.itemsFor(date).length - 1) {
-                      Divider().color($r('app.color.xq_app_divider_subtle'))
+                Column({ space: 8 }) {
+                  ForEach(this.itemsFor(date), (item: AccountStatementItem) => {
+                    if (item.transactionId.length > 0) {
+                      LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
+                        editable: this.editable, menuMaterial: this.menuMaterial,
+                        onEdit: () => { this.onEditEntry(item.transactionId); },
+                        onDelete: () => { this.onDeleteEntry(item, this.displayTitle(item)); },
+                        content: () => { this.entryRow(item); } }).width('100%')
+                    } else {
+                      this.entryRow(item)
                     }
                   }, (item: AccountStatementItem) => item.id)
-                }.padding({ left: 14, right: 14 }).width('100%').borderRadius(16)
-                  .backgroundColor($r('app.color.xq_app_surface_card'))
+                }.width('100%')
               }
             }
           }, (date: string) => date)

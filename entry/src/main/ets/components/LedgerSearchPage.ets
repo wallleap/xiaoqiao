@@ -1,5 +1,6 @@
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { CategoryIconBadge } from './CategoryIconBadge';
+import { LedgerSwipeActions } from './LedgerSwipeActions';
 import { AccountProfile } from '../domain/model/AccountProfile';
 import { LedgerSearchCursor } from '../domain/model/LedgerSearch';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, BottomBuilderShowType } from '@kit.UIDesignKit';
@@ -26,6 +27,12 @@ export struct LedgerSearchPage {
   @Prop @Watch('reload') refreshToken: number = 0;
   onClose: () => void = () => {};
   onOpenEntry: (entry: LedgerEntry) => void = () => {};
+  onEditEntry: (entry: LedgerEntry) => void = () => {};
+  onDeleteEntry: (entry: LedgerEntry) => void = () => {};
+  onPrepaidAction: (entry: LedgerEntry, action: string) => void = () => {};
+  editable: boolean = true;
+  @Prop busy: boolean = false;
+  @State private activeSwipeId: string = '';
   @State private keyword: string = '';
   @State private entries: LedgerEntry[] = [];
   @State private loading: boolean = false;
@@ -63,6 +70,7 @@ export struct LedgerSearchPage {
     this.searchTimer = setTimeout(() => { this.searchTimer = -1; this.reload(); }, 250);
   }
   private reload(): void {
+    this.activeSwipeId = '';
     if (this.searchTimer !== -1) { clearTimeout(this.searchTimer); this.searchTimer = -1; }
     this.entries = []; this.cursor = undefined; this.hasMore = false;
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
@@ -107,7 +115,7 @@ export struct LedgerSearchPage {
       Text(this.amount(entry)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
         .fontColor(this.transactionColor(entry.prepaidId ? (entry.prepaidKind === 'refund' ? 'income' : 'transfer') : entry.transfer ? 'transfer' : entry.income || entry.recoveryKind ? 'income' : 'expense'))
         .maxLines(1).constraintSize({ maxWidth: '42%' })
-    }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+    }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_comp_common_contrary'))
       .onClick(() => { this.controller.stopEditing(); this.onOpenEntry(entry); })
   }
   @Builder
@@ -208,7 +216,17 @@ export struct LedgerSearchPage {
         if (!this.keyword.trim()) {
           ListItem() { Text($r('app.string.search_4')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
         } else {
-          ForEach(this.entries, (entry: LedgerEntry) => { ListItem() { this.resultRow(entry) } }, (entry: LedgerEntry) => entry.id)
+          ForEach(this.entries, (entry: LedgerEntry) => {
+            ListItem() {
+              LedgerSwipeActions({ entryId: entry.id, activeId: $activeSwipeId, busy: this.busy,
+                editable: this.editable, prepaid: !!entry.prepaidId,
+                onPrepaidAction: (action: string) => { this.onPrepaidAction(entry, action); },
+                onEdit: () => { this.onEditEntry(entry); },
+                onDelete: () => { this.onDeleteEntry(entry); },
+                menuMaterial: this.menuMaterial,
+                content: () => { this.resultRow(entry); } }).width('100%')
+            }
+          }, (entry: LedgerEntry) => entry.id)
           if (this.loading) { ListItem() { Text($r('app.string.search_5')).fontSize('14fp').padding(24) } }
           else if (this.error) {
             ListItem() { Button(this.error + I18nText.get($r('app.string.bill_34'))).fontSize('14fp').onClick(() => { if (this.entries.length > 0) { this.fetchPage(true); } else { this.reload(); } }) }
