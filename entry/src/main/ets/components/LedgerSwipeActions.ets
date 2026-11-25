@@ -17,7 +17,8 @@ export struct LedgerSwipeActions {
   @State private contentHeight: number = 0;
   private startOffset: number = 0;
   private dragging: boolean = false;
-  private readonly actionWidth: number = 128;
+  /** Initial estimate until the measured action row reports its real width. */
+  @State private actionWidth: number = 128;
 
   private settle(open: boolean): void {
     this.getUIContext().animateTo({ curve: curves.springMotion(0.28, 0.90) }, () => {
@@ -52,16 +53,20 @@ export struct LedgerSwipeActions {
       Row({ space: 4 }) {
         Button(this.prepaid ? $r('app.string.swipe_1') : $r('app.string.catmgmt_33')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           .backgroundColor($r('app.color.xq_background_secondary')).enabled(this.editable && !this.busy)
-          .width(60).height('100%').borderRadius(12).id('ledger-edit-' + this.entryId)
+          .padding({ left: 16, right: 16 }).height('100%').borderRadius(12).id('ledger-edit-' + this.entryId)
           .onClick(() => { this.activeId = ''; this.settle(false); if (this.prepaid) { this.onPrepaidAction('consume'); } else { this.onEdit(); } })
         Button(this.prepaid ? $r('app.string.swipe_5') : $r('app.string.catmgmt_13')).fontSize('14fp').fontColor(Color.White)
           .backgroundColor(this.prepaid ? $r('app.color.xq_brand') : $r('app.color.xq_warning')).enabled(!this.busy)
-          .width(60).height('100%').borderRadius(12).id('ledger-delete-' + this.entryId)
+          .padding({ left: 16, right: 16 }).height('100%').borderRadius(12).id('ledger-delete-' + this.entryId)
           .onClick(() => { if (this.prepaid) { this.activeId = ''; this.settle(false); this.onPrepaidAction('view'); } else { this.onDelete(); } })
-      }.width(this.actionWidth).height(this.contentHeight).padding({ left: 4 })
+      }.height(this.contentHeight).padding({ left: 4 })
         .visibility(this.swipeOffset < 0 ? Visibility.Visible : Visibility.Hidden)
         .hitTestBehavior(this.swipeOffset <= -this.actionWidth + 1 ? HitTestMode.Default : HitTestMode.None)
         .accessibilityLevel(this.swipeOffset <= -this.actionWidth + 1 ? 'auto' : 'no-hide-descendants')
+        .onAreaChange((_old: Area, area: Area) => {
+          const width = Math.round(Number(area.width));
+          if (width > 0 && width !== this.actionWidth) { this.actionWidth = width; }
+        })
       Column() { this.content() }.width('100%').translate({ x: this.swipeOffset })
         .onAreaChange((_old: Area, area: Area) => {
           const height = Number(area.height);
