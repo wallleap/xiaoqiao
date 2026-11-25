@@ -22,6 +22,7 @@ import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountsPage } from '../components/AccountsPage';
 import { AccountDetailPage } from '../components/AccountDetailPage';
+import { AccountAdjustmentHistoryPage } from '../components/AccountAdjustmentHistoryPage';
 import { AccountStatementItem } from '../domain/model/AccountStatement';
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { LocalBackupPage } from '../components/LocalBackupPage';
@@ -114,6 +115,10 @@ struct Index {
   @State private showAccountEditor: boolean = false;
   @State private showAccountDetail: boolean = false;
   @State private detailAccountId: string = '';
+  @State private showDetailPrepaid: boolean = false;
+  @State private detailPrepaidProjectId: string = '';
+  private detailPrepaidInitialAction: string = '';
+  @State private showDetailAdjustments: boolean = false;
   @State private weekStartDay: number = WeekStartSettings.day();
   @State private editingAccount: AccountProfile | undefined = undefined;
   @State private accountSaving: boolean = false;
@@ -530,6 +535,15 @@ struct Index {
 
   private closeAccountDetail(): void {
     this.showAccountDetail = false; this.detailAccountId = '';
+    this.showDetailPrepaid = false; this.detailPrepaidProjectId = ''; this.detailPrepaidInitialAction = '';
+    this.showDetailAdjustments = false;
+  }
+
+  private openDetailPrepaid(projectId: string, action: string): void {
+    if (this.preview || this.workspace === undefined || this.loading || this.deleting || this.prepaidBusy || projectId === '') { return; }
+    this.activeSwipeId = '';
+    this.detailPrepaidProjectId = projectId; this.detailPrepaidInitialAction = action;
+    this.showDetailPrepaid = true;
   }
 
   private deleteAccountFromDetail(account: AccountProfile): void {
@@ -729,9 +743,38 @@ struct Index {
         onOpenEntry: (transactionId: string) => { this.openDetail(transactionId); },
         onEditEntry: (transactionId: string) => { this.openDetail(transactionId, true); },
         onDeleteEntry: (item: AccountStatementItem, label: string) => { this.deleteStatementEntry(item, label); },
+        onOpenPrepaid: (projectId: string, action: string) => { this.openDetailPrepaid(projectId, action); },
+        onOpenAdjustments: () => { this.showDetailAdjustments = true; },
         editable: !this.preview, busy: this.deleting,
         menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
     }
+  }
+
+  @Builder
+  private detailPrepaidPage() {
+    PrepaidPage({ returnToCaller: false,
+      initialAction: this.detailPrepaidInitialAction,
+      onInitialActionHandled: () => { this.detailPrepaidInitialAction = ''; },
+      initialProjectId: this.detailPrepaidProjectId,
+      workspace: this.workspace, accounts: this.ledger?.accounts || [],
+      categories: this.ledger?.categories || [], incomeCategories: this.ledger?.incomeCategories || [],
+      spendingNatures: this.ledger?.spendingNatures || [],
+      sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+      onRegisterBack: (handler: () => boolean) => { this.prepaidBackHandler = handler; },
+      onBusy: (value: boolean) => { this.prepaidBusy = value; },
+      onClose: () => {
+        if (!this.prepaidBusy) {
+          this.showDetailPrepaid = false; this.detailPrepaidInitialAction = ''; this.prepaidBackHandler = () => false;
+        }
+      },
+      onCreate: () => { this.openExpense(true); },
+      onChanged: async (): Promise<void> => { await this.loadLedger(); } })
+  }
+
+  @Builder
+  private detailAdjustmentHistoryPage() {
+    AccountAdjustmentHistoryPage({ account: this.detailAccount(), workspace: this.workspace,
+      onClose: () => { this.showDetailAdjustments = false; } })
   }
 
   @Builder
@@ -1053,6 +1096,8 @@ struct Index {
     if (this.showAccountEditor) { if (!this.accountSaving) { this.showAccountEditor = false; this.editingAccount = undefined; } return true; }
     if (this.showExpense) { if (!this.savingExpense) { this.closeEditor(); } return true; }
     if (this.showDetail) { if (!this.deleting) { this.closeDetail(); } return true; }
+    if (this.showDetailPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
+    if (this.showDetailAdjustments) { this.showDetailAdjustments = false; return true; }
     if (this.showAccountDetail) { this.closeAccountDetail(); return true; }
     if (this.showSearchPage) {
       this.getUIContext().getFocusController().clearFocus(); this.showSearchPage = false; return true;
@@ -2392,9 +2437,12 @@ struct Index {
     else if (this.showAccountDetail) {
       Stack() {
         Column() { this.accountDetailPage(this.detailAccount()) }.width('100%').height('100%')
-          .visibility(this.showDetail || this.showAccountEditor ? Visibility.Hidden : Visibility.Visible)
+          .visibility(this.showDetail || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments ?
+            Visibility.Hidden : Visibility.Visible)
         if (this.showDetail) { this.detailPage() }
         if (this.showAccountEditor) { this.accountEditorPage() }
+        if (this.showDetailAdjustments) { this.detailAdjustmentHistoryPage() }
+        if (this.showDetailPrepaid) { this.detailPrepaidPage() }
       }.width('100%').height('100%')
     }
     else if (this.showBillDetails) {

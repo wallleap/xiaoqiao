@@ -12,8 +12,9 @@ const TRANSACTIONS = `SELECT CAST(m.id AS TEXT) AS id,m.occurred_at_ms AS sort_m
    WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' ELSE '转账' END ELSE COALESCE(c.name,'') END AS title,
  COALESCE(t.note,'') AS note,
  CASE WHEN m.leg='transfer_in' THEN COALESCE(af.name,'') ELSE COALESCE(at.name,'') END AS counterparty,
- CASE WHEN t.kind='transfer' THEN 'transfer' ELSE COALESCE(c.icon_key,'other') END AS icon_key
- FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id
+  CASE WHEN t.kind='transfer' THEN 'transfer' ELSE COALESCE(c.icon_key,'other') END AS icon_key,
+  '' AS project_id
+  FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id
  LEFT JOIN v_historical_categories c ON c.id=t.category_id
  LEFT JOIN v_transfer_details d ON d.transaction_id=t.id
  LEFT JOIN accounts af ON af.id=d.from_account_id LEFT JOIN accounts at ON at.id=d.to_account_id
@@ -23,22 +24,25 @@ const TRANSACTIONS = `SELECT CAST(m.id AS TEXT) AS id,m.occurred_at_ms AS sort_m
 const RECOVERIES = `SELECT r.id AS id,r.occurred_at_ms AS sort_ms,r.local_date AS local_date,r.offset_minutes AS offset_minutes,
  CASE r.kind WHEN 'refund' THEN 'recovery_refund' ELSE 'recovery_reimbursement' END AS kind,
  CAST(r.account_minor AS TEXT) AS delta_minor,COALESCE(r.transaction_id,'') AS transaction_id,
- COALESCE(c.name,'') AS title,COALESCE(r.note,'') AS note,'' AS counterparty,COALESCE(c.icon_key,'other') AS icon_key
- FROM v_expense_recoveries r LEFT JOIN v_historical_categories c ON c.id=r.category_id
+  COALESCE(c.name,'') AS title,COALESCE(r.note,'') AS note,'' AS counterparty,COALESCE(c.icon_key,'other') AS icon_key,
+  '' AS project_id
+  FROM v_expense_recoveries r LEFT JOIN v_historical_categories c ON c.id=r.category_id
  WHERE r.account_id=? AND r.balance_mode='apply'`;
 
 const PREPAID = `SELECT e.id AS id,e.occurred_at_ms AS sort_ms,e.local_date AS local_date,e.offset_minutes AS offset_minutes,
  CASE e.kind WHEN 'refund' THEN 'prepaid_refund' ELSE 'prepaid_fund' END AS kind,
  CAST(CASE WHEN e.kind='refund' THEN e.cash_minor ELSE -e.cash_minor END AS TEXT) AS delta_minor,'' AS transaction_id,
- COALESCE(p.name,'') AS title,COALESCE(e.note,'') AS note,'' AS counterparty,'receipt' AS icon_key
- FROM v_prepaid_events e JOIN v_prepaid_balances p ON p.id=e.project_id
+  COALESCE(p.name,'') AS title,COALESCE(e.note,'') AS note,'' AS counterparty,'receipt' AS icon_key,
+  e.project_id AS project_id
+  FROM v_prepaid_events e JOIN v_prepaid_balances p ON p.id=e.project_id
  WHERE e.account_id=? AND e.kind IN ('fund','refund')`;
 
 const ADJUSTMENTS = `SELECT a.id AS id,a.occurred_at_ms AS sort_ms,date(a.occurred_at_ms/1000,'unixepoch','localtime') AS local_date,0 AS offset_minutes,
  CASE a.kind WHEN 'opening' THEN 'adjustment_opening' ELSE 'adjustment_calibration' END AS kind,
  CAST(a.delta_minor AS TEXT) AS delta_minor,'' AS transaction_id,
- COALESCE(a.reason,'') AS title,'' AS note,'' AS counterparty,'sliders' AS icon_key
- FROM balance_adjustments a WHERE a.account_id=? AND a.posting_state='posted'`;
+  COALESCE(a.reason,'') AS title,'' AS note,'' AS counterparty,'sliders' AS icon_key,
+  '' AS project_id
+  FROM balance_adjustments a WHERE a.account_id=? AND a.posting_state='posted'`;
 
 export class RdbAccountStatement {
   static async page(db: relationalStore.RdbStore, query: AccountStatementQuery,
@@ -82,7 +86,7 @@ export class RdbAccountStatement {
         pageArgs.push(cursor.occurredAtMs, cursor.occurredAtMs, cursor.id);
       }
       const items: AccountStatementItem[] = [];
-      const rows = await db.querySql(cte + 'SELECT id,sort_ms,local_date,offset_minutes,kind,delta_minor,transaction_id,title,note,counterparty,icon_key,' +
+      const rows = await db.querySql(cte + 'SELECT id,sort_ms,local_date,offset_minutes,kind,delta_minor,transaction_id,title,note,counterparty,icon_key,project_id,' +
         'CAST(balance_after AS TEXT) FROM running' + where + after + ' ORDER BY sort_ms DESC,id DESC LIMIT 51', pageArgs);
       try {
         while (rows.goToNextRow()) {
@@ -90,7 +94,7 @@ export class RdbAccountStatement {
             id: rows.getString(0), occurredAtMs: rows.getLong(1), date: rows.getString(2), offsetMinutes: rows.getLong(3),
             kind: rows.getString(4) as AccountStatementKind, deltaMinor: rows.getString(5), transactionId: rows.getString(6),
             title: rows.getString(7), note: rows.getString(8), counterparty: rows.getString(9), iconKey: rows.getString(10),
-            balanceAfterMinor: rows.getString(11)
+            projectId: rows.getString(11), balanceAfterMinor: rows.getString(12)
           });
         }
       } finally { rows.close(); }

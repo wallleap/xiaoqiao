@@ -12,6 +12,9 @@ export struct LedgerSwipeActions {
   onEdit: () => void = () => {};
   @Prop editable: boolean = false;
   @Prop prepaid: boolean = false;
+  /** 不可编辑行（如期初余额/余额调整）：仅提供查看入口。 */
+  @Prop viewOnly: boolean = false;
+  onView: () => void = () => {};
   onPrepaidAction: (action: string) => void = () => {};
   @State private swipeOffset: number = 0;
   @State private contentHeight: number = 0;
@@ -39,6 +42,9 @@ export struct LedgerSwipeActions {
         MenuItem({ content: $r('app.string.swipe_2') }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('fund'); })
         MenuItem({ content: $r('app.string.swipe_3') }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('edit'); })
         MenuItem({ content: $r('app.string.swipe_4') }).enabled(!this.busy).onClick(() => { this.onPrepaidAction('view'); })
+      } else if (this.viewOnly) {
+        MenuItem({ content: $r('app.string.adjhist_11') }).enabled(!this.busy)
+          .id('ledger-menu-view-' + this.entryId).onClick(() => { this.onView(); })
       } else {
       MenuItem({ content: $r('app.string.catmgmt_33') }).enabled(this.editable && !this.busy).id('ledger-menu-edit-' + this.entryId)
         .onClick(() => { this.onEdit(); })
@@ -51,14 +57,21 @@ export struct LedgerSwipeActions {
   build() {
     Stack({ alignContent: Alignment.End }) {
       Row({ space: 4 }) {
-        Button(this.prepaid ? $r('app.string.swipe_1') : $r('app.string.catmgmt_33')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-          .backgroundColor($r('app.color.xq_background_secondary')).enabled(this.editable && !this.busy)
-          .padding({ left: 16, right: 16 }).height('100%').borderRadius(12).id('ledger-edit-' + this.entryId)
-          .onClick(() => { this.activeId = ''; this.settle(false); if (this.prepaid) { this.onPrepaidAction('consume'); } else { this.onEdit(); } })
-        Button(this.prepaid ? $r('app.string.swipe_5') : $r('app.string.catmgmt_13')).fontSize('14fp').fontColor(Color.White)
-          .backgroundColor(this.prepaid ? $r('app.color.xq_brand') : $r('app.color.xq_warning')).enabled(!this.busy)
-          .padding({ left: 16, right: 16 }).height('100%').borderRadius(12).id('ledger-delete-' + this.entryId)
-          .onClick(() => { if (this.prepaid) { this.activeId = ''; this.settle(false); this.onPrepaidAction('view'); } else { this.onDelete(); } })
+        if (this.viewOnly) {
+          Button($r('app.string.swipe_5')).fontSize('14fp').fontColor(Color.White)
+            .backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
+            .padding({ left: 16, right: 16 }).height('100%').borderRadius(12).id('ledger-view-' + this.entryId)
+            .onClick(() => { this.onView(); })
+        } else {
+          Button(this.prepaid ? $r('app.string.swipe_1') : $r('app.string.catmgmt_33')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+            .backgroundColor($r('app.color.xq_background_secondary')).enabled(this.editable && !this.busy)
+            .padding({ left: 16, right: 16 }).height('100%').borderRadius(12).id('ledger-edit-' + this.entryId)
+            .onClick(() => { this.activeId = ''; this.settle(false); if (this.prepaid) { this.onPrepaidAction('consume'); } else { this.onEdit(); } })
+          Button(this.prepaid ? $r('app.string.swipe_5') : $r('app.string.catmgmt_13')).fontSize('14fp').fontColor(Color.White)
+            .backgroundColor(this.prepaid ? $r('app.color.xq_brand') : $r('app.color.xq_warning')).enabled(!this.busy)
+            .padding({ left: 16, right: 16 }).height('100%').borderRadius(12).id('ledger-delete-' + this.entryId)
+            .onClick(() => { if (this.prepaid) { this.activeId = ''; this.settle(false); this.onPrepaidAction('view'); } else { this.onDelete(); } })
+        }
       }.height(this.contentHeight).padding({ left: 4 })
         .visibility(this.swipeOffset < 0 ? Visibility.Visible : Visibility.Hidden)
         .hitTestBehavior(this.swipeOffset <= -this.actionWidth + 1 ? HitTestMode.Default : HitTestMode.None)

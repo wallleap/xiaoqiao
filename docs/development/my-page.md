@@ -297,3 +297,11 @@ base/en_US/zh_TW/zh_HK 同步追加两条语言名资源（各 1509 条）；`I1
 审计"多语言仍以 Resource 数组/对象参与字符串逻辑"的缺陷并全部修复：8 处 Resource 直接拼接字符串（ExpenseRecoveryPanel 标题、StatisticsPage 标签统计、EntryDetailPage 汇率来源、AccountsPage 净资产说明、Index 账本币种无障碍文案、CurrencyManagerSheet 汇率说明、AccountEditor 发卡行、ExchangeRatesPage 反馈消息，运行时会显示 [object Object]）统一包 `I18nText.get()`；ExpenseRecoveryPanel `options()` 首项"不使用账户"由 Resource 改为具体字符串（修复未选账户时行值与选择器首行误显"到账账户"）；BillDetailsPage 三处 `ForEach([$r(...)], (label: string))`（周标题/流水区间/收支种类）数组改为 `I18nText.get()` 字符串，键生成器拿到真实字符串；Index 账本币种选择器补 `SeedNames.currency` 映射（此前英文界面显示中文币种名）。
 
 标点硬编码接入资源：新增 `common_1`（分句分隔符：中'；'/en'; '/ja'。'/ko'. '）、`common_2`（逗号：中'，'/en', '/ja'。'/ko', '）、`common_3`（枚举分隔符：中'、'/en', '/ja'・/ko', '）六语言各 1562 条键序对齐，替换 LedgerImportPage 导入结果 '；'、ExchangeRatesPage '，'、AccountsPage 与 Index 的 join('、')。arkts_check 仅既有 `$xxx` 双向绑定误报（新提交后共 23 处），devecocli build 通过。
+
+## 2026-11-25：账户级流水特殊行支持点击、左滑与长按
+
+账户详情页的期初余额、余额调整（手动校准）、预付款（充值/退款）行此前只读无交互，现与普通账目行一致支持点击、左滑、长按。`AccountStatementItem` 新增 `projectId` 字段（`RdbAccountStatement` 四段 UNION 各补 `project_id` 列，仅预付款段取 `e.project_id`，其余空串）。`LedgerSwipeActions` 新增 `viewOnly` 模式：左滑出单个"查看"品牌色按钮（`swipe_5`），长按菜单单项"余额调整记录"（`adjhist_11`），适配已入账调整不可变（库层 `adjustment_immutable`/`adjustment_no_delete`）只能查看的约束。
+
+AccountDetailPage 行渲染按 kind 三分支：预付款行走 `prepaid: true` 模式（左滑核销/查看、长按消费/退款/追加付款/编辑项目/查看流水，行为与主账目列表预付行一致），调整行=viewOnly，普通行维持编辑/删除；行点击分流到交易详情、预付款页（带 projectId 与 initialAction）或余额调整记录页。
+
+Index 在账户详情 Stack 内新增两个覆盖层（与既有 detail/accountEditor 层叠模式一致，账户详情保持挂载不丢状态）：`showDetailPrepaid` 渲染 PrepaidPage（`detailPrepaidProjectId` + initialAction，onChanged 后 `loadLedger` 触发 `ledgerVersion++` 使账户详情经 `refreshToken` Watch 自动刷新），`showDetailAdjustments` 渲染 AccountAdjustmentHistoryPage；`onBackPress` 在账户详情之前优先消费两层返回，`closeAccountDetail` 统一重置新增状态。预付款操作改数据后余额卡与流水随 `loadLedger` 同步。未新增用户可见文案（复用 swipe_4/5、adjhist_11 资源）。arkts_check 仅既有 `$xxx` 双向绑定误报（新增 2 处 `$activeSwipeId` 共 25 处），devecocli build 通过。

@@ -32,6 +32,8 @@ export struct AccountDetailPage {
   onOpenEntry: (transactionId: string) => void = () => {};
   onEditEntry: (transactionId: string) => void = () => {};
   onDeleteEntry: (item: AccountStatementItem, label: string) => void = () => {};
+  onOpenPrepaid: (projectId: string, action: string) => void = () => {};
+  onOpenAdjustments: () => void = () => {};
   editable: boolean = true;
   @Prop busy: boolean = false;
   menuMaterial: SystemUiMaterial | undefined = undefined;
@@ -648,7 +650,11 @@ export struct AccountDetailPage {
       }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '46%' })
     }.width('100%').padding(16).borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
-      .onClick(() => { if (item.transactionId) { this.onOpenEntry(item.transactionId); } })
+      .onClick(() => {
+        if (item.transactionId) { this.onOpenEntry(item.transactionId); return; }
+        if (item.kind === 'prepaid_fund' || item.kind === 'prepaid_refund') { this.onOpenPrepaid(item.projectId, 'view'); return; }
+        if (item.kind === 'adjustment_opening' || item.kind === 'adjustment_calibration') { this.onOpenAdjustments(); }
+      })
   }
 
   @Builder
@@ -768,14 +774,22 @@ export struct AccountDetailPage {
               ListItem() {
                 Column({ space: 8 }) {
                   ForEach(this.itemsFor(date), (item: AccountStatementItem) => {
-                    if (item.transactionId.length > 0) {
+                    if (item.kind === 'prepaid_fund' || item.kind === 'prepaid_refund') {
+                      LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
+                        editable: this.editable, prepaid: true, menuMaterial: this.menuMaterial,
+                        onPrepaidAction: (action: string) => { this.onOpenPrepaid(item.projectId, action); },
+                        content: () => { this.entryRow(item); } }).width('100%')
+                    } else if (item.transactionId.length > 0) {
                       LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
                         editable: this.editable, menuMaterial: this.menuMaterial,
                         onEdit: () => { this.onEditEntry(item.transactionId); },
                         onDelete: () => { this.onDeleteEntry(item, this.displayTitle(item)); },
                         content: () => { this.entryRow(item); } }).width('100%')
                     } else {
-                      this.entryRow(item)
+                      LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
+                        viewOnly: true, menuMaterial: this.menuMaterial,
+                        onView: () => { this.onOpenAdjustments(); },
+                        content: () => { this.entryRow(item); } }).width('100%')
                     }
                   }, (item: AccountStatementItem) => item.id)
                 }.width('100%')

@@ -31,6 +31,8 @@ export interface AccountStatementItem {
   note: string;
   counterparty: string;
   iconKey: string;
+  /** 预付款项目 id，用于从流水行跳转预付款页；其余类型为空字符串。 */
+  projectId: string;
 }
 
 export interface AccountStatementTotals {
