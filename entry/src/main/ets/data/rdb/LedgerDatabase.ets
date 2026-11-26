@@ -1,3 +1,6 @@
+import { BalanceSnapshotImportMigration } from './BalanceSnapshotImportMigration';
+import { BalanceSnapshotMigration } from './BalanceSnapshotMigration';
+import { PartialTransferMigration } from './PartialTransferMigration';
 import { PrepaidCleanupMigration } from './PrepaidCleanupMigration';
 import { CategoryDeletionMigration } from './CategoryDeletionMigration';
 import { BookDeletionMigration } from './BookDeletionMigration';
@@ -76,11 +79,14 @@ export class LedgerDatabase {
             await BookDeletionMigration.apply(db, '', false);
             await CategoryDeletionMigration.apply(db, '', false);
             await PrepaidCleanupMigration.apply(db);
+            await PartialTransferMigration.apply(db);
+            await BalanceSnapshotMigration.apply(db);
+            await BalanceSnapshotImportMigration.apply(db);
             await LedgerDatabase.ensureIncomeCategories(db);
           });
         } else {
-          let version = await session.read(async (db: relationalStore.RdbStore): Promise<number> => PrepaidCleanupMigration.status(db));
-          if (version < 14 && !allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
+          let version = await session.read(async (db: relationalStore.RdbStore): Promise<number> => BalanceSnapshotImportMigration.status(db));
+          if (version < 17 && !allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
           if (version === 1) {
             if (!allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
             await TransferMigration.upgrade(store, name);
@@ -103,7 +109,10 @@ export class LedgerDatabase {
           if (version === 10) { await BookSettingsMigration.upgrade(store, name); version = 11; }
           if (version === 11) { await BookDeletionMigration.upgrade(store, name); version = 12; }
           if (version === 12) { await CategoryDeletionMigration.upgrade(store, name); version = 13; }
-          if (version === 13) { await PrepaidCleanupMigration.upgrade(store, name); }
+          if (version === 13) { await PrepaidCleanupMigration.upgrade(store, name); version = 14; }
+          if (version === 14) { await PartialTransferMigration.upgrade(store, name); version = 15; }
+          if (version === 15) { await BalanceSnapshotMigration.upgrade(store, name); version = 16; }
+          if (version === 16) { await BalanceSnapshotImportMigration.upgrade(store, name); }
           await session.write(async (db: relationalStore.RdbStore): Promise<void> => { await LedgerDatabase.ensureIncomeCategories(db); });
         }
         return store;

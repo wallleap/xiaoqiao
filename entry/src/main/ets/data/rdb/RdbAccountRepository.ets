@@ -109,15 +109,19 @@ export class RdbAccountRepository {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<AdjustmentPage> => {
       const account = await db.querySql("SELECT id FROM accounts WHERE id=? AND deleted_at_ms IS NULL", [accountId]);
       try { if (!account.goToFirstRow()) { throw new Error('ACCOUNT_UNAVAILABLE'); } } finally { account.close(); }
-      const args: relationalStore.ValueType[] = [accountId];
+      const args: relationalStore.ValueType[] = [accountId, accountId];
       let predicate: string = '';
-      if (cursor !== undefined) { predicate = ' AND (occurred_at_ms<? OR (occurred_at_ms=? AND id<?))'; args.push(cursor.occurredAtMs, cursor.occurredAtMs, cursor.id); }
-      const rows = await db.querySql("SELECT id,kind,CAST(before_minor AS TEXT),CAST(after_minor AS TEXT),CAST(delta_minor AS TEXT),reason,occurred_at_ms FROM balance_adjustments WHERE account_id=? AND posting_state='posted'" + predicate + ' ORDER BY occurred_at_ms DESC,id DESC LIMIT 21', args);
+      if (cursor !== undefined) { predicate = ' WHERE (occurred_at_ms<? OR (occurred_at_ms=? AND id<?))'; args.push(cursor.occurredAtMs, cursor.occurredAtMs, cursor.id); }
+      const rows = await db.querySql("SELECT * FROM (" +
+        "SELECT id,kind,CAST(before_minor AS TEXT),CAST(after_minor AS TEXT),CAST(delta_minor AS TEXT),reason,occurred_at_ms,'' AS raw_amount,NULL AS offset_minutes " +
+        "FROM balance_adjustments WHERE account_id=? AND posting_state='posted' UNION ALL " +
+        "SELECT id,'balance_snapshot','',CAST(after_minor AS TEXT),'',note,occurred_at_ms,raw_amount,occurred_offset_minutes " +
+        "FROM imported_balance_snapshots WHERE account_id=?)" + predicate + ' ORDER BY occurred_at_ms DESC,id DESC LIMIT 21', args);
       const items: AccountAdjustment[] = []; let more: boolean = false;
       try {
         while (rows.goToNextRow()) {
           if (items.length === 20) { more = true; break; }
-          items.push({ id: rows.getString(0), kind: rows.getString(1), beforeMinor: rows.getString(2), afterMinor: rows.getString(3), deltaMinor: rows.getString(4), reason: rows.getString(5), occurredAtMs: rows.getLong(6) });
+          items.push({ id: rows.getString(0), kind: rows.getString(1), beforeMinor: rows.getString(2), afterMinor: rows.getString(3), deltaMinor: rows.getString(4), reason: rows.getString(5), occurredAtMs: rows.getLong(6), rawAmount: rows.getString(7), offsetMinutes: rows.isColumnNull(8) ? undefined : rows.getLong(8) });
         }
       } finally { rows.close(); }
       const last = items[items.length - 1];

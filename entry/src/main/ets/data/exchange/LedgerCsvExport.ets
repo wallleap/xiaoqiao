@@ -2,7 +2,7 @@ import { currencyUnit } from '../../core/money/Currencies';
 import { CurrencyUnit } from '../../core/money/CurrencyUnit';
 import { Money } from '../../core/money/Money';
 import { LedgerSnapshot, SavedLedgerEntry } from '../../domain/model/LedgerSnapshot';
-import { transferPurposeLabel } from '../../domain/model/TransferRecord';
+import { TRANSFER_PURPOSES, TransferPurpose, transferPurposeLabel } from '../../domain/model/TransferRecord';
 
 export interface LedgerExportColumn { key: string; label: string; }
 
@@ -42,8 +42,8 @@ export function ledgerExportValue(entry: SavedLedgerEntry, key: string): string 
     case 'time': return time(entry);
     case 'kind': return entry.recoveryKind === 'refund' ? '退款' : entry.recoveryKind === 'reimbursement' ? '报销' : entry.transfer ? '转账' : entry.income ? '收入' : '支出';
     case 'category': return entry.category;
-    case 'account': return entry.account;
-    case 'toAccount': return entry.toAccount || '';
+    case 'account': return entry.transfer && !entry.account ? '不计入账户' : entry.account;
+    case 'toAccount': return entry.toAccount || (entry.transfer ? '不计入账户' : '');
     case 'note': return entry.note;
     case 'merchant': return entry.merchant || '';
     case 'address': return entry.address || '';
@@ -59,10 +59,13 @@ export function ledgerExportValue(entry: SavedLedgerEntry, key: string): string 
     case 'bookPaid': return decimal(entry.fx?.bookMinor || entry.minor);
     case 'gross': return decimal(entry.fx?.grossMinor || (entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.grossMinor), entry.fx?.currencyId);
     case 'discount': return decimal(entry.discountMinor, entry.fx?.currencyId);
-    case 'paid': return decimal(entry.fx?.paidMinor || (entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.minor), entry.fx?.currencyId);
+    case 'paid': return decimal(entry.fx?.paidMinor || (entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.transfer ? entry.grossMinor : entry.minor), entry.fx?.currencyId);
     case 'fee': return decimal(entry.transferFeeMinor || '0', entry.fx?.currencyId);
     case 'coupon': return decimal(entry.transferCouponMinor || '0', entry.fx?.currencyId);
-    case 'transferPurpose': return entry.transfer ? transferPurposeLabel(entry.transferPurpose || 'transfer') : '';
+    case 'transferPurpose': return entry.transfer ?
+      ((!entry.account || !entry.toAccount || ['borrow', 'lend', 'external_receipt'].includes(entry.transferPurpose || '')) ?
+        (TRANSFER_PURPOSES.find((item: TransferPurpose) => item.key === entry.transferPurpose)?.label || '') :
+        transferPurposeLabel(entry.transferPurpose || 'transfer')) : '';
     case 'feeBudget': return entry.transfer ? (entry.feeInBudget === false ? '否' : '是') : '';
     case 'tags': return (entry.tagNames || []).join('|');
     case 'attachments': return String((entry.attachments || []).length);

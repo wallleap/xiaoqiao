@@ -197,6 +197,10 @@
       "value": "앱 정보"
     },
     {
+      "name": "balance_snapshot_title",
+      "value": "과거 잔액 기록"
+    },
+    {
       "name": "adjhist_1",
       "value": "조정 기록을 일시적으로 불러올 수 없습니다. 다시 시도해 주세요"
     },
@@ -2845,6 +2849,150 @@
       "value": "미일치"
     },
     {
+      "name": "import_platform_heading",
+      "value": "가져올 플랫폼 선택"
+    },
+    {
+      "name": "import_platform_unavailable",
+      "value": "아직 지원하지 않음"
+    },
+    {
+      "name": "import_platform_single_file",
+      "value": "명세서 파일은 한 번에 하나만 선택하세요。"
+    },
+    {
+      "name": "import_automatic_options",
+      "value": "가져올 때 카테고리와 계좌를 연결하거나 새로 만듭니다. 지출은 거래일이 속한 월의 예산에 반영되며 현재 계좌 잔액은 유지됩니다."
+    },
+    {
+      "name": "import_preview_title",
+      "value": "가져오기 미리보기"
+    },
+    {
+      "name": "import_preview_rows_read",
+      "value": "%1$d행을 읽었습니다. 가져오기 미리보기를 확인하세요."
+    },
+    {
+      "name": "import_platform_header_unrecognized",
+      "value": "이 플랫폼의 명세서 열 제목을 인식할 수 없습니다. 전체 명세서를 다시 내보내거나 일반 파일로 가져오세요."
+    },
+    {
+      "name": "import_platform_file_format",
+      "value": "이 플랫폼에서 지원하는 형식의 명세서 파일을 선택하세요。"
+    },
+    {
+      "name": "import_generic_title",
+      "value": "일반 파일 가져오기"
+    },
+    {
+      "name": "import_generic_instruction",
+      "value": "기존 CSV 또는 Excel(.xlsx) 명세서를 먼저 가져와 보세요. 열이 일치하지 않으면 템플릿을 다운로드하고 열 제목에 맞춰 작성한 뒤 가져오세요."
+    },
+    {
+      "name": "import_generic_unreadable",
+      "value": "이 파일을 읽을 수 없습니다. 형식을 확인하거나 템플릿을 작성한 후 다시 가져오세요."
+    },
+    {
+      "name": "import_generic_choose_file",
+      "value": "명세서 파일 선택"
+    },
+    {
+      "name": "import_template_title",
+      "value": "일반 명세서 템플릿"
+    },
+    {
+      "name": "import_template_format",
+      "value": "Excel(.xlsx)"
+    },
+    {
+      "name": "import_template_download",
+      "value": "템플릿 다운로드"
+    },
+    {
+      "name": "import_template_saved",
+      "value": "템플릿이 저장되었습니다"
+    },
+    {
+      "name": "import_template_headers",
+      "value": "날짜|수입·지출 유형|금액|분류|계좌|메모"
+    },
+    {
+      "name": "import_mapping_title",
+      "value": "명세서 필드 연결"
+    },
+    {
+      "name": "import_mapping_instruction",
+      "value": "날짜, 수입·지출 유형, 금액이 파일의 어느 열에 해당하는지 확인하세요."
+    },
+    {
+      "name": "import_mapping_preview",
+      "value": "미리보기"
+    },
+    {
+      "name": "import_mapping_edit",
+      "value": "필드 조정"
+    },
+    {
+      "name": "import_platform_generic",
+      "value": "일반 파일"
+    },
+    {
+      "name": "import_platform_alipay",
+      "value": "알리페이"
+    },
+    {
+      "name": "import_platform_wechat",
+      "value": "위챗"
+    },
+    {
+      "name": "import_platform_qianji",
+      "value": "첸지"
+    },
+    {
+      "name": "import_platform_miaomiao",
+      "value": "먀오먀오 가계부"
+    },
+    {
+      "name": "import_platform_icost",
+      "value": "iCost"
+    },
+    {
+      "name": "import_platform_yimu",
+      "value": "이무 가계부"
+    },
+    {
+      "name": "import_platform_koudai",
+      "value": "커우다이 가계부"
+    },
+    {
+      "name": "import_platform_kapi",
+      "value": "카피 가계부"
+    },
+    {
+      "name": "import_platform_tuantuan",
+      "value": "퇀퇀 가계부"
+    },
+    {
+      "name": "import_platform_xiaoqingzhang",
+      "value": "샤오칭장"
+    },
+    {
+      "name": "import_platform_wacai",
+      "value": "와차이 가계부"
+    },
+    {
+      "name": "import_platform_achai",
+      "value": "아차이 가계부"
+    },
+    {
+      "name": "import_platform_suishouji",
+      "value": "쑤이서우지"
+    },
+    {
+      "name": "import_platform_shayu",
+      "value": "샤위 가계부"
+    },
+    {
       "name": "import_42",
       "value": "거래 가져오기"
     },
@@ -5257,6 +5405,38 @@
       "value": "일상 가계부"
     },
     {
+      "name": "seed_purpose_borrow",
+      "value": "빌리기"
+    },
+    {
+      "name": "seed_purpose_lend",
+      "value": "빌려주기"
+    },
+    {
+      "name": "seed_purpose_external_receipt",
+      "value": "외부 입금"
+    },
+    {
+      "name": "transfer_untracked_account",
+      "value": "계좌에 반영하지 않음"
+    },
+    {
+      "name": "transfer_accounts_required",
+      "value": "이체 목적에 맞게 계좌를 선택하세요. 실제 계좌를 하나 이상 선택해야 합니다."
+    },
+    {
+      "name": "transfer_partial_summary",
+      "value": "한쪽 계좌를 추적하지 않을 수 있습니다. 원금은 수입, 지출, 예산에서 제외됩니다."
+    },
+    {
+      "name": "import_receipt_source_left",
+      "value": "원본 왼쪽"
+    },
+    {
+      "name": "import_receipt_source_right",
+      "value": "원본 오른쪽"
+    },
+    {
       "name": "seed_purpose_transfer",
       "value": "일반 이체"
     },
@@ -5734,15 +5914,15 @@
     },
     {
       "name": "import_mapped_refund",
-      "value": "매핑 %1$s; %2$s; %3$s; 연결 지출 %4$s; 입금 %5$s"
+      "value": "%1$s; %2$s; %3$s; 연결 지출 %4$s; 입금 %5$s"
     },
     {
       "name": "import_mapped_transfer",
-      "value": "매핑 %1$s; %2$s; %3$s; %4$s → %5$s; 수수료 %6$s; 할인 %7$s"
+      "value": "%1$s; %2$s; %3$s; %4$s → %5$s; 수수료 %6$s; 할인 %7$s"
     },
     {
       "name": "import_mapped_default",
-      "value": "매핑 %1$s; %2$s; %3$s; %4$s; %5$s; 상태 %6$s"
+      "value": "%1$s; %2$s; %3$s; %4$s; %5$s; 상태 %6$s"
     },
     {
       "name": "import_new_prefix",
@@ -5818,7 +5998,7 @@
     },
     {
       "name": "import_show_more",
-      "value": "50행 더 보기 (남은 %1$d행)"
+      "value": "남은 %1$d행 표시"
     },
     {
       "name": "import_batch_counts",

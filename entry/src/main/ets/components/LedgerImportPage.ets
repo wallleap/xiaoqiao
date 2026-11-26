@@ -1,37 +1,164 @@
 import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { common } from '@kit.AbilityKit';
-import { picker } from '@kit.CoreFileKit';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { fileUri, picker } from '@kit.CoreFileKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { LengthMetrics, window } from '@kit.ArkUI';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { BackupFiles } from '../data/backup/BackupFiles';
-import { listXlsxSheets, readXlsxRows, XlsxSheetInfo } from '../data/exchange/LedgerXlsxImport';
-import { CsvColumnMapping, CsvPreviewRow, detectCsvDelimiter, detectCsvMapping,
-  detectHeaderRowIndex, parseCsvRows, previewCsv, readDelimitedText, tableFromRows } from '../data/exchange/LedgerCsvImport';
+import { Diag } from '../data/Diag';
+import { ApiInfo } from '../utils/ApiInfo';
+import { LedgerXlsxExport } from '../data/exchange/LedgerXlsxExport';
+import { readXlsxImport, readXlsxRows, XlsxSheetInfo } from '../data/exchange/LedgerXlsxImport';
+import { CsvColumnMapping, CsvPreviewRow, ImportReceiptAccountChoice, detectCsvDelimiter, detectCsvMapping,
+  detectHeaderRowIndex, genericTemplateMapping, matchesPlatformHeaders, parseCsvRows, previewCsv, readDelimitedText, tableFromRows } from '../data/exchange/LedgerCsvImport';
 import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportPreviewCounts,
   countImportPreview, ImportProfile } from '../data/exchange/ImportProfile';
-import { LedgerSnapshot } from '../domain/model/LedgerSnapshot';
+import { ExpenseCategory, LedgerAccount, LedgerSnapshot, SavedLedgerEntry } from '../domain/model/LedgerSnapshot';
+import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
+import { Money } from '../core/money/Money';
+import { LedgerEntry, presentEntry } from '../presentation/ledger/LedgerOverview';
+import { SeedNames } from '../utils/SeedNames';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { I18nText } from '../utils/I18nText';
 import { FormFieldContainer, FieldChevron } from './FormFieldContainer';
 
+const INITIAL_IMPORT_PREVIEW_ROWS: number = 20;
+
+interface ImportPreviewLine {
+  row: CsvPreviewRow;
+  startsDay: boolean;
+  key: string;
+}
+
+interface ImportSourceCell {
+  column: number;
+  header: string;
+  value: string;
+}
+
+class ImportPreviewDataSource implements IDataSource {
+  private lines: ImportPreviewLine[] = [];
+  private listeners: DataChangeListener[] = [];
+
+  totalCount(): number { return this.lines.length; }
+
+  getData(index: number): ImportPreviewLine { return this.lines[index]; }
+
+  registerDataChangeListener(listener: DataChangeListener): void {
+    if (!this.listeners.includes(listener)) { this.listeners.push(listener); }
+  }
+
+  unregisterDataChangeListener(listener: DataChangeListener): void {
+    this.listeners = this.listeners.filter((item: DataChangeListener) => item !== listener);
+  }
+
+  replace(lines: ImportPreviewLine[]): void {
+    this.lines = lines;
+    this.listeners.forEach((listener: DataChangeListener) => listener.onDataReloaded());
+  }
+}
+
+interface ImportPlatform {
+  id: string;
+  name: Resource;
+  icon: Resource;
+  csv: boolean;
+  xlsx: boolean;
+}
+
+const IMPORT_PLATFORMS: ImportPlatform[] = [
+  { id: 'generic', name: $r('app.string.import_platform_generic'), icon: $r('app.media.import_source_generic'), csv: true, xlsx: true },
+  { id: 'alipay', name: $r('app.string.import_platform_alipay'), icon: $r('app.media.import_source_alipay'), csv: true, xlsx: false },
+  { id: 'wechat', name: $r('app.string.import_platform_wechat'), icon: $r('app.media.import_source_wechat_pay'), csv: true, xlsx: true },
+  { id: 'qianji', name: $r('app.string.import_platform_qianji'), icon: $r('app.media.import_source_qianji'), csv: false, xlsx: false },
+  { id: 'miaomiao', name: $r('app.string.import_platform_miaomiao'), icon: $r('app.media.import_source_miaomiao'), csv: true, xlsx: true },
+  { id: 'icost', name: $r('app.string.import_platform_icost'), icon: $r('app.media.import_source_icost'), csv: false, xlsx: false },
+  { id: 'yimu', name: $r('app.string.import_platform_yimu'), icon: $r('app.media.import_source_yimu'), csv: false, xlsx: false },
+  { id: 'koudai', name: $r('app.string.import_platform_koudai'), icon: $r('app.media.import_source_koudai'), csv: false, xlsx: false },
+  { id: 'kapi', name: $r('app.string.import_platform_kapi'), icon: $r('app.media.import_source_kapi'), csv: false, xlsx: false },
+  { id: 'tuantuan', name: $r('app.string.import_platform_tuantuan'), icon: $r('app.media.import_source_tuantuan'), csv: false, xlsx: false },
+  { id: 'xiaoqingzhang', name: $r('app.string.import_platform_xiaoqingzhang'), icon: $r('app.media.import_source_xiaoqingzhang'), csv: false, xlsx: false },
+  { id: 'wacai', name: $r('app.string.import_platform_wacai'), icon: $r('app.media.import_source_wacai'), csv: false, xlsx: false },
+  { id: 'achai', name: $r('app.string.import_platform_achai'), icon: $r('app.media.import_source_achai'), csv: false, xlsx: false },
+  { id: 'suishouji', name: $r('app.string.import_platform_suishouji'), icon: $r('app.media.import_source_suishouji'), csv: false, xlsx: false },
+  { id: 'shayu', name: $r('app.string.import_platform_shayu'), icon: $r('app.media.import_source_shayu'), csv: false, xlsx: false }
+];
+
+@Builder
+function emptyImportPreviewRow(_entry: LedgerEntry, _note: string, _accountId: string, _toAccountId: string,
+  _sourceCurrency: string) {}
+
+@CustomDialog
+struct ImportCommitDialog {
+  @Link completed: number;
+  @Link total: number;
+  @Link failure: string;
+  @Link readingFile: boolean;
+  private controller?: CustomDialogController;
+
+  build() {
+    Column({ space: 16 }) {
+      Text(this.failure.length > 0 ? $r('app.string.import_28') :
+        this.readingFile ? $r('app.string.import_44') : $r('app.string.import_95'))
+        .width('100%').fontSize('18fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
+      if (this.failure.length > 0) {
+        Text(this.failure).width('100%').fontSize('14fp').fontColor($r('app.color.xq_warning'))
+          .id('data-import-commit-error')
+        Button($r('app.string.editor_96'), { type: ButtonType.Capsule })
+          .width('100%').constraintSize({ minHeight: 40 }).fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+          .onClick(() => { this.controller?.close(); }).id('data-import-commit-close')
+      } else if (this.readingFile) {
+        LoadingProgress().width(24).height(24).color($r('app.color.xq_brand')).id('data-import-file-loading')
+      } else {
+        Text(`${this.completed} / ${this.total}`).width('100%').fontSize('14fp')
+          .fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_secondary'))
+          .id('data-import-progress-text')
+        Progress({ value: this.completed, total: this.total, type: ProgressType.Linear })
+          .width('100%').height(5).color($r('app.color.xq_brand'))
+          .backgroundColor($r('app.color.xq_comp_background_tertiary')).id('data-import-progress')
+      }
+    }.width('calc(100% - 32vp)').constraintSize({ maxWidth: 400 }).padding(24)
+      .backgroundColor($r('app.color.xq_app_surface_card')).borderRadius(32).id('data-import-commit-dialog')
+  }
+}
+
 @Component
 export struct LedgerImportPage {
+  @BuilderParam previewRow: (entry: LedgerEntry, note: string, accountId: string, toAccountId: string,
+    sourceCurrency: string) => void = emptyImportPreviewRow;
   workspace: LedgerWorkspace | undefined = undefined;
   monthKey: string = '';
   onClose: () => void = () => {};
+  onRegisterBack: (handler: () => boolean) => void = () => {};
+  sheetMaterial: SystemUiMaterial | undefined = undefined;
+  @State private showGenericImport: boolean = false;
+  @State private showReceiptAccounts: boolean = false;
+  @State private receiptRowNumber: number = 0;
+  @State private showImportMapping: boolean = false;
+  @State private needsManualMapping: boolean = false;
+  @State private genericImportMessage: string = '';
+  @State private genericImportError: boolean = false;
+  @State private genericSheetBottomInset: number = 0;
   onImported: () => Promise<void> = async () => {};
   @State private snapshot: LedgerSnapshot | undefined = undefined;
   @State private loading: boolean = true;
   @State private importBusy: boolean = false;
+  @State private loadedPlatform: string = '';
   @State private importMessage: string = '';
+  @State private importResultSummary: string = '';
+  @State private importResultBalance: string = '';
   @State private importError: boolean = false;
   @State private importHeaders: string[] = [];
-  @State private importRows: string[][] = [];
   @State private importRawRows: string[][] = [];
   @State private importText: string = '';
   @State private importHeaderIndex: number = 0;
   @State private importPreview: CsvPreviewRow[] = [];
+  @State private receiptAccountChoices: ImportReceiptAccountChoice[] = [];
+  private previewRevision: number = 0;
+  private readonly previewLines: ImportPreviewDataSource = new ImportPreviewDataSource();
   @State private importMapping: CsvColumnMapping = { date: -1, time: -1, type: -1, amount: -1, category: -1,
     transferAmount: -1, account: -1, toAccount: -1, purpose: -1, fee: -1, coupon: -1, feeBudget: -1, note: -1,
     sourceId: -1, merchant: -1, address: -1, latitude: -1, longitude: -1, includeInBudget: -1, spendingNature: -1, spendingNatureColor: -1, originalEntryId: -1, reimbursementPending: -1, status: -1 };
@@ -40,8 +167,21 @@ export struct LedgerImportPage {
   @State private importDelimiter: string = ',';
   @State private importCompleted: number = 0;
   @State private importTotal: number = 0;
+  @State private importCommitFailure: string = '';
+  @State private readingImportFile: boolean = false;
+  private readonly importCommitDialog: CustomDialogController = new CustomDialogController({
+    builder: ImportCommitDialog({ completed: $importCompleted, total: $importTotal,
+      failure: $importCommitFailure, readingFile: $readingImportFile }),
+    alignment: DialogAlignment.Center,
+    customStyle: true,
+    autoCancel: false,
+    onWillDismiss: (action: DismissDialogAction) => {
+      if (!this.importBusy) { action.dismiss(); }
+    }
+  });
   @State private importPreviewMode: number = 0;
-  @State private importPreviewLimit: number = 20;
+  @State private remainingPreviewCount: number = 0;
+  private showFullPreview: boolean = false;
   @State private xlsxUri: string = '';
   @State private xlsxSheets: XlsxSheetInfo[] = [];
   @State private xlsxSheetPath: string = '';
@@ -62,8 +202,96 @@ export struct LedgerImportPage {
   @State private selectedImportBatchId: string = '';
   @State private selectedBatchRows: ImportBatchRowDetail[] = [];
   private readonly scroller: Scroller = new Scroller();
+  private readonly mappingScroller: Scroller = new Scroller();
+  private readonly previewScroller: Scroller = new Scroller();
+  private readonly genericSheetScroller: Scroller = new Scroller();
+  private readonly receiptAccountScroller: Scroller = new Scroller();
 
-  aboutToAppear(): void { this.load(); }
+  aboutToAppear(): void {
+    this.onRegisterBack(() => this.handleBack());
+    this.load();
+  }
+
+  aboutToDisappear(): void { this.onRegisterBack(() => false); }
+
+  private handleBack(): boolean {
+    if (this.importBusy) { return true; }
+    if (this.showReceiptAccounts) { this.showReceiptAccounts = false; return true; }
+    if (this.showGenericImport) {
+      this.showGenericImport = false;
+      return true;
+    }
+    if (this.importHeaders.length > 0) {
+      if (!this.showImportMapping && !this.automaticImportOptions()) {
+        this.showImportMapping = true;
+        this.importError = false;
+        this.importMessage = '';
+        return true;
+      }
+      this.clearImport();
+      this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
+      return true;
+    }
+    return false;
+  }
+
+  private openGenericImport(): void {
+    if (this.loading || this.importBusy || this.snapshot === undefined) { return; }
+    this.genericImportMessage = '';
+    this.genericImportError = false;
+    this.showGenericImport = true;
+  }
+
+  private async measureGenericSheetBottomInset(): Promise<void> {
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      this.genericSheetBottomInset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) {
+      Diag.error('LedgerImportPage.measureGenericSheetBottomInset', error);
+      this.genericSheetBottomInset = 0;
+    }
+  }
+
+  private async downloadImportTemplate(): Promise<void> {
+    if (this.importBusy) { return; }
+    this.importBusy = true;
+    try {
+      const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const options = new picker.DocumentSaveOptions();
+      options.newFileNames = [I18nText.get($r('app.string.import_template_title')) + '.xlsx'];
+      const destinations = await new picker.DocumentViewPicker(host).save(options);
+      if (destinations.length === 0) { return; }
+      const headers = I18nText.get($r('app.string.import_template_headers')).split('|');
+      await LedgerXlsxExport.exportImportTemplate(destinations[0], headers, host);
+      this.genericImportMessage = I18nText.get($r('app.string.import_template_saved'));
+      this.genericImportError = false;
+    } catch (error) {
+      Diag.error('LedgerImportPage.downloadImportTemplate', error);
+      this.genericImportMessage = I18nText.get($r('app.string.export_6'));
+      this.genericImportError = true;
+    } finally { this.importBusy = false; }
+  }
+
+  private hasRequiredMapping(): boolean {
+    const columns = [this.importMapping.date, this.importMapping.type, this.importMapping.amount];
+    return columns.every((column: number) => column >= 0 && column < this.importHeaders.length) &&
+      new Set<number>(columns).size === columns.length;
+  }
+
+  private platformHeaderUnrecognized(): boolean {
+    return this.loadedPlatform.length > 0 && this.loadedPlatform !== 'generic' &&
+      !matchesPlatformHeaders(this.importHeaders, this.loadedPlatform, this.importMapping);
+  }
+
+  private confirmMapping(): void {
+    if (this.importBusy || !this.hasRequiredMapping()) { return; }
+    this.showImportMapping = false;
+    this.refreshImportPreview();
+    this.importMessage = '';
+  }
 
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
@@ -96,12 +324,15 @@ export struct LedgerImportPage {
     this.importRawRows = rawRows;
     this.importHeaderIndex = safeIndex;
     this.importHeaders = table.headers;
-    this.importRows = table.rows;
     this.importDelimiter = delimiter;
-    if (resetMapping) { this.importMapping = detectCsvMapping(table.headers); }
+    if (resetMapping) {
+      const template = this.loadedPlatform === 'generic' ? genericTemplateMapping(table.headers) : undefined;
+      this.importMapping = template || detectCsvMapping(table.headers, this.loadedPlatform);
+    }
     this.refreshImportPreview();
-    this.importMessage = I18nText.format($r('app.string.import_rows_read'), table.rows.length);
-    this.importError = false;
+    this.importError = this.platformHeaderUnrecognized();
+    this.importMessage = this.importError ? I18nText.get($r('app.string.import_platform_header_unrecognized')) :
+      (this.showImportMapping ? I18nText.format($r('app.string.import_rows_read'), table.rows.length) : '');
   }
 
   private resetProfileSelection(): void {
@@ -109,93 +340,171 @@ export struct LedgerImportPage {
     this.importProfileName = '';
   }
 
-  private async chooseImportCsv(): Promise<void> {
-    if (this.importBusy || this.snapshot === undefined) { return; }
+  private platform(id: string): ImportPlatform | undefined {
+    return IMPORT_PLATFORMS.find((item: ImportPlatform) => item.id === id);
+  }
+
+  private async choosePlatformFile(platformId: string): Promise<void> {
+    if (this.loading || this.importBusy || this.snapshot === undefined) { return; }
+    const platform = this.platform(platformId);
+    const allowCsv = platform?.csv === true;
+    const allowXlsx = platform?.xlsx === true;
+    if (!allowCsv && !allowXlsx) { return; }
+
     this.importBusy = true;
-    this.importMessage = '';
-    this.importError = false;
+    const isGeneric = platformId === 'generic';
+    let errorMessage: Resource = isGeneric ? $r('app.string.import_generic_unreadable') :
+      $r('app.string.import_platform_file_format');
     try {
+      const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
       const options = new picker.DocumentSelectOptions();
       options.maxSelectNumber = 1;
-      options.fileSuffixFilters = [I18nText.get($r('app.string.import_1'))];
-      const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
-      const sources = await pickerInstance.select(options);
+      options.selectMode = picker.DocumentSelectMode.FILE;
+      options.fileSuffixFilters = [allowCsv && allowXlsx ? '.csv,.xlsx' : allowCsv ? '.csv' : '.xlsx'];
+      // Older system versions ignore suffix filters in the document aggregation view.
+      if (deviceInfo.deviceType === 'phone' && deviceInfo.apiAvailable('26.0.0')) {
+        options.mergeMode = picker.MergeTypeMode.DOCUMENT;
+      }
+      const sources = await new picker.DocumentViewPicker(host).select(options);
       if (sources.length === 0) { return; }
-      const text = await readDelimitedText(sources[0]);
-      const rawRows = parseCsvRows(text);
-      const delimiter = detectCsvDelimiter(text);
-      const headerIndex = detectHeaderRowIndex(rawRows);
-      const info = await BackupFiles.info(sources[0], 'import.csv');
-      this.importFileName = sources[0].split('/').pop() || 'import.csv';
+      if (sources.length !== 1) {
+        this.showFileReadError(isGeneric, $r('app.string.import_platform_single_file'));
+        return;
+      }
+
+      const uri = sources[0];
+      const fileName = new fileUri.FileUri(uri).name;
+      const isXlsx = /\.xlsx$/i.test(fileName);
+      if (isXlsx ? !allowXlsx : !allowCsv || !/\.csv$/i.test(fileName)) {
+        this.showFileReadError(isGeneric, errorMessage);
+        return;
+      }
+
+      if (!isGeneric) { errorMessage = isXlsx ? $r('app.string.import_4') : $r('app.string.import_2'); }
+      this.importCommitFailure = '';
+      this.readingImportFile = true;
+      this.importCommitDialog.open();
+      const workbook = isXlsx ? await readXlsxImport(uri, host.cacheDir, !isGeneric,
+        (rows: string[][]) => detectHeaderRowIndex(rows, platformId)) : undefined;
+      const text = isXlsx ? '' : await readDelimitedText(uri);
+      const delimiter = isXlsx ? ',' : detectCsvDelimiter(text);
+      const rawRows = workbook?.rows ?? parseCsvRows(text, delimiter);
+      const headerIndex = workbook?.headerIndex ?? detectHeaderRowIndex(rawRows, platformId);
+      if (headerIndex < 0) {
+        if (isGeneric) { throw new Error('CSV_EMPTY'); }
+        this.clearImport();
+        this.importCommitFailure = I18nText.get($r('app.string.import_platform_header_unrecognized'));
+        return;
+      }
+      const info = await BackupFiles.info(uri, isXlsx ? 'import.xlsx' : 'import.csv');
+
+      this.clearImport();
+      this.loadedPlatform = platformId;
+      this.importFileName = fileName;
       this.importSha256 = info.sha256;
       this.importText = text;
-      this.importApplyBalance = false;
-      this.createMissingAccounts = false;
-      this.createMissingCategories = false;
-      this.importFeeInBudget = false;
-      this.resetProfileSelection();
+      this.xlsxUri = isXlsx ? uri : '';
+      this.xlsxSheets = workbook?.sheets ?? [];
+      this.xlsxSheetPath = workbook?.sheetPath ?? '';
+      this.needsManualMapping = isGeneric && genericTemplateMapping(rawRows[headerIndex]) === undefined;
+      this.showImportMapping = this.needsManualMapping;
       this.applyImportRows(rawRows, headerIndex, delimiter);
-    } catch (_) {
-      this.importMessage = I18nText.get($r('app.string.import_2'));
-      this.importError = true;
-    } finally { this.importBusy = false; }
+      if (isGeneric) { this.showGenericImport = false; }
+      this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
+    } catch (error) {
+      Diag.error('LedgerImportPage.choosePlatformFile', error);
+      if (this.readingImportFile) {
+        this.importCommitFailure = I18nText.get(errorMessage);
+      } else {
+        this.showFileReadError(isGeneric, errorMessage);
+      }
+    } finally {
+      if (this.readingImportFile) {
+        if (this.importCommitFailure.length === 0) { this.importCommitDialog.close(); }
+        this.readingImportFile = false;
+      }
+      this.importBusy = false;
+    }
   }
 
-  private async chooseImportXlsx(): Promise<void> {
-    if (this.importBusy || this.snapshot === undefined) { return; }
-    this.importBusy = true;
-    this.importMessage = '';
-    this.importError = false;
-    try {
-      const options = new picker.DocumentSelectOptions();
-      options.maxSelectNumber = 1;
-      options.fileSuffixFilters = [I18nText.get($r('app.string.import_3'))];
-      const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
-      const sources = await pickerInstance.select(options);
-      if (sources.length === 0) { return; }
-      const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const sheets = await listXlsxSheets(sources[0], host.cacheDir);
-      const path = sheets.length > 0 ? sheets[0].path : '';
-      const rawRows = await readXlsxRows(sources[0], host.cacheDir, path);
-      const headerIndex = detectHeaderRowIndex(rawRows);
-      const info = await BackupFiles.info(sources[0], 'import.xlsx');
-      this.xlsxUri = sources[0];
-      this.xlsxSheets = sheets;
-      this.xlsxSheetPath = path;
-      this.importFileName = sources[0].split('/').pop() || 'import.xlsx';
-      this.importSha256 = info.sha256;
-      this.importApplyBalance = false;
-      this.createMissingAccounts = false;
-      this.createMissingCategories = false;
-      this.importFeeInBudget = false;
-      this.importText = '';
-      this.resetProfileSelection();
-      this.applyImportRows(rawRows, headerIndex, ',');
-    } catch (_) {
-      this.importMessage = I18nText.get($r('app.string.import_4'));
+  private showFileReadError(isGeneric: boolean, message: Resource): void {
+    if (isGeneric) {
+      this.genericImportMessage = I18nText.get(message);
+      this.genericImportError = true;
+    } else {
+      this.importMessage = I18nText.get(message);
       this.importError = true;
-    } finally { this.importBusy = false; }
+    }
   }
 
-  private refreshImportPreview(): void {
-    if (this.snapshot === undefined || this.importHeaders.length === 0) { return; }
+  private automaticImportOptions(): boolean {
+    return !this.needsManualMapping;
+  }
+
+  private refreshImportPreview(resetPosition: boolean = true): void {
+    if (this.platformHeaderUnrecognized()) {
+      this.importPreview = [];
+      this.previewLines.replace([]);
+      this.remainingPreviewCount = 0;
+      return;
+    }
+    if (this.showImportMapping || this.snapshot === undefined || this.importHeaders.length === 0) { return; }
     const table = tableFromRows(this.importRawRows, this.importDelimiter, this.importHeaderIndex);
-    this.importPreview = previewCsv(table, this.importMapping, this.snapshot,
-      { createMissingCategories: this.createMissingCategories,
-        createMissingAccounts: this.createMissingAccounts, feeInBudget: this.importFeeInBudget,
+    const automatic = this.automaticImportOptions();
+    const selectedDuplicates = resetPosition ? [] :
+      this.importPreview.filter((row: CsvPreviewRow) => row.duplicate && row.selected).map((row: CsvPreviewRow) => row.rowNumber);
+    const preview = previewCsv(table, this.importMapping, this.snapshot,
+      { platform: this.loadedPlatform, receiptAccountChoices: this.receiptAccountChoices,
+        fileSha256: this.importSha256, sheetName: this.xlsxSheets[this.selectedSheetIndex()]?.name || '',
+        createMissingCategories: automatic || this.createMissingCategories,
+        createMissingAccounts: automatic || this.createMissingAccounts, feeInBudget: !automatic && this.importFeeInBudget,
+        includeExpensesInBudget: automatic,
         existingIds: this.existingImportIds });
-    this.importPreviewMode = 0;
-    this.importPreviewLimit = 20;
+    for (const row of preview) {
+      if (row.valid && row.duplicate && selectedDuplicates.includes(row.rowNumber)) { row.selected = true; }
+    }
+    this.importPreview = preview;
+    this.previewRevision++;
+    if (resetPosition) { this.importPreviewMode = 0; this.showFullPreview = false; }
+    this.syncPreviewLines();
   }
 
   private filteredImportPreview(): CsvPreviewRow[] {
-    if (this.importPreviewMode === 1) {
-      return this.importPreview.filter((row: CsvPreviewRow) => row.duplicate);
-    }
     if (this.importPreviewMode === 2) {
       return this.importPreview.filter((row: CsvPreviewRow) => !row.valid);
     }
-    return this.importPreview;
+    const rows = this.importPreviewMode === 1 ?
+      this.importPreview.filter((row: CsvPreviewRow) => row.duplicate) : this.importPreview.slice();
+    return rows.sort((left: CsvPreviewRow, right: CsvPreviewRow) => {
+      if (left.valid !== right.valid) { return left.valid ? -1 : 1; }
+      return right.date.localeCompare(left.date) ||
+        (right.timeKnown ? right.time : '12:00').localeCompare(left.timeKnown ? left.time : '12:00') ||
+        (right.occurredAtMs ?? 0) - (left.occurredAtMs ?? 0) ||
+        left.rowNumber - right.rowNumber;
+    });
+  }
+
+  private syncPreviewLines(): void {
+    const rows = this.filteredImportPreview();
+    const visibleCount = this.showFullPreview ? rows.length : Math.min(rows.length, INITIAL_IMPORT_PREVIEW_ROWS);
+    this.remainingPreviewCount = rows.length - visibleCount;
+    this.previewLines.replace(rows.slice(0, visibleCount).map((row: CsvPreviewRow, index: number): ImportPreviewLine => {
+      const startsDay = row.valid && (index === 0 || row.date !== rows[index - 1].date);
+      return { row: row, startsDay: startsDay,
+        key: `${this.previewRevision}:${row.rowNumber}:${row.selected}:${startsDay}` };
+    }));
+  }
+
+  private selectPreviewMode(mode: number): void {
+    if (this.importPreviewMode === mode) { return; }
+    this.importPreviewMode = mode;
+    this.showFullPreview = false;
+    this.syncPreviewLines();
+  }
+
+  private showRemainingPreviewRows(): void {
+    this.showFullPreview = true;
+    this.syncPreviewLines();
   }
 
   private mappingLabel(index: number): string {
@@ -203,6 +512,10 @@ export struct LedgerImportPage {
   }
 
   private importSourceLabel(): string {
+    if (this.loadedPlatform === 'wechat') { return I18nText.get($r('app.string.import_6')); }
+    if (this.loadedPlatform === 'alipay') { return I18nText.get($r('app.string.import_7')); }
+    const platform = this.platform(this.loadedPlatform);
+    if (platform !== undefined && platform.id !== 'generic') { return I18nText.get(platform.name); }
     if (/微信|wechat|weixin/i.test(this.importFileName)) { return I18nText.get($r('app.string.import_6')); }
     if (/支付宝|alipay/i.test(this.importFileName)) { return I18nText.get($r('app.string.import_7')); }
     return /\.xlsx$/i.test(this.importFileName) ? I18nText.get($r('app.string.import_8')) : I18nText.get($r('app.string.import_9'));
@@ -469,15 +782,25 @@ export struct LedgerImportPage {
   }
 
   private clearImport(): void {
+    this.loadedPlatform = '';
+    this.needsManualMapping = false;
+    this.showImportMapping = false;
     this.importHeaders = [];
-    this.importRows = [];
     this.importRawRows = [];
     this.importText = '';
     this.importHeaderIndex = 0;
     this.importPreview = [];
+    this.previewLines.replace([]);
+    this.remainingPreviewCount = 0;
+    this.showFullPreview = false;
+    this.receiptAccountChoices = [];
+    this.showReceiptAccounts = false;
+    this.receiptRowNumber = 0;
     this.importFileName = '';
     this.importSha256 = '';
     this.importMessage = '';
+    this.importResultSummary = '';
+    this.importResultBalance = '';
     this.importError = false;
     this.xlsxUri = '';
     this.xlsxSheets = [];
@@ -493,19 +816,35 @@ export struct LedgerImportPage {
     const sheet = this.xlsxSheets[index];
     if (sheet === undefined || this.xlsxUri.length === 0 || this.importBusy) { return; }
     this.importBusy = true;
+    this.importCommitFailure = '';
+    this.readingImportFile = true;
     try {
+      this.importCommitDialog.open();
       const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
       const rawRows = await readXlsxRows(this.xlsxUri, host.cacheDir, sheet.path);
-      const headerIndex = detectHeaderRowIndex(rawRows);
+      const headerIndex = detectHeaderRowIndex(rawRows, this.loadedPlatform);
+      if (headerIndex < 0) {
+        if (this.loadedPlatform === 'generic') { throw new Error('CSV_EMPTY'); }
+        this.importCommitFailure = I18nText.get($r('app.string.import_platform_header_unrecognized'));
+        return;
+      }
       this.xlsxSheetPath = sheet.path;
       this.importText = '';
+      this.receiptAccountChoices = [];
       this.resetProfileSelection();
+      this.needsManualMapping = this.loadedPlatform === 'generic' && genericTemplateMapping(rawRows[headerIndex]) === undefined;
+      this.showImportMapping = this.needsManualMapping;
       this.applyImportRows(rawRows, headerIndex, ',');
-      this.importMessage = I18nText.format($r('app.string.import_sheet_read'), sheet.name);
+      if (this.showImportMapping) {
+        this.importMessage = I18nText.format($r('app.string.import_sheet_read'), sheet.name);
+      }
     } catch (_) {
-      this.importMessage = I18nText.format($r('app.string.import_sheet_unreadable'), sheet.name);
-      this.importError = true;
-    } finally { this.importBusy = false; }
+      this.importCommitFailure = I18nText.format($r('app.string.import_sheet_unreadable'), sheet.name);
+    } finally {
+      if (this.importCommitFailure.length === 0) { this.importCommitDialog.close(); }
+      this.readingImportFile = false;
+      this.importBusy = false;
+    }
   }
 
   private sheetOptions(): SelectOption[] {
@@ -518,59 +857,70 @@ export struct LedgerImportPage {
     return Math.max(0, this.xlsxSheets.findIndex((sheet: XlsxSheetInfo) => sheet.path === this.xlsxSheetPath));
   }
 
-  private rawCell(row: CsvPreviewRow, column: number): string {
-    return column >= 0 ? (row.raw[column] || '').trim() || I18nText.get($r('app.string.import_31')) : I18nText.get($r('app.string.import_32'));
+  private sourceCells(row: CsvPreviewRow): ImportSourceCell[] {
+    const headers = this.importRawRows[this.importHeaderIndex] || [];
+    const cells: ImportSourceCell[] = [];
+    for (let index = 0; index < Math.max(headers.length, row.raw.length); index++) {
+      const header = headers[index] ?? '';
+      cells.push({ column: index, header: header.trim().length > 0 ? header : `#${index + 1}`,
+        value: row.raw[index] ?? '' });
+    }
+    return cells;
   }
 
-  private rawPreview(row: CsvPreviewRow): string {
-    return I18nText.format($r('app.string.import_raw_preview'),
-      this.rawCell(row, this.importMapping.date), this.rawCell(row, this.importMapping.type),
-      this.rawCell(row, this.importMapping.amount), this.rawCell(row, this.importMapping.transferAmount),
-      this.rawCell(row, this.importMapping.category), this.rawCell(row, this.importMapping.account),
-      this.rawCell(row, this.importMapping.toAccount), this.rawCell(row, this.importMapping.purpose),
-      this.rawCell(row, this.importMapping.status));
-  }
-
-  private mappedPreview(row: CsvPreviewRow): string {
-    const kind = I18nText.get(row.type === 'income' ? $r('app.string.bill_30') : row.type === 'expense' ? $r('app.string.bill_29') :
-      row.type === 'transfer' ? $r('app.string.editor_103') : row.type === 'refund' ? $r('app.string.recovery_4') : row.type === 'reimbursement' ? $r('app.string.recovery_25') : $r('app.string.import_25'));
-    const date = row.date.length > 0 ? row.date + (row.timeKnown ? ' ' + row.time : '') : I18nText.get($r('app.string.import_22'));
-    const newPrefix = (name: string): string => I18nText.format($r('app.string.import_new_prefix'), name);
-    if (row.type === 'refund' || row.type === 'reimbursement') {
-      return I18nText.format($r('app.string.import_mapped_refund'), date, kind, row.amount,
-        row.originalEntryId || I18nText.get($r('app.string.import_not_filled')),
-        row.accountName || I18nText.get($r('app.string.seed_no_account')));
-    }
-    if (row.type === 'transfer') {
-      const from = row.createAccount ? newPrefix(row.accountName) : this.accountName(row.accountId);
-      const to = row.createToAccount === true ? newPrefix(row.toAccountName || '') :
-        this.accountName(row.toAccountId || '');
-      return I18nText.format($r('app.string.import_mapped_transfer'), date,
-        transferPurposeLabel(row.transferPurpose || 'transfer'),
-        row.amount || I18nText.get($r('app.string.import_amount_invalid')), from, to,
-        row.transferFee || '0.00', row.transferCoupon || '0.00');
-    }
-    const category = row.createCategory ? newPrefix(row.categoryName) :
-      row.categoryName || this.categoryName(row.categoryId);
-    const account = row.createAccount ? newPrefix(row.accountName) : row.accountId.length > 0 ?
-      this.accountName(row.accountId) : I18nText.get($r('app.string.detail_8'));
-    return I18nText.format($r('app.string.import_mapped_default'), date, kind,
-      row.amount || I18nText.get($r('app.string.import_amount_invalid')), category, account,
-      row.sourceStatus || I18nText.get($r('app.string.import_status_unmapped')));
+  private projectedEntry(row: CsvPreviewRow): LedgerEntry {
+    const income = row.type === 'income';
+    const transfer = row.type === 'transfer';
+    const recovery = row.type === 'refund' || row.type === 'reimbursement';
+    const categories = (income ? this.snapshot?.incomeCategories : this.snapshot?.categories) || [];
+    const category = categories.find((item: ExpenseCategory) => item.id === row.categoryId);
+    const parent = recovery ? this.snapshot?.entries.find((item: SavedLedgerEntry) => item.id === row.originalEntryId) : undefined;
+    const account = this.snapshot?.accounts.find((item: LedgerAccount) => item.id === row.accountId);
+    const toAccount = this.snapshot?.accounts.find((item: LedgerAccount) => item.id === row.toAccountId);
+    const sourceCurrency = currencyUnit(row.fx?.currencyId || row.currencyId || 'CNY');
+    const amount = Money.parse(row.amount, sourceCurrency);
+    const fee = Money.parse(transfer ? row.transferFee || '0' : '0', sourceCurrency);
+    const coupon = Money.parse(transfer ? row.transferCoupon || '0' : '0', sourceCurrency);
+    const outgoing = transfer ? amount.add(fee).subtract(coupon) : amount;
+    const bookMinor = row.fx?.bookMinor || amount.minor.toString();
+    const occurred = row.occurredAtMs === undefined ?
+      new Date(row.date + 'T' + (row.timeKnown ? row.time : '12:00') + ':00') : new Date(row.occurredAtMs);
+    const path = row.categoryName.split(/\s*[\/>]\s*/).filter((name: string) => name.trim().length > 0);
+    const entry: SavedLedgerEntry = {
+      id: 'import-preview-' + row.rowNumber, note: row.note,
+      category: transfer ? transferPurposeLabel(row.transferPurpose || 'transfer') :
+        SeedNames.category(parent?.category || category?.name || path[path.length - 1] || ''),
+      iconKey: parent?.iconKey || category?.iconKey || (income ? 'icon00373' : 'other'),
+      account: SeedNames.account(account?.name || (row.createAccount ? row.accountName : '')),
+      toAccount: toAccount?.name || (row.createToAccount ? row.toAccountName : ''),
+      date: row.date, occurredAtMs: occurred.getTime(), offsetMinutes: -occurred.getTimezoneOffset(),
+      income: income, transfer: transfer, recoveryKind: recovery ? row.type : undefined,
+      reimbursementPending: row.reimbursementPending, fx: row.fx,
+      minor: recovery ? (-BigInt(bookMinor)).toString() : transfer ? outgoing.minor.toString() : bookMinor,
+      grossMinor: row.fx?.grossMinor || amount.minor.toString(), discountMinor: row.fx?.discountMinor || '0',
+      transferFeeMinor: fee.minor.toString()
+    };
+    return presentEntry(entry);
   }
 
   private async confirmImportCsv(): Promise<void> {
-    if (this.importBusy || this.workspace === undefined || this.snapshot === undefined ||
+    if (this.importBusy || this.showImportMapping || this.platformHeaderUnrecognized() ||
+      this.workspace === undefined || this.snapshot === undefined ||
       this.importPreview.filter((row: CsvPreviewRow) => row.valid && row.selected).length === 0) { return; }
     this.importBusy = true;
     this.importCompleted = 0;
     this.importTotal = this.importPreview.filter((row: CsvPreviewRow) => row.valid && row.selected).length;
     const skippedCount = this.importPreview.length - this.importTotal;
     const duplicateCount = this.importPreview.filter((row: CsvPreviewRow) => row.duplicate).length;
-    const applyBalance = this.importApplyBalance;
+    const automatic = this.automaticImportOptions();
+    const applyBalance = !automatic && this.importApplyBalance;
+    const feeInBudget = !automatic && this.importFeeInBudget;
     this.importMessage = '';
     this.importError = false;
+    this.importCommitFailure = '';
+    let count: number;
     try {
+      this.importCommitDialog.open();
       const sheetName = this.xlsxSheets[this.selectedSheetIndex()]?.name || '';
       const metadata: CsvImportMetadata = {
         headerRow: this.importHeaderIndex + 1,
@@ -579,26 +929,20 @@ export struct LedgerImportPage {
         encoding: this.importText.length > 0 ? 'auto' : 'xlsx',
         profileSnapshot: JSON.stringify({ source: this.importSourceLabel(), version: 1,
           headerRow: this.importHeaderIndex + 1, delimiter: this.importDelimiter,
-          mapping: this.importMapping, createMissingCategories: this.createMissingCategories,
-          createMissingAccounts: this.createMissingAccounts, feeInBudget: this.importFeeInBudget }),
-        feeInBudget: this.importFeeInBudget
+          mapping: this.importMapping, createMissingCategories: automatic || this.createMissingCategories,
+          createMissingAccounts: automatic || this.createMissingAccounts,
+          includeExpensesInBudget: automatic, feeInBudget: feeInBudget }),
+        feeInBudget: feeInBudget
       };
-      const count = await this.workspace.importCsvBatch(this.importFileName, this.importSha256,
-        this.importPreview, this.importDelimiter, this.importApplyBalance, (completed: number, total: number) => {
+      count = await this.workspace.importCsvBatch(this.importFileName, this.importSha256,
+        this.importPreview, this.importDelimiter, applyBalance, (completed: number, total: number) => {
           this.importCompleted = completed;
           this.importTotal = total;
         }, metadata);
-      this.clearImport();
-      this.importMessage = I18nText.format($r('app.string.import_result_done'), count, skippedCount) +
-        (duplicateCount > 0 ? I18nText.format($r('app.string.import_result_dup'), duplicateCount) : '') +
-        I18nText.get($r('app.string.common_1')) +
-        (applyBalance ? I18nText.get($r('app.string.import_33')) : I18nText.get($r('app.string.import_34')));
-      await this.onImported();
-      await this.load();
-      await this.refreshImportHistory();
     } catch (error) {
-      const code = (error as Error).message;
-      this.importMessage = code.includes('RECOVERY_') || code.includes('ACCOUNT_UNAVAILABLE') ? recoveryError(error as Error) : code.startsWith('CSV_CATEGORY_INVALID') ? I18nText.get($r('app.string.import_35')) :
+      Diag.error('LedgerImportPage.confirmImportCsv', error);
+      const code = (error as Error)?.message || '';
+      this.importCommitFailure = code.includes('RECOVERY_') || code.includes('ACCOUNT_UNAVAILABLE') ? recoveryError(error as Error) : code.startsWith('CSV_CATEGORY_INVALID') ? I18nText.get($r('app.string.import_35')) :
         code === 'CSV_ACCOUNT_INVALID' ? I18nText.get($r('app.string.import_36')) :
         code === 'CSV_TRANSFER_ACCOUNT_INVALID' ? I18nText.get($r('app.string.import_37')) :
         code === 'CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID' ? I18nText.get($r('app.string.import_38')) :
@@ -606,20 +950,27 @@ export struct LedgerImportPage {
         code === 'CSV_NO_VALID_ROWS' ? I18nText.get($r('app.string.import_40')) :
         I18nText.format($r('app.string.import_failed_generic'),
           code || I18nText.get($r('app.string.import_unknown_error')));
-      this.importError = true;
+      this.importBusy = false;
+      return;
+    }
+    this.importCommitDialog.close();
+    try {
+      this.clearImport();
+      this.importResultSummary = I18nText.format($r('app.string.import_result_done'), count, skippedCount) +
+        (duplicateCount > 0 ? I18nText.format($r('app.string.import_result_dup'), duplicateCount) : '');
+      this.importResultBalance = I18nText.get(applyBalance ? $r('app.string.import_33') : $r('app.string.import_34'));
+      await this.onImported();
+      await this.load();
+      await this.refreshImportHistory();
+    } catch (error) {
+      Diag.error('LedgerImportPage.refreshAfterImport', error);
     } finally { this.importBusy = false; }
-  }
-
-  private categoryName(id: string): string {
-    if (id.length === 0) { return '—'; }
-    return this.snapshot?.categories.find((item) => item.id === id)?.name ||
-      this.snapshot?.incomeCategories.find((item) => item.id === id)?.name || I18nText.get($r('app.string.import_41'));
   }
 
   private togglePreviewSelection(rowNumber: number): void {
     this.importPreview = this.importPreview.map((row: CsvPreviewRow) => {
       if (row.rowNumber !== rowNumber || !row.valid) { return row; }
-      return { rowNumber: row.rowNumber, raw: row.raw, date: row.date, time: row.time, timeKnown: row.timeKnown,
+      return { balanceSnapshotRawAmount: row.balanceSnapshotRawAmount, receiptSourceAccounts: row.receiptSourceAccounts, receiptSourceColumn: row.receiptSourceColumn, receiptAccountCurrencyId: row.receiptAccountCurrencyId, fx: row.fx, currencyId: row.currencyId, occurredAtMs: row.occurredAtMs, rowNumber: row.rowNumber, raw: row.raw, date: row.date, time: row.time, timeKnown: row.timeKnown,
         type: row.type, amount: row.amount, categoryId: row.categoryId, categoryName: row.categoryName,
         createCategory: row.createCategory, accountId: row.accountId, accountName: row.accountName,
         createAccount: row.createAccount, toAccountId: row.toAccountId, toAccountName: row.toAccountName,
@@ -630,11 +981,7 @@ export struct LedgerImportPage {
         address: row.address, location: row.location, includeInBudget: row.includeInBudget, spendingNatureId: row.spendingNatureId, originalEntryId: row.originalEntryId, reimbursementPending: row.reimbursementPending, sourceStatus: row.sourceStatus, note: row.note,
         valid: row.valid, issues: row.issues };
     });
-  }
-
-  private accountName(id: string): string {
-    if (id.length === 0) { return I18nText.get($r('app.string.detail_8')); }
-    return this.snapshot?.accounts.find((item) => item.id === id)?.name || I18nText.get($r('app.string.import_41'));
+    this.syncPreviewLines();
   }
 
   private mappingMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
@@ -703,35 +1050,77 @@ export struct LedgerImportPage {
   }
 
   @Builder
+  private platformTile(platform: ImportPlatform) {
+    Button({ type: ButtonType.Normal }) {
+      Column({ space: 4 }) {
+        Image(platform.icon).width(36).height(36).borderRadius(8).objectFit(ImageFit.Contain).margin({ bottom: 4 }).draggable(false)
+        Text(platform.name).fontSize('12fp').fontWeight(FontWeight.Medium).textAlign(TextAlign.Center)
+          .fontColor(this.loadedPlatform === platform.id ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        if (!platform.csv && !platform.xlsx) {
+          Text($r('app.string.import_platform_unavailable')).fontSize('10fp')
+            .fontColor($r('app.color.xq_font_secondary')).textAlign(TextAlign.Center)
+        }
+      }.width('100%').constraintSize({ minHeight: 76 }).padding({ left: 4, right: 4, top: 8, bottom: 8 })
+        .justifyContent(FlexAlign.Center)
+    }.layoutWeight(1).padding(0).borderRadius(12)
+      .backgroundColor(this.loadedPlatform === platform.id ? $r('app.color.xq_comp_emphasize_tertiary') : $r('app.color.xq_app_surface_page'))
+      .enabled((platform.csv || platform.xlsx) && !this.loading && !this.importBusy && this.snapshot !== undefined).id('data-import-platform-' + platform.id)
+      .accessibilityText(I18nText.get(platform.name) + (platform.csv || platform.xlsx ? '' :
+        ' ' + I18nText.get($r('app.string.import_platform_unavailable'))))
+      .onClick(() => {
+        if (platform.id === 'generic') { this.openGenericImport(); }
+        else { this.choosePlatformFile(platform.id); }
+      })
+  }
+
+  private platformRows(platforms: ImportPlatform[]): ImportPlatform[][] {
+    const rows: ImportPlatform[][] = [];
+    for (let index = 0; index < platforms.length; index += 3) {
+      rows.push(platforms.slice(index, index + 3));
+    }
+    return rows;
+  }
+
+  @Builder
+  private platformGrid(platforms: ImportPlatform[]) {
+    Column({ space: 8 }) {
+      ForEach(this.platformRows(platforms), (row: ImportPlatform[]) => {
+        Flex({ alignItems: ItemAlign.Stretch, space: { main: LengthMetrics.vp(8) } }) {
+          ForEach(row, (platform: ImportPlatform) => {
+            this.platformTile(platform)
+          }, (platform: ImportPlatform) => platform.id)
+          if (row.length < 3) { Blank().layoutWeight(1) }
+          if (row.length < 2) { Blank().layoutWeight(1) }
+        }.width('100%')
+      }, (row: ImportPlatform[]) => row[0].id)
+    }.width('100%')
+  }
+
+  @Builder
   private importSection() {
     Column({ space: 16 }) {
-      Column({ space: 10 }) {
-        Text($r('app.string.import_42')).fontSize('20fp').fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.xq_font_primary')).width('100%')
-        Text($r('app.string.import_43'))
-          .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-        Row({ space: 10 }) {
-          Button(this.importBusy ? $r('app.string.import_44') : $r('app.string.import_45'), { type: ButtonType.Capsule }).layoutWeight(1).height(46)
-            .fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
-            .enabled(!this.loading && !this.importBusy)
-            .id('data-import-csv').onClick(() => { this.chooseImportCsv(); })
-          Button(this.importBusy ? $r('app.string.import_44') : $r('app.string.import_46'), { type: ButtonType.Capsule }).layoutWeight(1).height(46)
-            .fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
-            .enabled(!this.loading && !this.importBusy)
-            .id('data-import-xlsx').onClick(() => { this.chooseImportXlsx(); })
-        }.width('100%')
-      }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+      if (this.importHeaders.length === 0) {
+        Column({ space: 10 }) {
+          Text($r('app.string.import_platform_heading')).fontSize('16fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_primary')).width('100%')
+          this.platformGrid(IMPORT_PLATFORMS)
+        }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+      }
       if (this.importHeaders.length > 0) {
         Column({ space: 10 }) {
-          Row() {
-            Text($r('app.string.import_47')).fontSize('16fp').fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.xq_font_primary'))
-            Blank()
+          Row({ space: 8 }) {
             Text(this.importSourceLabel()).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
-              .margin({ right: 8 })
+              .flexShrink(0)
             Text(this.importFileName).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-              .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).constraintSize({ maxWidth: '52%' })
-          }.width('100%')
+              .layoutWeight(1).wordBreak(WordBreak.BREAK_ALL)
+          }.width('100%').alignItems(VerticalAlign.Top)
+          if (this.showImportMapping) {
+            Text($r('app.string.import_mapping_instruction')).fontSize('13fp')
+              .fontColor($r('app.color.xq_font_secondary')).width('100%').id('data-import-mapping')
+          } else if (this.automaticImportOptions() && !this.platformHeaderUnrecognized()) {
+            Text($r('app.string.import_automatic_options')).fontSize('12fp').lineHeight('18fp')
+              .fontColor($r('app.color.xq_font_secondary')).width('100%')
+          }
           if (this.xlsxSheets.length > 1) {
             Row({ space: 12 }) {
               Text($r('app.string.import_48')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
@@ -748,284 +1137,402 @@ export struct LedgerImportPage {
                 .bindMenu(this.sheetMenu, this.sheetMenuOptions())
             }.width('100%')
           }
-          Row({ space: 12 }) {
-            Text($r('app.string.import_49')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
-            Button({ type: ButtonType.Normal, stateEffect: false }) {
-              FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportHeader, fieldHeight: 48 }) {
-                Row() {
-                  Text(this.headerRowLabel(this.importHeaderIndex)).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).layoutWeight(1)
-                  FieldChevron()
-                }.width('100%')
-              }
-            }.layoutWeight(1).backgroundColor(Color.Transparent).border({ width: 0 })
-              .bindMenu(this.headerMenu, this.headerMenuOptions())
-          }.width('100%')
-          if (this.importText.length > 0) {
+          if (this.showImportMapping) {
             Row({ space: 12 }) {
-              Text($r('app.string.import_50')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
+              Text($r('app.string.import_49')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
               Button({ type: ButtonType.Normal, stateEffect: false }) {
-                FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportDelimiter, fieldHeight: 48 }) {
+                FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportHeader, fieldHeight: 48 }) {
                   Row() {
-                    Text(this.delimiterLabel(this.importDelimiter)).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).layoutWeight(1)
+                    Text(this.headerRowLabel(this.importHeaderIndex)).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).layoutWeight(1)
                     FieldChevron()
                   }.width('100%')
                 }
               }.layoutWeight(1).backgroundColor(Color.Transparent).border({ width: 0 })
-                .bindMenu(this.delimiterMenu, this.delimiterMenuOptions())
+                .bindMenu(this.headerMenu, this.headerMenuOptions())
+            }.width('100%')
+            if (this.importText.length > 0) {
+              Row({ space: 12 }) {
+                Text($r('app.string.import_50')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
+                Button({ type: ButtonType.Normal, stateEffect: false }) {
+                  FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportDelimiter, fieldHeight: 48 }) {
+                    Row() {
+                      Text(this.delimiterLabel(this.importDelimiter)).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).layoutWeight(1)
+                      FieldChevron()
+                    }.width('100%')
+                  }
+                }.layoutWeight(1).backgroundColor(Color.Transparent).border({ width: 0 })
+                  .bindMenu(this.delimiterMenu, this.delimiterMenuOptions())
+              }.width('100%')
+            }
+            Column({ space: 8 }) {
+              Row({ space: 10 }) {
+                Button({ type: ButtonType.Normal, stateEffect: false }) {
+                  FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportProfile, fieldHeight: 48 }) {
+                    Row() {
+                      Text(this.selectedImportProfileId.length > 0 ? this.importProfileName : I18nText.get($r('app.string.import_14')))
+                        .fontSize('14fp').fontColor(this.selectedImportProfileId.length > 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary')).layoutWeight(1)
+                      FieldChevron()
+                    }.width('100%')
+                  }
+                }.layoutWeight(1).backgroundColor(Color.Transparent).border({ width: 0 })
+                  .bindMenu(this.profileMenu, this.profileMenuOptions())
+                TextInput({ text: this.importProfileName, placeholder: $r('app.string.import_51') })
+                  .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
+                  .height(48).layoutWeight(1).padding({ left: 14, right: 14 })
+                  .backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12)
+                  .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') })
+                  .id('data-import-profile-name')
+                  .onChange((value: string) => { this.importProfileName = value; })
+              }.width('100%')
+              Row({ space: 10 }) {
+                Button(this.selectedImportProfileId.length > 0 ? $r('app.string.import_52') : $r('app.string.import_53'),
+                  { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('12fp')
+                  .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
+                  .enabled(this.importProfileName.trim().length > 0 &&
+                    this.importMapping.date >= 0 && this.importMapping.amount >= 0)
+                  .id('data-import-profile-save').onClick(() => { this.saveImportProfile(); })
+                if (this.selectedImportProfileId.length > 0) {
+                  Button($r('app.string.import_54'), { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('12fp')
+                    .fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_page'))
+                    .id('data-import-profile-delete').onClick(() => { this.deleteImportProfile(); })
+                }
+              }.width('100%')
+            }.padding(10).width('100%').borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page'))
+            this.mappingRow(I18nText.get($r('app.string.import_55')), 'date', this.importMapping.date)
+            this.mappingRow(I18nText.get($r('app.string.detail_38')), 'time', this.importMapping.time)
+            this.mappingRow(I18nText.get($r('app.string.import_56')), 'type', this.importMapping.type)
+            this.mappingRow(I18nText.get($r('app.string.import_57')), 'amount', this.importMapping.amount)
+            this.mappingRow(I18nText.get($r('app.string.editor_17')), 'transferAmount', this.importMapping.transferAmount)
+            this.mappingRow(I18nText.get($r('app.string.import_58')), 'category', this.importMapping.category)
+            this.mappingRow(I18nText.get($r('app.string.acctedit_1')), 'account', this.importMapping.account)
+            this.mappingRow(I18nText.get($r('app.string.detail_10')), 'toAccount', this.importMapping.toAccount)
+            this.mappingRow(I18nText.get($r('app.string.editor_89')), 'purpose', this.importMapping.purpose)
+            this.mappingRow(I18nText.get($r('app.string.detail_26')), 'fee', this.importMapping.fee)
+            this.mappingRow(I18nText.get($r('app.string.import_59')), 'coupon', this.importMapping.coupon)
+            this.mappingRow(I18nText.get($r('app.string.import_60')), 'feeBudget', this.importMapping.feeBudget)
+            this.mappingRow(I18nText.get($r('app.string.detail_39')), 'note', this.importMapping.note)
+            this.mappingRow(I18nText.get($r('app.string.import_61')), 'sourceId', this.importMapping.sourceId)
+            this.mappingRow(I18nText.get($r('app.string.detail_35')), 'merchant', this.importMapping.merchant)
+            this.mappingRow(I18nText.get($r('app.string.detail_36')), 'address', this.importMapping.address)
+            this.mappingRow(I18nText.get($r('app.string.import_62')), 'latitude', this.importMapping.latitude ?? -1)
+            this.mappingRow(I18nText.get($r('app.string.import_63')), 'longitude', this.importMapping.longitude ?? -1)
+            Text($r('app.string.import_64'))
+              .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
+            this.mappingRow(I18nText.get($r('app.string.import_65')), 'includeInBudget', this.importMapping.includeInBudget ?? -1)
+            this.mappingRow(I18nText.get($r('app.string.detail_31')), 'spendingNature', this.importMapping.spendingNature ?? -1)
+            this.mappingRow(I18nText.get($r('app.string.import_66')), 'spendingNatureColor', this.importMapping.spendingNatureColor ?? -1)
+            this.mappingRow(I18nText.get($r('app.string.import_67')), 'originalEntryId', this.importMapping.originalEntryId ?? -1)
+            this.mappingRow(I18nText.get($r('app.string.editor_86')), 'reimbursementPending', this.importMapping.reimbursementPending ?? -1)
+            Text($r('app.string.import_68')).fontSize('12fp').width('100%')
+            this.mappingRow(I18nText.get($r('app.string.import_69')), 'status', this.importMapping.status)
+            Text($r('app.string.import_70'))
+              .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
+          }
+          if (!this.automaticImportOptions()) {
+            Row() {
+              Column({ space: 3 }) {
+                Text($r('app.string.import_71')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                Text(this.createMissingCategories ? $r('app.string.import_72') : $r('app.string.import_73'))
+                  .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+              }.alignItems(HorizontalAlign.Start)
+              Blank()
+              Toggle({ type: ToggleType.Switch, isOn: this.createMissingCategories })
+                .selectedColor($r('app.color.xq_brand')).id('csv-create-categories')
+                .onChange((value: boolean) => { this.createMissingCategories = value; this.refreshImportPreview(); })
+            }.width('100%')
+            Row() {
+              Column({ space: 3 }) {
+                Text($r('app.string.import_74')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                Text(this.createMissingAccounts ? $r('app.string.import_75') : $r('app.string.import_76'))
+                  .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+              }.alignItems(HorizontalAlign.Start)
+              Blank()
+              Toggle({ type: ToggleType.Switch, isOn: this.createMissingAccounts })
+                .selectedColor($r('app.color.xq_brand')).id('csv-create-accounts')
+                .onChange((value: boolean) => { this.createMissingAccounts = value; this.refreshImportPreview(); })
+            }.width('100%')
+            Row() {
+              Column({ space: 3 }) {
+                Text($r('app.string.import_77')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                Text(this.importApplyBalance ? $r('app.string.import_78') : $r('app.string.import_79'))
+                  .fontSize('11fp').fontColor(this.importApplyBalance ?
+                    $r('app.color.xq_warning') : $r('app.color.xq_font_secondary'))
+              }.alignItems(HorizontalAlign.Start)
+              Blank()
+              Toggle({ type: ToggleType.Switch, isOn: this.importApplyBalance })
+                .selectedColor($r('app.color.xq_warning')).id('csv-apply-balance')
+                .onChange((value: boolean) => { this.importApplyBalance = value; })
+            }.width('100%')
+            Row() {
+              Column({ space: 3 }) {
+                Text($r('app.string.import_80')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                Text(this.importFeeInBudget ? $r('app.string.import_81') : $r('app.string.import_82'))
+                  .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+              }.alignItems(HorizontalAlign.Start)
+              Blank()
+              Toggle({ type: ToggleType.Switch, isOn: this.importFeeInBudget })
+                .selectedColor($r('app.color.xq_brand')).id('csv-fee-in-budget')
+                .onChange((value: boolean) => { this.importFeeInBudget = value; this.refreshImportPreview(); })
             }.width('100%')
           }
-          Column({ space: 8 }) {
-            Row({ space: 10 }) {
-              Button({ type: ButtonType.Normal, stateEffect: false }) {
-                FormFieldContainer({ variant: 'page', mode: 'edit', focused: this.focusedImportProfile, fieldHeight: 48 }) {
-                  Row() {
-                    Text(this.selectedImportProfileId.length > 0 ? this.importProfileName : I18nText.get($r('app.string.import_14')))
-                      .fontSize('14fp').fontColor(this.selectedImportProfileId.length > 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary')).layoutWeight(1)
-                    FieldChevron()
-                  }.width('100%')
-                }
-              }.layoutWeight(1).backgroundColor(Color.Transparent).border({ width: 0 })
-                .bindMenu(this.profileMenu, this.profileMenuOptions())
-              TextInput({ text: this.importProfileName, placeholder: $r('app.string.import_51') })
-                .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
-                .height(48).layoutWeight(1).padding({ left: 14, right: 14 })
-                .backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12)
-                .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') })
-                .id('data-import-profile-name')
-                .onChange((value: string) => { this.importProfileName = value; })
-            }.width('100%')
-            Row({ space: 10 }) {
-              Button(this.selectedImportProfileId.length > 0 ? $r('app.string.import_52') : $r('app.string.import_53'),
-                { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('12fp')
-                .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
-                .enabled(this.importProfileName.trim().length > 0 &&
-                  this.importMapping.date >= 0 && this.importMapping.amount >= 0)
-                .id('data-import-profile-save').onClick(() => { this.saveImportProfile(); })
-              if (this.selectedImportProfileId.length > 0) {
-                Button($r('app.string.import_54'), { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('12fp')
-                  .fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_page'))
-                  .id('data-import-profile-delete').onClick(() => { this.deleteImportProfile(); })
-              }
-            }.width('100%')
-          }.padding(10).width('100%').borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page'))
-          this.mappingRow(I18nText.get($r('app.string.import_55')), 'date', this.importMapping.date)
-          this.mappingRow(I18nText.get($r('app.string.detail_38')), 'time', this.importMapping.time)
-          this.mappingRow(I18nText.get($r('app.string.import_56')), 'type', this.importMapping.type)
-          this.mappingRow(I18nText.get($r('app.string.import_57')), 'amount', this.importMapping.amount)
-          this.mappingRow(I18nText.get($r('app.string.editor_17')), 'transferAmount', this.importMapping.transferAmount)
-          this.mappingRow(I18nText.get($r('app.string.import_58')), 'category', this.importMapping.category)
-          this.mappingRow(I18nText.get($r('app.string.acctedit_1')), 'account', this.importMapping.account)
-          this.mappingRow(I18nText.get($r('app.string.detail_10')), 'toAccount', this.importMapping.toAccount)
-          this.mappingRow(I18nText.get($r('app.string.editor_89')), 'purpose', this.importMapping.purpose)
-          this.mappingRow(I18nText.get($r('app.string.detail_26')), 'fee', this.importMapping.fee)
-          this.mappingRow(I18nText.get($r('app.string.import_59')), 'coupon', this.importMapping.coupon)
-          this.mappingRow(I18nText.get($r('app.string.import_60')), 'feeBudget', this.importMapping.feeBudget)
-          this.mappingRow(I18nText.get($r('app.string.detail_39')), 'note', this.importMapping.note)
-          this.mappingRow(I18nText.get($r('app.string.import_61')), 'sourceId', this.importMapping.sourceId)
-          this.mappingRow(I18nText.get($r('app.string.detail_35')), 'merchant', this.importMapping.merchant)
-          this.mappingRow(I18nText.get($r('app.string.detail_36')), 'address', this.importMapping.address)
-          this.mappingRow(I18nText.get($r('app.string.import_62')), 'latitude', this.importMapping.latitude ?? -1)
-          this.mappingRow(I18nText.get($r('app.string.import_63')), 'longitude', this.importMapping.longitude ?? -1)
-          Text($r('app.string.import_64'))
-            .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
-          this.mappingRow(I18nText.get($r('app.string.import_65')), 'includeInBudget', this.importMapping.includeInBudget ?? -1)
-          this.mappingRow(I18nText.get($r('app.string.detail_31')), 'spendingNature', this.importMapping.spendingNature ?? -1)
-          this.mappingRow(I18nText.get($r('app.string.import_66')), 'spendingNatureColor', this.importMapping.spendingNatureColor ?? -1)
-          this.mappingRow(I18nText.get($r('app.string.import_67')), 'originalEntryId', this.importMapping.originalEntryId ?? -1)
-          this.mappingRow(I18nText.get($r('app.string.editor_86')), 'reimbursementPending', this.importMapping.reimbursementPending ?? -1)
-          Text($r('app.string.import_68')).fontSize('12fp').width('100%')
-          this.mappingRow(I18nText.get($r('app.string.import_69')), 'status', this.importMapping.status)
-          Text($r('app.string.import_70'))
-            .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
-          Row() {
-            Column({ space: 3 }) {
-              Text($r('app.string.import_71')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              Text(this.createMissingCategories ? $r('app.string.import_72') : $r('app.string.import_73'))
-                .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-            }.alignItems(HorizontalAlign.Start)
-            Blank()
-            Toggle({ type: ToggleType.Switch, isOn: this.createMissingCategories })
-              .selectedColor($r('app.color.xq_brand')).id('csv-create-categories')
-              .onChange((value: boolean) => { this.createMissingCategories = value; this.refreshImportPreview(); })
-          }.width('100%')
-          Row() {
-            Column({ space: 3 }) {
-              Text($r('app.string.import_74')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              Text(this.createMissingAccounts ? $r('app.string.import_75') : $r('app.string.import_76'))
-                .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-            }.alignItems(HorizontalAlign.Start)
-            Blank()
-            Toggle({ type: ToggleType.Switch, isOn: this.createMissingAccounts })
-              .selectedColor($r('app.color.xq_brand')).id('csv-create-accounts')
-              .onChange((value: boolean) => { this.createMissingAccounts = value; this.refreshImportPreview(); })
-          }.width('100%')
-          Row() {
-            Column({ space: 3 }) {
-              Text($r('app.string.import_77')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              Text(this.importApplyBalance ? $r('app.string.import_78') : $r('app.string.import_79'))
-                .fontSize('11fp').fontColor(this.importApplyBalance ?
-                  $r('app.color.xq_warning') : $r('app.color.xq_font_secondary'))
-            }.alignItems(HorizontalAlign.Start)
-            Blank()
-            Toggle({ type: ToggleType.Switch, isOn: this.importApplyBalance })
-              .selectedColor($r('app.color.xq_warning')).id('csv-apply-balance')
-              .onChange((value: boolean) => { this.importApplyBalance = value; })
-          }.width('100%')
-          Row() {
-            Column({ space: 3 }) {
-              Text($r('app.string.import_80')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-              Text(this.importFeeInBudget ? $r('app.string.import_81') : $r('app.string.import_82'))
-                .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-            }.alignItems(HorizontalAlign.Start)
-            Blank()
-            Toggle({ type: ToggleType.Switch, isOn: this.importFeeInBudget })
-              .selectedColor($r('app.color.xq_brand')).id('csv-fee-in-budget')
-              .onChange((value: boolean) => { this.importFeeInBudget = value; this.refreshImportPreview(); })
-          }.width('100%')
+          if (this.showImportMapping) {
+            Button($r('app.string.import_mapping_preview'), { type: ButtonType.Capsule })
+              .width('100%').height(48).fontSize('14fp').fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+              .enabled(!this.importBusy && this.hasRequiredMapping()).id('data-import-mapping-preview')
+              .onClick(() => { this.confirmMapping(); })
+          }
         }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
-        Row() {
-          Text(I18nText.format($r('app.string.import_selected_count'), this.importCounts().validSelected)).fontSize('14fp')
-            .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_confirm'))
-          Blank()
-          Text(I18nText.format($r('app.string.import_issue_dup_count'), this.importCounts().issues, this.importCounts().duplicates)).fontSize('14fp')
-            .fontColor($r('app.color.xq_warning'))
-        }.width('100%')
-        if (this.importCounts().newCategories > 0 || this.importCounts().newAccounts > 0) {
-          Text(I18nText.format($r('app.string.import_create_summary'), this.importCounts().newCategories, this.importCounts().newAccounts))
-            .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
-            .id('data-import-create-summary')
+        if (!this.showImportMapping && !this.platformHeaderUnrecognized()) {
+          Row() {
+            Text(I18nText.format($r('app.string.import_selected_count'), this.importCounts().validSelected)).fontSize('14fp')
+              .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_confirm'))
+            Blank()
+            Text(I18nText.format($r('app.string.import_issue_dup_count'), this.importCounts().issues, this.importCounts().duplicates)).fontSize('14fp')
+              .fontColor($r('app.color.xq_warning'))
+          }.width('100%')
+          if (this.importCounts().newCategories > 0 || this.importCounts().newAccounts > 0) {
+            Text(I18nText.format($r('app.string.import_create_summary'), this.importCounts().newCategories, this.importCounts().newAccounts))
+              .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
+              .id('data-import-create-summary')
+          }
+          if (this.issueSummary().length > 0) {
+            Text(I18nText.format($r('app.string.import_skip_reasons'), this.issueSummary())).fontSize('12fp').lineHeight('18fp')
+              .fontColor($r('app.color.xq_font_secondary')).width('100%')
+              .id('data-import-issue-summary')
+          }
+          Row({ space: 8 }) {
+            Button($r('app.string.bill_25'), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
+              .fontColor(this.importPreviewMode === 0 ? Color.White : $r('app.color.xq_font_primary'))
+              .backgroundColor(this.importPreviewMode === 0 ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_page'))
+              .onClick(() => { this.selectPreviewMode(0); })
+            Button(I18nText.format($r('app.string.import_dup_button'), this.importPreview.filter((row: CsvPreviewRow) => row.duplicate).length),
+              { type: ButtonType.Capsule }).height(32).fontSize('12fp')
+              .fontColor(this.importPreviewMode === 1 ? Color.White : $r('app.color.xq_font_primary'))
+              .backgroundColor(this.importPreviewMode === 1 ? $r('app.color.xq_warning') : $r('app.color.xq_app_surface_page'))
+              .id('data-import-preview-duplicates')
+              .onClick(() => { this.selectPreviewMode(1); })
+            Button(I18nText.format($r('app.string.import_issue_button'), this.importPreview.filter((row: CsvPreviewRow) => !row.valid).length),
+              { type: ButtonType.Capsule }).height(32).fontSize('12fp')
+              .fontColor(this.importPreviewMode === 2 ? Color.White : $r('app.color.xq_font_primary'))
+              .backgroundColor(this.importPreviewMode === 2 ? $r('app.color.xq_warning') : $r('app.color.xq_app_surface_page'))
+              .id('data-import-preview-issues')
+              .onClick(() => { this.selectPreviewMode(2); })
+          }.width('100%')
         }
-        if (this.issueSummary().length > 0) {
-          Text(I18nText.format($r('app.string.import_skip_reasons'), this.issueSummary())).fontSize('12fp').lineHeight('18fp')
-            .fontColor($r('app.color.xq_font_secondary')).width('100%')
-            .id('data-import-issue-summary')
-        }
+      }
+    }.width('100%')
+  }
+
+  private applyReceiptAccountChoice(choice: ImportReceiptAccountChoice): void {
+    this.showReceiptAccounts = false;
+    this.receiptAccountChoices = [...this.receiptAccountChoices.filter((item: ImportReceiptAccountChoice) =>
+      item.rowNumber !== choice.rowNumber), choice];
+    this.refreshImportPreview(false);
+  }
+
+  private activeReceipt(): CsvPreviewRow | undefined {
+    return this.importPreview.find((row: CsvPreviewRow) => row.rowNumber === this.receiptRowNumber && row.receiptSourceAccounts !== undefined);
+  }
+
+  private receiptAccounts(): LedgerAccount[] {
+    const code = this.activeReceipt()?.receiptAccountCurrencyId;
+    return this.snapshot?.accounts.filter((account: LedgerAccount) => account.currencyId === code) || [];
+  }
+
+  private receiptAccountSelected(accountId: string): boolean {
+    const row = this.activeReceipt();
+    return row?.receiptSourceColumn === undefined && row?.accountId === accountId;
+  }
+
+  private selectReceiptAccount(accountId: string): void {
+    const row = this.activeReceipt();
+    if (this.importBusy || row === undefined || !this.receiptAccounts().some((account: LedgerAccount) => account.id === accountId)) {
+      return;
+    }
+    this.applyReceiptAccountChoice({ rowNumber: row.rowNumber, accountId: accountId });
+  }
+
+  private receiptSourceAccountOptions(): string[] {
+    return this.activeReceipt()?.receiptSourceAccounts || [];
+  }
+
+  private selectReceiptSourceAccount(column: number): void {
+    const row = this.activeReceipt();
+    const name = this.receiptSourceAccountOptions()[column];
+    if (this.importBusy || row === undefined || !name?.trim()) { return; }
+    this.applyReceiptAccountChoice({ rowNumber: row.rowNumber, sourceColumn: column });
+  }
+
+  private receiptAccountLabel(row: CsvPreviewRow): string {
+    if (row.accountName) { return row.accountName; }
+    const sourceName = row.receiptSourceAccounts?.[row.receiptSourceColumn ?? -1]?.trim();
+    return sourceName || I18nText.get($r('app.string.editor_69'));
+  }
+
+  @Builder
+  private receiptAccountField(row: CsvPreviewRow) {
+    Button({ type: ButtonType.Normal }) {
+      Row({ space: 8 }) {
+        Text(row.type === 'balance_snapshot' ? $r('app.string.acctedit_1') : $r('app.string.editor_80')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        Text(this.receiptAccountLabel(row))
+          .fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).layoutWeight(1)
+          .textAlign(TextAlign.End).wordBreak(WordBreak.BREAK_ALL)
+        FieldChevron()
+      }.width('100%')
+    }.width('100%').constraintSize({ minHeight: 44 }).padding({ left: 12, right: 12, top: 8, bottom: 8 })
+      .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).enabled(!this.importBusy)
+      .id(`import-receipt-account-${row.rowNumber}`)
+      .onClick(() => {
+        this.receiptRowNumber = row.rowNumber;
+        this.showReceiptAccounts = true;
+      })
+  }
+
+  @Builder
+  private previewLine(row: CsvPreviewRow) {
+    if (row.valid && row.type === 'balance_snapshot') {
+      Column({ space: 6 }) {
         Row({ space: 8 }) {
-          Button($r('app.string.bill_25'), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
-            .fontColor(this.importPreviewMode === 0 ? Color.White : $r('app.color.xq_font_primary'))
-            .backgroundColor(this.importPreviewMode === 0 ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_page'))
-            .onClick(() => { this.importPreviewMode = 0; this.importPreviewLimit = 20; })
-          Button(I18nText.format($r('app.string.import_dup_button'), this.importPreview.filter((row: CsvPreviewRow) => row.duplicate).length),
-            { type: ButtonType.Capsule }).height(32).fontSize('12fp')
-            .fontColor(this.importPreviewMode === 1 ? Color.White : $r('app.color.xq_font_primary'))
-            .backgroundColor(this.importPreviewMode === 1 ? $r('app.color.xq_warning') : $r('app.color.xq_app_surface_page'))
-            .id('data-import-preview-duplicates')
-            .onClick(() => { this.importPreviewMode = 1; this.importPreviewLimit = 20; })
-          Button(I18nText.format($r('app.string.import_issue_button'), this.importPreview.filter((row: CsvPreviewRow) => !row.valid).length),
-            { type: ButtonType.Capsule }).height(32).fontSize('12fp')
-            .fontColor(this.importPreviewMode === 2 ? Color.White : $r('app.color.xq_font_primary'))
-            .backgroundColor(this.importPreviewMode === 2 ? $r('app.color.xq_warning') : $r('app.color.xq_app_surface_page'))
-            .id('data-import-preview-issues')
-            .onClick(() => { this.importPreviewMode = 2; this.importPreviewLimit = 20; })
+          Text($r('app.string.balance_snapshot_title')).fontSize('14fp').fontWeight(FontWeight.Medium)
+            .layoutWeight(1).fontColor($r('app.color.xq_font_primary'))
+          Text((row.amount.startsWith('-') ? '−' : '') + currencyDefinition(row.currencyId || 'CNY').symbol +
+            (row.amount.startsWith('-') ? row.amount.slice(1) : row.amount)).fontSize('16fp')
+            .fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
         }.width('100%')
-        ForEach(this.filteredImportPreview().slice(0, this.importPreviewLimit), (row: CsvPreviewRow) => {
-          Column({ space: 5 }) {
-            Row() {
-              Text(I18nText.format($r('app.string.import_row_n'), row.rowNumber)).fontSize('13fp').fontWeight(FontWeight.Medium)
-                .fontColor(row.valid ? $r('app.color.xq_font_primary') : $r('app.color.xq_warning'))
-              Blank()
-              Text(!row.valid ? row.issues.join('、') : row.duplicate ? row.duplicateReason : $r('app.string.import_83')).fontSize('12fp')
-                .fontColor(row.valid && !row.duplicate ? $r('app.color.xq_confirm') : $r('app.color.xq_warning'))
-                .maxLines(2)
-            }.width('100%')
-            Text(I18nText.get($r('app.string.import_84')) + this.rawPreview(row)).fontSize('11fp').lineHeight('17fp')
-              .fontColor($r('app.color.xq_font_tertiary')).width('100%').maxLines(4)
-            Text(this.mappedPreview(row)).fontSize('11fp').lineHeight('17fp')
-              .fontColor($r('app.color.xq_font_primary')).width('100%').maxLines(4)
-            if (row.location !== undefined) {
-              Text(I18nText.format($r('app.string.import_location'),
-                (row.location.latitudeE6 / 1000000).toFixed(6), (row.location.longitudeE6 / 1000000).toFixed(6)))
-                .fontSize('11fp').lineHeight('17fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            }
-            if (row.valid && (row.createCategory || row.createAccount || row.createToAccount === true)) {
-              Text([
-                row.createCategory ? I18nText.format($r('app.string.import_will_create_category'), row.categoryName) : '',
-                row.createAccount ? I18nText.format($r('app.string.import_will_create_account'), row.accountName) : '',
-                row.createToAccount === true ? I18nText.format($r('app.string.import_will_create_to_account'), row.toAccountName || '') : ''
-              ].filter((value: string) => value.length > 0).join('；'))
-                .fontSize('11fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
-            }
-            if (row.duplicate) {
+        Text(row.date + (row.timeKnown ? ' ' + row.time : ''))
+          .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        Text(I18nText.get($r('app.string.import_84')) + ' ' + (row.balanceSnapshotRawAmount || ''))
+          .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        if (row.note) {
+          Text(row.note).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        }
+      }.width('100%').padding(12).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_card'))
+    } else if (row.valid) {
+      this.previewRow(this.projectedEntry(row), row.note, row.accountId, row.toAccountId || '',
+        row.fx === undefined ? row.currencyId || 'CNY' : '')
+      if (row.duplicate || row.createCategory || row.createAccount || row.createToAccount === true) {
+        Column({ space: 6 }) {
+          if (row.duplicate) {
+            Row({ space: 8 }) {
+              Text(row.duplicateReason).fontSize('12fp').fontColor($r('app.color.xq_warning')).layoutWeight(1)
               Button(row.selected ? $r('app.string.import_85') : $r('app.string.import_86'), { type: ButtonType.Capsule })
                 .height(32).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
                 .backgroundColor($r('app.color.xq_comp_emphasize_tertiary'))
                 .id('csv-duplicate-toggle-' + row.rowNumber)
                 .onClick(() => { this.togglePreviewSelection(row.rowNumber); })
-            }
-          }.padding(12).width('100%').borderRadius(12).backgroundColor($r('app.color.xq_app_surface_card'))
-        }, (row: CsvPreviewRow) => `${row.rowNumber}:${row.valid}:${row.date}:${row.amount}`)
-        if (this.filteredImportPreview().length > this.importPreviewLimit) {
-          Button(I18nText.format($r('app.string.import_show_more'), this.filteredImportPreview().length - this.importPreviewLimit),
-            { type: ButtonType.Capsule }).width('100%').height(38).fontSize('13fp')
-            .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
-            .id('data-import-more-preview')
-            .onClick(() => { this.importPreviewLimit += 50; })
-        }
-        Row({ space: 12 }) {
-          Button($r('app.string.import_87'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
-            .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card'))
-            .enabled(!this.importBusy).onClick(() => { this.clearImport(); })
-          Button(this.importBusy ? $r('app.string.import_27') : $r('app.string.import_88'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
-            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
-            .enabled(!this.importBusy && this.importPreview.some((row: CsvPreviewRow) => row.valid && row.selected))
-            .id('data-import-confirm').onClick(() => { this.confirmImportCsv(); })
-        }.width('100%')
+            }.width('100%')
+          }
+          if (row.createCategory || row.createAccount || row.createToAccount === true) {
+            Text([
+              row.createCategory ? I18nText.format($r('app.string.import_will_create_category'), row.categoryName) : '',
+              row.createAccount ? I18nText.format($r('app.string.import_will_create_account'), row.accountName) : '',
+              row.createToAccount === true ? I18nText.format($r('app.string.import_will_create_to_account'), row.toAccountName || '') : ''
+            ].filter((value: string) => value.length > 0).join('；'))
+              .fontSize('11fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
+          }
+        }.width('100%').padding({ left: 12, right: 12 })
       }
-    }.width('100%')
+    } else {
+      Column({ space: 5 }) {
+        Text(I18nText.format($r('app.string.import_row_n'), row.rowNumber)).fontSize('13fp')
+          .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_warning')).width('100%')
+        if (row.issues.length > 0) {
+          Text(row.issues.join('、')).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+        }
+        Column() {
+          ForEach(this.sourceCells(row), (cell: ImportSourceCell) => {
+            Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+            Row({ space: 12 }) {
+              Text(cell.header).width('32%').flexShrink(0).fontSize('12fp')
+                .fontColor($r('app.color.xq_font_secondary')).wordBreak(WordBreak.BREAK_ALL)
+              Text(cell.value.length > 0 ? cell.value : I18nText.get($r('app.string.import_31')))
+                .layoutWeight(1).fontSize('12fp').wordBreak(WordBreak.BREAK_ALL)
+                .fontColor(cell.value.length > 0 ? $r('app.color.xq_font_primary') : $r('app.color.xq_font_tertiary'))
+            }.width('100%').alignItems(VerticalAlign.Top).padding({ top: 6, bottom: 6 })
+          }, (cell: ImportSourceCell) => cell.column.toString())
+        }.width('100%').id(`data-import-source-row-${row.rowNumber}`)
+      }.padding(12).width('100%').borderRadius(12).backgroundColor($r('app.color.xq_app_surface_card'))
+    }
+    if (row.receiptSourceAccounts !== undefined) { this.receiptAccountField(row) }
+  }
+
+  @Builder
+  private importResultCard() {
+    Row({ space: 12 }) {
+      Image($r('app.media.lucide_check1')).width(18).height(18).draggable(false)
+        .fillColor($r('app.color.xq_confirm')).flexShrink(0).accessibilityLevel('no')
+      Column({ space: 4 }) {
+        Text(this.importResultSummary).fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_primary')).width('100%')
+        Text(this.importResultBalance).fontSize('12fp')
+          .fontColor($r('app.color.xq_font_secondary')).width('100%')
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+    }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+      .id('data-import-result')
   }
 
   @Builder
   private importHistorySection() {
-    Column({ space: 12 }) {
+    Column() {
       Text($r('app.string.import_89')).fontSize('16fp').fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.xq_font_primary')).width('100%')
+        .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ bottom: 8 })
       if (this.importBatches.length === 0) {
         Text($r('app.string.import_90')).fontSize('12fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%')
       }
       ForEach(this.importBatches, (batch: ImportBatchSummary) => {
-        Column({ space: 4 }) {
+        Column() {
+          if (batch.id !== this.importBatches[0]?.id) {
+            Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+          }
           Button({ type: ButtonType.Normal }) {
-            Column({ space: 5 }) {
-              Row({ space: 8 }) {
+            Row({ space: 8 }) {
+              Column({ space: 4 }) {
                 Text(this.importFileDisplayName(batch.fileName)).fontSize('14fp').fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.xq_font_primary')).maxLines(1).layoutWeight(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                Text(this.batchStatusText(batch.status)).fontSize('12fp').maxLines(1).flexShrink(0)
-                  .fontColor(batch.status === 'committed' ? $r('app.color.xq_confirm') : $r('app.color.xq_warning'))
-              }.width('100%')
-              Text(I18nText.format($r('app.string.import_batch_counts'), batch.selectedCount, batch.skippedCount, batch.issueCount))
-                .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-              if (batch.sheetName.length > 0) {
-                Text(I18nText.format($r('app.string.import_batch_sheet'), batch.sheetName)).fontSize('11fp').maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .fontColor($r('app.color.xq_font_tertiary')).width('100%')
-              }
-            }.width('100%').alignItems(HorizontalAlign.Start)
-          }.width('100%').height(72).backgroundColor($r('app.color.xq_app_surface_page'))
+                  .fontColor($r('app.color.xq_font_primary')).width('100%').textAlign(TextAlign.Start)
+                  .maxLines(2).wordBreak(WordBreak.BREAK_ALL).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(I18nText.format($r('app.string.import_batch_counts'), batch.selectedCount, batch.skippedCount, batch.issueCount))
+                  .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Start)
+                if (batch.sheetName.length > 0) {
+                  Text(I18nText.format($r('app.string.import_batch_sheet'), batch.sheetName)).fontSize('11fp').maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Start)
+                    .fontColor($r('app.color.xq_font_tertiary')).width('100%')
+                }
+              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+              Text(this.batchStatusText(batch.status)).fontSize('12fp').constraintSize({ maxWidth: '35%' })
+                .flexShrink(0).fontColor(batch.status === 'failed' ? $r('app.color.xq_warning') : $r('app.color.xq_font_secondary'))
+              Image(this.selectedImportBatchId === batch.id ? $r('app.media.lucide_chevron_up1') :
+                $r('app.media.lucide_chevron_down1')).width(14).height(14).draggable(false).flexShrink(0)
+                .fillColor($r('app.color.xq_icon_secondary')).accessibilityLevel('no')
+            }.width('100%')
+          }.width('100%').constraintSize({ minHeight: 56 }).padding({ top: 12, bottom: 12, left: 0, right: 0 })
+            .borderRadius(8).fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
             .id('data-import-batch-' + batch.id).onClick(() => { this.openImportBatch(batch.id); })
           if (this.selectedImportBatchId === batch.id) {
-            ForEach(this.selectedBatchRows.slice(0, 50), (row: ImportBatchRowDetail) => {
-              Column({ space: 3 }) {
-                Row() {
-                  Text(I18nText.format($r('app.string.import_row_n'), row.rowNumber)).fontSize('12fp').fontColor($r('app.color.xq_font_primary'))
-                  Blank()
-                  Text(row.validationStatus === 'valid' ? $r('app.string.import_83') : row.validationStatus === 'duplicate' ?
-                    $r('app.string.import_91') : row.validationStatus === 'invalid' ? $r('app.string.import_92') : $r('app.string.import_93')).fontSize('11fp')
-                    .fontColor(row.validationStatus === 'valid' ? $r('app.color.xq_confirm') : $r('app.color.xq_warning'))
-                }.width('100%')
-                Text(row.rawPreview || $r('app.string.import_94')).fontSize('11fp').lineHeight('17fp')
-                  .fontColor($r('app.color.xq_font_secondary')).width('100%').maxLines(2)
-                if (row.issues.length > 0) {
-                  Text(row.issues.join('、')).fontSize('11fp').fontColor($r('app.color.xq_warning')).width('100%')
-                }
-              }.padding({ left: 10, right: 10, top: 8, bottom: 8 }).width('100%')
-                .borderRadius(10).backgroundColor($r('app.color.xq_app_surface_page'))
-            }, (row: ImportBatchRowDetail) => `${batch.id}:${row.rowNumber}:${row.validationStatus}`)
-            if (this.selectedBatchRows.length > 50) {
-              Text(I18nText.format($r('app.string.import_rows_truncated'), this.selectedBatchRows.length)).fontSize('11fp')
-                .fontColor($r('app.color.xq_font_tertiary')).width('100%')
-            }
+            Column({ space: 8 }) {
+              ForEach(this.selectedBatchRows.slice(0, 50), (row: ImportBatchRowDetail) => {
+                Column({ space: 3 }) {
+                  Row() {
+                    Text(I18nText.format($r('app.string.import_row_n'), row.rowNumber)).fontSize('12fp').fontColor($r('app.color.xq_font_primary'))
+                    Blank()
+                    Text(row.validationStatus === 'valid' ? $r('app.string.import_83') : row.validationStatus === 'duplicate' ?
+                      $r('app.string.import_91') : row.validationStatus === 'invalid' ? $r('app.string.import_92') : $r('app.string.import_93')).fontSize('11fp')
+                      .fontColor(row.validationStatus === 'valid' ? $r('app.color.xq_confirm') : $r('app.color.xq_warning'))
+                  }.width('100%')
+                  Text(row.rawPreview || $r('app.string.import_94')).fontSize('11fp').lineHeight('17fp')
+                    .fontColor($r('app.color.xq_font_secondary')).width('100%').maxLines(2)
+                  if (row.issues.length > 0) {
+                    Text(row.issues.join('、')).fontSize('11fp').fontColor($r('app.color.xq_warning')).width('100%')
+                  }
+                }.padding({ left: 10, right: 10, top: 8, bottom: 8 }).width('100%')
+                  .borderRadius(10).backgroundColor($r('app.color.xq_app_surface_page'))
+              }, (row: ImportBatchRowDetail) => `${batch.id}:${row.rowNumber}:${row.validationStatus}`)
+              if (this.selectedBatchRows.length > 50) {
+                Text(I18nText.format($r('app.string.import_rows_truncated'), this.selectedBatchRows.length)).fontSize('11fp')
+                  .fontColor($r('app.color.xq_font_tertiary')).width('100%')
+              }
+            }.width('100%').padding({ bottom: 12 })
           }
         }.width('100%')
       }, (batch: ImportBatchSummary) => `${batch.id}:${batch.status}:${batch.issueCount}`)
@@ -1033,39 +1540,252 @@ export struct LedgerImportPage {
       .id('data-import-history')
   }
 
-  build() {
+  private genericImportSheetOptions(): SheetOptions {
+    const options: SheetOptions = {
+      height: 300,
+      showClose: false,
+      onAppear: () => { this.measureGenericSheetBottomInset(); },
+      onWillDismiss: (action: DismissSheetAction) => { if (!this.importBusy) { action.dismiss(); } }
+    };
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
+      options.systemMaterial = this.sheetMaterial;
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_card');
+    }
+    return options;
+  }
+
+  private receiptAccountSheetOptions(): SheetOptions {
+    const options = this.genericImportSheetOptions();
+    options.height = 440;
+    return options;
+  }
+
+  @Builder
+  private receiptAccountSheet() {
     HdsNavigation() {
-      Scroll(this.scroller) {
-        Column({ space: 16 }) {
-          this.importSection()
-          if (this.importMessage.length > 0) {
-            Text(this.importMessage).fontSize('13fp').width('100%')
-              .fontColor(this.importError ? $r('app.color.xq_warning') : $r('app.color.xq_confirm'))
-              .id('data-import-message')
+      List({ space: 8, scroller: this.receiptAccountScroller }) {
+        ForEach(this.receiptSourceAccountOptions(), (name: string, column: number) => {
+          if (name.trim().length > 0) {
+            ListItem() {
+              Button({ type: ButtonType.Normal }) {
+                Row({ space: 10 }) {
+                  Column({ space: 3 }) {
+                    Text(column === 0 ? $r('app.string.import_receipt_source_left') : $r('app.string.import_receipt_source_right'))
+                      .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+                    Text(name).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                      .width('100%').wordBreak(WordBreak.BREAK_ALL)
+                  }.layoutWeight(1)
+                  if (this.activeReceipt()?.receiptSourceColumn === column) {
+                    Image($r('app.media.lucide_check1')).width(18).height(18)
+                      .fillColor($r('app.color.xq_icon_primary')).draggable(false)
+                  }
+                }.width('100%')
+              }.width('100%').constraintSize({ minHeight: 52 }).padding({ left: 14, right: 14, top: 8, bottom: 8 })
+                .backgroundColor($r('app.color.xq_exchange_form_panel_background')).borderRadius(12)
+                .id(`import-receipt-source-option-${column}`).onClick(() => { this.selectReceiptSourceAccount(column); })
+            }.width('100%')
           }
-          if (this.importBusy && this.importTotal > 0) {
-            Column({ space: 8 }) {
-              Row() {
-                Text($r('app.string.import_95')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
-                Blank()
-                Text(`${this.importCompleted} / ${this.importTotal}`).fontSize('13fp')
-                  .fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
-                  .id('data-import-progress-text')
+        }, (_name: string, column: number) => column.toString())
+        if (this.receiptAccounts().length === 0 && !this.receiptSourceAccountOptions().some((name: string) => name.trim().length > 0)) {
+          ListItem() {
+            Text($r('app.string.prepaid_22')).fontSize('14fp')
+              .fontColor($r('app.color.xq_font_secondary')).width('100%').padding(12)
+          }
+        }
+        ForEach(this.receiptAccounts(), (account: LedgerAccount) => {
+          ListItem() {
+            Button({ type: ButtonType.Normal }) {
+              Row({ space: 10 }) {
+                Text(account.name).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                  .layoutWeight(1).textAlign(TextAlign.Start).wordBreak(WordBreak.BREAK_ALL)
+                if (this.receiptAccountSelected(account.id)) {
+                  Image($r('app.media.lucide_check1')).width(18).height(18)
+                    .fillColor($r('app.color.xq_icon_primary')).draggable(false)
+                }
               }.width('100%')
-              Progress({ value: this.importCompleted, total: this.importTotal, type: ProgressType.Linear })
-                .width('100%').height(5).color($r('app.color.xq_brand'))
-                .backgroundColor($r('app.color.xq_comp_background_tertiary'))
-                .id('data-import-progress')
-            }.width('100%').padding(12).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_card'))
-          }
-          this.importHistorySection()
-        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
-      }.id('ledger-import-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+            }.width('100%').constraintSize({ minHeight: 52 }).padding({ left: 14, right: 14, top: 8, bottom: 8 })
+              .backgroundColor(this.receiptAccountSelected(account.id) ? $r('app.color.xq_comp_emphasize_tertiary') :
+                $r('app.color.xq_exchange_form_panel_background')).borderRadius(12)
+              .id(`import-receipt-account-option-${account.id}`).onClick(() => { this.selectReceiptAccount(account.id); })
+          }.width('100%')
+        }, (account: LedgerAccount) => account.id)
+      }.width('100%').height('100%').padding({ left: 16, right: 16 })
+        .contentStartOffset(12).contentEndOffset(16 + this.genericSheetBottomInset)
+        .scrollBar(BarState.Off).cachedCount(3, true).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: this.activeReceipt()?.type === 'balance_snapshot' ? $r('app.string.acctedit_1') : $r('app.string.editor_80') },
+          menu: { value: [{ content: { icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+            action: (): void => { this.showReceiptAccounts = false; } } }] },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      }).bindToScrollable([this.receiptAccountScroller])
+      .id('import-receipt-account-sheet')
+  }
+
+  @Builder
+  private genericImportSheet() {
+    HdsNavigation() {
+      Scroll(this.genericSheetScroller) {
+        Column({ space: 12 }) {
+          Text($r('app.string.import_generic_instruction')).fontSize('14fp')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+          Row({ space: 8 }) {
+            Image($r('app.media.import_source_generic')).width(36).height(36).draggable(false)
+            Column({ space: 2 }) {
+              Text($r('app.string.import_template_title')).fontSize('14fp').fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.xq_font_primary'))
+              Text($r('app.string.import_template_format')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+            }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+            Button($r('app.string.import_template_download'), { type: ButtonType.Capsule })
+              .constraintSize({ minHeight: 40 }).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
+              .backgroundColor(Color.Transparent).enabled(!this.importBusy).id('data-import-download-template')
+              .onClick(() => { this.downloadImportTemplate(); })
+          }.width('100%').padding(12).borderRadius(12).backgroundColor($r('app.color.xq_exchange_form_panel_background'))
+          if (this.genericImportMessage.length > 0) {
+            Text(this.genericImportMessage).fontSize('12fp').width('100%')
+              .fontColor(this.genericImportError ? $r('app.color.xq_warning') : $r('app.color.xq_confirm'))
+              .id('data-import-generic-feedback')
+          }
+          Button($r('app.string.import_generic_choose_file'), { type: ButtonType.Capsule })
+            .height(48).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+            .enabled(!this.importBusy).id('data-import-generic-choose-file')
+            .onClick(() => { this.choosePlatformFile('generic'); })
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 + this.genericSheetBottomInset })
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.import_generic_title') },
+          menu: { value: [{ content: { icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+            action: (): void => { this.handleBack(); } } }] },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      }).bindToScrollable([this.genericSheetScroller])
+      .id('data-import-generic-sheet')
+  }
+
+  @Builder
+  private importMessageText() {
+    Text(this.importMessage).fontSize('13fp').width('100%')
+      .fontColor(this.importError ? $r('app.color.xq_warning') : $r('app.color.xq_confirm'))
+      .id('data-import-message')
+  }
+
+  @Builder
+  private previewActions() {
+    Column({ space: 8 }) {
+      if (this.importError && this.importMessage.length > 0) {
+        this.importMessageText()
+      }
+      Row({ space: 12 }) {
+        Button($r('app.string.import_87'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+          .fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card'))
+          .enabled(!this.importBusy).id('data-import-cancel').onClick(() => { this.clearImport(); })
+        Button(this.importBusy ? $r('app.string.import_27') : $r('app.string.import_88'), { type: ButtonType.Capsule })
+          .layoutWeight(1).height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+          .enabled(!this.importBusy && this.importPreview.some((row: CsvPreviewRow) => row.valid && row.selected))
+          .id('data-import-confirm').onClick(() => { this.confirmImportCsv(); })
+      }.width('100%')
+    }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 8, bottom: 8 })
+      .id('data-import-preview-actions')
+  }
+
+  @Builder
+  private previewContent(scroller: Scroller, scrollId: string) {
+    Column() {
+      List({ space: 16, scroller: scroller }) {
+        ListItem() {
+          Column({ space: 16 }) {
+            if (this.platformHeaderUnrecognized() && this.importMessage.length > 0) {
+              this.importMessageText()
+            }
+            this.importSection()
+          }.width('100%')
+        }.width('100%')
+        LazyForEach(this.previewLines, (line: ImportPreviewLine) => {
+          ListItem() {
+            Column({ space: 16 }) {
+              if (line.startsDay) {
+                Text(I18nText.ledgerDayTitle(line.row.date))
+                  .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+                  .padding({ left: 12, right: 12, top: 8 })
+              }
+              this.previewLine(line.row)
+            }.width('100%')
+          }.width('100%')
+        }, (line: ImportPreviewLine) => line.key)
+        if (this.remainingPreviewCount > 0) {
+          ListItem() {
+            Button(I18nText.format($r('app.string.import_show_more'), this.remainingPreviewCount),
+              { type: ButtonType.Capsule }).width('100%').height(38).fontSize('13fp')
+              .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
+              .id('data-import-more-preview')
+              .onClick(() => { this.showRemainingPreviewRows(); })
+          }.width('100%')
+        }
+      }.id(scrollId).width('100%').constraintSize({ maxWidth: 640 }).layoutWeight(1)
+        .padding({ left: 16, right: 16 }).contentStartOffset(12).contentEndOffset(12)
+        .scrollBar(BarState.Off).clip(false).cachedCount(3, true)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      if (!this.platformHeaderUnrecognized()) {
+        this.previewActions()
+      }
+    }.width('100%').height('100%')
+      .bindSheet($$this.showReceiptAccounts, this.receiptAccountSheet(), this.receiptAccountSheetOptions())
+  }
+
+  @Builder
+  private stagePage(scroller: Scroller, title: Resource, pageId: string, scrollId: string, backId: string,
+    showHistory: boolean, showPreview: boolean = false) {
+    HdsNavigation() {
+      if (showPreview) {
+        this.previewContent(scroller, scrollId)
+      } else {
+        Scroll(scroller) {
+          Column({ space: 16 }) {
+            if (this.importError && this.importMessage.length > 0) { this.importMessageText() }
+            this.importSection()
+            if (!this.importError && this.importMessage.length > 0) { this.importMessageText() }
+            if (showHistory) {
+              if (this.importResultSummary.length > 0) { this.importResultCard() }
+              this.importHistorySection()
+            }
+          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
+        }.id(scrollId).width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      }
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: $r('app.string.import_96') }, divider: { showType: DividerShowType.OFF },
-          backIcon: { componentId: 'ledger-import-close', action: () => { if (!this.importBusy) { this.onClose(); } } } },
+        content: { title: { mainTitle: title }, divider: { showType: DividerShowType.OFF },
+          backIcon: { componentId: backId, action: () => { if (!this.handleBack()) { this.onClose(); } } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
             backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
@@ -1076,9 +1796,23 @@ export struct LedgerImportPage {
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() },
         { statusBarContentColor: this.statusBarColor() })
-      .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
+      .bindToScrollable([scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-      .id('ledger-import-page')
+      .bindSheet($$this.showGenericImport, this.genericImportSheet(), this.genericImportSheetOptions())
+      .id(pageId)
+  }
+
+  build() {
+    if (this.importHeaders.length === 0) {
+      this.stagePage(this.scroller, $r('app.string.import_96'), 'ledger-import-page', 'ledger-import-scroll',
+        'ledger-import-close', true)
+    } else if (this.showImportMapping) {
+      this.stagePage(this.mappingScroller, $r('app.string.import_mapping_title'), 'data-import-mapping-page',
+        'data-import-mapping-scroll', 'data-import-mapping-back', false)
+    } else {
+      this.stagePage(this.previewScroller, $r('app.string.import_preview_title'), 'data-import-preview-page',
+        'data-import-preview-scroll', 'data-import-preview-back', false, true)
+    }
   }
 }

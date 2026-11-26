@@ -197,6 +197,10 @@
       "value": "About us"
     },
     {
+      "name": "balance_snapshot_title",
+      "value": "Historical balance"
+    },
+    {
       "name": "adjhist_1",
       "value": "Adjustment records cannot be loaded right now. Please try again."
     },
@@ -2845,6 +2849,150 @@
       "value": "Unmatched"
     },
     {
+      "name": "import_platform_heading",
+      "value": "Choose an import platform"
+    },
+    {
+      "name": "import_platform_unavailable",
+      "value": "Not supported yet"
+    },
+    {
+      "name": "import_platform_single_file",
+      "value": "Choose one statement file at a time."
+    },
+    {
+      "name": "import_automatic_options",
+      "value": "Categories and accounts are matched or created on import. Expenses count toward the budget month of their transaction date. Current account balances are preserved."
+    },
+    {
+      "name": "import_preview_title",
+      "value": "Import preview"
+    },
+    {
+      "name": "import_preview_rows_read",
+      "value": "%1$d rows read. Review the import preview."
+    },
+    {
+      "name": "import_platform_header_unrecognized",
+      "value": "Could not recognize this platform’s statement headers. Export the complete statement again or use the generic file importer."
+    },
+    {
+      "name": "import_platform_file_format",
+      "value": "Choose a statement file in a format supported by this platform."
+    },
+    {
+      "name": "import_generic_title",
+      "value": "Import a generic file"
+    },
+    {
+      "name": "import_generic_instruction",
+      "value": "Try importing an existing CSV or Excel (.xlsx) statement. If the columns cannot be matched, download the template, fill it in, and import it."
+    },
+    {
+      "name": "import_generic_unreadable",
+      "value": "This file could not be read. Check its format, or fill in the template and try again."
+    },
+    {
+      "name": "import_generic_choose_file",
+      "value": "Choose statement file"
+    },
+    {
+      "name": "import_template_title",
+      "value": "Generic statement template"
+    },
+    {
+      "name": "import_template_format",
+      "value": "Excel (.xlsx)"
+    },
+    {
+      "name": "import_template_download",
+      "value": "Download template"
+    },
+    {
+      "name": "import_template_saved",
+      "value": "Template saved"
+    },
+    {
+      "name": "import_template_headers",
+      "value": "Date|Type|Amount|Category|Account|Note"
+    },
+    {
+      "name": "import_mapping_title",
+      "value": "Match statement fields"
+    },
+    {
+      "name": "import_mapping_instruction",
+      "value": "Choose the file columns for date, income or expense type, and amount."
+    },
+    {
+      "name": "import_mapping_preview",
+      "value": "View preview"
+    },
+    {
+      "name": "import_mapping_edit",
+      "value": "Adjust fields"
+    },
+    {
+      "name": "import_platform_generic",
+      "value": "Generic file"
+    },
+    {
+      "name": "import_platform_alipay",
+      "value": "Alipay"
+    },
+    {
+      "name": "import_platform_wechat",
+      "value": "WeChat"
+    },
+    {
+      "name": "import_platform_qianji",
+      "value": "Qianji"
+    },
+    {
+      "name": "import_platform_miaomiao",
+      "value": "Miaomiao"
+    },
+    {
+      "name": "import_platform_icost",
+      "value": "iCost"
+    },
+    {
+      "name": "import_platform_yimu",
+      "value": "Yimu"
+    },
+    {
+      "name": "import_platform_koudai",
+      "value": "Koudai"
+    },
+    {
+      "name": "import_platform_kapi",
+      "value": "Kapi"
+    },
+    {
+      "name": "import_platform_tuantuan",
+      "value": "Tuantuan"
+    },
+    {
+      "name": "import_platform_xiaoqingzhang",
+      "value": "Xiaoqingzhang"
+    },
+    {
+      "name": "import_platform_wacai",
+      "value": "Wacai"
+    },
+    {
+      "name": "import_platform_achai",
+      "value": "Achai"
+    },
+    {
+      "name": "import_platform_suishouji",
+      "value": "Suishouji"
+    },
+    {
+      "name": "import_platform_shayu",
+      "value": "Shayu"
+    },
+    {
       "name": "import_42",
       "value": "Import entries"
     },
@@ -5257,6 +5405,38 @@
       "value": "Daily Book"
     },
     {
+      "name": "seed_purpose_borrow",
+      "value": "Borrow"
+    },
+    {
+      "name": "seed_purpose_lend",
+      "value": "Lend"
+    },
+    {
+      "name": "seed_purpose_external_receipt",
+      "value": "External receipt"
+    },
+    {
+      "name": "transfer_untracked_account",
+      "value": "Untracked account"
+    },
+    {
+      "name": "transfer_accounts_required",
+      "value": "Select accounts for this transfer purpose. At least one tracked account is required."
+    },
+    {
+      "name": "transfer_partial_summary",
+      "value": "One side can use an untracked account. The principal is excluded from income, spending and budgets."
+    },
+    {
+      "name": "import_receipt_source_left",
+      "value": "Source left"
+    },
+    {
+      "name": "import_receipt_source_right",
+      "value": "Source right"
+    },
+    {
       "name": "seed_purpose_transfer",
       "value": "Transfer"
     },
@@ -5734,15 +5914,15 @@
     },
     {
       "name": "import_mapped_refund",
-      "value": "Mapped %1$s; %2$s; %3$s; linked expense %4$s; arrives at %5$s"
+      "value": "%1$s; %2$s; %3$s; linked expense %4$s; arrives at %5$s"
     },
     {
       "name": "import_mapped_transfer",
-      "value": "Mapped %1$s; %2$s; %3$s; %4$s → %5$s; fee %6$s; discount %7$s"
+      "value": "%1$s; %2$s; %3$s; %4$s → %5$s; fee %6$s; discount %7$s"
     },
     {
       "name": "import_mapped_default",
-      "value": "Mapped %1$s; %2$s; %3$s; %4$s; %5$s; status %6$s"
+      "value": "%1$s; %2$s; %3$s; %4$s; %5$s; status %6$s"
     },
     {
       "name": "import_new_prefix",
@@ -5818,7 +5998,7 @@
     },
     {
       "name": "import_show_more",
-      "value": "Show 50 more rows (%1$d left)"
+      "value": "Show remaining %1$d rows"
     },
     {
       "name": "import_batch_counts",

@@ -75,9 +75,10 @@ function columnIndex(reference: string): number {
   return value - 1;
 }
 
-function worksheet(files: ZipFile[], shared: string[], sheetPath: string = ''): string[][] {
+function worksheet(files: ZipFile[], shared: string[], sheetPath: string = '', allowEmpty: boolean = false): string[][] {
   const file = files.find((item: ZipFile) => item.path === (sheetPath || 'xl/worksheets/sheet1.xml')) ||
-    files.find((item: ZipFile) => item.path.startsWith('xl/worksheets/') && item.path.endsWith('.xml'));
+    (sheetPath.length === 0 ?
+      files.find((item: ZipFile) => item.path.startsWith('xl/worksheets/') && item.path.endsWith('.xml')) : undefined);
   if (file === undefined) { throw new Error('XLSX_WORKSHEET_MISSING'); }
   const xml = decode(file.data);
   const rows: string[][] = [];
@@ -111,7 +112,7 @@ function worksheet(files: ZipFile[], shared: string[], sheetPath: string = ''): 
     rows.push(values);
   }
   while (rows.length > 0 && rows[rows.length - 1].every((value: string) => value.trim().length === 0)) { rows.pop(); }
-  if (rows.length === 0) { throw new Error('XLSX_EMPTY'); }
+  if (rows.length === 0 && !allowEmpty) { throw new Error('XLSX_EMPTY'); }
   return rows;
 }
 
@@ -157,4 +158,31 @@ export async function readXlsxTable(uri: string, cacheDir: string, sheetPath: st
 export async function readXlsxRows(uri: string, cacheDir: string, sheetPath: string = ''): Promise<string[][]> {
   const files = await extractXlsx(uri, cacheDir);
   return worksheet(files, sharedStrings(files), sheetPath);
+}
+
+interface XlsxImportSelection {
+  sheets: XlsxSheetInfo[];
+  sheetPath: string;
+  rows: string[][];
+  headerIndex: number;
+}
+
+/** Read the workbook once even when a platform's billing sheet follows an instruction sheet. */
+export async function readXlsxImport(uri: string, cacheDir: string, scanSheets: boolean,
+  findHeader: (rows: string[][]) => number): Promise<XlsxImportSelection> {
+  const files = await extractXlsx(uri, cacheDir);
+  const sheets = sheetInfo(files).filter((sheet: XlsxSheetInfo) =>
+    files.some((file: ZipFile) => file.path === sheet.path));
+  const shared = sharedStrings(files);
+  let sheetPath = sheets[0]?.path || '';
+  let rows = worksheet(files, shared, sheetPath, scanSheets);
+  let headerIndex = findHeader(rows);
+  if (scanSheets) {
+    for (let index = 1; headerIndex < 0 && index < sheets.length; index++) {
+      sheetPath = sheets[index].path;
+      rows = worksheet(files, shared, sheetPath, true);
+      headerIndex = findHeader(rows);
+    }
+  }
+  return { sheets, sheetPath, rows, headerIndex };
 }

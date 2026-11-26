@@ -9,7 +9,7 @@ const TRANSACTIONS = `SELECT CAST(m.id AS TEXT) AS id,m.occurred_at_ms AS sort_m
  CASE m.leg WHEN 'transfer_in' THEN 'transfer_in' WHEN 'income' THEN 'income' WHEN 'transfer_out' THEN 'transfer_out' ELSE 'expense' END AS kind,
  CAST(m.delta_minor AS TEXT) AS delta_minor,COALESCE(t.id,'') AS transaction_id,
  CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款'
-   WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' ELSE '转账' END ELSE COALESCE(c.name,'') END AS title,
+   WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE COALESCE(c.name,'') END AS title,
  COALESCE(t.note,'') AS note,
  CASE WHEN m.leg='transfer_in' THEN COALESCE(af.name,'') ELSE COALESCE(at.name,'') END AS counterparty,
   CASE WHEN t.kind='transfer' THEN 'transfer' ELSE COALESCE(c.icon_key,'other') END AS icon_key,

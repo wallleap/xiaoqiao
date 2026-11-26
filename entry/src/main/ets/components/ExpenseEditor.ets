@@ -20,7 +20,7 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { FrameCallback, KeyboardAvoidMode, ChipGroup, ChipSize, curves, window } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
-import { TransferCommand, TransferPurpose, TRANSFER_PURPOSES, transferPurposeLabel } from '../domain/model/TransferRecord';
+import { TransferCommand, TransferPurpose, TRANSFER_PURPOSES, transferPurposeLabel, canOmitTransferAccount, validTransferAccounts } from '../domain/model/TransferRecord';
 import { IncomeCommand } from '../domain/model/IncomeRecord';
 import { ExpenseCommand } from '../domain/model/ExpenseRecord';
 import { AccountProfile } from '../domain/model/AccountProfile';
@@ -131,6 +131,8 @@ export struct ExpenseEditor {
   @State private selectedTagIds: string[] = [];
   @State private accountId: string = '';
   @State private toAccountId: string = '';
+  @State private omitTransferFrom: boolean = false;
+  @State private omitTransferTo: boolean = false;
   @State @Watch('previewCurrencyChanged') private occurredAtMs: number = Date.now();
   @State private occurredAtLabel: string = '';
   @State private includeBudget: boolean = true;
@@ -205,6 +207,8 @@ export struct ExpenseEditor {
       this.expression = Money.fromMinorText(entry.grossMinor, this.amountCurrency()).toDecimalString();
       this.discount = Money.fromMinorText(entry.discountMinor, this.amountCurrency()).toDecimalString();
       this.selectedId = entry.categoryId; this.accountId = entry.accountId; this.toAccountId = entry.toAccountId || '';
+      this.omitTransferFrom = entry.kind === 'transfer' && !this.accountId;
+      this.omitTransferTo = entry.kind === 'transfer' && !this.toAccountId;
       this.selectedNatureId = entry.spendingNatureId || '';
       this.selectedTagIds = (entry.tags || []).map((tag: TagChoice) => tag.id);
       this.reimbursementPending = entry.reimbursementPending === true;
@@ -254,10 +258,10 @@ export struct ExpenseEditor {
     this.applyCreatedOptions();
     let removed = false;
     if (this.accountId.length > 0 && !this.accounts.some((item: LedgerAccount) => item.id === this.accountId)) {
-      this.accountId = ''; removed = true;
+      this.accountId = ''; this.omitTransferFrom = false; removed = true;
     }
     if (this.toAccountId.length > 0 && !this.accounts.some((item: LedgerAccount) => item.id === this.toAccountId)) {
-      this.toAccountId = ''; removed = true;
+      this.toAccountId = ''; this.omitTransferTo = false; removed = true;
     }
     if (removed) { this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_2'))); }
   }
@@ -306,7 +310,7 @@ export struct ExpenseEditor {
         this.clearFieldError(ExpenseErrorField.Category);
       } else if (kind === 'accounts') {
         if (!this.accounts.some((item: LedgerAccount) => item.id === id)) { return true; }
-        if (this.managementAccountTarget === 2) { this.toAccountId = id; } else { this.accountId = id; }
+        this.selectLedgerAccount(id, this.managementAccountTarget === 2);
         this.clearFieldError(ExpenseErrorField.Accounts);
       } else if (kind === 'natures') {
         if (!this.spendingNatures.some((item: SpendingNatureChoice) => item.id === id)) { return true; }
@@ -579,6 +583,35 @@ export struct ExpenseEditor {
   }
 
   private isRepayment(): boolean { return this.transferPurpose === 'credit_repayment' || this.transferPurpose === 'loan_repayment'; }
+
+  private canSelectUntrackedSide(outgoing: boolean): boolean {
+    return canOmitTransferAccount(this.transferPurpose, outgoing) &&
+      !(outgoing ? this.omitTransferTo : this.omitTransferFrom);
+  }
+
+  private selectLedgerAccount(id: string, incoming: boolean): void {
+    if (incoming) {
+      this.toAccountId = id;
+      this.omitTransferTo = this.isTransfer && !id;
+    } else {
+      this.accountId = id;
+      this.omitTransferFrom = this.isTransfer && !id;
+    }
+    if (this.isTransfer && id && (!incoming || this.omitTransferFrom) && this.editingEntry === undefined) {
+      const code = this.accounts.find((item: LedgerAccount) => item.id === id)?.currencyId;
+      if (code !== undefined && code !== this.currencyCode) { this.currencyCode = code; this.bookRate = ''; }
+    }
+    this.settlementRate = '';
+    this.actualSettlement = '';
+    this.quoteVersion++;
+  }
+
+  private transferSideLabel(outgoing: boolean): string | Resource {
+    const id = outgoing ? this.accountId : this.toAccountId;
+    return this.accounts.find((item: LedgerAccount) => item.id === id)?.name ||
+      ((outgoing ? this.omitTransferFrom : this.omitTransferTo) ?
+        $r('app.string.transfer_untracked_account') : $r('app.string.editor_69'));
+  }
 
   private transferOutgoing(expression: string = this.expression, fee: string = this.transferFee,
     coupon: string = this.transferCoupon, pending: boolean = false): Money {
@@ -1044,7 +1077,7 @@ export struct ExpenseEditor {
     try {
       if (this.isTransfer) {
         this.transferOutgoing();
-        if (this.isRepayment() && this.accounts.find((item: LedgerAccount) => item.id === this.toAccountId)?.kind !== 'liability') {
+        if (this.isRepayment() && this.toAccountId && this.accounts.find((item: LedgerAccount) => item.id === this.toAccountId)?.kind !== 'liability') {
           this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_38'))); return;
         }
       }
@@ -1057,8 +1090,10 @@ export struct ExpenseEditor {
         this.showError(field, field === ExpenseErrorField.Discount ? I18nText.get($r('app.string.editor_39')) : I18nText.get($r('app.string.editor_40'))); return;
       }
       if (!this.isTransfer && !this.prepaidMode() && this.selectedId.length === 0) { this.showError(ExpenseErrorField.Category, I18nText.get($r('app.string.editor_41'))); return; }
-      if (this.isTransfer && (!this.accountId || !this.toAccountId || this.accountId === this.toAccountId)) {
-        this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_42'))); return;
+      if (this.isTransfer && ((!this.accountId && !this.omitTransferFrom) || (!this.toAccountId && !this.omitTransferTo) ||
+        !validTransferAccounts(this.transferPurpose, this.accountId, this.toAccountId) ||
+        (!this.toAccountId && this.transferOutgoing().minor <= BigInt(0)))) {
+        this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.transfer_accounts_required'))); return;
       }
       if (this.prepaidMode() && !this.accountId) {
         this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_43')));
@@ -1522,7 +1557,7 @@ export struct ExpenseEditor {
             iconVariant: this.accountProfiles.find((item: AccountProfile) => item.id === (outgoing ? this.accountId : this.toAccountId))!.iconVariant,
             diameter: 18 }).flexShrink(0)
         }
-        Text(this.accounts.find((item: LedgerAccount) => item.id === (outgoing ? this.accountId : this.toAccountId))?.name || $r('app.string.editor_69'))
+        Text(this.transferSideLabel(outgoing))
           .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
           .layoutWeight(1).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
           .id(outgoing ? 'expense-account-value' : 'expense-to-account-value')
@@ -1623,7 +1658,7 @@ export struct ExpenseEditor {
             Button({ type: ButtonType.Circle }) {
               Image($r('app.media.lucide_arrow_left_right1')).width(22).height(22).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
             }.width(44).height(44).padding(0).backgroundColor(Color.Transparent)
-              .enabled(!this.saving && !this.saved && !this.conflicted).id('transfer-swap-accounts')
+              .enabled(!this.saving && !this.saved && !this.conflicted && !this.omitTransferFrom && !this.omitTransferTo).id('transfer-swap-accounts')
               .accessibilityText($r('app.string.editor_76')).onClick(() => {
                 if (this.isRepayment() && this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.kind !== 'liability') {
                   this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_77'))); return;
@@ -1634,7 +1669,8 @@ export struct ExpenseEditor {
             this.transferAccountSide(false)
           }.width('100%')
           if (this.errorText.length > 0 && this.errorField === ExpenseErrorField.Accounts) { this.errorMessage() }
-          Text(this.isRepayment() ? $r('app.string.editor_78') : $r('app.string.editor_79'))
+          Text(canOmitTransferAccount(this.transferPurpose, true) || canOmitTransferAccount(this.transferPurpose, false) ?
+            $r('app.string.transfer_partial_summary') : $r('app.string.editor_79'))
             .fontSize('12fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
             .width('100%').textAlign(TextAlign.Start).margin({ top: 4 }).id('transfer-accounts-help')
         }.padding({ left: 16, right: 16, top: 12, bottom: 12 }).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
@@ -1758,6 +1794,11 @@ export struct ExpenseEditor {
       (!this.isTransfer || item.id !== (this.optionKind === 2 ? this.accountId : this.toAccountId)));
   }
 
+  private isAccountOptionSelected(id: string): boolean {
+    if (this.isTransfer && !id) { return this.optionKind === 2 ? this.omitTransferTo : this.omitTransferFrom; }
+    return (this.optionKind === 2 ? this.toAccountId : this.accountId) === id;
+  }
+
   private accountCardProfile(id: string): AccountProfile | undefined {
     return this.accountProfiles.find((item: AccountProfile) => item.id === id);
   }
@@ -1801,7 +1842,7 @@ export struct ExpenseEditor {
             }
           }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         }.width('100%').height('100%').padding({ left: 16, right: 48 })
-        if ((this.optionKind === 2 ? this.toAccountId : this.accountId) === id) {
+        if (this.isAccountOptionSelected(id)) {
           Row() {
             Image($r('app.media.lucide_check1')).width(14).height(14).fillColor('#202124').draggable(false)
           }.width(20).height(20).justifyContent(FlexAlign.Center).borderRadius(10)
@@ -1813,15 +1854,10 @@ export struct ExpenseEditor {
         id.length === 0 ? $r('app.color.xq_exchange_currency_card_background') : $r('app.color.xq_app_surface_card'))
       .enabled(!this.saving && !this.saved && !this.conflicted)
       .accessibilityText(name + (id.length > 0 ? '，' + this.accountCardBalance(id) : ''))
-      .accessibilityDescription((this.optionKind === 2 ? this.toAccountId : this.accountId) === id ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
+      .accessibilityDescription(this.isAccountOptionSelected(id) ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
       .id('expense-account-option-' + (id || 'none'))
       .onClick(() => {
-        if (this.optionKind === 2) { this.toAccountId = id; } else { this.accountId = id; }
-        if (this.isTransfer && this.optionKind !== 2 && id.length > 0) {
-          const code = this.accounts.find((item: LedgerAccount) => item.id === id)?.currencyId;
-          if (code !== undefined && code !== this.currencyCode) { this.currencyCode = code; this.bookRate = ''; }
-        }
-        this.settlementRate = ''; this.actualSettlement = ''; this.quoteVersion++;
+        this.selectLedgerAccount(id, this.optionKind === 2);
         this.clearFieldError(ExpenseErrorField.Accounts);
         this.showOptions = false;
       })
@@ -1875,7 +1911,9 @@ export struct ExpenseEditor {
     HdsNavigation() {
       if (this.optionKind === 1 || this.optionKind === 2) {
         List({ space: 8, scroller: this.accountOptionScroller }) {
-          if (!this.isTransfer && !this.prepaidMode()) {
+          if (this.isTransfer && this.canSelectUntrackedSide(this.optionKind === 1)) {
+            ListItem() { this.accountOption('', I18nText.get($r('app.string.transfer_untracked_account'))) }
+          } else if (!this.isTransfer && !this.prepaidMode()) {
             ListItem() { this.accountOption('', I18nText.get($r('app.string.detail_8'))) }
           }
           ForEach(this.accountOptions(), (item: LedgerAccount) => {
@@ -1916,6 +1954,8 @@ export struct ExpenseEditor {
                     .id('transfer-purpose-option-' + item.key)
                     .onClick(() => {
                       this.transferPurpose = item.key;
+                      if (!canOmitTransferAccount(item.key, true)) { this.omitTransferFrom = false; }
+                      if (!canOmitTransferAccount(item.key, false)) { this.omitTransferTo = false; }
                       if (!item.repayment) { this.transferCoupon = '0'; this.clearFieldError(ExpenseErrorField.Coupon); }
                       if (item.repayment && this.accounts.find((account: LedgerAccount) => account.id === this.toAccountId)?.kind !== 'liability') { this.toAccountId = ''; }
                       this.clearFieldError(ExpenseErrorField.Accounts);

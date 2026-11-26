@@ -35,6 +35,8 @@ export interface AccountAdjustment {
   afterMinor: string;
   deltaMinor: string;
   reason: string;
+  rawAmount?: string;
+  offsetMinutes?: number;
   occurredAtMs: number;
 }
 export interface AdjustmentCursor { occurredAtMs: number; id: string; }

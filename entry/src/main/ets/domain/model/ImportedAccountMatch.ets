@@ -113,7 +113,7 @@ export function matchImportedAccount(rawName: string): ImportedAccountMatch {
   const tail = name.match(/(?:尾号\s*[:：]?\s*|\*+\s*)([0-9]{4})(?![0-9])|[（(]\s*([0-9]{4})\s*[）)]/);
   const cardTail = tail === null ? '' : (tail[1] || tail[2] || '');
   if (/信用卡|贷记卡/.test(name)) { return result('credit_card', bank, cardTail); }
-  if (/贷款|待还|借款|欠款|消费贷|网贷|负债|信用账户/.test(name)) { return result('other_credit'); }
+  if (/贷款|车贷|房贷|待还|借款|欠款|消费贷|网贷|放心借|负债|信用账户/.test(name)) { return result('other_credit'); }
   if (/储蓄卡|借记卡/.test(name) || bank !== undefined) { return result('debit_card', bank, cardTail); }
   // Subproducts take priority over platform names such as 支付宝余额宝 and 微信零钱通.
   const specific = ASSET_RULES.filter((item: AccountNameRule) => item.type !== 'wechat' && item.type !== 'alipay');

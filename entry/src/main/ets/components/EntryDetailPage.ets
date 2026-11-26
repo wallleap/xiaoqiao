@@ -155,7 +155,7 @@ export struct EntryDetailPage {
       Text(outgoing ? $r('app.string.detail_9') : $r('app.string.detail_10')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
       Blank()
       this.accountValue((outgoing ? this.entry?.accountId : this.entry?.toAccountId) || '',
-        (outgoing ? this.entry?.accountName : this.entry?.toAccountName) || '—',
+        (outgoing ? this.entry?.accountName : this.entry?.toAccountName) || I18nText.get($r('app.string.transfer_untracked_account')),
         outgoing ? 'entry-detail-from-account' : 'entry-detail-to-account')
     }.width('100%').padding({ top: 9, bottom: 9 })
   }
@@ -294,7 +294,9 @@ export struct EntryDetailPage {
         if (this.entry.kind === 'transfer') {
           this.transferAccount(true)
           this.transferAccount(false)
-          this.field(I18nText.get($r('app.string.detail_25')), (this.entry.accountCurrencyId || this.entry.currencyCode) + ' ' + Money.fromMinorText(this.entry.transferInMinor || this.entry.paidMinor, currencyUnit(this.entry.accountCurrencyId || this.entry.currencyCode)).toDecimalString())
+          if (this.entry.toAccountId) {
+            this.field(I18nText.get($r('app.string.detail_25')), (this.entry.accountCurrencyId || this.entry.currencyCode) + ' ' + Money.fromMinorText(this.entry.transferInMinor || this.entry.paidMinor, currencyUnit(this.entry.accountCurrencyId || this.entry.currencyCode)).toDecimalString())
+          }
           this.field(I18nText.get($r('app.string.detail_26')), this.entry.currencySymbol + this.amount(this.entry.transferFeeMinor || '0'), this.transactionColor('expense'))
           if (BigInt(this.entry.transferCouponMinor || '0') > BigInt(0)) {
             this.field(I18nText.get($r('app.string.detail_27')), this.entry.currencySymbol + this.amount(this.entry.transferCouponMinor || '0'))

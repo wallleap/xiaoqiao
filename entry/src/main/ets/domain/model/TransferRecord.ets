@@ -12,14 +12,44 @@ export const TRANSFER_PURPOSES: TransferPurpose[] = [
   { key: 'credit_repayment', label: '信用卡还款', repayment: true },
   { key: 'loan_repayment', label: '借款还款', repayment: true },
   { key: 'topup', label: '充值', repayment: false },
-  { key: 'withdrawal', label: '提现', repayment: false }
+  { key: 'withdrawal', label: '提现', repayment: false },
+  { key: 'borrow', label: '借入', repayment: false },
+  { key: 'lend', label: '借出', repayment: false },
+  { key: 'external_receipt', label: '单边收款', repayment: false }
 ];
+export function canOmitTransferAccount(purpose: string, outgoing: boolean): boolean {
+  switch (purpose) {
+    case 'credit_repayment':
+    case 'loan_repayment':
+    case 'topup':
+    case 'withdrawal':
+      return true;
+    case 'borrow':
+    case 'external_receipt':
+      return outgoing;
+    case 'lend':
+      return !outgoing;
+    default:
+      return false;
+  }
+}
+
+export function validTransferAccounts(purpose: string, from: string, to: string): boolean {
+  if (from === to) { return false; }
+  if (!from) { return canOmitTransferAccount(purpose, true); }
+  if (!to) { return canOmitTransferAccount(purpose, false); }
+  return true;
+}
+
 export function transferPurposeLabel(key: string): string {
   switch (key) {
     case 'credit_repayment': return I18nText.get($r('app.string.seed_purpose_credit_repayment'));
     case 'loan_repayment': return I18nText.get($r('app.string.seed_purpose_loan_repayment'));
     case 'topup': return I18nText.get($r('app.string.seed_purpose_topup'));
     case 'withdrawal': return I18nText.get($r('app.string.seed_purpose_withdrawal'));
+    case 'borrow': return I18nText.get($r('app.string.seed_purpose_borrow'));
+    case 'lend': return I18nText.get($r('app.string.seed_purpose_lend'));
+    case 'external_receipt': return I18nText.get($r('app.string.seed_purpose_external_receipt'));
     default: return I18nText.get($r('app.string.seed_purpose_transfer'));
   }
 }
@@ -66,11 +96,14 @@ export class TransferRecord {
   readonly feeInExpense: boolean;
   readonly feeInBudget: boolean;
   constructor(command: TransferCommand) {
-    if (command.fromAccountId.trim().length === 0 || command.toAccountId.trim().length === 0 ||
-      command.fromAccountId === command.toAccountId) { throw new Error('INVALID_TRANSFER_ACCOUNTS'); }
-    this.received = command.received || command.amount;
+    const from = command.fromAccountId.trim();
+    const to = command.toAccountId.trim();
+    const purpose = TRANSFER_PURPOSES.find((value: TransferPurpose) => value.key === (command.purpose || 'transfer'));
+    if (purpose === undefined) { throw new Error('INVALID_TRANSFER_PURPOSE'); }
+    if (!validTransferAccounts(purpose.key, from, to)) { throw new Error('INVALID_TRANSFER_ACCOUNTS'); }
+    this.received = to ? command.received || command.amount : command.amount;
     this.bookAmount = command.bookAmount || command.amount;
-    validateConversion(command.amount, this.received, command.settlementFx);
+    if (to) { validateConversion(command.amount, this.received, command.settlementFx); }
     validateConversion(command.amount, this.bookAmount, command.bookFx);
     if (this.received.minor <= BigInt(0)) { throw new Error('INVALID_TRANSFER_EXTRAS'); }
     this.received.toSafeMinorNumber(); this.bookAmount.toSafeMinorNumber();
@@ -80,14 +113,13 @@ export class TransferRecord {
       includeInAssets: command.includeInAssets, includeInBudget: false, tagIds: command.tagIds, note: command.note,
       attachments: command.attachments, merchantName: command.merchantName, addressText: command.addressText, location: command.location,
       occurredAtMs: command.occurredAtMs, localDate: command.localDate, timezone: command.timezone, offsetMinutes: command.offsetMinutes }).command;
-    const purpose = TRANSFER_PURPOSES.find((value: TransferPurpose) => value.key === (command.purpose || 'transfer'));
-    if (purpose === undefined) { throw new Error('INVALID_TRANSFER_PURPOSE'); }
     this.purpose = purpose.key;
     this.fee = command.fee || Money.fromMinorText('0', command.amount.currency);
     this.coupon = command.coupon || Money.fromMinorText('0', command.amount.currency);
     if (this.fee.minor < BigInt(0) || this.coupon.minor < BigInt(0) || this.coupon.minor > command.amount.minor ||
       (this.coupon.minor > BigInt(0) && !purpose.repayment)) { throw new Error('INVALID_TRANSFER_EXTRAS'); }
     this.outgoing = command.amount.add(this.fee).subtract(this.coupon);
+    if (!to && this.outgoing.minor <= BigInt(0)) { throw new Error('INVALID_TRANSFER_EXTRAS'); }
     this.fee.toSafeMinorNumber(); this.coupon.toSafeMinorNumber(); this.outgoing.toSafeMinorNumber();
     this.bookFee = command.bookFee || this.fee;
     if (this.fee.minor > BigInt(0)) { validateConversion(this.fee, this.bookFee, command.bookFx); }
@@ -95,9 +127,9 @@ export class TransferRecord {
     this.bookFee.toSafeMinorNumber();
     this.feeInExpense = true;
     this.feeInBudget = this.feeInExpense && command.feeInBudget !== false;
-    this.command = { id: validated.id, bookId: validated.bookId, fromAccountId: command.fromAccountId,
-      toAccountId: command.toAccountId, amount: validated.gross,
-      received: this.received, bookAmount: this.bookAmount, bookFee: this.bookFee, bookFx: command.bookFx, settlementFx: command.settlementFx, purpose: this.purpose, fee: this.fee, coupon: this.coupon,
+    this.command = { id: validated.id, bookId: validated.bookId, fromAccountId: from,
+      toAccountId: to, amount: validated.gross,
+      received: this.received, bookAmount: this.bookAmount, bookFee: this.bookFee, bookFx: command.bookFx, settlementFx: to ? command.settlementFx : undefined, purpose: this.purpose, fee: this.fee, coupon: this.coupon,
       feeInBudget: this.feeInBudget, includeInAssets: validated.includeInAssets,
       tagIds: validated.tagIds,
       attachments: validated.attachments,

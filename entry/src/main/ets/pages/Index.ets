@@ -40,6 +40,7 @@ import { LedgerExportPage } from '../components/LedgerExportPage';
 import { MoneyAmountField } from '../components/MoneyAmountField';
 import { AccountEditor } from '../components/AccountEditor';
 import { AccountProfile, AccountOverview } from '../domain/model/AccountProfile';
+import { matchImportedAccount } from '../domain/model/ImportedAccountMatch';
 import { AmountText } from '../components/AmountText';
 import { ExpenseEditor } from '../components/ExpenseEditor';
 import { EntryDetailPage } from '../components/EntryDetailPage';
@@ -70,6 +71,20 @@ const PREPAID_NOTICE_GO_ID = 'prepaid-notice-go';
 
 interface EntryDeleteTarget { id: string; category: string; minor: string; }
 
+interface LedgerRowAccount {
+  name: string;
+  iconKey: string;
+  iconVariant: string;
+  brandColor: string;
+}
+
+interface LedgerRowPreview {
+  note: string;
+  accountId: string;
+  toAccountId: string;
+  sourceCurrency: string;
+}
+
 @Entry
 @Component
 struct Index {
@@ -86,6 +101,7 @@ struct Index {
   private categoryBackHandler: () => boolean = () => false;
   @State private showTags: boolean = false;
   @State private showLedgerImport: boolean = false;
+  private ledgerImportBackHandler: () => boolean = () => false;
   @State private showLedgerExport: boolean = false;
   @State private showHuaweiCloud: boolean = false;
   @State private prepaidProjectId: string = '';
@@ -759,6 +775,12 @@ struct Index {
     LedgerImportPage({
       workspace: this.workspace,
       monthKey: this.selectedMonth,
+      sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+      onRegisterBack: (handler: () => boolean) => { this.ledgerImportBackHandler = handler; },
+      previewRow: (entry: LedgerEntry, note: string, accountId: string, toAccountId: string, sourceCurrency: string) => {
+        this.ledgerRow(entry, LedgerKind.All, { note: note, accountId: accountId, toAccountId: toAccountId,
+          sourceCurrency: sourceCurrency });
+      },
       onImported: async () => { await this.loadLedger(); },
       onClose: () => { this.showLedgerImport = false; this.loadLedger(); }
     })
@@ -1135,7 +1157,10 @@ struct Index {
       this.showCategories = false; this.loadLedger(); return true;
     }
     if (this.showTags) { this.showTags = false; this.loadLedger(); return true; }
-    if (this.showLedgerImport) { this.showLedgerImport = false; this.loadLedger(); return true; }
+    if (this.showLedgerImport) {
+      if (!this.ledgerImportBackHandler()) { this.showLedgerImport = false; this.loadLedger(); }
+      return true;
+    }
     if (this.showLedgerExport) { this.showLedgerExport = false; return true; }
     if (this.showSpendingNatures) { this.showSpendingNatures = false; this.loadLedger(); return true; }
     if (this.showAccountEditor) { if (!this.accountSaving) { this.showAccountEditor = false; this.editingAccount = undefined; } return true; }
@@ -1461,19 +1486,33 @@ struct Index {
         [$r('app.color.xq_app_summary_gradient_end'), 1]] })
   }
 
-  private entryAccountProfile(entry: LedgerEntry, incoming: boolean = false): AccountProfile | undefined {
+  private entryAccountProfile(entry: LedgerEntry, incoming: boolean = false,
+    preview?: LedgerRowPreview): LedgerRowAccount | undefined {
     if (this.accountError.length > 0) { return undefined; }
     const accounts = this.accountOverview?.accounts || [];
+    if (preview !== undefined) {
+      const id = incoming ? preview.toAccountId : preview.accountId;
+      const name = incoming ? entry.toAccount || '' : entry.account;
+      if (id.length > 0) { return this.ledgerRowAccount(accounts.find((item: AccountProfile) => item.id === id)); }
+      if (name.length === 0) { return undefined; }
+      const style = matchImportedAccount(name).style;
+      return { name: name, iconKey: style.key, iconVariant: style.variant || 'monochrome', brandColor: style.color };
+    }
     const accountId = incoming ? '' : this.ledger?.entries.find((item: SavedLedgerEntry) => item.id === entry.id)?.accountId || '';
-    if (accountId) { return accounts.find((item: AccountProfile) => item.id === accountId); }
+    if (accountId) { return this.ledgerRowAccount(accounts.find((item: AccountProfile) => item.id === accountId)); }
     const name = incoming ? entry.toAccount || '' : entry.account;
     if (!name || name === '不使用账户') { return undefined; }
     const matches = accounts.filter((item: AccountProfile) => item.name === name);
-    return matches.length === 1 ? matches[0] : undefined;
+    return this.ledgerRowAccount(matches.length === 1 ? matches[0] : undefined);
+  }
+
+  private ledgerRowAccount(account: AccountProfile | undefined): LedgerRowAccount | undefined {
+    if (account === undefined) { return undefined; }
+    return { name: account.name, iconKey: account.iconKey, iconVariant: account.iconVariant, brandColor: account.brandColor };
   }
 
   @Builder
-  private entryAccountAvatar(profile: AccountProfile, transfer: boolean = false) {
+  private entryAccountAvatar(profile: LedgerRowAccount, transfer: boolean = false) {
     Row({ space: 3 }) {
       AccountAvatar({ iconKey: profile.iconKey, brandColor: profile.brandColor,
         iconVariant: profile.iconVariant, diameter: 14 }).flexShrink(0)
@@ -1484,15 +1523,15 @@ struct Index {
   }
 
   @Builder
-  private entryAccountIcons(entry: LedgerEntry) {
-    if (this.entryAccountProfile(entry) !== undefined || (entry.transfer && this.entryAccountProfile(entry, true) !== undefined)) {
+  private entryAccountIcons(entry: LedgerEntry, preview?: LedgerRowPreview) {
+    if (this.entryAccountProfile(entry, false, preview) !== undefined || (entry.transfer && this.entryAccountProfile(entry, true, preview) !== undefined)) {
       Row({ space: 3 }) {
-        if (this.entryAccountProfile(entry) !== undefined) { this.entryAccountAvatar(this.entryAccountProfile(entry)!, entry.transfer === true) }
-        if (entry.transfer && this.entryAccountProfile(entry, true) !== undefined) {
-          if (this.entryAccountProfile(entry) !== undefined) {
+        if (this.entryAccountProfile(entry, false, preview) !== undefined) { this.entryAccountAvatar(this.entryAccountProfile(entry, false, preview)!, entry.transfer === true) }
+        if (entry.transfer && this.entryAccountProfile(entry, true, preview) !== undefined) {
+          if (this.entryAccountProfile(entry, false, preview) !== undefined) {
             Image($r('app.media.lucide_arrow_right1')).width(8).height(8).fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0).draggable(false)
           }
-          this.entryAccountAvatar(this.entryAccountProfile(entry, true)!, true)
+          this.entryAccountAvatar(this.entryAccountProfile(entry, true, preview)!, true)
         }
       }.height(20).constraintSize({ maxWidth: 128 }).padding({ left: 3, right: 6, top: 3, bottom: 3 })
         .borderRadius(10).backgroundColor($r('app.color.xq_ledger_account_capsule_background'))
@@ -1503,21 +1542,21 @@ struct Index {
     }
   }
 
-  private entryAmountHasDetails(entry: LedgerEntry): boolean {
+  private entryAmountHasDetails(entry: LedgerEntry, preview?: LedgerRowPreview): boolean {
     return (!entry.transfer && entry.fx !== undefined && entry.fx.currencyId !== this.bookCode()) ||
       (entry.transfer === true && BigInt(entry.transferFeeMinor || '0') > BigInt(0)) ||
       (!entry.income && BigInt(entry.discountMinor) > BigInt(0)) ||
-      this.entryAccountProfile(entry) !== undefined ||
-      (entry.transfer === true && this.entryAccountProfile(entry, true) !== undefined);
+      this.entryAccountProfile(entry, false, preview) !== undefined ||
+      (entry.transfer === true && this.entryAccountProfile(entry, true, preview) !== undefined);
   }
 
   @Builder
-  private entryAmount(entry: LedgerEntry, pageKind: LedgerKind) {
+  private entryAmount(entry: LedgerEntry, pageKind: LedgerKind, preview?: LedgerRowPreview) {
     Column({ space: 3 }) {
-      AmountText({ currencySymbol: entry.fx !== undefined && !(entry.transfer && pageKind === LedgerKind.Expense) ? currencyDefinition(entry.fx.currencyId).symbol : this.bookSymbol(),
-        amount: entry.fx !== undefined && !(entry.transfer && pageKind === LedgerKind.Expense) ? Money.fromMinorText(entry.transfer ? entry.minor : entry.fx.paidMinor, currencyUnit(entry.fx.currencyId)).toDecimalString() : this.bookAmount(entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.transfer && pageKind === LedgerKind.Expense ? (entry.expenseMinor || '0') : entry.minor), amountSize: 16, bold: true, currencyBottom: 0,
+      AmountText({ currencySymbol: entry.fx !== undefined && !(entry.transfer && pageKind === LedgerKind.Expense) ? currencyDefinition(entry.fx.currencyId).symbol : currencyDefinition(preview?.sourceCurrency || this.bookCode()).symbol,
+        amount: entry.fx !== undefined && !(entry.transfer && pageKind === LedgerKind.Expense) ? Money.fromMinorText(entry.transfer ? entry.minor : entry.fx.paidMinor, currencyUnit(entry.fx.currencyId)).toDecimalString() : displayAmount(entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.transfer && pageKind === LedgerKind.Expense ? (entry.expenseMinor || '0') : entry.minor, currencyUnit(preview?.sourceCurrency || this.bookCode())), amountSize: 16, bold: true, currencyBottom: 0,
         sign: entry.prepaidId ? (entry.prepaidKind==='refund' ? '+' : '−') : entry.recoveryKind ? '+' : entry.transfer && pageKind !== LedgerKind.Expense ? '' : entry.income ? '+' : '−',
-        onOpen: () => { this.openDetail(entry.id); },
+        onOpen: () => { if (preview === undefined) { this.openDetail(entry.id); } },
         color: this.transactionColor(entry.prepaidId ? (entry.prepaidKind === 'refund' ? 'income' : 'transfer') : entry.recoveryKind ? 'income' : entry.transfer && pageKind !== LedgerKind.Expense ? 'transfer' : entry.income ? 'income' : 'expense') })
       if (!entry.transfer && entry.fx !== undefined && entry.fx.currencyId !== this.bookCode()) {
         Text('≈ ' + this.bookSymbol() + this.bookAmount(entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.minor)).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
@@ -1538,15 +1577,16 @@ struct Index {
             .textOverflow({ overflow: TextOverflow.Ellipsis }).flexShrink(1).id(`ledger-discount-value-${entry.id}`)
         }.justifyContent(FlexAlign.End).id(`ledger-discount-${entry.id}`)
       }
-      this.entryAccountIcons(entry)
+      this.entryAccountIcons(entry, preview)
     }.alignItems(HorizontalAlign.End).padding({ top: 8, bottom: 8, right: 16 })
       .constraintSize({ maxWidth: 160 })
-      .alignSelf(this.entryAmountHasDetails(entry) ? ItemAlign.Start : ItemAlign.Center)
+      .alignSelf(this.entryAmountHasDetails(entry, preview) ? ItemAlign.Start : ItemAlign.Center)
 
   }
 
-  private entrySubtitle(entry: LedgerEntry): string {
-    const note = this.ledger?.entries.find((item: SavedLedgerEntry) => item.id === entry.id)?.note.trim().replace(/\s+/g, ' ') || '';
+  private entrySubtitle(entry: LedgerEntry, preview?: LedgerRowPreview): string {
+    const rawNote = preview?.note ?? this.ledger?.entries.find((item: SavedLedgerEntry) => item.id === entry.id)?.note ?? '';
+    const note = rawNote.trim().replace(/\s+/g, ' ');
     return entry.time + (note ? ' ' + note : '');
   }
 
@@ -1564,7 +1604,7 @@ struct Index {
   }
 
   @Builder
-  private entryContent(entry: LedgerEntry, pageKind: LedgerKind) {
+  private entryContent(entry: LedgerEntry, preview?: LedgerRowPreview) {
     Row({ space: 0 }) {
       this.categoryBadge(entry)
       Column({ space: 4 }) {
@@ -1581,7 +1621,7 @@ struct Index {
               .maxLines(1).accessibilityText(label).id('ledger-recovery-badge-' + entry.id + '-' + label)
           }, (label: string) => label)
         }.width('100%')
-        Text(this.entrySubtitle(entry)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+        Text(this.entrySubtitle(entry, preview)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           .width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).id(`ledger-entry-subtitle-${entry.id}`)
       }.layoutWeight(1).alignItems(HorizontalAlign.Start).justifyContent(FlexAlign.Center)
         .constraintSize({ minHeight: 48 }).padding({ left: 4 })
@@ -1624,18 +1664,18 @@ struct Index {
   }
 
   @Builder
-  private ledgerRow(entry: LedgerEntry, pageKind: LedgerKind) {
+  private ledgerRow(entry: LedgerEntry, pageKind: LedgerKind, preview?: LedgerRowPreview) {
     Column() {
       Row({ space: 8 }) {
-        this.entryContent(entry, pageKind)
-        this.entryAmount(entry, pageKind)
+        this.entryContent(entry, preview)
+        this.entryAmount(entry, pageKind, preview)
       }.width('100%').alignItems(VerticalAlign.Top)
-      if (this.entryImages(entry).length > 0) {
+      if (preview === undefined && this.entryImages(entry).length > 0) {
         Row() { this.entryThumbnails(entry) }.width('100%').padding({ left: 72, right: 8 })
       }
     }.width('100%').borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
-      .id(entry.id).onClick(() => { this.openDetail(entry.id); })
+      .id(entry.id).onClick(() => { if (preview === undefined) { this.openDetail(entry.id); } })
   }
 
   @Builder
@@ -1843,7 +1883,7 @@ struct Index {
         if (isToday(date)) {
           Text($r('app.string.idx_102')).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
         }
-        Text(I18nText.monthDayTitle(Number(date.substring(5, 7)), Number(date.substring(8, 10))))
+        Text(I18nText.ledgerDayTitle(date))
           .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
       }.alignItems(HorizontalAlign.Start)
       Blank()
@@ -1877,9 +1917,11 @@ struct Index {
         Text($r('app.string.idx_105')).fontSize('14fp').padding(32)
       } else if (!this.preview && this.loadError.length > 0) {
         Text(this.loadError).fontSize('14fp').fontColor($r('app.color.xq_warning')).padding(16)
-        Button(this.upgradeRequired ? $r('app.string.idx_106') : $r('app.string.idx_107')).onClick(() => {
-          if (this.upgradeRequired) { this.confirmDatabaseUpgrade(); } else { this.loadLedger(); }
-        }).id('ledger-upgrade-or-retry')
+        Button(this.upgradeRequired ? $r('app.string.idx_106') : $r('app.string.idx_107'))
+          .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
+          .onClick(() => {
+            if (this.upgradeRequired) { this.confirmDatabaseUpgrade(); } else { this.loadLedger(); }
+          }).id('ledger-upgrade-or-retry')
       } else if (this.entries(pageKind).length === 0) {
         this.emptyState(pageKind)
       } else {

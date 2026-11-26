@@ -37,6 +37,10 @@ export struct AccountAdjustmentHistoryPage {
     const date = new Date(time);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   }
+  private historyDate(item: AccountAdjustment): string {
+    if (item.offsetMinutes === undefined) { return this.dateText(item.occurredAtMs); }
+    return new Date(item.occurredAtMs + item.offsetMinutes * 60000).toISOString().slice(0, 19).replace('T', ' ');
+  }
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
     if (host === undefined) { return '#E5000000'; }
@@ -56,25 +60,33 @@ export struct AccountAdjustmentHistoryPage {
           ForEach(this.items, (item: AccountAdjustment) => {
             Column({ space: 12 }) {
               Row({ space: 12 }) {
-                Text(item.kind === 'opening' ? $r('app.string.adjhist_3') : $r('app.string.adjhist_4')).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-                Blank()
-                Text(this.signed(item.deltaMinor)).fontSize('20fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
-                  .maxLines(1).minFontSize('12fp').maxFontSize('20fp').constraintSize({ maxWidth: '60%' }).id('adjustment-delta-' + item.id)
+                Text(item.kind === 'balance_snapshot' ? $r('app.string.balance_snapshot_title') :
+                  item.kind === 'opening' ? $r('app.string.adjhist_3') : $r('app.string.adjhist_4'))
+                  .fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+                Text(item.kind === 'balance_snapshot' ? this.money(item.afterMinor) : this.signed(item.deltaMinor)).fontSize('20fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
+                  .maxLines(1).minFontSize('12fp').maxFontSize('20fp').constraintSize({ maxWidth: '60%' }).id((item.kind === 'balance_snapshot' ? 'adjustment-after-' : 'adjustment-delta-') + item.id)
               }.width('100%')
-              Row({ space: 12 }) {
-                Column({ space: 4 }) {
-                  Text($r('app.string.adjhist_5')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
-                  Text(this.money(item.beforeMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINRegular').fontColor($r('app.color.xq_font_secondary')).maxLines(1).minFontSize('10fp').maxFontSize('16fp')
-                }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-                Image($r('app.media.lucide_arrow_right1')).width(18).height(18).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-                Column({ space: 4 }) {
-                  Text($r('app.string.adjhist_6')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
-                  Text(this.money(item.afterMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINRegular').fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('10fp').maxFontSize('16fp')
-                    .id('adjustment-after-' + item.id)
-                }.layoutWeight(1).alignItems(HorizontalAlign.End)
-              }.width('100%')
-              Text(item.reason).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-              Text(this.dateText(item.occurredAtMs)).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
+              if (item.kind === 'balance_snapshot') {
+                Text(I18nText.get($r('app.string.import_84')) + ' ' + (item.rawAmount || ''))
+                  .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              } else {
+                Row({ space: 12 }) {
+                  Column({ space: 4 }) {
+                    Text($r('app.string.adjhist_5')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+                    Text(this.money(item.beforeMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINRegular').fontColor($r('app.color.xq_font_secondary')).maxLines(1).minFontSize('10fp').maxFontSize('16fp')
+                  }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+                  Image($r('app.media.lucide_arrow_right1')).width(18).height(18).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
+                  Column({ space: 4 }) {
+                    Text($r('app.string.adjhist_6')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+                    Text(this.money(item.afterMinor)).fontSize('16fp').fontFamily('XiaoQiaoDINRegular').fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('10fp').maxFontSize('16fp')
+                      .id('adjustment-after-' + item.id)
+                  }.layoutWeight(1).alignItems(HorizontalAlign.End)
+                }.width('100%')
+              }
+              if (item.reason) {
+                Text(item.reason).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              }
+              Text(this.historyDate(item)).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).id('adjustment-row-' + item.id)
           }, (item: AccountAdjustment) => item.id)
           if (this.loading) { Text($r('app.string.adjhist_7')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(16) }

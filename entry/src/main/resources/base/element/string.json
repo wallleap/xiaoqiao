@@ -197,6 +197,10 @@
       "value": "关于我们"
     },
     {
+      "name": "balance_snapshot_title",
+      "value": "历史余额记录"
+    },
+    {
       "name": "adjhist_1",
       "value": "调整记录暂时无法读取，请重试"
     },
@@ -2845,6 +2849,150 @@
       "value": "未匹配"
     },
     {
+      "name": "import_platform_heading",
+      "value": "选择导入平台"
+    },
+    {
+      "name": "import_platform_unavailable",
+      "value": "暂未支持"
+    },
+    {
+      "name": "import_platform_single_file",
+      "value": "请一次只选择一个账单文件。"
+    },
+    {
+      "name": "import_automatic_options",
+      "value": "确认后将自动匹配或创建分类和账户，支出计入账目日期所属的月预算。导入保留当前账户余额。"
+    },
+    {
+      "name": "import_preview_title",
+      "value": "导入预览"
+    },
+    {
+      "name": "import_preview_rows_read",
+      "value": "已读取 %1$d 行，请核对导入预览。"
+    },
+    {
+      "name": "import_platform_header_unrecognized",
+      "value": "无法识别此平台的账单表头。请重新导出完整账单，或使用通用文件导入。"
+    },
+    {
+      "name": "import_platform_file_format",
+      "value": "请选择该平台支持的账单文件。"
+    },
+    {
+      "name": "import_generic_title",
+      "value": "通用文件导入"
+    },
+    {
+      "name": "import_generic_instruction",
+      "value": "可以先尝试导入已有的 CSV 或 Excel（.xlsx）账单。如果字段无法匹配，请下载模板，按表头填写后再导入。"
+    },
+    {
+      "name": "import_generic_unreadable",
+      "value": "无法读取这个文件。请检查格式，或下载模板填写后再导入。"
+    },
+    {
+      "name": "import_generic_choose_file",
+      "value": "选择账单文件"
+    },
+    {
+      "name": "import_template_title",
+      "value": "通用账单模板"
+    },
+    {
+      "name": "import_template_format",
+      "value": "Excel（.xlsx）"
+    },
+    {
+      "name": "import_template_download",
+      "value": "下载模板"
+    },
+    {
+      "name": "import_template_saved",
+      "value": "模板已保存"
+    },
+    {
+      "name": "import_template_headers",
+      "value": "日期|收支类型|金额|分类|账户|备注"
+    },
+    {
+      "name": "import_mapping_title",
+      "value": "匹配账单字段"
+    },
+    {
+      "name": "import_mapping_instruction",
+      "value": "请确认日期、收支类型和金额分别对应文件中的哪一列。"
+    },
+    {
+      "name": "import_mapping_preview",
+      "value": "查看预览"
+    },
+    {
+      "name": "import_mapping_edit",
+      "value": "调整字段"
+    },
+    {
+      "name": "import_platform_generic",
+      "value": "通用文件"
+    },
+    {
+      "name": "import_platform_alipay",
+      "value": "支付宝"
+    },
+    {
+      "name": "import_platform_wechat",
+      "value": "微信"
+    },
+    {
+      "name": "import_platform_qianji",
+      "value": "钱迹"
+    },
+    {
+      "name": "import_platform_miaomiao",
+      "value": "喵喵记账"
+    },
+    {
+      "name": "import_platform_icost",
+      "value": "iCost 记账"
+    },
+    {
+      "name": "import_platform_yimu",
+      "value": "一木记账"
+    },
+    {
+      "name": "import_platform_koudai",
+      "value": "口袋记账"
+    },
+    {
+      "name": "import_platform_kapi",
+      "value": "咔皮记账"
+    },
+    {
+      "name": "import_platform_tuantuan",
+      "value": "团团记账"
+    },
+    {
+      "name": "import_platform_xiaoqingzhang",
+      "value": "小青账"
+    },
+    {
+      "name": "import_platform_wacai",
+      "value": "挖财记账"
+    },
+    {
+      "name": "import_platform_achai",
+      "value": "阿柴记账"
+    },
+    {
+      "name": "import_platform_suishouji",
+      "value": "随手记"
+    },
+    {
+      "name": "import_platform_shayu",
+      "value": "鲨鱼记账"
+    },
+    {
       "name": "import_42",
       "value": "导入账目"
     },
@@ -5257,6 +5405,38 @@
       "value": "日常账本"
     },
     {
+      "name": "seed_purpose_borrow",
+      "value": "借入"
+    },
+    {
+      "name": "seed_purpose_lend",
+      "value": "借出"
+    },
+    {
+      "name": "seed_purpose_external_receipt",
+      "value": "单边收款"
+    },
+    {
+      "name": "transfer_untracked_account",
+      "value": "不计入账户"
+    },
+    {
+      "name": "transfer_accounts_required",
+      "value": "请按转账用途选择账户，至少保留一个实际账户。"
+    },
+    {
+      "name": "transfer_partial_summary",
+      "value": "一端可选「不计入账户」。转账本金不计入收支和预算。"
+    },
+    {
+      "name": "import_receipt_source_left",
+      "value": "原表左侧"
+    },
+    {
+      "name": "import_receipt_source_right",
+      "value": "原表右侧"
+    },
+    {
       "name": "seed_purpose_transfer",
       "value": "普通转账"
     },
@@ -5734,15 +5914,15 @@
     },
     {
       "name": "import_mapped_refund",
-      "value": "映射 %1$s；%2$s；%3$s；关联支出 %4$s；到账 %5$s"
+      "value": "%1$s；%2$s；%3$s；关联支出 %4$s；到账 %5$s"
     },
     {
       "name": "import_mapped_transfer",
-      "value": "映射 %1$s；%2$s；%3$s；%4$s → %5$s；手续费 %6$s；优惠 %7$s"
+      "value": "%1$s；%2$s；%3$s；%4$s → %5$s；手续费 %6$s；优惠 %7$s"
     },
     {
       "name": "import_mapped_default",
-      "value": "映射 %1$s；%2$s；%3$s；%4$s；%5$s；状态 %6$s"
+      "value": "%1$s；%2$s；%3$s；%4$s；%5$s；状态 %6$s"
     },
     {
       "name": "import_new_prefix",
@@ -5818,7 +5998,7 @@
     },
     {
       "name": "import_show_more",
-      "value": "再显示 50 行（剩余 %1$d）"
+      "value": "显示剩余 %1$d 行"
     },
     {
       "name": "import_batch_counts",

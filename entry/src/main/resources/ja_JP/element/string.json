@@ -197,6 +197,10 @@
       "value": "このアプリについて"
     },
     {
+      "name": "balance_snapshot_title",
+      "value": "過去の残高"
+    },
+    {
       "name": "adjhist_1",
       "value": "調整履歴を一時的に読み込めません。もう一度お試しください"
     },
@@ -2845,6 +2849,150 @@
       "value": "未一致"
     },
     {
+      "name": "import_platform_heading",
+      "value": "インポート元を選択"
+    },
+    {
+      "name": "import_platform_unavailable",
+      "value": "未対応"
+    },
+    {
+      "name": "import_platform_single_file",
+      "value": "明細ファイルは一度に1つだけ選択してください。"
+    },
+    {
+      "name": "import_automatic_options",
+      "value": "インポート時にカテゴリと口座を照合し、必要に応じて作成します。支出は取引日が属する月の予算に計上され、現在の口座残高は維持されます。"
+    },
+    {
+      "name": "import_preview_title",
+      "value": "インポートプレビュー"
+    },
+    {
+      "name": "import_preview_rows_read",
+      "value": "%1$d 行を読み取りました。プレビューを確認してください。"
+    },
+    {
+      "name": "import_platform_header_unrecognized",
+      "value": "このサービスの明細の見出しを認識できません。明細全体を再度エクスポートするか、汎用ファイルとしてインポートしてください。"
+    },
+    {
+      "name": "import_platform_file_format",
+      "value": "このサービスに対応する形式の明細ファイルを選択してください。"
+    },
+    {
+      "name": "import_generic_title",
+      "value": "汎用ファイルのインポート"
+    },
+    {
+      "name": "import_generic_instruction",
+      "value": "既存のCSVまたはExcel（.xlsx）明細をインポートできます。列を対応付けられない場合は、テンプレートをダウンロードし、見出しに従って入力してからインポートしてください。"
+    },
+    {
+      "name": "import_generic_unreadable",
+      "value": "このファイルを読み込めませんでした。形式を確認するか、テンプレートに入力してから再度インポートしてください。"
+    },
+    {
+      "name": "import_generic_choose_file",
+      "value": "明細ファイルを選択"
+    },
+    {
+      "name": "import_template_title",
+      "value": "汎用明細テンプレート"
+    },
+    {
+      "name": "import_template_format",
+      "value": "Excel（.xlsx）"
+    },
+    {
+      "name": "import_template_download",
+      "value": "テンプレートをダウンロード"
+    },
+    {
+      "name": "import_template_saved",
+      "value": "テンプレートを保存しました"
+    },
+    {
+      "name": "import_template_headers",
+      "value": "日付|収支区分|金額|カテゴリ|口座|メモ"
+    },
+    {
+      "name": "import_mapping_title",
+      "value": "明細の列を対応付ける"
+    },
+    {
+      "name": "import_mapping_instruction",
+      "value": "日付、収支区分、金額がファイルのどの列に対応するか確認してください。"
+    },
+    {
+      "name": "import_mapping_preview",
+      "value": "プレビューを表示"
+    },
+    {
+      "name": "import_mapping_edit",
+      "value": "列の対応を変更"
+    },
+    {
+      "name": "import_platform_generic",
+      "value": "汎用ファイル"
+    },
+    {
+      "name": "import_platform_alipay",
+      "value": "Alipay"
+    },
+    {
+      "name": "import_platform_wechat",
+      "value": "WeChat"
+    },
+    {
+      "name": "import_platform_qianji",
+      "value": "銭跡"
+    },
+    {
+      "name": "import_platform_miaomiao",
+      "value": "喵喵記帳"
+    },
+    {
+      "name": "import_platform_icost",
+      "value": "iCost"
+    },
+    {
+      "name": "import_platform_yimu",
+      "value": "一木記帳"
+    },
+    {
+      "name": "import_platform_koudai",
+      "value": "口袋記帳"
+    },
+    {
+      "name": "import_platform_kapi",
+      "value": "咔皮記帳"
+    },
+    {
+      "name": "import_platform_tuantuan",
+      "value": "団団記帳"
+    },
+    {
+      "name": "import_platform_xiaoqingzhang",
+      "value": "小青帳"
+    },
+    {
+      "name": "import_platform_wacai",
+      "value": "挖財記帳"
+    },
+    {
+      "name": "import_platform_achai",
+      "value": "阿柴記帳"
+    },
+    {
+      "name": "import_platform_suishouji",
+      "value": "随手記"
+    },
+    {
+      "name": "import_platform_shayu",
+      "value": "鯊魚記帳"
+    },
+    {
       "name": "import_42",
       "value": "記録をインポート"
     },
@@ -5257,6 +5405,38 @@
       "value": "日常帳簿"
     },
     {
+      "name": "seed_purpose_borrow",
+      "value": "借入"
+    },
+    {
+      "name": "seed_purpose_lend",
+      "value": "貸付"
+    },
+    {
+      "name": "seed_purpose_external_receipt",
+      "value": "外部からの受取"
+    },
+    {
+      "name": "transfer_untracked_account",
+      "value": "口座に反映しない"
+    },
+    {
+      "name": "transfer_accounts_required",
+      "value": "振替の用途に応じて口座を選択してください。管理対象の口座が1つ以上必要です。"
+    },
+    {
+      "name": "transfer_partial_summary",
+      "value": "片側の口座を管理対象外にできます。元本は収入、支出、予算に含まれません。"
+    },
+    {
+      "name": "import_receipt_source_left",
+      "value": "元の表の左側"
+    },
+    {
+      "name": "import_receipt_source_right",
+      "value": "元の表の右側"
+    },
+    {
       "name": "seed_purpose_transfer",
       "value": "通常の振替"
     },
@@ -5734,15 +5914,15 @@
     },
     {
       "name": "import_mapped_refund",
-      "value": "マッピング %1$s；%2$s；%3$s；関連支出 %4$s；入金 %5$s"
+      "value": "%1$s；%2$s；%3$s；関連支出 %4$s；入金 %5$s"
     },
     {
       "name": "import_mapped_transfer",
-      "value": "マッピング %1$s；%2$s；%3$s；%4$s → %5$s；手数料 %6$s；割引 %7$s"
+      "value": "%1$s；%2$s；%3$s；%4$s → %5$s；手数料 %6$s；割引 %7$s"
     },
     {
       "name": "import_mapped_default",
-      "value": "マッピング %1$s；%2$s；%3$s；%4$s；%5$s；状態 %6$s"
+      "value": "%1$s；%2$s；%3$s；%4$s；%5$s；状態 %6$s"
     },
     {
       "name": "import_new_prefix",
@@ -5818,7 +5998,7 @@
     },
     {
       "name": "import_show_more",
-      "value": "さらに50行表示（残り %1$d 行）"
+      "value": "残り %1$d 行を表示"
     },
     {
       "name": "import_batch_counts",

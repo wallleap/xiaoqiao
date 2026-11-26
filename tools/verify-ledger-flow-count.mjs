@@ -8,6 +8,22 @@ import vm from 'node:vm';
 const ts = createRequire(import.meta.url)('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
 const root = new URL('../entry/src/main/ets/', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
+let language = 'zh-Hans';
+const localization = { exports: {}, require: () => ({ i18n: { System: { getAppPreferredLanguage: () => language } } }) };
+vm.runInNewContext(ts.transpileModule(read('utils/I18nText.ets'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText, localization);
+const { I18nText } = localization.exports;
+assert.equal(I18nText.ledgerDayTitle('2026-10-08', 2026), '10月8日');
+assert.equal(I18nText.ledgerDayTitle('2025-10-08', 2026), '2025年10月8日');
+assert.equal(I18nText.ledgerDayTitle('2027-01-01', 2026), '2027年1月1日');
+assert.equal(I18nText.ledgerDayTitle('2024-02-29', 2026), '2024年2月29日');
+assert.equal(I18nText.ledgerDayTitle('2024-02-29', 2024), '2月29日');
+language = 'en-US';
+assert.equal(I18nText.ledgerDayTitle('2026-10-08', 2026), 'Oct 8');
+assert.equal(I18nText.ledgerDayTitle('2025-10-08', 2026), 'Oct 8, 2025');
+console.log('PASS: date group labels show the year only outside the current year, including leap days.');
+
 function execute(method, globals) {
   const context = { exports: {}, ...globals };
   vm.runInNewContext(ts.transpileModule(`export class Fixture { ${method} }`, {

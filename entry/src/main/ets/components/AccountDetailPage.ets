@@ -662,7 +662,7 @@ export struct AccountDetailPage {
   @Builder
   private dayHeader(date: string) {
     Row({ space: 8 }) {
-      Text(date.replace(/-/g, '/')).fontSize('13fp').fontWeight(FontWeight.Medium)
+      Text(I18nText.ledgerDayTitle(date)).fontSize('13fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1)
       Text(I18nText.get($r('app.string.bill_36')).trim() + ' ' + this.symbol() + this.amountText(this.dayTotals(date).inflowMinor))
         .fontSize('11fp').fontColor(this.transactionColor('income')).maxLines(1)

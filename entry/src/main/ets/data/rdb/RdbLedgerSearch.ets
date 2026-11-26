@@ -7,7 +7,7 @@ import { Diag } from '../Diag';
 
 // The three branches share the same column order. No month filter, resource handles or writes.
 const TRANSACTIONS = `SELECT t.id,t.occurred_at_ms AS sort_ms,t.occurred_local_date AS local_date,t.occurred_offset_minutes AS offset_minutes,t.kind,
- t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' ELSE '转账' END ELSE c.name END AS category,
+ t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE c.name END AS category,
  COALESCE(c.icon_key,'other') AS icon_key,COALESCE(a.name,'不使用账户') AS account_name,COALESCE(m.account_id,d.from_account_id,'') AS account_id,COALESCE(ai.name,'') AS to_account,
  CAST(CASE WHEN t.kind='transfer' THEN d.out_minor ELSE COALESCE(t.book_minor,t.paid_minor) END AS TEXT) AS minor,
  CAST(t.gross_minor AS TEXT) AS gross,CAST(t.discount_minor AS TEXT) AS discount,t.currency_id,
@@ -18,7 +18,7 @@ const TRANSACTIONS = `SELECT t.id,t.occurred_at_ms AS sort_ms,t.occurred_local_d
  COALESCE((SELECT GROUP_CONCAT(g.name,' ') FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id WHERE tt.transaction_id=t.id AND tt.book_id=t.book_id AND g.deleted_at_ms IS NULL),'') AS tags,
  t.note || ' ' || COALESCE(c.name,'转账') || ' ' || COALESCE(a.name,'') || ' ' || COALESCE(ai.name,'') || ' ' ||
  COALESCE((SELECT GROUP_CONCAT(g.name,' ') FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id WHERE tt.transaction_id=t.id AND tt.book_id=t.book_id AND g.deleted_at_ms IS NULL),'') ||
- CASE WHEN t.kind='transfer' THEN ' ' || CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' ELSE '转账' END ELSE '' END AS search_text,
+ CASE WHEN t.kind='transfer' THEN ' ' || CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE '' END AS search_text,
  CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT) AS recovered,
  CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT) AS reimbursed,
  CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT) AS refunded,

@@ -26,6 +26,7 @@ const scrollSheets = [
   ['ExpenseEditor', 'tagPicker', 'tagPickerScroller'],
   ['ExpenseEditor', 'optionSheet', 'accountOptionScroller', 'optionSheetScroller'],
   ['ExpenseRecoveryPanel', 'form', 'formScroller'],
+  ['LedgerImportPage', 'genericImportSheet', 'genericSheetScroller'],
   ['LedgerExportPage', 'bookSheet', 'bookSheetScroller'],
   ['LedgerExportPage', 'accountSheet', 'accountSheetScroller'],
   ['LedgerExportPage', 'rangeSheet', 'rangeSheetScroller'],
@@ -70,6 +71,9 @@ checkScrollTitle(method(manager, 'build'), 'CurrencyManagerSheet', branches.map(
 for (const [name, scroller] of branches) checkScroller(method(manager, name), scroller, name);
 assert.match(method(read('EntryDetailPage'), 'attachmentPreview'),
   /enableScrollEffect: false, scrollEffectType: ScrollEffectType\.IMMERSIVE_GRADIENT_BLUR/);
+const importPage = read('LedgerImportPage');
+assert.match(method(importPage, 'genericImportSheetOptions'), /height: 300,/);
+assert.match(method(importPage, 'genericImportSheet'), /\.height\('100%'\)\.align\(Alignment\.Top\)/);
 
 for (const [file, search, title, material] of [
   ['ExpenseEditor', 'currencyPickerSearchBar', 'currencyPicker', 'this.chipMaterial'],

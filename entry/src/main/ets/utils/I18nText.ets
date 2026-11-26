@@ -50,9 +50,17 @@ export class I18nText {
     return I18nText.formatTitle(2026, month, 1, { month: 'short' }, `${month}`);
   }
 
-  /** 月日标题：中文“11月22日”，英文“Nov 22”。 */
-  static monthDayTitle(month: number, day: number): string {
-    return I18nText.formatTitle(2026, month, day, { month: 'short', day: 'numeric' }, `${month}/${day}`);
+  /** 账目日期分组标题。本地日历年内显示月日，跨年时显示完整日期。 */
+  static ledgerDayTitle(date: string, currentYear: number = new Date().getFullYear()): string {
+    const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    if (parts === null) { return date; }
+    const year = Number(parts[1]);
+    const month = Number(parts[2]);
+    const day = Number(parts[3]);
+    if (year === currentYear) {
+      return I18nText.formatTitle(year, month, day, { month: 'short', day: 'numeric' }, `${month}/${day}`);
+    }
+    return I18nText.formatTitle(year, month, day, { year: 'numeric', month: 'short', day: 'numeric' }, `${year}/${month}/${day}`);
   }
 
   static isEnglish(): boolean {

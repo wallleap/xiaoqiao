@@ -36,6 +36,9 @@ export class SeedNames {
       case '转账': return I18nText.get($r('app.string.seed_purpose_transfer'));
       case '信用卡还款': return I18nText.get($r('app.string.seed_purpose_credit_repayment'));
       case '借款还款': return I18nText.get($r('app.string.seed_purpose_loan_repayment'));
+      case '借入': return I18nText.get($r('app.string.seed_purpose_borrow'));
+      case '借出': return I18nText.get($r('app.string.seed_purpose_lend'));
+      case '单边收款': return I18nText.get($r('app.string.seed_purpose_external_receipt'));
       case '充值': return I18nText.get($r('app.string.seed_purpose_topup'));
       case '提现': return I18nText.get($r('app.string.seed_purpose_withdrawal'));
       case '预付款': return I18nText.get($r('app.string.seed_prepaid'));

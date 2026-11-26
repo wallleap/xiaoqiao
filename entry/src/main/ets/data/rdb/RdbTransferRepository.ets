@@ -52,13 +52,17 @@ export class RdbTransferRepository implements TransferRepository {
           oldFrom = source.getString(5); oldTo = source.getString(6);
         } finally { source.close(); }
       }
-      const from = await db.querySql("SELECT id,kind FROM accounts WHERE id=? AND currency_id=? AND deleted_at_ms IS NULL AND (archived_at_ms IS NULL OR id=?)", [command.fromAccountId, command.amount.currency.id, oldFrom]);
-      try { if (!from.goToFirstRow()) { throw new Error('ACCOUNT_UNAVAILABLE'); } } finally { from.close(); }
-      const to = await db.querySql("SELECT id,kind FROM accounts WHERE id=? AND currency_id=? AND deleted_at_ms IS NULL AND (archived_at_ms IS NULL OR id=?)", [command.toAccountId, record.received.currency.id, oldTo]);
-      try {
-        if (!to.goToFirstRow()) { throw new Error('ACCOUNT_UNAVAILABLE'); }
-        if ((record.purpose === 'credit_repayment' || record.purpose === 'loan_repayment') && to.getString(1) !== 'liability') { throw new Error('REPAYMENT_ACCOUNT_REQUIRED'); }
-      } finally { to.close(); }
+      if (command.fromAccountId) {
+        const from = await db.querySql("SELECT id FROM accounts WHERE id=? AND currency_id=? AND deleted_at_ms IS NULL AND (archived_at_ms IS NULL OR id=?)", [command.fromAccountId, command.amount.currency.id, oldFrom]);
+        try { if (!from.goToFirstRow()) { throw new Error('ACCOUNT_UNAVAILABLE'); } } finally { from.close(); }
+      }
+      if (command.toAccountId) {
+        const to = await db.querySql("SELECT kind FROM accounts WHERE id=? AND currency_id=? AND deleted_at_ms IS NULL AND (archived_at_ms IS NULL OR id=?)", [command.toAccountId, record.received.currency.id, oldTo]);
+        try {
+          if (!to.goToFirstRow()) { throw new Error('ACCOUNT_UNAVAILABLE'); }
+          if ((record.purpose === 'credit_repayment' || record.purpose === 'loan_repayment') && to.getString(0) !== 'liability') { throw new Error('REPAYMENT_ACCOUNT_REQUIRED'); }
+        } finally { to.close(); }
+      }
       const minor = command.amount.toSafeMinorNumber(); const now = Date.now();
       if (revision === undefined) {
         await db.insert('transactions', { id: command.id, book_id: command.bookId, kind: 'transfer', currency_id: command.amount.currency.id,
@@ -83,20 +87,23 @@ export class RdbTransferRepository implements TransferRepository {
       await RdbMerchantFields.apply(db, command.id, command.merchantName, command.addressText, command.location);
       const details: relationalStore.ValuesBucket = { purpose: record.purpose, currency_id: command.amount.currency.id,
         to_currency_id: record.received.currency.id, principal_minor: minor, book_fee_minor: record.bookFee.toSafeMinorNumber(),
-        from_account_id: command.fromAccountId, to_account_id: command.toAccountId,
+        from_account_id: command.fromAccountId || null, to_account_id: command.toAccountId || null,
         out_minor: record.outgoing.toSafeMinorNumber(), in_minor: record.received.toSafeMinorNumber(), fee_minor: record.fee.toSafeMinorNumber(),
         coupon_minor: record.coupon.toSafeMinorNumber(), fee_in_expense: record.feeInExpense ? 1 : 0, fee_in_budget: record.feeInBudget ? 1 : 0 };
       const updated = await db.update(details, new relationalStore.RdbPredicates('fx_transfer_details').equalTo('transaction_id', command.id));
       if (updated === 0) { details.transaction_id = command.id; await db.insert('fx_transfer_details', details); }
-      if (record.outgoing.minor > BigInt(0)) {
+      if (command.fromAccountId && record.outgoing.minor > BigInt(0)) {
         await db.insert('account_movements', { id: util.generateRandomUUID(), transaction_id: command.id,
           account_id: command.fromAccountId, currency_id: command.amount.currency.id, leg: 'transfer_out', delta_minor: -record.outgoing.toSafeMinorNumber(), occurred_at_ms: command.occurredAtMs });
       }
-      const incomingId = util.generateRandomUUID();
-      await db.insert('account_movements', { id: incomingId, transaction_id: command.id,
-        account_id: command.toAccountId, currency_id: record.received.currency.id, leg: 'transfer_in', delta_minor: record.received.toSafeMinorNumber(), occurred_at_ms: command.occurredAtMs });
       await RdbFxSnapshots.insert(db, command.id, command.amount, record.bookAmount, command.bookFx);
-      await RdbFxSnapshots.insert(db, command.id, command.amount, record.received, command.settlementFx, incomingId);
+      if (command.toAccountId) {
+        const incomingId = util.generateRandomUUID();
+        await db.insert('account_movements', { id: incomingId, transaction_id: command.id,
+          account_id: command.toAccountId, currency_id: record.received.currency.id, leg: 'transfer_in',
+          delta_minor: record.received.toSafeMinorNumber(), occurred_at_ms: command.occurredAtMs });
+        await RdbFxSnapshots.insert(db, command.id, command.amount, record.received, command.settlementFx, incomingId);
+      }
       await this.replaceTags(db, command.id, command.bookId, command.tagIds);
       await RdbAttachmentLinks.replace(db, command.id, command.attachments);
       const published = await db.update({ posting_state: 'posted' }, new relationalStore.RdbPredicates('transactions')

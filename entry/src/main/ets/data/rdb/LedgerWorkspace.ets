@@ -27,7 +27,7 @@ import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { CurrencyUnit } from '../../core/money/CurrencyUnit';
 import { Money } from '../../core/money/Money';
-import { TransferCommand } from '../../domain/model/TransferRecord';
+import { TransferCommand, validTransferAccounts } from '../../domain/model/TransferRecord';
 import { TransferService } from '../../domain/services/TransferService';
 import { RdbTransferRepository } from './RdbTransferRepository';
 import { AccountCommand, AccountOverview, AccountOrderItem } from '../../domain/model/AccountProfile';
@@ -52,7 +52,7 @@ import { RdbSession } from './RdbSession';
 import { LocalLedgerBackup } from './LocalLedgerBackup';
 import { RdbStatisticsRepository } from './RdbStatisticsRepository';
 import { LedgerStatistics, StatisticsBucketUnit, StatisticsEntry, StatisticsKind } from '../../domain/model/LedgerStatistics';
-import { CsvPreviewRow } from '../exchange/LedgerCsvImport';
+import { balanceSnapshotImportId, CsvPreviewRow } from '../exchange/LedgerCsvImport';
 import { CsvColumnMapping } from '../exchange/LedgerCsvImport';
 import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportProfile,
   ImportProfileOptions } from '../exchange/ImportProfile';
@@ -433,21 +433,24 @@ export class LedgerWorkspace {
     const importBookCurrency = this.bookCurrency;
     const importFx: Map<number, FxEntrySnapshot> = new Map();
     for (const row of validRows) {
+      if (row.type === 'balance_snapshot') { continue; }
+      const sourceCurrency = currencyUnit(row.currencyId || 'CNY');
       if (row.fx !== undefined) {
         const snapshot = parseFxEntry(JSON.stringify(row.fx));
         if ((snapshot.bookCurrencyId || 'CNY') !== importBookCurrency.id) { throw new Error('IMPORT_BOOK_CURRENCY_MISMATCH'); }
         importFx.set(row.rowNumber, snapshot);
-      } else if (importBookCurrency.id !== 'CNY' && row.type !== 'refund' && row.type !== 'reimbursement') {
-        const original = Money.parse(row.amount, currencyUnit('CNY'));
-        const quote = await OfficialExchangeRates.quote('CNY', importBookCurrency.id, row.date);
+      } else if (!sourceCurrency.matches(importBookCurrency) && row.type !== 'refund' && row.type !== 'reimbursement') {
+        const original = Money.parse(row.amount, sourceCurrency);
+        const quote = await OfficialExchangeRates.quote(sourceCurrency.id, importBookCurrency.id, row.date);
         const rate = new ExchangeRate(original.currency, importBookCurrency, quote.rate);
-        importFx.set(row.rowNumber, { currencyId: 'CNY', bookCurrencyId: importBookCurrency.id,
+        const fee = Money.parse(row.type === 'transfer' ? row.transferFee || '0' : '0', sourceCurrency);
+        importFx.set(row.rowNumber, { currencyId: sourceCurrency.id, bookCurrencyId: importBookCurrency.id,
           paidMinor: original.minor.toString(), grossMinor: original.minor.toString(), discountMinor: '0',
           bookMinor: rate.convert(original).minor.toString(), bookFx: { rate: quote.rate, date: quote.date, source: quote.source === 'same_currency' ? 'manual' : quote.source },
-          accountCurrencyId: 'CNY', accountMinor: original.minor.toString(),
-          receivedCurrencyId: row.type === 'transfer' ? 'CNY' : undefined,
+          accountCurrencyId: sourceCurrency.id, accountMinor: original.minor.toString(),
+          receivedCurrencyId: row.type === 'transfer' ? sourceCurrency.id : undefined,
           receivedMinor: row.type === 'transfer' ? original.minor.toString() : undefined,
-          bookFeeMinor: rate.convert(Money.parse(row.transferFee || '0', currencyUnit('CNY'))).minor.toString() });
+          bookFeeMinor: rate.convert(fee).minor.toString() });
       }
     }
     const provider = metadata.sourceKind.trim().length > 0 ? metadata.sourceKind :
@@ -484,7 +487,7 @@ export class LedgerWorkspace {
           issue_codes_json: JSON.stringify(row.issues),
           duplicate_candidate_ids_json: row.duplicate && row.sourceId.length > 0 ?
             JSON.stringify([row.sourceId]) : '[]',
-          selected: row.selected ? 1 : 0 });
+          selected: row.valid && row.selected ? 1 : 0 });
       }
       const importedExpenses: Map<string, string> = new Map();
       const orderedRows = validRows.filter((row: CsvPreviewRow) => row.type !== 'refund' && row.type !== 'reimbursement')
@@ -492,7 +495,7 @@ export class LedgerWorkspace {
       let processed = 0;
       for (const row of orderedRows) {
         const fx = importFx.get(row.rowNumber);
-        const code = fx?.currencyId || 'CNY';
+        const code = fx?.currencyId || row.currencyId || 'CNY';
         const accountCode = row.type === 'transfer' ? code : fx?.accountCurrencyId || code;
         const incomingCode = fx?.receivedCurrencyId || code;
         let categoryId = row.categoryId;
@@ -504,6 +507,22 @@ export class LedgerWorkspace {
             accountId = await this.ensureCsvAccount(db, row.accountName, accountCode, insertedAccountTypes);
             createdAccounts.set(key, accountId);
           }
+        }
+        if (row.type === 'balance_snapshot') {
+          await this.validateCsvAccount(db, accountId, false, true, accountCode, insertedAccountTypes);
+          const occurred = new Date(row.occurredAtMs ?? NaN);
+          if (!Number.isSafeInteger(occurred.getTime())) { throw new Error('INVALID_BALANCE_SNAPSHOT_DATE'); }
+          const balance = Money.parse(row.amount, currencyUnit(accountCode));
+          await db.insert('imported_balance_snapshots', {
+            id: balanceSnapshotImportId(fileSha256, metadata.sheetName, row.rowNumber),
+            import_row_id: importRowIds.get(row.rowNumber),
+            account_id: accountId, currency_id: accountCode, after_minor: balance.toSafeMinorNumber(),
+            raw_amount: row.balanceSnapshotRawAmount ?? row.amount, note: row.note,
+            occurred_at_ms: occurred.getTime(), occurred_local_date: row.date,
+            occurred_offset_minutes: -occurred.getTimezoneOffset()
+          });
+          processed++; onProgress(processed, validRows.length);
+          continue;
         }
         if (row.type === 'refund' || row.type === 'reimbursement') {
           const sourceId = row.originalEntryId || '';
@@ -520,7 +539,8 @@ export class LedgerWorkspace {
               parentId = matches.getString(0);
             } finally { matches.close(); }
           }
-          const date = new Date(row.date + 'T' + (row.timeKnown ? row.time + ':00' : '12:00:00'));
+          const date = row.occurredAtMs === undefined ?
+            new Date(row.date + 'T' + (row.timeKnown ? row.time + ':00' : '12:00:00')) : new Date(row.occurredAtMs);
           await RdbRecoveryRepository.save(db, { id: util.generateRandomUUID(), transactionId: parentId, bookId: this.activeBookId,
             kind: row.type === 'refund' ? 'refund' : 'reimbursement', currencyId: code, amountMinor: Money.parse(row.amount, currencyUnit(code)).minor.toString(), accountMinor: fx?.accountMinor, accountFx: fx?.accountFx,
             accountId: accountId, bookMinor: fx?.bookMinor, occurredAtMs: date.getTime(), localDate: row.date,
@@ -538,13 +558,12 @@ export class LedgerWorkspace {
             createdAccounts.set(key, toAccountId);
           }
         }
-        await this.validateCsvAccount(db, accountId, false, row.type === 'transfer', accountCode, insertedAccountTypes);
+        await this.validateCsvAccount(db, accountId, false, false, accountCode, insertedAccountTypes);
         await this.validateCsvAccount(db, toAccountId,
-          row.type === 'transfer' &&
-            (row.transferPurpose === 'credit_repayment' || row.transferPurpose === 'loan_repayment'),
-          row.type === 'transfer', incomingCode, insertedAccountTypes);
+          row.type === 'transfer' && (row.transferPurpose === 'credit_repayment' || row.transferPurpose === 'loan_repayment'),
+          false, incomingCode, insertedAccountTypes);
         if (row.type === 'transfer') {
-          if (accountId.length === 0 || toAccountId.length === 0 || accountId === toAccountId) {
+          if (!validTransferAccounts(row.transferPurpose || 'transfer', accountId, toAccountId)) {
             throw new Error('CSV_TRANSFER_ACCOUNT_INVALID');
           }
         } else {
@@ -568,7 +587,8 @@ export class LedgerWorkspace {
             } finally { category.close(); }
           }
         }
-        const occurred = new Date(row.date + 'T' + (row.timeKnown ? (row.time + ':00') : '12:00:00'));
+        const occurred = row.occurredAtMs === undefined ?
+          new Date(row.date + 'T' + (row.timeKnown ? (row.time + ':00') : '12:00:00')) : new Date(row.occurredAtMs);
         const transactionId = util.generateRandomUUID();
         const amount = Money.parse(row.amount, currencyUnit(code)).toSafeMinorNumber();
         let merchantId: string | null = null;
@@ -586,7 +606,7 @@ export class LedgerWorkspace {
           currency_id: code, gross_minor: fx === undefined ? amount : Number(fx.grossMinor), discount_minor: fx === undefined ? 0 : Number(fx.discountMinor),
           paid_minor: amount, book_currency_id: importBookCurrency.id, book_minor: fx === undefined ? amount : Number(fx.bookMinor), include_in_budget: row.type === 'expense' && row.includeInBudget ? 1 : 0,
           spending_nature_id: row.type === 'expense' ? row.spendingNatureId || null : null,
-          include_in_assets: accountId.length > 0 ? 1 : 0, balance_mode: applyBalance ? 'apply' : 'preserve',
+          include_in_assets: accountId.length > 0 || (row.type === 'transfer' && toAccountId.length > 0) ? 1 : 0, balance_mode: applyBalance ? 'apply' : 'preserve',
           reimbursement_status: row.type === 'expense' && row.reimbursementPending ? 'pending' : 'none',
           merchant_id: merchantId,
           merchant_name_snapshot: row.merchant.length > 0 ? row.merchant : null,
@@ -611,18 +631,20 @@ export class LedgerWorkspace {
           await db.insert('fx_transfer_details', { transaction_id: transactionId,
             to_currency_id: incomingCode, principal_minor: amount, book_fee_minor: fx === undefined ? fee.toSafeMinorNumber() : Number(fx.bookFeeMinor || '0'),
             purpose: row.transferPurpose || 'transfer', currency_id: code,
-            from_account_id: accountId, to_account_id: toAccountId,
+            from_account_id: accountId || null, to_account_id: toAccountId || null,
             out_minor: outgoing.toSafeMinorNumber(), in_minor: fx === undefined ? amount : Number(fx.receivedMinor || fx.paidMinor),
             fee_minor: fee.toSafeMinorNumber(), coupon_minor: coupon.toSafeMinorNumber(),
             fee_in_expense: 1, fee_in_budget: row.feeInBudget === true || metadata.feeInBudget ? 1 : 0 });
-          if (outgoing.minor > BigInt(0)) {
+          if (accountId && outgoing.minor > BigInt(0)) {
             await db.insert('account_movements', { id: util.generateRandomUUID(), transaction_id: transactionId,
               account_id: accountId, currency_id: code, leg: 'transfer_out',
               delta_minor: -outgoing.toSafeMinorNumber(), occurred_at_ms: occurred.getTime() });
           }
-          await db.insert('account_movements', { id: util.generateRandomUUID(), transaction_id: transactionId,
-            account_id: toAccountId, currency_id: incomingCode, leg: 'transfer_in',
-            delta_minor: fx === undefined ? amount : Number(fx.receivedMinor || fx.paidMinor), occurred_at_ms: occurred.getTime() });
+          if (toAccountId) {
+            await db.insert('account_movements', { id: util.generateRandomUUID(), transaction_id: transactionId,
+              account_id: toAccountId, currency_id: incomingCode, leg: 'transfer_in',
+              delta_minor: fx === undefined ? amount : Number(fx.receivedMinor || fx.paidMinor), occurred_at_ms: occurred.getTime() });
+          }
         } else if (accountId.length > 0) {
           await db.insert('account_movements', { id: util.generateRandomUUID(), transaction_id: transactionId,
             account_id: accountId, currency_id: accountCode, leg: row.type,
@@ -663,6 +685,8 @@ export class LedgerWorkspace {
       } finally { rows.close(); }
       const recovered = await db.querySql("SELECT id,COALESCE(source_record_id,'') FROM expense_recoveries WHERE book_id=?", [this.activeBookId]);
       try { while (recovered.goToNextRow()) { values.push(recovered.getString(0)); if (recovered.getString(1)) { values.push(recovered.getString(1)); } } } finally { recovered.close(); }
+      const snapshots = await db.querySql('SELECT id FROM imported_balance_snapshots');
+      try { while (snapshots.goToNextRow()) { values.push(snapshots.getString(0)); } } finally { snapshots.close(); }
       return values;
     });
   }
@@ -1602,7 +1626,7 @@ export class LedgerWorkspace {
       let income: bigint = BigInt(0);
       let expense: bigint = BigInt(0);
       let budgetUsed: bigint = BigInt(0);
-      const rows = await db.querySql("SELECT t.id,t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' ELSE '转账' END ELSE c.name END,COALESCE(c.icon_key,'transfer'),COALESCE(a.name,'不使用账户'),t.occurred_local_date,t.occurred_at_ms,t.occurred_offset_minutes,t.kind,CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),COALESCE(ai.name,''),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.purpose,'transfer'),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(t.merchant_name_snapshot,mc.name,''),COALESCE(t.address_text,''),COALESCE(m.account_id,d.from_account_id,''),COALESCE(t.merchant_id,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT),COALESCE((SELECT name FROM spending_natures WHERE id=t.spending_nature_id),''),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT),COALESCE((SELECT COALESCE(custom_color,color_token) FROM spending_natures WHERE id=t.spending_nature_id),''),t.currency_id,CAST(t.paid_minor AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT) FROM transactions t LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id LEFT JOIN merchants mc ON mc.id=t.merchant_id WHERE t.book_id=? AND t.posting_state='posted' AND t.deleted_at_ms IS NULL AND (t.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=t.import_batch_id AND b.status='committed')) AND t.kind IN ('expense','income','transfer') AND t.occurred_local_date>=? AND t.occurred_local_date<? ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC", [targetBookId, period.start, period.endExclusive]);
+      const rows = await db.querySql("SELECT t.id,t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE c.name END,COALESCE(c.icon_key,'transfer'),COALESCE(a.name,CASE WHEN t.kind='transfer' THEN '' ELSE '不使用账户' END),t.occurred_local_date,t.occurred_at_ms,t.occurred_offset_minutes,t.kind,CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),COALESCE(ai.name,''),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.purpose,'transfer'),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(t.merchant_name_snapshot,mc.name,''),COALESCE(t.address_text,''),COALESCE(m.account_id,d.from_account_id,''),COALESCE(t.merchant_id,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT),COALESCE((SELECT name FROM spending_natures WHERE id=t.spending_nature_id),''),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT),COALESCE((SELECT COALESCE(custom_color,color_token) FROM spending_natures WHERE id=t.spending_nature_id),''),t.currency_id,CAST(t.paid_minor AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT) FROM transactions t LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id LEFT JOIN merchants mc ON mc.id=t.merchant_id WHERE t.book_id=? AND t.posting_state='posted' AND t.deleted_at_ms IS NULL AND (t.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=t.import_batch_id AND b.status='committed')) AND t.kind IN ('expense','income','transfer') AND t.occurred_local_date>=? AND t.occurred_local_date<? ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC", [targetBookId, period.start, period.endExclusive]);
       try {
         while (rows.goToNextRow()) {
           const isIncome = rows.getString(8) === 'income';

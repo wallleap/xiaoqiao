@@ -470,7 +470,7 @@ export struct BillDetailsPage {
               ListItem() {
                 Column({ space: 0 }) {
                   Row() {
-                    Text(date.replace(/-/g, '/')).fontSize('13fp').fontWeight(FontWeight.Medium).layoutWeight(1)
+                    Text(I18nText.ledgerDayTitle(date)).fontSize('13fp').fontWeight(FontWeight.Medium).layoutWeight(1)
                     Text(I18nText.get($r('app.string.bill_36')) + this.bookAmount(this.totals(date).incomeMinor) + I18nText.get($r('app.string.bill_37')) + this.bookAmount(this.totals(date).expenseMinor))
                       .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
                   }.width('100%').padding({ left: 8, right: 8, top: 24, bottom: 12 })

@@ -46,6 +46,16 @@ export function ledgerWorksheetXml(snapshot: LedgerSnapshot,
     '<sheetData>' + rows.join('') + '</sheetData></worksheet>';
 }
 
+export function importTemplateWorksheetXml(headers: string[]): string {
+  const header = headers.map((value: string, column: number) =>
+    `<c r="${String.fromCharCode(65 + column)}1" t="inlineStr" s="1"><is><t>${xml(value)}</t></is></c>`).join('');
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+    '<cols><col min="1" max="6" width="20" customWidth="1"/></cols>' +
+    '<sheetData><row r="1">' + header + '</row></sheetData></worksheet>';
+}
+
 const CONTENT_TYPES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
@@ -80,6 +90,14 @@ const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
 export class LedgerXlsxExport {
   static async exportTo(uri: string, snapshot: LedgerSnapshot, context: common.Context,
     selectedKeys: string[] = LEDGER_EXPORT_COLUMNS.map((column) => column.key)): Promise<void> {
+    await LedgerXlsxExport.writeWorksheet(uri, context, ledgerWorksheetXml(snapshot, selectedKeys));
+  }
+
+  static async exportImportTemplate(uri: string, headers: string[], context: common.Context): Promise<void> {
+    await LedgerXlsxExport.writeWorksheet(uri, context, importTemplateWorksheetXml(headers));
+  }
+
+  private static async writeWorksheet(uri: string, context: common.Context, worksheet: string): Promise<void> {
     const directory = context.cacheDir + '/xiaoqiao-xlsx-' + util.generateRandomUUID();
     const archive = directory + '.xlsx';
     try {
@@ -93,7 +111,7 @@ export class LedgerXlsxExport {
       await BackupFiles.writeText(directory + '/xl/workbook.xml', WORKBOOK);
       await BackupFiles.writeText(directory + '/xl/_rels/workbook.xml.rels', WORKBOOK_RELS);
       await BackupFiles.writeText(directory + '/xl/styles.xml', STYLES);
-      await BackupFiles.writeText(directory + '/xl/worksheets/sheet1.xml', ledgerWorksheetXml(snapshot, selectedKeys));
+      await BackupFiles.writeText(directory + '/xl/worksheets/sheet1.xml', worksheet);
       const infos: BackupFileInfo[] = [];
       for (const path of files) { infos.push(await BackupFiles.info(directory + '/' + path, path)); }
       await BackupZip.encodeOffice(directory, archive, infos);
