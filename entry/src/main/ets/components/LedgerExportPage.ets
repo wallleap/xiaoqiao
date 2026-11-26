@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { picker } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode, TextStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
@@ -55,6 +55,10 @@ export struct LedgerExportPage {
   @State private error: boolean = false;
   @State private selectedExportKeys: string[] = LEDGER_EXPORT_COLUMNS.map((column) => column.key);
   private readonly scroller: Scroller = new Scroller();
+  private readonly bookSheetScroller: Scroller = new Scroller();
+  private readonly accountSheetScroller: Scroller = new Scroller();
+  private readonly rangeSheetScroller: Scroller = new Scroller();
+  private readonly fieldSheetScroller: Scroller = new Scroller();
 
   aboutToAppear(): void { this.load(); }
 
@@ -290,14 +294,14 @@ export struct LedgerExportPage {
       // Keep the fixed cap if the window is unavailable.
     }
     const rows = Math.max(1, this.exportBooks.length);
-    const contentHeight = 20 + 40 + 12 + rows * 64 + (rows - 1) * 8 + 12 + 18 + 12 + 48 + 16 + this.bookBottomInset;
+    const contentHeight = 56 + 12 + rows * 64 + (rows - 1) * 8 + 12 + 18 + 12 + 48 + 16 + this.bookBottomInset;
     this.bookSheetHeight = Math.min(contentHeight, maxHeight);
     this.showBookSheet = true;
   }
 
   private bookSheetOptions(): SheetOptions {
     const options: SheetOptions = {
-      showClose: true,
+      showClose: false,
       height: this.bookSheetHeight > 0 ? this.bookSheetHeight : 560
     };
     if (ApiInfo.isLightSenseApiAvailable()) {
@@ -324,40 +328,62 @@ export struct LedgerExportPage {
 
   @Builder
   private bookSheet() {
-    Column({ space: 12 }) {
-      Row({ space: 4 }) {
-        Text($r('app.string.idx_128')).fontSize('20fp').fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-        Button(this.allPendingBooksSelected() ? $r('app.string.export_clear_all') : $r('app.string.export_select_all'))
-          .stateEffect(false).fontSize('13fp').height(32).padding({ left: 8, right: 8 })
-          .backgroundColor(Color.Transparent)
-          .fontColor(this.exportBooks.length > 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_tertiary'))
-          .enabled(this.exportBooks.length > 0)
-          .onClick(() => { this.toggleAllPendingBooks(); })
-        Button($r('app.string.export_invert_selection')).stateEffect(false).fontSize('13fp').height(32).padding({ left: 8, right: 8 })
-          .backgroundColor(Color.Transparent)
-          .fontColor(this.pendingBookIds.length === 0 ? $r('app.color.xq_font_tertiary') : $r('app.color.xq_font_emphasize'))
+    HdsNavigation() {
+      Column({ space: 12 }) {
+        List({ space: 8, scroller: this.bookSheetScroller }) {
+          ForEach(this.exportBooks, (book: LedgerBook) => {
+            ListItem() {
+              this.bookSheetItemRow(book)
+            }
+          }, (book: LedgerBook) => book.id)
+        }.width('100%').layoutWeight(1).scrollBar(BarState.Off)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false).cachedCount(3, true).contentEndOffset(8)
+        Text(this.pendingBookSummary()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          .width('100%').textAlign(TextAlign.Center)
+        Button($r('app.string.fxfield_1')).width('100%').height(48).fontSize('16fp')
+          .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
           .enabled(this.pendingBookIds.length > 0)
-          .onClick(() => { this.invertPendingBooks(); })
-      }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
-      List({ space: 8 }) {
-        ForEach(this.exportBooks, (book: LedgerBook) => {
-          ListItem() {
-            this.bookSheetItemRow(book)
-          }
-        }, (book: LedgerBook) => book.id)
-      }.width('100%').layoutWeight(1).scrollBar(BarState.Off)
-        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).contentEndOffset(8)
-      Text(this.pendingBookSummary()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-        .width('100%').textAlign(TextAlign.Center)
-      Button($r('app.string.fxfield_1')).width('100%').height(48).fontSize('16fp')
-        .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-        .enabled(this.pendingBookIds.length > 0)
-        .margin({ bottom: 16 + this.bookBottomInset }).id('data-export-books-done')
-        .onClick(() => { this.applyBookSelection(); })
-    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 0 })
-      .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+          .margin({ bottom: 16 + this.bookBottomInset }).id('data-export-books-done')
+          .onClick(() => { this.applyBookSelection(); })
+      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 0 })
+        .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.idx_128') },
+          menu: {
+            value: [{
+              content: {
+                icon: this.allPendingBooksSelected() ? $r('app.string.export_clear_all') : $r('app.string.export_select_all'),
+                label: this.allPendingBooksSelected() ? $r('app.string.export_clear_all') : $r('app.string.export_select_all'),
+                type: TextStyleMode.NORMAL, isEnabled: this.exportBooks.length > 0,
+                action: (): void => { this.toggleAllPendingBooks(); }
+              }
+            }, {
+              content: {
+                icon: $r('app.string.export_invert_selection'), label: $r('app.string.export_invert_selection'),
+                type: TextStyleMode.NORMAL, isEnabled: this.pendingBookIds.length > 0,
+                action: (): void => { this.invertPendingBooks(); }
+              }
+            }, {
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showBookSheet = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.bookSheetScroller])
   }
 
   @Builder
@@ -389,39 +415,62 @@ export struct LedgerExportPage {
 
   @Builder
   private accountSheet() {
-    Column({ space: 12 }) {
-      Row({ space: 4 }) {
-        Text($r('app.string.acctedit_1')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-        Button(this.allExportAccountNames().length > 0 && this.exportAccountNames.length >= this.allExportAccountNames().length ?
-          $r('app.string.export_clear_all') : $r('app.string.export_select_all'))
-          .stateEffect(false).fontSize('13fp').height(32).padding({ left: 8, right: 8 })
-          .backgroundColor(Color.Transparent)
-          .fontColor(this.allExportAccountNames().length > 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_tertiary'))
-          .enabled(this.allExportAccountNames().length > 0)
-          .onClick(() => { this.toggleAllExportAccounts(); })
-        Button($r('app.string.export_invert_selection')).stateEffect(false).fontSize('13fp').height(32).padding({ left: 8, right: 8 })
-          .backgroundColor(Color.Transparent)
-          .fontColor(this.exportAccountNames.length === 0 ? $r('app.color.xq_font_tertiary') : $r('app.color.xq_font_emphasize'))
-          .enabled(this.exportAccountNames.length > 0)
-          .onClick(() => { this.invertExportAccountSelection(); })
-      }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
-      List({ space: 8 }) {
-        ForEach(this.snapshot?.accounts || [], (account: LedgerAccount) => {
-          ListItem() {
-            this.accountSheetItemRow(account.name, account.id)
-          }
-        }, (account: LedgerAccount) => account.id)
-      }.width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-        .contentEndOffset(16)
-      Text(this.exportAccountSummary()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-        .width('100%').textAlign(TextAlign.Center)
-      Button($r('app.string.fxfield_1')).width('100%').height(48).fontSize('16fp')
-        .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-        .margin({ bottom: 16 + this.accountBottomInset }).id('data-export-accounts-done')
-        .onClick(() => { this.showAccountSheet = false; })
-    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 0 })
-      .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    HdsNavigation() {
+      Column({ space: 12 }) {
+        List({ space: 8, scroller: this.accountSheetScroller }) {
+          ForEach(this.snapshot?.accounts || [], (account: LedgerAccount) => {
+            ListItem() {
+              this.accountSheetItemRow(account.name, account.id)
+            }
+          }, (account: LedgerAccount) => account.id)
+        }.width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+          .clip(false).cachedCount(3, true).contentEndOffset(16)
+        Text(this.exportAccountSummary()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          .width('100%').textAlign(TextAlign.Center)
+        Button($r('app.string.fxfield_1')).width('100%').height(48).fontSize('16fp')
+          .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+          .margin({ bottom: 16 + this.accountBottomInset }).id('data-export-accounts-done')
+          .onClick(() => { this.showAccountSheet = false; })
+      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 0 })
+        .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.acctedit_1') },
+          menu: {
+            value: [{
+              content: {
+                icon: this.allExportAccountNames().length > 0 && this.exportAccountNames.length >= this.allExportAccountNames().length ?
+                  $r('app.string.export_clear_all') : $r('app.string.export_select_all'),
+                label: $r('app.string.export_select_all'),
+                type: TextStyleMode.NORMAL, isEnabled: this.allExportAccountNames().length > 0,
+                action: (): void => { this.toggleAllExportAccounts(); }
+              }
+            }, {
+              content: {
+                icon: $r('app.string.export_invert_selection'), label: $r('app.string.export_invert_selection'),
+                type: TextStyleMode.NORMAL, isEnabled: this.exportAccountNames.length > 0,
+                action: (): void => { this.invertExportAccountSelection(); }
+              }
+            }, {
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showAccountSheet = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.accountSheetScroller])
   }
 
   @Builder
@@ -459,77 +508,122 @@ export struct LedgerExportPage {
 
   @Builder
   private rangeSheet() {
-    Column({ space: 16 }) {
-      Row() {
-        Text($r('app.string.acctdetail_22')).fontSize('20fp').fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-      }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
-      Flex({ wrap: FlexWrap.Wrap }) {
-        this.rangeChip('month', $r('app.string.export_range_month'))
-        this.rangeChip('lastMonth', $r('app.string.export_range_last_month'))
-        this.rangeChip('quarter', $r('app.string.export_range_quarter'))
-        this.rangeChip('year', $r('app.string.export_range_year'))
-        Button($r('app.string.bill_25'), { type: ButtonType.Capsule }).height(34).fontSize('12fp').padding({ left: 14, right: 14 })
-          .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_page'))
-          .margin({ right: 8, bottom: 8 })
-          .onClick(() => { this.applyQuickRange('all'); })
-      }.width('100%')
-      DateRangeFields({
-        startLabel: I18nText.get($r('app.string.bill_4')),
-        endLabel: I18nText.get($r('app.string.bill_5')),
-        startText: this.rangeStart,
-        endText: this.rangeEnd,
-        onPickStart: () => { this.pickRangeDate(true); },
-        onPickEnd: () => { this.pickRangeDate(false); }
+    HdsNavigation() {
+      Scroll(this.rangeSheetScroller) {
+        Column({ space: 16 }) {
+          Flex({ wrap: FlexWrap.Wrap }) {
+            this.rangeChip('month', $r('app.string.export_range_month'))
+            this.rangeChip('lastMonth', $r('app.string.export_range_last_month'))
+            this.rangeChip('quarter', $r('app.string.export_range_quarter'))
+            this.rangeChip('year', $r('app.string.export_range_year'))
+            Button($r('app.string.bill_25'), { type: ButtonType.Capsule }).height(34).fontSize('12fp').padding({ left: 14, right: 14 })
+              .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_page'))
+              .margin({ right: 8, bottom: 8 })
+              .onClick(() => { this.applyQuickRange('all'); })
+          }.width('100%')
+          DateRangeFields({
+            startLabel: I18nText.get($r('app.string.bill_4')),
+            endLabel: I18nText.get($r('app.string.bill_5')),
+            startText: this.rangeStart,
+            endText: this.rangeEnd,
+            onPickStart: () => { this.pickRangeDate(true); },
+            onPickEnd: () => { this.pickRangeDate(false); }
+          })
+          Button($r('app.string.fxfield_1')).width('100%').height(48).fontSize('16fp')
+            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+            .enabled(this.rangeStart.length > 0 && this.rangeEnd.length > 0 && this.rangeStart <= this.rangeEnd)
+            .onClick(() => { this.applyRange(this.rangeStart, this.rangeEnd); })
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 + this.accountBottomInset })
+          .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
+          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      }.width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.acctdetail_22') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showRangeSheet = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
       })
-      Button($r('app.string.fxfield_1')).width('100%').height(48).fontSize('16fp')
-        .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-        .enabled(this.rangeStart.length > 0 && this.rangeEnd.length > 0 && this.rangeStart <= this.rangeEnd)
-        .onClick(() => { this.applyRange(this.rangeStart, this.rangeEnd); })
-    }.width('100%').padding({ left: 16, right: 16, top: 20, bottom: 16 + this.accountBottomInset })
-      .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .bindToScrollable([this.rangeSheetScroller])
   }
 
   @Builder
   private fieldSheet() {
-    Column({ space: 12 }) {
-      Row() {
-        Text($r('app.string.export_14')).fontSize('20fp').fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-      }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
-      Text($r('app.string.export_15')).fontSize('13fp').lineHeight('20fp')
-        .fontColor($r('app.color.xq_font_secondary')).width('100%')
-      Row() {
-        Button(this.selectedExportKeys.length >= LEDGER_EXPORT_COLUMNS.length ?
-          $r('app.string.export_clear_all') : $r('app.string.export_select_all'),
-          { type: ButtonType.Capsule }).height(32).fontSize('12fp').padding({ left: 12, right: 12 })
-          .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
-          .onClick(() => { this.toggleAllExportKeys(); })
-      }.width('100%')
-      Flex({ wrap: FlexWrap.Wrap }) {
-        ForEach(LEDGER_EXPORT_COLUMNS, (column: LedgerExportColumn) => {
-          Button(this.exportColumnLabel(column.key), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
-            .fontColor(this.selectedExportKeys.includes(column.key) ?
-              Color.White : $r('app.color.xq_font_primary'))
-            .backgroundColor(this.selectedExportKeys.includes(column.key) ?
-              $r('app.color.xq_brand') : $r('app.color.xq_exchange_currency_card_background'))
-            .margin({ right: 6, bottom: 6 }).id('data-export-field-' + column.key)
-            .onClick(() => { this.toggleExportKey(column.key); })
-        }, (column: LedgerExportColumn) => column.key)
-      }.width('100%')
-      Button($r('app.string.fxfield_1')).width('100%').height(48).fontSize('16fp')
-        .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-        .enabled(this.selectedExportKeys.length > 0)
-        .onClick(() => { this.showFieldSheet = false; })
-    }.width('100%').padding({ left: 16, right: 16, top: 20, bottom: 16 + this.accountBottomInset })
-      .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    HdsNavigation() {
+      Scroll(this.fieldSheetScroller) {
+        Column({ space: 12 }) {
+          Text($r('app.string.export_15')).fontSize('13fp').lineHeight('20fp')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+          Flex({ wrap: FlexWrap.Wrap }) {
+            ForEach(LEDGER_EXPORT_COLUMNS, (column: LedgerExportColumn) => {
+              Button(this.exportColumnLabel(column.key), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
+                .fontColor(this.selectedExportKeys.includes(column.key) ?
+                  Color.White : $r('app.color.xq_font_primary'))
+                .backgroundColor(this.selectedExportKeys.includes(column.key) ?
+                  $r('app.color.xq_brand') : $r('app.color.xq_exchange_currency_card_background'))
+                .margin({ right: 6, bottom: 6 }).id('data-export-field-' + column.key)
+                .onClick(() => { this.toggleExportKey(column.key); })
+            }, (column: LedgerExportColumn) => column.key)
+          }.width('100%')
+          Button($r('app.string.fxfield_1')).width('100%').height(48).fontSize('16fp')
+            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+            .enabled(this.selectedExportKeys.length > 0)
+            .onClick(() => { this.showFieldSheet = false; })
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 + this.accountBottomInset })
+          .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
+          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      }.width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.export_14') },
+          menu: {
+            value: [{
+              content: {
+                icon: this.selectedExportKeys.length >= LEDGER_EXPORT_COLUMNS.length ?
+                  $r('app.string.export_clear_all') : $r('app.string.export_select_all'),
+                label: $r('app.string.export_select_all'),
+                type: TextStyleMode.NORMAL,
+                action: (): void => { this.toggleAllExportKeys(); }
+              }
+            }, {
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showFieldSheet = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.fieldSheetScroller])
   }
 
   private adaptiveSheetOptions(): SheetOptions {
     // Content-sized sheet: the height follows the form and is capped by the system's largest detent.
-    const options: SheetOptions = { showClose: true, height: SheetSize.FIT_CONTENT };
+    const options: SheetOptions = { showClose: false, height: SheetSize.FIT_CONTENT };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
@@ -860,7 +954,7 @@ export struct LedgerExportPage {
   }
 
   private accountSheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: '80%', showClose: true };
+    const options: SheetOptions = { height: '80%', showClose: false };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }

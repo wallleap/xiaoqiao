@@ -14,6 +14,8 @@ import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 import { InlineFieldLabel } from './FormFieldContainer';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 
 export type RecoveryMenuAction = RecoveryKind | 'togglePending';
 
@@ -301,16 +303,9 @@ export struct ExpenseRecoveryPanel {
 
   @Builder
   private form() {
-    Column({ space: 0 }) {
-      Row({ space: 8 }) {
-        Button($r('app.string.calib_9'), { type: ButtonType.Normal }).width(48).height(44).padding(0).fontSize('14fp')
-          .fontColor($r('app.color.xq_font_secondary')).backgroundColor(Color.Transparent)
-          .enabled(!this.working).onClick(() => { this.stopInputs(); this.showForm = false; })
-        Text(I18nText.get(this.editing === undefined ? $r('app.string.recovery_11') : $r('app.string.catmgmt_33')) + this.kindLabel()).fontSize('18fp')
-          .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Center)
-        Blank().width(48)
-      }.width('100%').padding({ bottom: 12 })
-      Scroll(this.formScroller) {
+    HdsNavigation() {
+      Column({ space: 0 }) {
+        Scroll(this.formScroller) {
         Column({ space: 20 }) {
           Row({ space: 4 }) {
             this.typeOption('refund', I18nText.get($r('app.string.recovery_4')))
@@ -383,24 +378,47 @@ export struct ExpenseRecoveryPanel {
             $r('app.string.recovery_22'))
             .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
         }.width('100%').padding({ bottom: 16 }).enabled(!this.working)
-      }.layoutWeight(1).width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-        .onAppear(() => { this.formScroller.scrollTo({ xOffset: 0, yOffset: 0 }); })
-      Column({ space: 8 }) {
-        if (this.formError.length > 0) {
-          Text(this.formError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+        }.layoutWeight(1).width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+          .onAppear(() => { this.formScroller.scrollTo({ xOffset: 0, yOffset: 0 }); })
+        Column({ space: 8 }) {
+          if (this.formError.length > 0) {
+            Text(this.formError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+          }
+          Button(this.working ? $r('app.string.accksort_9') : this.editing === undefined ? I18nText.get($r('app.string.recovery_23')) + this.kindLabel() : $r('app.string.editor_109'), { type: ButtonType.Capsule })
+            .height(48).width('100%').fontSize('16fp').fontWeight(FontWeight.Medium)
+            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working)
+            .onClick(() => { this.save(); }).id('recovery-save')
+          if (this.editing !== undefined) {
+            Button(I18nText.get($r('app.string.recovery_24')) + this.kindLabel(), { type: ButtonType.Capsule }).height(36).width('100%').fontSize('13fp')
+              .fontColor($r('app.color.xq_warning')).backgroundColor(Color.Transparent).enabled(!this.working)
+              .onClick(() => { const item = this.editing; if (item !== undefined) { this.remove(item); } }).id('recovery-delete')
+          }
+        }.width('100%').padding({ top: 12 })
+      }.padding({ left: 16, right: 16, top: 12, bottom: 16 }).width('100%').height('100%')
+        .onDisAppear(() => { this.stopInputs(); })
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: I18nText.get(this.editing === undefined ? $r('app.string.recovery_11') : $r('app.string.catmgmt_33')) + this.kindLabel() },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.stopInputs(); this.showForm = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
         }
-        Button(this.working ? $r('app.string.accksort_9') : this.editing === undefined ? I18nText.get($r('app.string.recovery_23')) + this.kindLabel() : $r('app.string.editor_109'), { type: ButtonType.Capsule })
-          .height(48).width('100%').fontSize('16fp').fontWeight(FontWeight.Medium)
-          .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working)
-          .onClick(() => { this.save(); }).id('recovery-save')
-        if (this.editing !== undefined) {
-          Button(I18nText.get($r('app.string.recovery_24')) + this.kindLabel(), { type: ButtonType.Capsule }).height(36).width('100%').fontSize('13fp')
-            .fontColor($r('app.color.xq_warning')).backgroundColor(Color.Transparent).enabled(!this.working)
-            .onClick(() => { const item = this.editing; if (item !== undefined) { this.remove(item); } }).id('recovery-delete')
-        }
-      }.width('100%').padding({ top: 12 })
-    }.padding({ left: 20, right: 20, top: 12, bottom: 20 }).width('100%').height('100%')
-      .onDisAppear(() => { this.stopInputs(); })
+      })
+      .bindToScrollable([this.formScroller])
   }
 
   build() {

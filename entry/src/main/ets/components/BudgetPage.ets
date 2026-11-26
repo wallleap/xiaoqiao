@@ -1,5 +1,5 @@
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { ApiInfo } from '../utils/ApiInfo';
@@ -37,6 +37,7 @@ export struct BudgetPage {
   private readonly totalController: TextInputController = new TextInputController();
   private readonly natureController: TextInputController = new TextInputController();
   private readonly scroller: Scroller = new Scroller();
+  private readonly natureScroller: Scroller = new Scroller();
 
   aboutToAppear(): void { this.load(); }
 
@@ -111,7 +112,7 @@ export struct BudgetPage {
   }
 
   private sheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: 360, showClose: true };
+    const options: SheetOptions = { height: 360, showClose: false };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
@@ -123,20 +124,46 @@ export struct BudgetPage {
 
   @Builder
   private natureEditor() {
-    Column({ space: 16 }) {
-      Text((this.editing?.name || '') + I18nText.get($r('app.string.budget_4'))).fontSize('20fp').fontWeight(FontWeight.Bold).width('100%')
-      Text($r('app.string.budget_5')).fontSize('12fp')
-        .fontColor($r('app.color.xq_font_secondary')).width('100%')
-      MoneyAmountField({ value: $natureInput, fieldId: 'budget-nature-input', currency: this.amountCurrency(),
-        controller: this.natureController, disabled: this.busy, canSubmit: this.validNature() && !this.busy,
-        submitLabel: I18nText.get($r('app.string.budget_6')), onSubmit: () => { this.saveNature(); } })
-      if (this.error.length > 0) {
-        Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
-      }
-      Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).width('100%').height(44)
-        .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-        .enabled(!this.busy).onClick(() => { this.showNatureEditor = false; })
-    }.padding(24).width('100%').height('100%')
+    HdsNavigation() {
+      Scroll(this.natureScroller) {
+        Column({ space: 16 }) {
+          Text($r('app.string.budget_5')).fontSize('12fp')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+          MoneyAmountField({ value: $natureInput, fieldId: 'budget-nature-input', currency: this.amountCurrency(),
+            controller: this.natureController, disabled: this.busy, canSubmit: this.validNature() && !this.busy,
+            submitLabel: I18nText.get($r('app.string.budget_6')), onSubmit: () => { this.saveNature(); } })
+          if (this.error.length > 0) {
+            Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+          }
+          Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).width('100%').height(44)
+            .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
+            .enabled(!this.busy).onClick(() => { this.showNatureEditor = false; })
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 })
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: (this.editing?.name || '') + I18nText.get($r('app.string.budget_4')) },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showNatureEditor = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.natureScroller])
   }
 
   @Builder

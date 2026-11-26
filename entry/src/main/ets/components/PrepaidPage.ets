@@ -2,7 +2,7 @@ import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } f
 import { enabledCurrencies } from '../core/money/CurrencySettings';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { MoneyAmountField } from './MoneyAmountField';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { util } from '@kit.ArkTS';
 import { ApiInfo } from '../utils/ApiInfo';
@@ -290,7 +290,7 @@ export struct PrepaidPage {
   }
   private closePage(): void { if (this.showForm) { if (!this.working) { this.showForm=false; } return; } if (!this.working && !this.loading) { if (this.detail!==undefined && !this.returnToCaller) { this.request++; this.detail=undefined; this.error=''; this.message=''; } else { this.onClose(); } } }
   private sheetOptions(): SheetOptions {
-    const options:SheetOptions={height:SheetSize.LARGE,showClose:true,shouldDismiss:(action:SheetDismiss)=>{if (!this.working) {action.dismiss();}},
+    const options:SheetOptions={height:SheetSize.LARGE,showClose:false,shouldDismiss:(action:SheetDismiss)=>{if (!this.working) {action.dismiss();}},
       onDisappear:()=>{if (!this.working) {this.discardImages();}}};
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial!==undefined) {options.systemMaterial=this.sheetMaterial;}
@@ -320,10 +320,9 @@ export struct PrepaidPage {
   }
   @Builder
   private form() {
-    Column({space:12}) {
-      Text(this.title()).fontSize('20fp').fontWeight(FontWeight.Bold).width('100%')
-        .height(this.action==='edit' ? 48 : 36).padding({right:48})
-      Scroll(this.formScroller) {
+    HdsNavigation() {
+      Column({space:12}) {
+        Scroll(this.formScroller) {
         Column({space:14}) {
           if (this.action==='create' || this.action==='edit') {
             Column({space:12}) {
@@ -385,11 +384,34 @@ export struct PrepaidPage {
           if (this.formError) { Text(this.formError).fontSize('13fp').fontColor($r('app.color.xq_warning')).width('100%') }
         }.width('100%').padding({bottom:16}).justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
       }.layoutWeight(1).width('100%').align(Alignment.Top).scrollable(ScrollDirection.Vertical)
-        .scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        .scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
       Button(this.working ? $r('app.string.cloud_64') : this.action==='edit' ? $r('app.string.editor_109') : this.action==='consume' ? $r('app.string.prepaid_55') : this.action==='refund' ? $r('app.string.prepaid_56') : $r('app.string.prepaid_57'))
         .height(48).width('100%').borderRadius(24).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working).onClick(()=>{this.save();})
-    }.padding({left:20,right:20,top:20,bottom:24}).width('100%').height('100%')
-      .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
+      }.padding({left:16,right:16,top:12,bottom:24}).width('100%').height('100%')
+        .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: this.title() },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { if (!this.working) { this.showForm = false; } }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.formScroller])
   }
   @Builder
   private imageDrafts() {

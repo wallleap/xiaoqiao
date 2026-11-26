@@ -3,7 +3,7 @@ import { enabledCurrencies } from '../core/money/CurrencySettings';
 import { CurrencyManagerSheet } from './CurrencyManagerSheet';
 import { adaptiveColumns, gridColumnsTemplate } from '../presentation/layout/AdaptiveGrid';
 import { CurrencyFlagBadge } from './CurrencyFlagBadge';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { CURRENCIES, CurrencyDefinition, currencyDefinition } from '../core/money/Currencies';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
@@ -21,6 +21,7 @@ export struct ExchangeRatesPage {
   workspace: LedgerWorkspace | undefined = undefined;
   onClose: () => void = () => {};
   actionMaterial: SystemUiMaterial | undefined = undefined;
+  searchMaterial: SystemUiMaterial | undefined = undefined;
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   @State private showManager: boolean = false;
   @State private managerTarget: string = '';
@@ -42,6 +43,7 @@ export struct ExchangeRatesPage {
   private active: boolean = false;
   private request: number = 0;
   private readonly scroller: Scroller = new Scroller();
+  private readonly baseGridScroller: Scroller = new Scroller();
 
   aboutToAppear(): void { this.active = true; this.openRates(); }
   aboutToDisappear(): void { this.active = false; this.request++; this.loading = false; this.showBaseSheet = false; this.showManager = false; }
@@ -143,7 +145,7 @@ export struct ExchangeRatesPage {
   }
   private baseSheetOptions(): SheetOptions {
     const height: SheetSize | Length = this.showManager && this.managerMode === 'rate' ? '55%' : SheetSize.LARGE;
-    const options: SheetOptions = { height: height, detents: [height], dragBar: false, showClose: true, onDisappear: () => { this.sheetClosed(); },
+    const options: SheetOptions = { height: height, detents: [height], dragBar: false, showClose: false, onDisappear: () => { this.sheetClosed(); },
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.quietSheetMaterial !== undefined) { options.systemMaterial = this.quietSheetMaterial; }
@@ -188,6 +190,7 @@ export struct ExchangeRatesPage {
   @Builder
   private currencyManager() {
     CurrencyManagerSheet({ workspace: this.workspace, baseCode: this.baseCode, initialTarget: this.managerTarget,
+      searchMaterial: this.searchMaterial,
       onSaved: (createdCode?: string) => { this.settingsChanged(createdCode || ''); },
       onModeChanged: (mode: string) => { this.managerMode = mode; },
       onClose: () => { this.showBaseSheet = false; } })
@@ -199,16 +202,20 @@ export struct ExchangeRatesPage {
     else { this.baseCurrencySheet() }
   }
   @Builder
-  private baseCurrencySheet() {
-    Column({ space: 16 }) {
-      Text($r('app.string.fx_9')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
-        .width('100%').padding({ right: 48 })
-      SearchField({ value: this.baseKeyword, placeholder: I18nText.get($r('app.string.fx_10')), fieldId: 'exchange-base-search',
+  private baseSheetSearchBar() {
+    Row() {
+      SearchField({ value: this.baseKeyword, placeholder: I18nText.get($r('app.string.fx_10')), material: this.searchMaterial, fieldId: 'exchange-base-search',
         onChange: (value: string) => { this.baseKeyword = value; } })
-      if (this.baseChoices().length === 0) {
-        Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      }
-      Grid() {
+    }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
+  }
+  @Builder
+  private baseCurrencySheet() {
+    HdsNavigation() {
+      Column({ space: 16 }) {
+        if (this.baseChoices().length === 0) {
+          Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        }
+        Grid(this.baseGridScroller) {
         ForEach(this.baseChoices(), (currency: CurrencyDefinition) => {
           GridItem() {
             Button({ type: ButtonType.Normal, stateEffect: false }) {
@@ -234,9 +241,34 @@ export struct ExchangeRatesPage {
           this.baseGridFontScale = Math.max(1, ui.fp2px(12) / ui.vp2px(12));
           this.baseGridColumns = adaptiveColumns(Number(area.width), 96, 8, 6, this.baseGridFontScale);
         })
+        .clip(false).cachedCount(2, true)
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
-    }.width('100%').height('100%').padding(24)
+      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 })
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.fx_9') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showBaseSheet = false; }
+              }
+            }]
+          },
+          bottomBuilder: { builder: (): void => { this.baseSheetSearchBar(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.baseGridScroller])
   }
   @Builder
   private baseSelector() {

@@ -1,5 +1,5 @@
 import { CategoryIconBadge } from './CategoryIconBadge';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { ChipGroup, ChipSize, ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
@@ -81,6 +81,7 @@ export struct CategoryManagementPage {
   @State private prepaidReferences: CategoryPrepaidReference[] = [];
   @State private blockedCategoryName: string = '';
   private readonly scroller: Scroller = new Scroller();
+  private readonly editorScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     this.active = true;
@@ -362,7 +363,7 @@ export struct CategoryManagementPage {
   }
 
   private sheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: 620, showClose: true };
+    const options: SheetOptions = { height: 620, showClose: false };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
@@ -411,67 +412,94 @@ export struct CategoryManagementPage {
 
   @Builder
   private editorSheet() {
-    Column({ space: 14 }) {
-      Text(this.editing === undefined ? $r('app.string.catmgmt_22') : $r('app.string.catmgmt_23')).fontSize('20fp').fontWeight(FontWeight.Bold).width('100%')
-      if (this.editing === undefined) {
-        ChipGroup({ items: [{ label: { text: I18nText.get($r('app.string.catmgmt_24')) } }, { label: { text: I18nText.get($r('app.string.catmgmt_25')) } }],
-          selectedIndexes: [this.kind === 'expense' ? 0 : 1], multiple: false,
-          itemStyle: { size: ChipSize.NORMAL, backgroundColor: $r('app.color.xq_app_filter_unselected'),
-            selectedBackgroundColor: $r('app.color.xq_brand'), fontColor: $r('app.color.xq_font_secondary'),
-            selectedFontColor: $r('app.color.xq_font_on_primary') },
-          onChange: (selected: number[]) => { this.kindSelection = [selected[0] === 1 ? 1 : 0]; this.kind = selected[0] === 1 ? 'income' : 'expense'; this.parentId = ''; this.browsingParentId = ''; }
-        }).width(240).id('category-kind')
-      }
-      Row({ space: 12 }) {
-        InlineFieldLabel({ label: I18nText.get($r('app.string.catmgmt_26')) })
-        TextInput({ text: this.name }).layoutWeight(1).height(48)
-          .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
-          .maxLength(20).id('category-name').padding({ left: 14, right: 14 })
-          .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-          .border({ width: 1, color: this.focusedName ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
-          .borderRadius(12)
-          .onFocus(() => { this.focusedName = true; }).onBlur(() => { this.focusedName = false; })
-          .onChange((value: string) => { this.name = value; this.error = ''; })
-      }.width('100%').alignItems(VerticalAlign.Center)
-      Row({ space: 12 }) {
-        InlineFieldLabel({ label: I18nText.get($r('app.string.catmgmt_27')) })
-        this.parentSelect()
-      }.width('100%').alignItems(VerticalAlign.Center)
-      Text($r('app.string.coverpick_5')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      Grid() {
-        ForEach(COLORFUL_CATEGORY_ICONS, (option: ColorfulCategoryIcon) => {
+    HdsNavigation() {
+      Column({ space: 14 }) {
+        Grid(this.editorScroller, { regularSize: [1, 1], irregularIndexes: [0] }) {
           GridItem() {
-            Button({ type: ButtonType.Normal }) {
-              Stack({ alignContent: Alignment.Center }) {
-                CategoryIconBadge({ icon: option.resource, badgeSize: 36, glyphSize: 26 })
-                if (categoryIconKey(this.iconKey, this.kind === 'income') === option.key) {
-                  Image($r('app.media.lucide_check1')).width(12).height(12).draggable(false)
-                    .fillColor($r('app.color.xq_font_on_primary')).padding(2).backgroundColor($r('app.color.xq_brand'))
-                    .borderRadius(8).align(Alignment.BottomEnd)
-                }
-              }.width('100%').height('100%')
-            }.width('100%').height(52).padding(8).borderRadius(12)
-              .backgroundColor(categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.color.xq_comp_emphasize_tertiary') : Color.Transparent)
-              .border({ width: 1.5, color: categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.color.xq_brand') : Color.Transparent })
-              .onClick(() => { this.iconKey = option.key; }).id('category-icon-' + option.key)
-              .accessibilityText(I18nText.get($r('app.string.catmgmt_28')) + option.key.replace(/^icon0*/, ''))
-              .accessibilityDescription(categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
+            Column({ space: 14 }) {
+              if (this.editing === undefined) {
+                ChipGroup({ items: [{ label: { text: I18nText.get($r('app.string.catmgmt_24')) } }, { label: { text: I18nText.get($r('app.string.catmgmt_25')) } }],
+                  selectedIndexes: [this.kind === 'expense' ? 0 : 1], multiple: false,
+                  itemStyle: { size: ChipSize.NORMAL, backgroundColor: $r('app.color.xq_app_filter_unselected'),
+                    selectedBackgroundColor: $r('app.color.xq_brand'), fontColor: $r('app.color.xq_font_secondary'),
+                    selectedFontColor: $r('app.color.xq_font_on_primary') },
+                  onChange: (selected: number[]) => { this.kindSelection = [selected[0] === 1 ? 1 : 0]; this.kind = selected[0] === 1 ? 'income' : 'expense'; this.parentId = ''; this.browsingParentId = ''; }
+                }).width(240).id('category-kind')
+              }
+              Row({ space: 12 }) {
+                InlineFieldLabel({ label: I18nText.get($r('app.string.catmgmt_26')) })
+                TextInput({ text: this.name }).layoutWeight(1).height(48)
+                  .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
+                  .maxLength(20).id('category-name').padding({ left: 14, right: 14 })
+                  .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+                  .border({ width: 1, color: this.focusedName ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
+                  .borderRadius(12)
+                  .onFocus(() => { this.focusedName = true; }).onBlur(() => { this.focusedName = false; })
+                  .onChange((value: string) => { this.name = value; this.error = ''; })
+              }.width('100%').alignItems(VerticalAlign.Center)
+              Row({ space: 12 }) {
+                InlineFieldLabel({ label: I18nText.get($r('app.string.catmgmt_27')) })
+                this.parentSelect()
+              }.width('100%').alignItems(VerticalAlign.Center)
+              Text($r('app.string.coverpick_5')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            }.width('100%').padding({ top: 12 })
           }
-        }, (option: ColorfulCategoryIcon) => option.key)
-      }.columnsTemplate('1fr 1fr 1fr 1fr 1fr').columnsGap(8).rowsGap(8).cachedCount(2)
-        .layoutWeight(1).width('100%').scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('category-icon-grid')
-      if (this.error.length > 0) {
-        Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
-      }
-      Row({ space: 12 }) {
-        Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
-          .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-          .enabled(!this.busy).onClick(() => { this.showEditor = false; })
-        Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
-          .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
-          .id('category-save').onClick(() => { this.save(); })
-      }.width('100%')
-    }.padding(24).width('100%').height('100%')
+          ForEach(COLORFUL_CATEGORY_ICONS, (option: ColorfulCategoryIcon) => {
+            GridItem() {
+              Button({ type: ButtonType.Normal }) {
+                Stack({ alignContent: Alignment.Center }) {
+                  CategoryIconBadge({ icon: option.resource, badgeSize: 36, glyphSize: 26 })
+                  if (categoryIconKey(this.iconKey, this.kind === 'income') === option.key) {
+                    Image($r('app.media.lucide_check1')).width(12).height(12).draggable(false)
+                      .fillColor($r('app.color.xq_font_on_primary')).padding(2).backgroundColor($r('app.color.xq_brand'))
+                      .borderRadius(8).align(Alignment.BottomEnd)
+                  }
+                }.width('100%').height('100%')
+              }.width('100%').height(52).padding(8).borderRadius(12)
+                .backgroundColor(categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.color.xq_comp_emphasize_tertiary') : Color.Transparent)
+                .border({ width: 1.5, color: categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.color.xq_brand') : Color.Transparent })
+                .onClick(() => { this.iconKey = option.key; }).id('category-icon-' + option.key)
+                .accessibilityText(I18nText.get($r('app.string.catmgmt_28')) + option.key.replace(/^icon0*/, ''))
+                .accessibilityDescription(categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
+            }
+          }, (option: ColorfulCategoryIcon) => option.key)
+        }.columnsTemplate('1fr 1fr 1fr 1fr 1fr').columnsGap(8).rowsGap(8).clip(false).cachedCount(2, true)
+          .layoutWeight(1).width('100%').scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('category-icon-grid')
+        if (this.error.length > 0) {
+          Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+        }
+        Row({ space: 12 }) {
+          Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+            .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
+            .enabled(!this.busy).onClick(() => { this.showEditor = false; })
+          Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
+            .id('category-save').onClick(() => { this.save(); })
+        }.width('100%')
+      }.padding({ left: 16, right: 16, bottom: 16 }).width('100%').height('100%')
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: this.editing === undefined ? $r('app.string.catmgmt_22') : $r('app.string.catmgmt_23') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { if (!this.busy) { this.showEditor = false; } }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.editorScroller])
   }
 
   @Builder

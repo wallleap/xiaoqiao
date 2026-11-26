@@ -10,7 +10,7 @@ import { ExchangeRate } from '../core/money/ExchangeRate';
 import { FxConversion } from '../core/money/FxConversion';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { LedgerLocation, locationFromDegrees } from '../domain/model/LedgerLocation';
-import { HdsNavigation, HdsNavigationTitleMode, DividerShowType, hdsMaterial } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, DividerShowType, hdsMaterial, ScrollEffectType, IconStyleMode, TitleBarContentOptions, HdsNavigationMenuItemOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { sceneMap } from '@kit.MapKit';
 import { common } from '@kit.AbilityKit';
@@ -171,6 +171,10 @@ export struct ExpenseEditor {
   @State private focusedFormField: string = '';
   @State private selectedKinds: number[] = [0];
   private readonly scroller: Scroller = new Scroller();
+  private readonly currencyPickerScroller: Scroller = new Scroller();
+  private readonly tagPickerScroller: Scroller = new Scroller();
+  private readonly optionSheetScroller: Scroller = new Scroller();
+  private readonly accountOptionScroller: Scroller = new Scroller();
   private readonly amountController: TextInputController = new TextInputController();
   private previousAvoidMode: KeyboardAvoidMode = KeyboardAvoidMode.OFFSET;
   private active: boolean = false;
@@ -815,7 +819,7 @@ export struct ExpenseEditor {
     this.showCurrencyPicker = false;
   }
   private currencySheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: '75%', detents: ['75%'], dragBar: false, showClose: true,
+    const options: SheetOptions = { height: '75%', detents: ['75%'], dragBar: false, showClose: false,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.currencySheetMaterial !== undefined) { options.systemMaterial = this.currencySheetMaterial; }
@@ -826,15 +830,27 @@ export struct ExpenseEditor {
     return options;
   }
   @Builder
-  private currencyPicker() {
-    Column({ space: 12 }) {
-      Text($r('app.string.editor_25')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
-        .width('100%').constraintSize({ minHeight: 40 }).padding({ right: 48 })
-      SearchField({ value: this.currencySearch, placeholder: I18nText.get($r('app.string.curr_17')), fieldId: 'expense-currency-search',
+  private currencyPickerSearchBar() {
+    Row() {
+      SearchField({ value: this.currencySearch, placeholder: I18nText.get($r('app.string.curr_17')),
+        material: this.chipMaterial, fieldId: 'expense-currency-search',
         onChange: (value: string) => { this.currencySearch = value; } })
-      if (this.currencyError) { Text(this.currencyError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').id('expense-currency-error') }
-      if (this.currencyChoices().length === 0) { Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
-      List({ space: 8 }) {
+    }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
+  }
+  @Builder
+  private currencyPicker() {
+    HdsNavigation() {
+      List({ space: 8, scroller: this.currencyPickerScroller }) {
+        if (this.currencyError) {
+          ListItem() {
+            Text(this.currencyError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').id('expense-currency-error')
+          }
+        }
+        if (this.currencyChoices().length === 0) {
+          ListItem() {
+            Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+          }
+        }
         ForEach(this.currencyChoices(), (currency: CurrencyDefinition) => {
           ListItem() {
             Button({ type: ButtonType.Normal, stateEffect: true }) {
@@ -860,11 +876,37 @@ export struct ExpenseEditor {
               .id('expense-currency-' + currency.code).onClick(() => { this.applyCurrency(currency.code); })
           }
         }, (currency: CurrencyDefinition) => currency.code)
-      }.width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-        .contentEndOffset(16 + this.currencyBottomInset)
+      }.width('100%').height('100%').padding({ left: 16, right: 16 })
+        // Keep rows rendered as they scroll behind the title and its search builder.
+        .clip(false).cachedCount(3, true)
+        .contentStartOffset(12).contentEndOffset(16 + this.currencyBottomInset)
+        .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
-    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 0 }).justifyContent(FlexAlign.Start)
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.editor_25') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showCurrencyPicker = false; }
+              }
+            }]
+          },
+          bottomBuilder: { builder: (): void => { this.currencyPickerSearchBar(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.currencyPickerScroller])
   }
   /** Resolve new records through global currency settings; keep historical conversion snapshots when editing. */
   private async prepareSaveRates(): Promise<void> {
@@ -1233,7 +1275,7 @@ export struct ExpenseEditor {
   }
 
   private tagSheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: 480, showClose: true,
+    const options: SheetOptions = { height: 480, showClose: false,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
       onAppear: () => { this.measureCurrencyBottomInset(); } };
     if (ApiInfo.isLightSenseApiAvailable()) {
@@ -1269,16 +1311,17 @@ export struct ExpenseEditor {
   }
 
   @Builder
-  private tagPicker() {
-    Column({ space: 12 }) {
-      Row() {
-        Text($r('app.string.editor_59')).fontSize('20fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-        Blank()
-        this.managementButton(I18nText.get($r('app.string.editor_55')), 'tags', 'expense-manage-tags')
-      }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
-      SearchField({ value: this.tagSearch, placeholder: I18nText.get($r('app.string.editor_60')), fieldId: 'expense-tag-search',
+  private tagPickerSearchBar() {
+    Row() {
+      SearchField({ value: this.tagSearch, placeholder: I18nText.get($r('app.string.editor_60')), material: this.chipMaterial, fieldId: 'expense-tag-search',
         onChange: (value: string) => { this.tagSearch = value; } })
-      Scroll() {
+    }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
+  }
+  @Builder
+  private tagPicker() {
+    HdsNavigation() {
+      Column({ space: 12 }) {
+        Scroll(this.tagPickerScroller) {
         Column() {
           ForEach(this.tags.filter((tag: TagChoice) => tag.name.toLowerCase().includes(this.tagSearch.trim().toLowerCase())), (tag: TagChoice) => {
             Row({ space: 12 }) {
@@ -1298,15 +1341,45 @@ export struct ExpenseEditor {
             Text($r('app.string.editor_62')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(16)
           }
         }.width('100%')
-      }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-      Column() {
-        Button(I18nText.get($r('app.string.editor_63')) + this.selectedTagIds.length + '）', { type: ButtonType.Capsule })
-          .width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-          .id('expense-tag-done').onClick(() => { this.showTagPicker = false; })
-      }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
-    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 0 })
-      .justifyContent(FlexAlign.Start).expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+        Column() {
+          Button(I18nText.get($r('app.string.editor_63')) + this.selectedTagIds.length + '）', { type: ButtonType.Capsule })
+            .width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+            .id('expense-tag-done').onClick(() => { this.showTagPicker = false; })
+        }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
+      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 0 })
+        .justifyContent(FlexAlign.Start).expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.editor_59') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('app.media.lucide_tags1'), label: $r('app.string.editor_55'),
+                componentId: 'expense-manage-tags',
+                action: (): void => { this.openManagement('tags'); }
+              }
+            }, {
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showTagPicker = false; }
+              }
+            }]
+          },
+          bottomBuilder: { builder: (): void => { this.tagPickerSearchBar(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.tagPickerScroller])
   }
 
   private ruleMenuOptions(): MenuOptions {
@@ -1755,7 +1828,7 @@ export struct ExpenseEditor {
   }
 
   private optionSheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: this.optionKind === 0 ? 340 : 440, showClose: true,
+    const options: SheetOptions = { height: this.optionKind === 0 ? 340 : 440, showClose: false,
       onAppear: () => { if (this.optionKind !== 0) { this.measureCurrencyBottomInset(); } },
       onDisappear: () => { this.focusAmountAfterFrame(); } };
     if (ApiInfo.isLightSenseApiAvailable()) {
@@ -1770,96 +1843,124 @@ export struct ExpenseEditor {
     return options;
   }
 
+  private optionSheetTitleBarContent(): TitleBarContentOptions {
+    const menuItems: HdsNavigationMenuItemOptions[] = [];
+    if (this.optionKind === 1 || this.optionKind === 2) {
+      menuItems.push({
+        content: {
+          icon: $r('app.media.lucide_plus1'), label: $r('app.string.editor_91'),
+          componentId: EXPENSE_OPTION_MANAGE_ID,
+          isEnabled: !this.saving && !this.mapBusy && !this.attachmentBusy,
+          action: (): void => { this.openManagement('accounts'); }
+        }
+      });
+    }
+    menuItems.push({
+      content: {
+        icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+        action: (): void => { this.showOptions = false; }
+      }
+    });
+    return {
+      title: { mainTitle: this.optionKind === 3 ? $r('app.string.editor_89') : this.optionKind === 0 ?
+        (this.activeCategories().find((item: ExpenseCategory) => item.id === this.parentId)?.name || $r('app.string.editor_90')) :
+        (this.isTransfer ? (this.optionKind === 2 ? $r('app.string.detail_10') : $r('app.string.detail_9')) :
+        this.isIncome ? $r('app.string.editor_80') : $r('app.string.editor_81')) },
+      menu: { value: menuItems },
+      divider: { showType: DividerShowType.OFF }
+    };
+  }
   @Builder
   private optionSheet() {
-    Column({ space: 12 }) {
-      Row({ space: 8 }) {
-        Text(this.optionKind === 3 ? $r('app.string.editor_89') : this.optionKind === 0 ? (this.activeCategories().find((item: ExpenseCategory) => item.id === this.parentId)?.name || $r('app.string.editor_90')) : (this.isTransfer ? (this.optionKind === 2 ? $r('app.string.detail_10') : $r('app.string.detail_9')) : this.isIncome ? $r('app.string.editor_80') : $r('app.string.editor_81')))
-          .fontSize('20fp').fontWeight(this.optionKind === 0 ? FontWeight.Bold : FontWeight.Medium)
-          .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        if (this.optionKind === 1 || this.optionKind === 2) {
-          Button({ type: ButtonType.Capsule }) {
-            Row({ space: 6 }) {
-              Image($r('app.media.lucide_plus1')).width(16).height(16).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
-              Text($r('app.string.editor_91')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_emphasize'))
-            }
-          }.height(36).padding({ left: 8, right: 8 })
-            .backgroundColor(Color.Transparent).enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)
-            .id(EXPENSE_OPTION_MANAGE_ID).onClick(() => { this.openManagement('accounts'); })
-        }
-      }.width('100%').constraintSize({ minHeight: this.optionKind !== 0 ? 40 : 0 })
-        .alignItems(VerticalAlign.Center)
-        .padding({ right: this.optionKind !== 0 ? 48 : this.optionKind === 0 ? 0 : 40 })
-      if (this.optionKind === 3) {
-        Scroll() {
-          Column({ space: 8 }) {
-            ForEach(TRANSFER_PURPOSES, (item: TransferPurpose) => {
-              Button({ type: ButtonType.Normal }) {
-                Row({ space: 12 }) {
-                  Text(transferPurposeLabel(item.key)).fontSize('14fp')
-                    .fontWeight(this.transferPurpose === item.key ? FontWeight.Medium : FontWeight.Regular)
-                    .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
-                  if (this.transferPurpose === item.key) {
-                    Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand')).draggable(false)
-                  }
-                }.width('100%')
-              }.height(52).width('100%').padding({ left: 16, right: 16 }).borderRadius(12)
-                .backgroundColor(this.transferPurpose === item.key ? $r('app.color.xq_comp_emphasize_tertiary') : Color.Transparent)
-                .accessibilityText(transferPurposeLabel(item.key)).accessibilityDescription(this.transferPurpose === item.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
-                .id('transfer-purpose-option-' + item.key)
-                .onClick(() => {
-                  this.transferPurpose = item.key;
-                  if (!item.repayment) { this.transferCoupon = '0'; this.clearFieldError(ExpenseErrorField.Coupon); }
-                  if (item.repayment && this.accounts.find((account: LedgerAccount) => account.id === this.toAccountId)?.kind !== 'liability') { this.toAccountId = ''; }
-                  this.clearFieldError(ExpenseErrorField.Accounts);
-                  this.showOptions = false;
-                })
-            }, (item: TransferPurpose) => item.key)
-          }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
-        }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-          .id('transfer-purpose-options')
-      } else if (this.optionKind === 0) {
-        Text($r('app.string.editor_92')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-        Scroll() {
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(this.children(), (item: ExpenseCategory) => { this.categoryItem(item) }, (item: ExpenseCategory) => item.id)
-          }.width('100%')
-        }.layoutWeight(1).width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-      } else {
-        Scroll() {
-          Column({ space: 8 }) {
-            if (!this.isTransfer && !this.prepaidMode()) { this.accountOption('', I18nText.get($r('app.string.detail_8'))) }
-            ForEach(this.accountOptions(), (item: LedgerAccount) => {
-              this.accountOption(item.id, item.name)
-            }, (item: LedgerAccount) => item.id)
-            if (this.accountOptions().length === 0) {
+    HdsNavigation() {
+      if (this.optionKind === 1 || this.optionKind === 2) {
+        List({ space: 8, scroller: this.accountOptionScroller }) {
+          if (!this.isTransfer && !this.prepaidMode()) {
+            ListItem() { this.accountOption('', I18nText.get($r('app.string.detail_8'))) }
+          }
+          ForEach(this.accountOptions(), (item: LedgerAccount) => {
+            ListItem() { this.accountOption(item.id, item.name) }
+          }, (item: LedgerAccount) => item.id)
+          if (this.accountOptions().length === 0) {
+            ListItem() {
               Text(this.prepaidMode() ? $r('app.string.editor_93') : this.isTransfer ? $r('app.string.editor_94') : $r('app.string.editor_95'))
                 .fontSize('12fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_secondary'))
                 .padding(12).width('100%')
             }
-          }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
-        }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off)
-          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('expense-account-options')
+          }
+        }.width('100%').height('100%').padding({ left: 16, right: 16 })
+          // Keep cards rendered behind the HDS title bar as they leave the list viewport.
+          .clip(false).cachedCount(3, true)
+          .contentStartOffset(12).contentEndOffset(16 + this.currencyBottomInset)
+          .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+          .id('expense-account-options')
+      } else {
+        Column({ space: 12 }) {
+          if (this.optionKind === 3) {
+            Scroll(this.optionSheetScroller) {
+              Column({ space: 8 }) {
+                ForEach(TRANSFER_PURPOSES, (item: TransferPurpose) => {
+                  Button({ type: ButtonType.Normal }) {
+                    Row({ space: 12 }) {
+                      Text(transferPurposeLabel(item.key)).fontSize('14fp')
+                        .fontWeight(this.transferPurpose === item.key ? FontWeight.Medium : FontWeight.Regular)
+                        .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
+                      if (this.transferPurpose === item.key) {
+                        Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand')).draggable(false)
+                      }
+                    }.width('100%')
+                  }.height(52).width('100%').padding({ left: 16, right: 16 }).borderRadius(12)
+                    .backgroundColor(this.transferPurpose === item.key ? $r('app.color.xq_comp_emphasize_tertiary') : Color.Transparent)
+                    .accessibilityText(transferPurposeLabel(item.key)).accessibilityDescription(this.transferPurpose === item.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
+                    .id('transfer-purpose-option-' + item.key)
+                    .onClick(() => {
+                      this.transferPurpose = item.key;
+                      if (!item.repayment) { this.transferCoupon = '0'; this.clearFieldError(ExpenseErrorField.Coupon); }
+                      if (item.repayment && this.accounts.find((account: LedgerAccount) => account.id === this.toAccountId)?.kind !== 'liability') { this.toAccountId = ''; }
+                      this.clearFieldError(ExpenseErrorField.Accounts);
+                      this.showOptions = false;
+                    })
+                }, (item: TransferPurpose) => item.key)
+              }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
+            }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+              .clip(false).id('transfer-purpose-options')
+          } else if (this.optionKind === 0) {
+            Text($r('app.string.editor_92')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+            Scroll(this.optionSheetScroller) {
+              Flex({ wrap: FlexWrap.Wrap }) {
+                ForEach(this.children(), (item: ExpenseCategory) => { this.categoryItem(item) }, (item: ExpenseCategory) => item.id)
+              }.width('100%')
+            }.layoutWeight(1).width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+          }
+          if (this.optionKind === 0) {
+            Row({ space: 12 }) {
+              Button($r('app.string.editor_51'), { type: ButtonType.Capsule })
+                .height(44).layoutWeight(1).fontSize('14fp').fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+                .enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)
+                .id(EXPENSE_OPTION_MANAGE_ID).onClick(() => { this.openManagement('categories'); })
+              Button($r('app.string.editor_96')).layoutWeight(1).height(44).fontSize('14fp')
+                .backgroundColor($r('app.color.xq_app_surface_page'))
+                .fontColor($r('app.color.xq_font_primary')).onClick(() => { this.showOptions = false; })
+            }.width('100%')
+          }
+        }.width('100%').height('100%')
+          .padding({ left: 16, right: 16, top: 12, bottom: 16 })
+          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }
-      if (this.optionKind === 0) {
-        Row({ space: 12 }) {
-          Button($r('app.string.editor_51'), { type: ButtonType.Capsule })
-            .height(44).layoutWeight(1).fontSize('14fp').fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-            .enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)
-            .id(EXPENSE_OPTION_MANAGE_ID).onClick(() => { this.openManagement('categories'); })
-          Button($r('app.string.editor_96')).layoutWeight(1).height(44).fontSize('14fp')
-            .backgroundColor($r('app.color.xq_app_surface_page'))
-            .fontColor($r('app.color.xq_font_primary')).onClick(() => { this.showOptions = false; })
-        }.width('100%')
-      }
-    }.width('100%').height('100%')
-      .padding({ left: this.optionKind !== 0 ? 16 : 24,
-        right: this.optionKind !== 0 ? 16 : 24,
-        top: this.optionKind !== 0 ? 20 : 24,
-        bottom: this.optionKind !== 0 ? 0 : 24 })
-      .expandSafeArea([SafeAreaType.SYSTEM], this.optionKind !== 0 ? [SafeAreaEdge.BOTTOM] : [])
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: this.optionSheetTitleBarContent(),
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.accountOptionScroller, this.optionSheetScroller])
   }
 
   @Builder

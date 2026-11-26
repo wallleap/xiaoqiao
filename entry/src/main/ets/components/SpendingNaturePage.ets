@@ -1,5 +1,5 @@
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, HdsColorPicker } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, HdsColorPicker, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { util } from '@kit.ArkTS';
 import { ApiInfo } from '../utils/ApiInfo';
@@ -45,6 +45,7 @@ export struct SpendingNaturePage {
   @State private busy: boolean = false;
   @State private error: string = '';
   private readonly scroller: Scroller = new Scroller();
+  private readonly editorScroller: Scroller = new Scroller();
 
   aboutToAppear(): void { this.applyArchiveMaterial(); this.load(); }
 
@@ -146,7 +147,7 @@ export struct SpendingNaturePage {
   }
 
   private sheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: 540, showClose: true };
+    const options: SheetOptions = { height: 540, showClose: false };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
@@ -239,10 +240,9 @@ export struct SpendingNaturePage {
 
   @Builder
   private editorSheet() {
-    Column({ space: 12 }) {
-      Text(this.editing === undefined ? $r('app.string.nature_18') : $r('app.string.nature_19')).fontSize('20fp').fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ right: 40 })
-      Scroll() {
+    HdsNavigation() {
+      Column({ space: 12 }) {
+        Scroll(this.editorScroller) {
         Column({ space: 16 }) {
           Row({ space: 12 }) {
             InlineFieldLabel({ label: I18nText.get($r('app.string.catmgmt_26')) })
@@ -305,16 +305,39 @@ export struct SpendingNaturePage {
             Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
           }
         }.width('100%')
-      }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-      Row({ space: 12 }) {
-        Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44).fontSize('14fp')
-          .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-          .enabled(!this.busy).onClick(() => { this.showEditor = false; })
-        Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44).fontSize('14fp')
-          .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
-          .id('spending-nature-save').onClick(() => { this.save(); })
-      }.width('100%')
-    }.padding(24).width('100%').height('100%')
+        }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+        Row({ space: 12 }) {
+          Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44).fontSize('14fp')
+            .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
+            .enabled(!this.busy).onClick(() => { this.showEditor = false; })
+          Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44).fontSize('14fp')
+            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
+            .id('spending-nature-save').onClick(() => { this.save(); })
+        }.width('100%')
+      }.padding({ left: 16, right: 16, top: 12, bottom: 16 }).width('100%').height('100%')
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: this.editing === undefined ? $r('app.string.nature_18') : $r('app.string.nature_19') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showEditor = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.editorScroller])
   }
 
   build() {

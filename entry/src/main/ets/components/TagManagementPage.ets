@@ -1,4 +1,4 @@
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, HdsColorPicker } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, HdsColorPicker, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { util } from '@kit.ArkTS';
 import { ApiInfo } from '../utils/ApiInfo';
@@ -26,6 +26,7 @@ export struct TagManagementPage {
   @State private busy: boolean = false;
   @State private error: string = '';
   private readonly scroller: Scroller = new Scroller();
+  private readonly editorScroller: Scroller = new Scroller();
 
   aboutToAppear(): void { this.load(); }
 
@@ -108,7 +109,7 @@ export struct TagManagementPage {
   }
 
   private sheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: 440, showClose: true };
+    const options: SheetOptions = { height: 440, showClose: false };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
@@ -131,66 +132,91 @@ export struct TagManagementPage {
 
   @Builder
   private editorSheet() {
-    Column({ space: 16 }) {
-      Text(this.editing === undefined ? $r('app.string.tag_8') : $r('app.string.tag_9')).fontSize('20fp').fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ right: 40 })
-      Row({ space: 12 }) {
-        InlineFieldLabel({ label: I18nText.get($r('app.string.tag_10')) })
-        TextInput({ text: this.name, placeholder: $r('app.string.tag_11') }).layoutWeight(1).fontSize('14fp').height(48).maxLength(20)
-          .fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
-          .placeholderColor($r('app.color.xq_font_tertiary')).padding({ left: 14, right: 14 })
-          .caretColor($r('app.color.xq_brand')).borderRadius(12).backgroundColor($r('app.color.xq_exchange_form_field_background'))
-          .border({ width: 1, color: this.nameFocused ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
-          .onFocus(() => { this.nameFocused = true; }).onBlur(() => { this.nameFocused = false; })
-          .id('tag-name').onChange((value: string) => { this.name = value; this.error = ''; })
-      }.width('100%').alignItems(VerticalAlign.Center)
-      Text($r('app.string.nature_21')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      Flex({ wrap: FlexWrap.Wrap }) {
-        if (ApiInfo.isLightSenseApiAvailable()) {
-          if (this.nativeColorPickerAvailable()) {
-            Stack({ alignContent: Alignment.Center }) {
-              HdsColorPicker({ initialColor: isCustomTagColor(this.colorKey) ? this.colorKey : '#FF5425',
-                onColorSelected: (color: string) => { this.acceptPickedColor(color); } })
-                .width(24).height(24).accessibilityText($r('app.string.tag_12')).id('tag-custom-color')
-            }.width(44).height(44).margin({ right: 8, bottom: 8 })
-          }
-        }
-        ForEach(TAG_COLORS, (color: string) => {
-          Button({ type: ButtonType.Circle }) {
-            Stack() {
-              // @SuppressWarnings compatibility
-              Circle().width(24).height(24).fill(tagTextColor(color))
-              if (this.colorKey === color) {
-                Image($r('app.media.lucide_check1')).width(16).height(16).fillColor($r('app.color.xq_font_primary')).draggable(false)
+    HdsNavigation() {
+      Scroll(this.editorScroller) {
+        Column({ space: 16 }) {
+          Row({ space: 12 }) {
+            InlineFieldLabel({ label: I18nText.get($r('app.string.tag_10')) })
+            TextInput({ text: this.name, placeholder: $r('app.string.tag_11') }).layoutWeight(1).fontSize('14fp').height(48).maxLength(20)
+              .fontColor($r('app.color.xq_font_primary')).placeholderFont({ size: '14fp' })
+              .placeholderColor($r('app.color.xq_font_tertiary')).padding({ left: 14, right: 14 })
+              .caretColor($r('app.color.xq_brand')).borderRadius(12).backgroundColor($r('app.color.xq_exchange_form_field_background'))
+              .border({ width: 1, color: this.nameFocused ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })
+              .onFocus(() => { this.nameFocused = true; }).onBlur(() => { this.nameFocused = false; })
+              .id('tag-name').onChange((value: string) => { this.name = value; this.error = ''; })
+          }.width('100%').alignItems(VerticalAlign.Center)
+          Text($r('app.string.nature_21')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+          Flex({ wrap: FlexWrap.Wrap }) {
+            if (ApiInfo.isLightSenseApiAvailable()) {
+              if (this.nativeColorPickerAvailable()) {
+                Stack({ alignContent: Alignment.Center }) {
+                  HdsColorPicker({ initialColor: isCustomTagColor(this.colorKey) ? this.colorKey : '#FF5425',
+                    onColorSelected: (color: string) => { this.acceptPickedColor(color); } })
+                    .width(24).height(24).accessibilityText($r('app.string.tag_12')).id('tag-custom-color')
+                }.width(44).height(44).margin({ right: 8, bottom: 8 })
               }
-            }.width(36).height(36).borderRadius(18)
-              .backgroundColor(this.colorKey === color ? tagBackground(color) : Color.Transparent)
-          }.width(44).height(44).padding(0).backgroundColor(Color.Transparent)
-            .margin({ right: 8, bottom: 8 }).id('tag-color-' + color)
-            .accessibilityText(I18nText.get($r('app.string.tag_13')) + (TAG_COLORS.indexOf(color) + 1))
-            .accessibilityDescription(this.colorKey === color ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
-            .onClick(() => { this.colorKey = color; })
-        }, (color: string) => color)
-      }.width('100%')
-      if (!this.nativeColorPickerAvailable()) {
-        TextInput({ text: isCustomTagColor(this.colorKey) ? this.colorKey : '', placeholder: $r('app.string.tag_14') })
-          .width('100%').height(48).maxLength(7).fontSize('14fp').placeholderFont({ size: '14fp' }).padding({ left: 14, right: 14 }).borderRadius(12)
-          .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-          .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
-          .onChange((value: string) => { if (isCustomTagColor(value)) { this.acceptPickedColor(value); } })
-      }
-      if (this.error.length > 0) {
-        Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
-      }
-      Row({ space: 12 }) {
-        Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
-          .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-          .enabled(!this.busy).onClick(() => { this.showEditor = false; })
-        Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
-          .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
-          .id('tag-save').onClick(() => { this.save(); })
-      }.width('100%')
-    }.padding(24).width('100%').height('100%')
+            }
+            ForEach(TAG_COLORS, (color: string) => {
+              Button({ type: ButtonType.Circle }) {
+                Stack() {
+                  // @SuppressWarnings compatibility
+                  Circle().width(24).height(24).fill(tagTextColor(color))
+                  if (this.colorKey === color) {
+                    Image($r('app.media.lucide_check1')).width(16).height(16).fillColor($r('app.color.xq_font_primary')).draggable(false)
+                  }
+                }.width(36).height(36).borderRadius(18)
+                  .backgroundColor(this.colorKey === color ? tagBackground(color) : Color.Transparent)
+              }.width(44).height(44).padding(0).backgroundColor(Color.Transparent)
+                .margin({ right: 8, bottom: 8 }).id('tag-color-' + color)
+                .accessibilityText(I18nText.get($r('app.string.tag_13')) + (TAG_COLORS.indexOf(color) + 1))
+                .accessibilityDescription(this.colorKey === color ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
+                .onClick(() => { this.colorKey = color; })
+            }, (color: string) => color)
+          }.width('100%')
+          if (!this.nativeColorPickerAvailable()) {
+            TextInput({ text: isCustomTagColor(this.colorKey) ? this.colorKey : '', placeholder: $r('app.string.tag_14') })
+              .width('100%').height(48).maxLength(7).fontSize('14fp').placeholderFont({ size: '14fp' }).padding({ left: 14, right: 14 }).borderRadius(12)
+              .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+              .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
+              .onChange((value: string) => { if (isCustomTagColor(value)) { this.acceptPickedColor(value); } })
+          }
+          if (this.error.length > 0) {
+            Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+          }
+          Row({ space: 12 }) {
+            Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+              .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
+              .enabled(!this.busy).onClick(() => { this.showEditor = false; })
+            Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+              .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
+              .id('tag-save').onClick(() => { this.save(); })
+          }.width('100%')
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 })
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: this.editing === undefined ? $r('app.string.tag_8') : $r('app.string.tag_9') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showEditor = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.editorScroller])
   }
 
   build() {

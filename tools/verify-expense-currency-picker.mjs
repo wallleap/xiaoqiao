@@ -7,15 +7,25 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
 const base = path.resolve(import.meta.dirname, '../entry/src/main/ets');
+const strings = JSON.parse(fs.readFileSync(path.resolve(base, '../resources/base/element/string.json'), 'utf8')).string;
+const localizedStrings = new Map(strings.map(({ name, value }) => [name, value]));
+const resource = key => ({ id: key.replace('app.string.', '') });
 const cache = new Map();
 function load(file) {
   file = path.resolve(file);
   if (cache.has(file)) return cache.get(file).exports;
   const module = { exports: {} }; cache.set(file, module);
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
-  vm.runInThisContext(`(function(require,module,exports){${code}\n})`, { filename: file })(id => { assert(id.startsWith('.')); return load(path.resolve(path.dirname(file), id + '.ets')); }, module, module.exports);
+  const resolve = id => {
+    if (id === '@kit.LocalizationKit') return { i18n: { System: { getAppPreferredLanguage: () => 'zh-Hans' } } };
+    assert(id.startsWith('.'));
+    return load(path.resolve(path.dirname(file), id + '.ets'));
+  };
+  vm.runInThisContext(`(function(require,module,exports,$r){${code}\n})`, { filename: file })(resolve, module, module.exports, resource);
   return module.exports;
 }
+const { I18nText } = load(base + '/utils/I18nText.ets');
+I18nText.initialize({ resourceManager: { getStringSync: id => localizedStrings.get(id) } });
 const { prepareCurrencySwitch } = load(base + '/presentation/ledger/CurrencySwitchDraft.ets');
 const { currencyUnit, currencyDefinition } = load(base + '/core/money/Currencies.ets');
 const { enabledCurrencies, currencyProfiles, currencySettings, installCurrencySettings } = load(base + '/core/money/CurrencySettings.ets');
@@ -44,7 +54,7 @@ const service = { quote: async (from, to, date) => ({ from, to, rate: from === t
 const { ExpenseAmountInput } = load(base + '/presentation/ledger/ExpenseAmountInput.ets');
 const { Money } = load(base + '/core/money/Money.ets');
 const { ExchangeRate } = load(base + '/core/money/ExchangeRate.ets');
-const context = { Money, ExchangeRate, currencyDefinition, OfficialExchangeRates: service, ExpenseAmountInput, ExpenseErrorField: { Amount: 'amount', Category: 'category', Save: 'save' }, exports: {}, prepareCurrencySwitch, currencyUnit, enabledCurrencies, $r: x => x, SheetKeyboardAvoidMode: { TRANSLATE_AND_RESIZE: 'resize' } };
+const context = { Money, ExchangeRate, currencyDefinition, OfficialExchangeRates: service, ExpenseAmountInput, ExpenseErrorField: { Amount: 'amount', Category: 'category', Save: 'save' }, exports: {}, prepareCurrencySwitch, currencyUnit, enabledCurrencies, I18nText, $r: resource, ApiInfo: { isLightSenseApiAvailable: () => false }, SheetKeyboardAvoidMode: { TRANSLATE_AND_RESIZE: 'resize' } };
 vm.runInNewContext(code, context);
 function editor(extra = {}) {
   const page = new context.exports.Editor();
@@ -78,6 +88,7 @@ let stopped = 0, cleared = 0, focused = 0;
 p.amountController = { stopEditing() { stopped++; } };
 p.getUIContext = () => ({ getFocusController: () => ({ clearFocus() { cleared++; }, requestFocus() { focused++; } }) });
 let release; p.loadCurrencyMaterial = () => new Promise(resolve => { release = resolve; }); p.measureCurrencyBottomInset = async () => {};
+p.loadCurrencyRateHints = () => {};
 const opening = p.selectCurrency(); assert.equal(stopped, 1); assert.equal(cleared, 1); assert.equal(p.keyboardVisible, false);
 p.focusAmount(); assert.equal(focused, 0); await p.selectCurrency(); assert.equal(stopped, 1);
 release(); await opening; assert.equal(p.showCurrencyPicker, true); p.focusAmount(); assert.equal(focused, 0);
@@ -86,10 +97,27 @@ p.preparingCurrencyMaterial = undefined; const closing = p.selectCurrency(); p.a
 assert.equal(p.showCurrencyPicker, false); assert.equal(p.openingCurrencyPicker, false);
 assert.equal(p.currencySheetOptions().height, '75%');
 const picker = source.slice(source.indexOf('private currencyPicker()'), source.indexOf('private async prepareSaveRates()'));
+const searchBar = source.slice(source.indexOf('private currencyPickerSearchBar()'), source.indexOf('private currencyPicker()'));
+assert.match(searchBar, /SearchField\([\s\S]*material: this\.chipMaterial/);
+assert.match(picker, /bottomBuilder: \{ builder: \(\): void => \{ this\.currencyPickerSearchBar\(\); \}, height: 60, showType: BottomBuilderShowType\.DIRECTLY_SHOW/);
+assert.match(picker, /scrollEffectType: ScrollEffectType\.IMMERSIVE_GRADIENT_BLUR/);
+assert.match(picker, /HdsNavigation\(\) \{\s*List\(\{ space: 8, scroller: this\.currencyPickerScroller \}\)/);
+assert.match(picker, /\.clip\(false\)\.cachedCount\(3, true\)/);
+assert.match(picker, /\.contentStartOffset\(12\)\.contentEndOffset\(16 \+ this\.currencyBottomInset\)/);
+assert.match(picker, /\.bindToScrollable\(\[this\.currencyPickerScroller\]\)/);
 assert.match(picker, /edgeEffect\(EdgeEffect.Spring, \{ alwaysEnabled: true \}\)/);
 assert.match(picker, /stateEffect: true/); assert.match(picker, /currency\.code\)\.onClick/);
 assert.match(source, /this\.currencySheetMaterial = this\.sheetMaterial;/);
 assert(!source.includes('stopPropagation'));
+
+const optionSheet = source.slice(source.indexOf('private optionSheet()'), source.indexOf('private resumeAmountButton()'));
+const accountList = optionSheet.slice(0, optionSheet.indexOf(".id('expense-account-options')"));
+assert.match(accountList, /HdsNavigation\(\) \{\s*if \(this\.optionKind === 1 \|\| this\.optionKind === 2\) \{\s*List\(\{ space: 8, scroller: this\.accountOptionScroller \}\)/);
+assert.match(accountList, /ListItem\(\) \{ this\.accountOption\(item\.id, item\.name\) \}/);
+assert.match(accountList, /\.clip\(false\)\.cachedCount\(3, true\)/);
+assert.match(accountList, /\.contentStartOffset\(12\)\.contentEndOffset\(16 \+ this\.currencyBottomInset\)/);
+assert.match(optionSheet, /scrollEffectType: ScrollEffectType\.IMMERSIVE_GRADIENT_BLUR/);
+assert.match(optionSheet, /\.bindToScrollable\(\[this\.accountOptionScroller, this\.optionSheetScroller\]\)/);
 
 // New records fetch shared manual/online rates only when saving; editing preserves the saved snapshot.
 p = editor(); p.currencyCode = 'USD'; p.settlementCode = () => 'EUR'; p.fxDate = () => '2026-11-21';

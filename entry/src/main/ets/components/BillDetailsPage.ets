@@ -3,7 +3,7 @@ import { MonthlyBudget } from '../domain/model/MonthlyBudget';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { LedgerSwipeActions } from './LedgerSwipeActions';
 import { BillCalendarDay, billCalendarDays, billDateKey, trimBillDecimal, compactBillAmount } from '../presentation/ledger/BillCalendar';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerEntry, LedgerKind, DailyTotals, presentEntry, filterEntries, dailyTotals, displayAmount } from '../presentation/ledger/LedgerOverview';
@@ -72,6 +72,7 @@ export struct BillDetailsPage {
   @State private error: string = '';
   private request: number = 0;
   private readonly scroller: Scroller = new Scroller();
+  private readonly rangeSheetScroller: Scroller = new Scroller();
 
   private updateTitleSearch(): void {
     // Search is inside the first ListItem; use its measured end, not a fixed calendar height.
@@ -120,24 +121,49 @@ export struct BillDetailsPage {
   }
   @Builder
   private customRangeSheet() {
-    Column({ space: 20 }) {
-      Text($r('app.string.bill_3')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
-        .width('100%').padding({ right: 48 })
-      DateRangeFields({
-        startLabel: I18nText.get($r('app.string.bill_4')),
-        endLabel: I18nText.get($r('app.string.bill_5')),
-        startText: this.draftStart,
-        endText: this.draftEnd,
-        onPickStart: () => { this.pickRangeDate(true); },
-        onPickEnd: () => { this.pickRangeDate(false); }
+    HdsNavigation() {
+      Scroll(this.rangeSheetScroller) {
+        Column({ space: 20 }) {
+          DateRangeFields({
+            startLabel: I18nText.get($r('app.string.bill_4')),
+            endLabel: I18nText.get($r('app.string.bill_5')),
+            startText: this.draftStart,
+            endText: this.draftEnd,
+            onPickStart: () => { this.pickRangeDate(true); },
+            onPickEnd: () => { this.pickRangeDate(false); }
+          })
+          Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(48)
+            .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
+            .onClick(() => {
+              this.flowPeriod = currentRange('custom', new Date(), this.draftStart, this.draftEnd);
+              this.flowRange = 4; this.showRangeSheet = false; this.resetFlow();
+            })
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.bill_3') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showRangeSheet = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
       })
-      Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(48)
-        .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
-        .onClick(() => {
-          this.flowPeriod = currentRange('custom', new Date(), this.draftStart, this.draftEnd);
-          this.flowRange = 4; this.showRangeSheet = false; this.resetFlow();
-        })
-    }.width('100%').padding({ top: 28, left: 24, right: 24, bottom: 24 }).alignItems(HorizontalAlign.Start)
+      .bindToScrollable([this.rangeSheetScroller])
   }
   private resetFlow(): void {
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 }); this.showTitleSearch = false; this.reload();
@@ -490,7 +516,7 @@ export struct BillDetailsPage {
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-      .bindSheet($$this.showRangeSheet, this.customRangeSheet(), { height: 320, showClose: true,
+      .bindSheet($$this.showRangeSheet, this.customRangeSheet(), { height: 320, showClose: false,
         backgroundColor: $r('app.color.xq_app_surface_page') })
   }
 }

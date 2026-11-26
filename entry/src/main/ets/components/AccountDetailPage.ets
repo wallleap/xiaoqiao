@@ -1,4 +1,4 @@
-import { hdsMaterial, DividerShowType, HdsNavigation, HdsNavigationTitleMode, ScrollEffectType } from '@kit.UIDesignKit';
+import { hdsMaterial, DividerShowType, HdsNavigation, HdsNavigationTitleMode, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { ApiInfo } from '../utils/ApiInfo';
 import { AccountProfile } from '../domain/model/AccountProfile';
@@ -71,6 +71,7 @@ export struct AccountDetailPage {
   private request: number = 0;
   private active: boolean = false;
   private readonly scroller: Scroller = new Scroller();
+  private readonly periodSheetScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     this.active = true;
@@ -675,42 +676,62 @@ export struct AccountDetailPage {
 
   @Builder
   private periodSheet() {
-    Column({ space: 12 }) {
-      Row({ space: 8 }) {
-        SegmentButton({ options: this.pickerOptions, selectedIndexes: $pickerSelection })
-          .layoutWeight(1)
-        Button({ type: ButtonType.Circle }) {
-          Image($r('app.media.lucide_x1')).width(16).height(16).draggable(false)
-            .fillColor($r('app.color.xq_icon_primary'))
-        }.width(34).height(34).padding(0)
-          .backgroundColor($r('app.color.xq_app_surface_card'))
-          .accessibilityText($r('app.string.editor_96'))
-          .onClick(() => { this.showRangeSheet = false; })
-      }.width('100%').height(44)
-      if (this.pickerMode === 'custom') {
-        DateRangeFields({
-          startLabel: I18nText.get($r('app.string.bill_4')),
-          endLabel: I18nText.get($r('app.string.bill_5')),
-          startText: this.draftStart,
-          endText: this.draftEnd,
-          onPickStart: () => { this.pickRangeDate(true); },
-          onPickEnd: () => { this.pickRangeDate(false); }
-        })
-        Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(48)
-          .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
-          .onClick(() => { this.applyCustom(); })
-      } else {
-        this.pickerHeader()
-        if (this.pickerMode === 'week') {
-          this.weekdayRow()
-          this.weekGrid()
-        } else if (this.pickerMode === 'month') {
-          this.monthGrid()
-        } else {
-          this.yearGrid()
+    HdsNavigation() {
+      Scroll(this.periodSheetScroller) {
+        Column({ space: 12 }) {
+          Row({ space: 8 }) {
+            SegmentButton({ options: this.pickerOptions, selectedIndexes: $pickerSelection })
+              .layoutWeight(1)
+          }.width('100%').height(44)
+          if (this.pickerMode === 'custom') {
+            DateRangeFields({
+              startLabel: I18nText.get($r('app.string.bill_4')),
+              endLabel: I18nText.get($r('app.string.bill_5')),
+              startText: this.draftStart,
+              endText: this.draftEnd,
+              onPickStart: () => { this.pickRangeDate(true); },
+              onPickEnd: () => { this.pickRangeDate(false); }
+            })
+            Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(48)
+              .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
+              .onClick(() => { this.applyCustom(); })
+          } else {
+            this.pickerHeader()
+            if (this.pickerMode === 'week') {
+              this.weekdayRow()
+              this.weekGrid()
+            } else if (this.pickerMode === 'month') {
+              this.monthGrid()
+            } else {
+              this.yearGrid()
+            }
+          }
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: '' },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showRangeSheet = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
         }
-      }
-    }.width('100%').padding({ left: 16, right: 16, top: 12 }).alignItems(HorizontalAlign.Start)
+      })
+      .bindToScrollable([this.periodSheetScroller])
   }
 
   build() {

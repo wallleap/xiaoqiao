@@ -7,7 +7,7 @@ import { ExpenseRecoveryController, ExpenseRecoveryPanel, RecoveryMenuAction } f
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerAccount } from '../domain/model/LedgerSnapshot';
 import { EntryLocationMap } from './EntryLocationMap';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { EntryDetail } from '../domain/model/EntryDetail';
@@ -198,29 +198,42 @@ export struct EntryDetailPage {
 
   @Builder
   private attachmentPreview() {
-    Column({ space: 16 }) {
-      Row() {
-        Text($r('app.string.detail_11')).fontSize('20fp').fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.xq_font_primary'))
-        Blank()
-        Button({ type: ButtonType.Circle }) {
-          Image($r('app.media.lucide_x1')).width(20).height(20).draggable(false)
-            .fillColor($r('app.color.xq_icon_primary'))
-        }.width(40).height(40).padding(0).backgroundColor($r('app.color.xq_app_surface_page'))
-          .onClick(() => { this.showAttachmentPreview = false; })
-      }.width('100%')
-      if (this.previewAttachment !== undefined) {
-        if (this.previewFailed) {
-          Text($r('app.string.detail_13'))
-            .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
-        } else {
-          Image('file://' + this.previewAttachment.filePath).width('100%').layoutWeight(1).draggable(false)
-            .objectFit(ImageFit.Contain).backgroundColor($r('app.color.xq_app_surface_page'))
-            .borderRadius(16).id('entry-attachment-preview-image')
-            .onError(() => { this.previewFailed = true; })
+    HdsNavigation() {
+      Column({ space: 16 }) {
+        if (this.previewAttachment !== undefined) {
+          if (this.previewFailed) {
+            Text($r('app.string.detail_13'))
+              .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+          } else {
+            Image('file://' + this.previewAttachment.filePath).width('100%').layoutWeight(1).draggable(false)
+              .objectFit(ImageFit.Contain).backgroundColor($r('app.color.xq_app_surface_page'))
+              .borderRadius(16).id('entry-attachment-preview-image')
+              .onError(() => { this.previewFailed = true; })
+          }
         }
-      }
-    }.width('100%').height('100%').padding(24)
+      }.width('100%').height('100%')
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.detail_11') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showAttachmentPreview = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: false, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
   }
 
   @Builder

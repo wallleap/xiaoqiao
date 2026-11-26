@@ -59,16 +59,19 @@
 
 ## Sheet 中的表单
 
-- 采用已确认的管理币种 Sheet 布局：根容器左右 16 vp、上 20 vp、下 16 vp；表单面板内部 12 vp，因此字段总水平留白通常为 28 vp。不要再叠加一层 16／24 vp。
-- 根内容、Scroll 内容与表单内容顶部对齐。短表单按内容取合理高度，不强制全屏；长列表按可用高度滚动，不能垂直居中在面板中段。
-- 标题最小高度 40 vp，右侧预留系统关闭按钮 48 vp；内部下钻时用 40 vp 热区的 Lucide 左箭头（22 vp），与标题间隔 8 vp，不使用文字“返回”。直接打开的编辑只显示标题及关闭入口。
-- 系统 Sheet 提供外层圆角和关闭控件，内部不再画一套整屏壳。项目当前 Sheet 圆角以 32 vp 顶部圆角为基线，底边贴屏为 0；尊重系统在不同高度和窗口下的原生形态。
+- **标题栏**统一使用 `HdsNavigation`，标题模式设为 `HdsNavigationTitleMode.MODAL`。标题、菜单和关闭入口通过 `titleBar` 配置。关闭使用 `menu` 中的 `sys.symbol.xmark`（`IconStyleMode.SMALL`），`bindSheet` 设置 `showClose: false`。从父页面直接打开时以关闭作为退出入口，Sheet 内部下钻时用 `backIcon` 返回上一级并切换标题。参考 `CurrencyManagerSheet.sheetTitleBarContent`。
+- **顶部渐变模糊**使用 `ScrollEffectType.IMMERSIVE_GRADIENT_BLUR`，搭配 `IMMERSIVE`／`ADAPTIVE` 标题材质。可滚动的 Sheet 启用滚动效果，通过 `bindToScrollable` 绑定实际滚动容器的 `Scroller`。滚动容器使用 `clip(false)`，`List` 和 `Grid` 同时显示适量缓存项，让内容滚入标题栏背后的模糊区。多分支 Sheet 可一并绑定各分支的 `Scroller`。固定尺寸的附件预览用 `enableScrollEffect: false` 直接启用渐变模糊。
+- **搜索栏**放在 `titleBar` 的 `content`（`TitleBarContentOptions`）中的 `bottomBuilder`，设置 `height: 60` 和 `BottomBuilderShowType.DIRECTLY_SHOW`，使搜索栏固定显示。容器左右内边距 16 vp，上下 8 vp。搜索框使用 12 vp 圆角，支持的设备使用原生沉浸光感材质，兼容场景回退到半透明底色和 1 vp 浅描边。按模式出现的搜索栏在对应的标题栏内容配置中挂载。
+- **滚动内容**沿垂直滚动轴的起点对齐，从标题栏下方顶部开始排列。内容不足一屏时，剩余空间留在底部。`Scroll` 使用 `Alignment.Top`，需要同时靠左时用 `Alignment.TopStart`，`List` 和 `Grid` 的首项保持从顶部排列。短表单按内容选择合适的 Sheet 高度，并保留滚动以适应键盘弹出后的可用空间。
+- 内容区左右内边距为 16 vp，标题栏安全区下方留 12 vp。表单面板内部再留 12 vp，字段距 Sheet 左右边缘通常为 28 vp。底部按手势区规范处理。
+- 标题栏右侧动作统一收进 menu，不再在标题栏下方手画 Row{Blank + 文字按钮}。图标动作（新增、管理等）用图标项；纯文字动作（全选／反选等）用文字项：content.type 取 TextStyleMode.NORMAL、icon 传文字资源，menuStyle 用 textColor 着色，普通显示不加沉浸光感底。文字项排在 xmark 左侧，连同 xmark 不超过 menu maxCount（默认 3）。参考 LedgerExportPage.bookSheet。
+- 图标动作需要圆形沉浸光感底时，menuStyle.backgroundColor 取 ImmersiveUtil.iconBackground()；仅文字项与纯关闭图标的 Sheet 不加。参考 ExpenseEditor.optionSheet。
+- 系统 Sheet 提供外层形态。项目当前 Sheet 顶部两个圆角为 32 vp，底部贴屏为 0。标题栏安全区和关闭入口由 HDS 标题栏统一处理。
 - 外层优先使用系统沉浸材质（THICK、applyShadow: true），先准备材质再打开。仅在支持的 API／设备动态加载，不支持时使用主题表面色回退。默认保留系统交互弹性，不把现有 ExchangeSheetMaterial 的历史 interactive: false 写法作为新 Sheet 模板。
-- Sheet 默认保留系统弹性及正常点击反馈，不统一禁用 interactive 或 stateEffect。仅存在长按操作且确认与形变／手势冲突时，才在对应面板或操作区域局部关闭，记录原因。面板形变、拖拽高度与列表边缘回弹是独立行为：列表／Scroll 保留 EdgeEffect.Spring；detents 与 dragBar 按业务高度和拖拽需求决定，不为了取消弹性而一律锁死。既有 Sheet 不在本次文档调整中批量修改。
+- Sheet 默认保留系统弹性及正常点击反馈，不统一禁用 interactive 或 stateEffect。仅存在长按操作且确认与形变／手势冲突时，才在对应面板或操作区域局部关闭，记录原因。面板形变、拖拽高度与列表边缘回弹是独立行为：列表／Scroll 保留 EdgeEffect.Spring；detents 与 dragBar 按业务高度和拖拽需求决定，不为了取消弹性而一律锁死。
 - 底部手势区：Sheet 根内容向底部系统安全区延伸，背景连续覆盖手势条区域；移除根容器固定 bottom padding，把底部留白放到 List.contentEndOffset（基础 16 vp ＋系统手势区实际高度，px 转 vp）。每次打开读取当前窗口 TYPE_NAVIGATION_INDICATOR，读取失败回退为 0 额外高度；不要叠加原来的固定底部 padding。列表保留弹性，最后一项须能滚到手势条上方。非 List 的滚动容器采用等价末尾留白，不能直接套用 List API；旋转／窗口变化时重新读取，避免使用旧尺寸。参考 ExpenseEditor.currencyPicker／measureCurrencyBottomInset；该做法已由用户查看设备效果确认，推广到其它 Sheet 时仍检查各自键盘与安全区。
 - 键盘使用既有避让机制（当前汇率 Sheet 为 TRANSLATE_AND_RESIZE），保证正在输入的字段和操作能滚动到可见范围。
-- Sheet 字段使用半透明背景加浅描边，不全透明；外层面板与字段背景分层，不通过一整块灰蒙蒙的 opacity 实现。
-- Sheet 搜索框沿用表单字段的半透明背景、1 vp 浅描边和 12 vp 圆角，不另叠独立沉浸光感材质；颜色使用 xq_exchange_form_field_background／xq_exchange_form_border。
+- 普通表单字段使用半透明背景和浅描边。外层面板与字段背景分层，透明度只应用于背景层。
 
 以下为当前已实现的 Sheet 色资源，供复用；新增通用 Token 属于另行确认的实现工作，本规范不新增资源配置。
 
@@ -90,11 +93,10 @@
 6. 系统返回与左上角返回调用同一业务处理：编辑 → 列表 → 来源页；忙碌态保护、草稿保留、键盘和 Sheet 层级需同时考虑。当前项目不少子页由 Index 状态显示，并非独立路由，必须同步接入 Index.onBackPress，不能只画一个返回箭头。
 7. HdsSnackBar 显示时接 pressBackCallback，关闭提示后转交当前页面返回逻辑；根页面只关闭提示，不能由提示直接退出应用。参考 Index.notify。
 8. 新增子页面不新增底部主 Tab；是否显示底部操作区沿现有匹配页面规则。主要操作可固定，滚动区必须留足操作区、导航和键盘空间。
-9. Sheet 的整块模糊与 HDS 子页面标题的渐变模糊是两种能力。当前自绘 Row 的 Sheet 标题没有原生独立顶部渐变模糊配置，不宣称已实现，不另造模拟层。
 
 ## 实现参照与验收边界
 
-- 表单及 Sheet：CurrencyManagerSheet、ExchangeRateField、ExchangeRatesPage.baseSheetOptions、presentation/exchange/ExchangeSheetMaterial。
+- 表单及 Sheet：CurrencyManagerSheet（含 Sheet 内下钻 backIcon 范例）、ExchangeRateField、ExchangeRatesPage.baseSheetOptions、presentation/exchange/ExchangeSheetMaterial、Index.bookSheet（HdsNavigation MODAL 模板）。
 - 子页导航：CategoryManagementPage、Index.bookManagementPage；系统返回／提示：Index.onBackPress、Index.notify。
 - 新页面或明确要求的改版按本规范直接实现，无需每页再次询问“是否用 HDS／是否加模糊／是否做只读态”。未授权的数据结构、公共接口、依赖、权限或配置修改仍遵守根目录 AGENTS.md 的确认要求。
 - 改动后按范围执行项目现有验证。检查浅深色、字段焦点／只读／错误、键盘、列表滚动、打开关闭、标题／系统返回及异步完成；未运行设备时明确写“未进行真机视觉与交互验收”，不能用字符串检查宣称原生交互已验证。

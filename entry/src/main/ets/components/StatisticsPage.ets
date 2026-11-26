@@ -2,7 +2,7 @@ import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } f
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
-import { DividerShowType, HdsNavigation, HdsNavigationTitleMode, hdsMaterial, ScrollEffectType } from '@kit.UIDesignKit';
+import { DividerShowType, HdsNavigation, HdsNavigationTitleMode, hdsMaterial, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
@@ -126,6 +126,8 @@ export struct StatisticsPage {
   private rangeStartDay: number = 1;
   private rangeWeekStartDay: number = 1;
   private readonly scroller: Scroller = new Scroller();
+  private readonly customSheetScroller: Scroller = new Scroller();
+  private readonly entriesSheetScroller: Scroller = new Scroller();
   private readonly expenseLineContext: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private readonly incomeLineContext: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private expenseLineReady: boolean = false;
@@ -1045,33 +1047,58 @@ export struct StatisticsPage {
 
   @Builder
   private customSheet() {
-    Column({ space: 18 }) {
-      Text($r('app.string.stat_41')).fontSize('20fp').fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.xq_font_primary')).width('100%')
-      Text($r('app.string.stat_42')).fontSize('12fp')
-        .fontColor($r('app.color.xq_font_secondary')).width('100%')
-      DateRangeFields({
-        startLabel: I18nText.get($r('app.string.bill_4')),
-        endLabel: I18nText.get($r('app.string.bill_5')),
-        startText: this.customStart,
-        endText: this.customEnd,
-        startFieldId: 'statistics-custom-start',
-        endFieldId: 'statistics-custom-end',
-        onPickStart: () => { this.pickCustomDate(true); },
-        onPickEnd: () => { this.pickCustomDate(false); }
+    HdsNavigation() {
+      Scroll(this.customSheetScroller) {
+        Column({ space: 18 }) {
+          Text($r('app.string.stat_42')).fontSize('12fp')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+          DateRangeFields({
+            startLabel: I18nText.get($r('app.string.bill_4')),
+            endLabel: I18nText.get($r('app.string.bill_5')),
+            startText: this.customStart,
+            endText: this.customEnd,
+            startFieldId: 'statistics-custom-start',
+            endFieldId: 'statistics-custom-end',
+            onPickStart: () => { this.pickCustomDate(true); },
+            onPickEnd: () => { this.pickCustomDate(false); }
+          })
+          if (this.customError.length > 0) {
+            Text(this.customError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+          }
+          Row({ space: 12 }) {
+            Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(48)
+              .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
+              .onClick(() => { this.showSheet = false; })
+            Button($r('app.string.stat_43'), { type: ButtonType.Capsule }).layoutWeight(1).height(48)
+              .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).id('statistics-custom-apply')
+              .onClick(() => { this.applyCustomRange(); })
+          }.width('100%')
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 })
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.stat_41') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showSheet = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
       })
-      if (this.customError.length > 0) {
-        Text(this.customError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
-      }
-      Row({ space: 12 }) {
-        Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(48)
-          .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
-          .onClick(() => { this.showSheet = false; })
-        Button($r('app.string.stat_43'), { type: ButtonType.Capsule }).layoutWeight(1).height(48)
-          .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).id('statistics-custom-apply')
-          .onClick(() => { this.applyCustomRange(); })
-      }.width('100%')
-    }.padding(24).width('100%').height('100%')
+      .bindToScrollable([this.customSheetScroller])
   }
 
   @Builder
@@ -1103,37 +1130,73 @@ export struct StatisticsPage {
   }
 
   @Builder
-  private entriesSheet() {
-    Column({ space: 12 }) {
+  private entriesSheetSummary() {
+    Column({ space: 8 }) {
       Row() {
-        Column({ space: 4 }) {
-          Text(this.selectedSheetTitle || $r('app.string.stat_44')).fontSize('20fp').fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.xq_font_primary'))
-          Text(this.periodTitle() + ' · ' + I18nText.get(this.kind === 1 ? $r('app.string.bill_30') : $r('app.string.bill_29')))
-            .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).id('statistics-entries-subtitle')
-        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        Text(this.periodTitle() + ' · ' + I18nText.get(this.kind === 1 ? $r('app.string.bill_30') : $r('app.string.bill_29')))
+          .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).id('statistics-entries-subtitle').layoutWeight(1)
         Text(currencyDefinition(this.currencyId).symbol + this.amount(this.selectedSheetAmount)).fontSize('18fp')
           .fontFamily('XiaoQiaoDINMedium').fontColor(this.transactionColor(this.kind === 1 ? 'income' : 'expense'))
-      }.width('100%').padding({ right: 40 })
+      }.width('100%')
       Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
-      if (this.entriesLoading) {
-        Text($r('app.string.stat_45')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-          .padding(24).width('100%').textAlign(TextAlign.Center)
-      } else if (this.entriesError.length > 0) {
-        Text(this.entriesError).fontSize('14fp').fontColor($r('app.color.xq_warning')).width('100%')
-        Button($r('app.string.map_4')).onClick(() => { this.loadEntries(); })
-      } else {
-        List() {
+    }.width('100%').height(44).padding({ left: 16, right: 16 }).justifyContent(FlexAlign.Center)
+  }
+
+  @Builder
+  private entriesSheet() {
+    HdsNavigation() {
+      List({ scroller: this.entriesSheetScroller }) {
+        if (this.entriesLoading) {
+          ListItem() {
+            Text($r('app.string.stat_45')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+              .padding(24).width('100%').textAlign(TextAlign.Center)
+          }
+        } else if (this.entriesError.length > 0) {
+          ListItem() {
+            Column({ space: 8 }) {
+              Text(this.entriesError).fontSize('14fp').fontColor($r('app.color.xq_warning')).width('100%')
+              Button($r('app.string.map_4'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+                .onClick(() => { this.loadEntries(); })
+            }.width('100%')
+          }
+        } else if (this.entries.length === 0) {
+          ListItem() {
+            Text($r('app.string.stat_46')).fontSize('14fp')
+              .fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24)
+          }
+        } else {
           ForEach(this.entries, (entry: StatisticsEntry) => {
             ListItem() { this.entryRow(entry) }
           }, (entry: StatisticsEntry) => entry.id)
-        }.layoutWeight(1).width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-        if (this.entries.length === 0) {
-          Text($r('app.string.stat_46')).fontSize('14fp')
-            .fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24)
         }
-      }
-    }.padding(24).width('100%').height('100%').id('statistics-entries-sheet')
+      }.width('100%').height('100%').padding({ left: 16, right: 16 })
+        .clip(false).cachedCount(3, true).contentStartOffset(12).contentEndOffset(16)
+        .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('statistics-entries-sheet')
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: this.selectedSheetTitle || $r('app.string.stat_44') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showSheet = false; }
+              }
+            }]
+          },
+          bottomBuilder: { builder: (): void => { this.entriesSheetSummary(); }, height: 44 },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.entriesSheetScroller])
   }
 
   @Builder
@@ -1142,7 +1205,7 @@ export struct StatisticsPage {
   }
 
   private sheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: this.sheetMode === 0 ? 360 : 620, showClose: true,
+    const options: SheetOptions = { height: this.sheetMode === 0 ? 360 : 620, showClose: false,
       onDisappear: () => {
         if (this.rangeSelection[0] !== this.range) { this.rangeSelection = [this.range]; }
       } };

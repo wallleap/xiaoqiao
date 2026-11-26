@@ -1,5 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode, TitleBarContentOptions, HdsNavigationMenuItemOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { CurrencyProfile, CurrencyFlagChoice, ManualCurrencyRate, currencyProfiles, currencySettings,
   BUILTIN_CURRENCY_CODES, configuredFlag, validManualRate } from '../core/money/CurrencySettings';
@@ -18,6 +20,7 @@ export struct CurrencyManagerSheet {
   workspace: LedgerWorkspace | undefined = undefined;
   @Prop baseCode: string = 'CNY';
   initialTarget: string = '';
+  searchMaterial: SystemUiMaterial | undefined = undefined;
   onSaved: (createdCode?: string) => void = () => {};
   onModeChanged: (mode: string) => void = () => {};
   onClose: () => void = () => {};
@@ -39,6 +42,9 @@ export struct CurrencyManagerSheet {
   private original: CurrencyProfile | undefined = undefined;
   private alive: boolean = false;
   private readonly selectionVersions: Map<string, number> = new Map();
+  private readonly listScroller: Scroller = new Scroller();
+  private readonly editorScroller: Scroller = new Scroller();
+  private readonly flagScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     this.alive = true; this.profiles = currencyProfiles();
@@ -220,21 +226,16 @@ export struct CurrencyManagerSheet {
   }
 
   @Builder
-  private back() {
-    if (this.showBack()) {
-      Button({ type: ButtonType.Circle, stateEffect: false }) {
-        Image($r('app.media.lucide_chevron_left1')).width(22).height(22).fillColor($r('app.color.xq_icon_primary')).draggable(false)
-      }.width(40).height(40).padding(0).flexShrink(0).backgroundColor(Color.Transparent).accessibilityText($r('app.string.curr_16'))
-        .enabled(!this.working).onClick(() => { this.setMode(this.mode === 'flags' ? 'edit' : 'list'); this.keyword = ''; this.error = ''; })
-    }
+  private sheetSearchBar() {
+    Row() {
+      SearchField({ value: this.keyword, placeholder: I18nText.get(this.mode === 'list' ? $r('app.string.curr_17') : $r('app.string.curr_42')),
+        material: this.searchMaterial, onChange: (value: string) => { this.keyword = value; } })
+    }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
   }
+
   @Builder
   private management() {
-    SearchField({ value: this.keyword, placeholder: I18nText.get($r('app.string.curr_17')),
-      onChange: (value: string) => { this.keyword = value; } })
-    Button($r('app.string.curr_18')).stateEffect(false).width('100%').height(44).backgroundColor($r('app.color.xq_exchange_currency_card_background'))
-      .fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working).onClick(() => { this.edit(undefined); })
-    List({ space: 8 }) {
+    List({ space: 8, scroller: this.listScroller }) {
       ForEach(this.visibleProfiles(), (profile: CurrencyProfile) => {
         ListItem() {
           Row({ space: 8 }) {
@@ -266,12 +267,13 @@ export struct CurrencyManagerSheet {
         }
       }, (profile: CurrencyProfile) => this.profileKey(profile))
     }.width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      .clip(false).cachedCount(3, true)
       .contentEndOffset(16 + this.bottomInset)
       .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
   }
   @Builder
   private editor() {
-    Scroll() {
+    Scroll(this.editorScroller) {
       Column({ space: 20 }) {
         if (this.mode === 'edit') {
           Row({ space: 12 }) {
@@ -377,25 +379,25 @@ export struct CurrencyManagerSheet {
       }.width('100%').padding(12).justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
         .borderRadius(16).backgroundColor($r('app.color.xq_exchange_form_panel_background'))
     }.width('100%').layoutWeight(1).align(Alignment.TopStart).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-      .padding({ bottom: 16 + this.bottomInset })
+      .clip(false).padding({ bottom: 16 + this.bottomInset })
       .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
   }
   @Builder
   private flagPicker() {
-    SearchField({ value: this.keyword, placeholder: I18nText.get($r('app.string.curr_42')),
-      onChange: (value: string) => { this.keyword = value; } })
-    Button({ type: ButtonType.Normal, stateEffect: false }) {
-      Row({ space: 12 }) {
-        Text(this.code || 'ABC').fontSize('12fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_secondary'))
-          .width(42).height(32).textAlign(TextAlign.Center).borderRadius(6).backgroundColor($r('app.color.xq_exchange_form_field_background'))
-        Text($r('app.string.curr_31')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
-        if (!this.region) { Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_brand')).draggable(false) }
-      }.width('100%')
-    }.width('100%').height(52).padding({ left: 14, right: 14 })
-      .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-      .border({ width: 1, color: !this.region ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-      .onClick(() => { this.region = ''; this.setMode('edit'); this.keyword = ''; }).id('currency-no-flag-choice')
-    Grid() {
+    Grid(this.flagScroller, { regularSize: [1, 1], irregularIndexes: [0] }) {
+      GridItem() {
+        Button({ type: ButtonType.Normal, stateEffect: false }) {
+          Row({ space: 12 }) {
+            Text(this.code || 'ABC').fontSize('12fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_secondary'))
+              .width(42).height(32).textAlign(TextAlign.Center).borderRadius(6).backgroundColor($r('app.color.xq_exchange_form_field_background'))
+            Text($r('app.string.curr_31')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
+            if (!this.region) { Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_brand')).draggable(false) }
+          }.width('100%')
+        }.width('100%').height(52).padding({ left: 14, right: 14 })
+          .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+          .border({ width: 1, color: !this.region ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') }).borderRadius(12)
+          .onClick(() => { this.region = ''; this.setMode('edit'); this.keyword = ''; }).id('currency-no-flag-choice')
+      }
       ForEach(this.flags(), (flag: RegionFlag) => {
         GridItem() {
           Button({ type: ButtonType.Normal, stateEffect: false }) {
@@ -409,22 +411,64 @@ export struct CurrencyManagerSheet {
         }.height(72)
       }, (flag: RegionFlag) => flag.region)
     }.columnsTemplate(gridColumnsTemplate(this.flagColumns)).columnsGap(8).rowsGap(8).width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-      .padding({ bottom: 16 + this.bottomInset })
+      .clip(false).cachedCount(2, true).padding({ bottom: 16 + this.bottomInset })
       .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
       .onAreaChange((_old: Area, area: Area) => { const ui = this.getUIContext(); this.flagColumns = adaptiveColumns(Number(area.width),64,8,8,ui.fp2px(12)/ui.vp2px(12)); })
   }
+  private sheetTitleBarContent(): TitleBarContentOptions {
+    const menuItems: HdsNavigationMenuItemOptions[] = [];
+    if (this.mode === 'list') {
+      menuItems.push({
+        content: {
+          icon: $r('app.media.lucide_plus1'), label: $r('app.string.curr_18'),
+          isEnabled: !this.working,
+          action: (): void => { this.edit(undefined); }
+        }
+      });
+    }
+    menuItems.push({
+      content: {
+        icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+        action: (): void => { this.onClose(); }
+      }
+    });
+    const content: TitleBarContentOptions = {
+      title: { mainTitle: this.title() },
+      menu: { value: menuItems },
+      divider: { showType: DividerShowType.OFF }
+    };
+    if (this.mode === 'list' || this.mode === 'flags') {
+      content.bottomBuilder = { builder: (): void => { this.sheetSearchBar(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW };
+    }
+    if (this.showBack()) {
+      content.backIcon = {
+        label: $r('app.string.curr_16'), isEnabled: !this.working,
+        action: (): void => { this.setMode(this.mode === 'flags' ? 'edit' : 'list'); this.keyword = ''; this.error = ''; }
+      };
+    }
+    return content;
+  }
   build() {
-    Column({ space: 12 }) {
-      Row({ space: 8 }) {
-        this.back()
-        Text(this.title()).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-      }.width('100%').constraintSize({ minHeight: 40 }).alignItems(VerticalAlign.Center).padding({ right: 48 })
-      if (this.error) { Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
-      if (this.mode === 'list') { this.management() }
-      else if (this.mode === 'flags') { this.flagPicker() }
-      else { this.editor() }
-    }.width('100%').height('100%').padding({ left: 16, right: 16, top: 20, bottom: 0 })
-      .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    HdsNavigation() {
+      Column({ space: 12 }) {
+        if (this.error) { Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
+        if (this.mode === 'list') { this.management() }
+        else if (this.mode === 'flags') { this.flagPicker() }
+        else { this.editor() }
+      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 0 })
+        .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: this.sheetTitleBarContent(),
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') }, backIconStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.listScroller, this.editorScroller, this.flagScroller])
   }
 }
