@@ -1691,16 +1691,30 @@ export class LedgerWorkspace {
         }
       } finally { accountRows.close(); }
       const entries: SavedLedgerEntry[] = [];
+      // 汇率快照整月一次取回，避免按账目逐条查询（导入密集月份会放大为数千次查询）。
+      const fxByTransaction: Map<string, Map<string, FxConversion>> = new Map();
+      const fxRows = await db.querySql('SELECT f.transaction_id,f.role,f.rate_decimal,f.rate_source,f.rate_time_ms,f.rounding_mode FROM fx_snapshots f JOIN transactions t ON t.id=f.transaction_id WHERE t.book_id=? AND t.occurred_local_date>=? AND t.occurred_local_date<?',
+        [targetBookId, period.start, period.endExclusive]);
+      try {
+        while (fxRows.goToNextRow()) {
+          const txId = fxRows.getString(0);
+          let roles = fxByTransaction.get(txId);
+          if (roles === undefined) { roles = new Map<string, FxConversion>(); fxByTransaction.set(txId, roles); }
+          roles.set(fxRows.getString(1), { rate: fxRows.getString(2), source: fxRows.getString(3),
+            date: new Date(fxRows.getLong(4)).toISOString().substring(0, 10), actual: fxRows.getString(5) === 'ACTUAL' });
+        }
+      } finally { fxRows.close(); }
       let income: bigint = BigInt(0);
       let expense: bigint = BigInt(0);
       let budgetUsed: bigint = BigInt(0);
-      const rows = await db.querySql("SELECT t.id,t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE c.name END,COALESCE(c.icon_key,'transfer'),COALESCE(a.name,CASE WHEN t.kind='transfer' THEN '' ELSE '不使用账户' END),t.occurred_local_date,t.occurred_at_ms,t.occurred_offset_minutes,t.kind,CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),COALESCE(ai.name,''),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.purpose,'transfer'),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(t.merchant_name_snapshot,mc.name,''),COALESCE(t.address_text,''),COALESCE(m.account_id,d.from_account_id,''),COALESCE(t.merchant_id,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT),COALESCE((SELECT name FROM spending_natures WHERE id=t.spending_nature_id),''),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT),COALESCE((SELECT COALESCE(custom_color,color_token) FROM spending_natures WHERE id=t.spending_nature_id),''),t.currency_id,CAST(t.paid_minor AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT) FROM transactions t LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id LEFT JOIN merchants mc ON mc.id=t.merchant_id WHERE t.book_id=? AND t.posting_state='posted' AND t.deleted_at_ms IS NULL AND (t.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=t.import_batch_id AND b.status='committed')) AND t.kind IN ('expense','income','transfer') AND t.occurred_local_date>=? AND t.occurred_local_date<? ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC", [targetBookId, period.start, period.endExclusive]);
+      const rows = await db.querySql("SELECT t.id,t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE c.name END,COALESCE(c.icon_key,'transfer'),COALESCE(a.name,CASE WHEN t.kind='transfer' THEN '' ELSE '不使用账户' END),t.occurred_local_date,t.occurred_at_ms,t.occurred_offset_minutes,t.kind,CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),COALESCE(ai.name,''),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.purpose,'transfer'),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(t.merchant_name_snapshot,mc.name,''),COALESCE(t.address_text,''),COALESCE(m.account_id,d.from_account_id,''),COALESCE(t.merchant_id,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT),COALESCE((SELECT name FROM spending_natures WHERE id=t.spending_nature_id),''),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT),COALESCE((SELECT COALESCE(custom_color,color_token) FROM spending_natures WHERE id=t.spending_nature_id),''),t.currency_id,CAST(t.paid_minor AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT),CAST(t.book_minor AS TEXT),COALESCE(mm.currency_id,t.currency_id),CAST(COALESCE(abs(mm.delta_minor),t.paid_minor) AS TEXT),COALESCE(d.to_currency_id,t.currency_id),CAST(COALESCE(d.in_minor,t.paid_minor) AS TEXT) FROM transactions t LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements mm ON mm.transaction_id=t.id AND mm.leg=t.kind LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id LEFT JOIN merchants mc ON mc.id=t.merchant_id WHERE t.book_id=? AND t.posting_state='posted' AND t.deleted_at_ms IS NULL AND (t.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=t.import_batch_id AND b.status='committed')) AND t.kind IN ('expense','income','transfer') AND t.occurred_local_date>=? AND t.occurred_local_date<? ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC", [targetBookId, period.start, period.endExclusive]);
       try {
         while (rows.goToNextRow()) {
           const isIncome = rows.getString(8) === 'income';
           const isTransfer = rows.getString(8) === 'transfer';
           const minor = rows.getString(9);
           const feeExpense = isTransfer && rows.getLong(18) === 1 ? rows.getString(34) : '0';
+          const fxRoles = fxByTransaction.get(rows.getString(0));
           if (isTransfer) { expense += BigInt(feeExpense); if (rows.getLong(19) === 1) { budgetUsed += BigInt(feeExpense); } }
           if (isIncome) { income += BigInt(minor); } else if (!isTransfer) { expense += BigInt(minor); }
           if (!isIncome && !isTransfer && rows.getLong(10) === 1) { budgetUsed += BigInt(minor); }
@@ -1714,7 +1728,13 @@ export class LedgerWorkspace {
             merchant: rows.getString(20), address: rows.getString(21), merchantId: rows.getString(23), reimbursementPending: rows.getString(26) === 'pending', recoveredMinor: rows.getString(27),
             includeInBudget: rows.getLong(10) === 1, spendingNatureName: SeedNames.nature(rows.getString(28)), reimbursedMinor: rows.getString(29), refundedMinor: rows.getString(30), spendingNatureColor: rows.getString(31),
             location: rows.isColumnNull(24) || rows.isColumnNull(25) ? undefined :
-              { latitudeE6: rows.getLong(24), longitudeE6: rows.getLong(25) } });
+              { latitudeE6: rows.getLong(24), longitudeE6: rows.getLong(25) },
+            fx: { bookCurrencyId: bookCurrency.id, currencyId: rows.getString(32), paidMinor: rows.getString(33),
+              grossMinor: rows.getString(11), discountMinor: rows.getString(12), bookMinor: rows.getString(35),
+              accountCurrencyId: rows.getString(36), accountMinor: rows.getString(37),
+              receivedCurrencyId: isTransfer ? rows.getString(38) : undefined, receivedMinor: isTransfer ? rows.getString(39) : undefined,
+              bookFeeMinor: rows.getString(34), bookFx: fxRoles === undefined ? undefined : fxRoles.get('book'),
+              accountFx: fxRoles === undefined ? undefined : fxRoles.get('settlement') } });
         }
       } finally { rows.close(); }
       const receipts = await db.querySql("SELECT r.id,r.transaction_id,r.kind,CAST(r.book_minor AS TEXT),COALESCE(a.name,'不使用账户'),COALESCE(r.account_id,''),r.local_date,r.occurred_at_ms,r.offset_minutes,r.note,c.name,COALESCE(c.icon_key,'other'),COALESCE(r.merchant_name_snapshot,''),COALESCE(r.address_text,''),r.latitude_e6,r.longitude_e6 FROM v_expense_recoveries r LEFT JOIN accounts a ON a.id=r.account_id LEFT JOIN v_historical_categories c ON c.id=r.category_id WHERE r.book_id=? AND r.local_date>=? AND r.local_date<?", [targetBookId, period.start, period.endExclusive]);
@@ -1746,28 +1766,16 @@ export class LedgerWorkspace {
         });
       } } finally { prepaidRows.close(); }
       for (const entry of entries) {
-        if (entry.prepaidId) { continue; }
-        if (entry.recoveryKind) {
-          const recovery = await db.querySql('SELECT transaction_id,currency_id,CAST(amount_minor AS TEXT),CAST(book_minor AS TEXT),account_currency_id,CAST(account_minor AS TEXT),fx_snapshot FROM v_expense_recoveries WHERE id=?', [entry.id]);
-          try { if (recovery.goToFirstRow()) {
-            const original = recovery.getString(2);
-            const parentQuote = await RdbFxSnapshots.read(db,recovery.getString(0),'book');
-            entry.fx = { bookCurrencyId: bookCurrency.id, currencyId: recovery.getString(1), paidMinor: original, grossMinor: original, discountMinor: '0',
-              bookMinor: recovery.getString(3), accountCurrencyId: recovery.getString(4), accountMinor: recovery.getString(5),
-              bookFx: parentQuote === undefined ? undefined : { rate: parentQuote.rate, source: parentQuote.source, date: parentQuote.date, actual: true },
-              accountFx: recovery.getString(6) ? JSON.parse(recovery.getString(6)) as FxConversion : undefined };
-          } } finally { recovery.close(); }
-          continue;
-        }
-        const monetary = await db.querySql("SELECT t.currency_id,CAST(t.paid_minor AS TEXT),CAST(t.book_minor AS TEXT),COALESCE(m.currency_id,t.currency_id),CAST(COALESCE(abs(m.delta_minor),t.paid_minor) AS TEXT),COALESCE(d.to_currency_id,t.currency_id),CAST(COALESCE(d.in_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT) FROM transactions t LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg=t.kind LEFT JOIN v_transfer_details d ON d.transaction_id=t.id WHERE t.id=?", [entry.id]);
-        try {
-          if (monetary.goToFirstRow()) {
-            entry.fx = { bookCurrencyId: bookCurrency.id, currencyId: monetary.getString(0), paidMinor: monetary.getString(1), grossMinor: entry.grossMinor, discountMinor: entry.discountMinor,
-              bookMinor: monetary.getString(2), accountCurrencyId: monetary.getString(3), accountMinor: monetary.getString(4),
-              receivedCurrencyId: entry.transfer ? monetary.getString(5) : undefined, receivedMinor: entry.transfer ? monetary.getString(6) : undefined,
-              bookFeeMinor: monetary.getString(7), bookFx: await RdbFxSnapshots.read(db,entry.id,'book'), accountFx: await RdbFxSnapshots.read(db,entry.id,'settlement') };
-          }
-        } finally { monetary.close(); }
+        if (entry.prepaidId || !entry.recoveryKind) { continue; }
+        const recovery = await db.querySql('SELECT transaction_id,currency_id,CAST(amount_minor AS TEXT),CAST(book_minor AS TEXT),account_currency_id,CAST(account_minor AS TEXT),fx_snapshot FROM v_expense_recoveries WHERE id=?', [entry.id]);
+        try { if (recovery.goToFirstRow()) {
+          const original = recovery.getString(2);
+          const parentQuote = await RdbFxSnapshots.read(db,recovery.getString(0),'book');
+          entry.fx = { bookCurrencyId: bookCurrency.id, currencyId: recovery.getString(1), paidMinor: original, grossMinor: original, discountMinor: '0',
+            bookMinor: recovery.getString(3), accountCurrencyId: recovery.getString(4), accountMinor: recovery.getString(5),
+            bookFx: parentQuote === undefined ? undefined : { rate: parentQuote.rate, source: parentQuote.source, date: parentQuote.date, actual: true },
+            accountFx: recovery.getString(6) ? JSON.parse(recovery.getString(6)) as FxConversion : undefined };
+        } } finally { recovery.close(); }
       }
       entries.sort((a: SavedLedgerEntry, b: SavedLedgerEntry) => b.occurredAtMs - a.occurredAtMs || a.id.localeCompare(b.id));
       const usage = await db.querySql('SELECT CAST(COALESCE(SUM(amount_minor),0) AS TEXT) FROM v_budget_expense_flows WHERE book_id=? AND local_date>=? AND local_date<?', [targetBookId, period.start, period.endExclusive]);
