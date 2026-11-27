@@ -690,6 +690,7 @@ struct Index {
   private spendingNaturePage() {
     SpendingNaturePage({
       workspace: this.workspace,
+      onFeedback: (message: string) => { if (this.showSpendingNatures) { this.notify(message); } },
       onCreated: (id: string) => { if (this.showExpense) { this.expenseCreatedOption = 'natures:' + id; } },
       sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       segmentMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,

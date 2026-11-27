@@ -2068,7 +2068,7 @@
     },
     {
       "name": "editor_56",
-      "value": "No budget categories yet. Create one from the Manage entry in the top right."
+      "value": "No active budget categories. You can still record expenses, or use Manage to add or restore a category."
     },
     {
       "name": "editor_57",
@@ -3804,11 +3804,11 @@
     },
     {
       "name": "nature_24",
-      "value": "Historical entries and budgets are kept."
+      "value": "Historical entries and budgets are kept"
     },
     {
       "name": "nature_25",
-      "value": "Group spending by purpose and allocate monthly budgets."
+      "value": "Group spending by purpose and allocate monthly budgets"
     },
     {
       "name": "nature_26",
@@ -3816,11 +3816,35 @@
     },
     {
       "name": "nature_27",
-      "value": "No active budget categories"
+      "value": "No active budget categories. You can still record expenses and include them in your overall budget."
     },
     {
       "name": "nature_28",
       "value": "New custom budget category"
+    },
+    {
+      "name": "nature_delete_title",
+      "value": "Delete “%1$s”?"
+    },
+    {
+      "name": "nature_delete_confirm",
+      "value": "Once deleted, this category can’t be restored from Archived"
+    },
+    {
+      "name": "nature_delete_has_transactions",
+      "value": "This category is still linked to transactions and remains archived"
+    },
+    {
+      "name": "nature_delete_has_budget",
+      "value": "This category still has a monthly budget allocation and remains archived"
+    },
+    {
+      "name": "nature_delete_has_prepaid",
+      "value": "This category is still linked to prepaid records and remains archived"
+    },
+    {
+      "name": "nature_delete_failed",
+      "value": "Couldn’t delete the budget category. Try again"
     },
     {
       "name": "stat_1",

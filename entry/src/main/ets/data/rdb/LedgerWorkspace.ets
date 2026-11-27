@@ -345,12 +345,33 @@ export class LedgerWorkspace {
   async archiveSpendingNature(id: string, revision: number, archived: boolean): Promise<void> {
     if (!Number.isSafeInteger(revision) || revision < 1 || revision >= Number.MAX_SAFE_INTEGER) { throw new Error('INVALID_EXPECTED_REVISION'); }
     await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      if (archived) {
-        const other = await db.querySql('SELECT id FROM spending_natures WHERE id<>? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL LIMIT 1', [id]);
-        try { if (!other.goToFirstRow()) { throw new Error('LAST_ACTIVE_SPENDING_NATURE'); } } finally { other.close(); }
-      }
       const changed = await db.update({ archived_at_ms: archived ? Date.now() : null, updated_at_ms: Date.now(), revision: revision + 1 },
         new relationalStore.RdbPredicates('spending_natures').equalTo('id', id).equalTo('revision', revision).isNull('deleted_at_ms'));
+      if (changed !== 1) { throw new Error('SPENDING_NATURE_CHANGED'); }
+    });
+  }
+
+  async deleteSpendingNature(id: string, revision: number): Promise<void> {
+    if (!id || !Number.isSafeInteger(revision) || revision < 1 || revision >= Number.MAX_SAFE_INTEGER) {
+      throw new Error('INVALID_EXPECTED_REVISION');
+    }
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const blockers = await db.querySql('SELECT n.built_in,n.archived_at_ms,' +
+        'EXISTS(SELECT 1 FROM transactions t WHERE t.spending_nature_id=n.id),' +
+        'EXISTS(SELECT 1 FROM budget_nature_lines l WHERE l.spending_nature_id=n.id),' +
+        "EXISTS(SELECT 1 FROM prepaid_events e WHERE json_extract(CASE WHEN json_valid(e.quote_json) THEN e.quote_json ELSE '{}' END,'$.entry.spendingNatureId')=n.id) " +
+        'FROM spending_natures n WHERE n.id=? AND n.revision=? AND n.deleted_at_ms IS NULL', [id, revision]);
+      try {
+        if (!blockers.goToFirstRow()) { throw new Error('SPENDING_NATURE_CHANGED'); }
+        if (blockers.getLong(0) !== 0 || blockers.isColumnNull(1)) { throw new Error('SPENDING_NATURE_DELETE_UNAVAILABLE'); }
+        if (blockers.getLong(2) === 1) { throw new Error('SPENDING_NATURE_HAS_TRANSACTIONS'); }
+        if (blockers.getLong(3) === 1) { throw new Error('SPENDING_NATURE_HAS_BUDGET'); }
+        if (blockers.getLong(4) === 1) { throw new Error('SPENDING_NATURE_HAS_PREPAID'); }
+      } finally { blockers.close(); }
+      const now = Date.now();
+      const changed = await db.update({ deleted_at_ms: now, updated_at_ms: now, revision: revision + 1 },
+        new relationalStore.RdbPredicates('spending_natures').equalTo('id', id).equalTo('revision', revision)
+          .equalTo('built_in', 0).isNotNull('archived_at_ms').isNull('deleted_at_ms'));
       if (changed !== 1) { throw new Error('SPENDING_NATURE_CHANGED'); }
     });
   }

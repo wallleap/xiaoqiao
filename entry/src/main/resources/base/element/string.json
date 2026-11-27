@@ -2068,7 +2068,7 @@
     },
     {
       "name": "editor_56",
-      "value": "暂无预算分类，可通过右上角管理入口新建。"
+      "value": "暂无使用中的预算分类。仍可正常记账，也可在管理中新增或恢复分类。"
     },
     {
       "name": "editor_57",
@@ -3804,11 +3804,11 @@
     },
     {
       "name": "nature_24",
-      "value": "历史账目和预算会保留。"
+      "value": "历史账目和预算会保留"
     },
     {
       "name": "nature_25",
-      "value": "按支出目的分类，用于分配月度预算。"
+      "value": "按支出目的分类，用于分配月度预算"
     },
     {
       "name": "nature_26",
@@ -3816,11 +3816,35 @@
     },
     {
       "name": "nature_27",
-      "value": "暂无使用中的预算分类"
+      "value": "暂无使用中的预算分类。仍可记账，并按「计入预算」设置计入总预算。"
     },
     {
       "name": "nature_28",
       "value": "新增自定义预算分类"
+    },
+    {
+      "name": "nature_delete_title",
+      "value": "删除「%1$s」？"
+    },
+    {
+      "name": "nature_delete_confirm",
+      "value": "删除后无法从「已归档」恢复"
+    },
+    {
+      "name": "nature_delete_has_transactions",
+      "value": "此分类仍有关联账单，已保留在归档中"
+    },
+    {
+      "name": "nature_delete_has_budget",
+      "value": "此分类仍有月度分类额度，已保留在归档中"
+    },
+    {
+      "name": "nature_delete_has_prepaid",
+      "value": "此分类仍有关联预付款记录，已保留在归档中"
+    },
+    {
+      "name": "nature_delete_failed",
+      "value": "无法删除预算分类，请重试"
     },
     {
       "name": "stat_1",

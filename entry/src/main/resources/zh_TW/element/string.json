@@ -2068,7 +2068,7 @@
     },
     {
       "name": "editor_56",
-      "value": "暫無預算分類，可透過右上角管理入口新建。"
+      "value": "暫無使用中的預算分類。仍可正常記帳，也可在管理中新增或恢復分類。"
     },
     {
       "name": "editor_57",
@@ -3804,11 +3804,11 @@
     },
     {
       "name": "nature_24",
-      "value": "歷史帳目和預算會保留。"
+      "value": "歷史帳目和預算會保留"
     },
     {
       "name": "nature_25",
-      "value": "按支出目的分類，用於分配月度預算。"
+      "value": "按支出目的分類，用於分配月度預算"
     },
     {
       "name": "nature_26",
@@ -3816,11 +3816,35 @@
     },
     {
       "name": "nature_27",
-      "value": "暫無使用中的預算分類"
+      "value": "暫無使用中的預算分類。仍可記帳，並依「計入預算」設定計入總預算。"
     },
     {
       "name": "nature_28",
       "value": "新增自定義預算分類"
+    },
+    {
+      "name": "nature_delete_title",
+      "value": "刪除「%1$s」？"
+    },
+    {
+      "name": "nature_delete_confirm",
+      "value": "刪除後無法從「已歸檔」恢復"
+    },
+    {
+      "name": "nature_delete_has_transactions",
+      "value": "此分類仍有關聯帳目，已保留在歸檔中"
+    },
+    {
+      "name": "nature_delete_has_budget",
+      "value": "此分類仍有月度分類額度，已保留在歸檔中"
+    },
+    {
+      "name": "nature_delete_has_prepaid",
+      "value": "此分類仍有關聯預付款紀錄，已保留在歸檔中"
+    },
+    {
+      "name": "nature_delete_failed",
+      "value": "無法刪除預算分類，請重試"
     },
     {
       "name": "stat_1",

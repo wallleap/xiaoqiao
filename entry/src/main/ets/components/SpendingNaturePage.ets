@@ -1,9 +1,11 @@
-import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
+import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem, window } from '@kit.ArkUI';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, HdsColorPicker, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { util } from '@kit.ArkTS';
 import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
+import { Diag } from '../data/Diag';
 import { SPENDING_NATURE_COLORS, SpendingNatureProfile, isCustomNatureColor } from '../domain/model/SpendingNature';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 import { I18nText } from '../utils/I18nText';
@@ -20,6 +22,7 @@ export struct SpendingNaturePage {
   @Prop @Watch('applyArchiveMaterial') segmentMaterial: SystemUiMaterial | undefined = undefined;
   onClose: () => void = () => {};
   onCreated: (id: string) => void = () => {};
+  onFeedback: (message: string) => void = () => {};
   @State private values: SpendingNatureProfile[] = [];
   @State private loading: boolean = true;
   @State private showArchived: boolean = false;
@@ -36,6 +39,7 @@ export struct SpendingNaturePage {
   }
 
   @State private showEditor: boolean = false;
+  @State private editorBottomInset: number = 0;
   @State private editing: SpendingNatureProfile | undefined = undefined;
   @State private name: string = '';
   @State private nameFocused: boolean = false;
@@ -127,28 +131,73 @@ export struct SpendingNaturePage {
     } finally { this.busy = false; }
   }
 
-  private archive(item: SpendingNatureProfile): void {
+  private async archive(item: SpendingNatureProfile): Promise<void> {
     if (this.busy || this.workspace === undefined) { return; }
     const archived = !item.archived;
-    this.getUIContext().getPromptAction().showDialog({
-      title: archived ? $r('app.string.nature_6') : $r('app.string.nature_7'),
-      message: archived ? $r('app.string.nature_8') : $r('app.string.nature_9'),
-      buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') },
-        { text: archived ? $r('app.string.nature_10') : $r('app.string.nature_11'), color: $r('app.color.xq_font_emphasize') }]
-    }).then(async (result) => {
-      if (result.index !== 1 || this.workspace === undefined) { return; }
-      this.busy = true; this.error = '';
-      try {
-        await this.workspace.archiveSpendingNature(item.id, item.revision, archived);
-        this.values = await this.workspace.spendingNatures();
-      } catch (error) {
-        this.error = (error as Error).message === 'LAST_ACTIVE_SPENDING_NATURE' ? I18nText.get($r('app.string.nature_12')) : I18nText.get($r('app.string.nature_13'));
-      } finally { this.busy = false; }
-    }).catch(() => {});
+    try {
+      const result = await this.getUIContext().getPromptAction().showDialog({
+        title: archived ? $r('app.string.nature_6') : $r('app.string.nature_7'),
+        message: archived ? $r('app.string.nature_8') : $r('app.string.nature_9'),
+        buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') },
+          { text: archived ? $r('app.string.nature_10') : $r('app.string.nature_11'), color: $r('app.color.xq_font_emphasize') }]
+      });
+      if (result.index !== 1 || this.busy || this.workspace === undefined) { return; }
+    } catch (error) {
+      Diag.error('SpendingNaturePage.archiveDialog', error);
+      return;
+    }
+    this.busy = true;
+    this.error = '';
+    try {
+      await this.workspace.archiveSpendingNature(item.id, item.revision, archived);
+      this.values = await this.workspace.spendingNatures();
+    } catch (error) {
+      Diag.error('SpendingNaturePage.archive', error);
+      this.onFeedback(I18nText.get($r('app.string.nature_13')));
+    } finally { this.busy = false; }
+  }
+
+  private async remove(item: SpendingNatureProfile): Promise<void> {
+    const workspace = this.workspace;
+    if (this.busy || workspace === undefined || item.builtIn || !item.archived) { return; }
+    this.busy = true;
+    try {
+      const result = await this.getUIContext().getPromptAction().showDialog({
+        title: I18nText.get($r('app.string.nature_delete_title')).replace('%1$s', () => SeedNames.nature(item.name)),
+        message: $r('app.string.nature_delete_confirm'),
+        buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') },
+          { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
+      });
+      if (result.index !== 1) { return; }
+      await workspace.deleteSpendingNature(item.id, item.revision);
+      this.values = this.values.filter((value: SpendingNatureProfile) => value.id !== item.id);
+    } catch (error) {
+      Diag.error('SpendingNaturePage.remove', error);
+      const code = (error as Error).message;
+      this.onFeedback(I18nText.get(
+        code === 'SPENDING_NATURE_HAS_TRANSACTIONS' ? $r('app.string.nature_delete_has_transactions') :
+        code === 'SPENDING_NATURE_HAS_BUDGET' ? $r('app.string.nature_delete_has_budget') :
+        code === 'SPENDING_NATURE_HAS_PREPAID' ? $r('app.string.nature_delete_has_prepaid') :
+        code === 'SPENDING_NATURE_CHANGED' || code === 'SPENDING_NATURE_DELETE_UNAVAILABLE' ? $r('app.string.catmgmt_18') :
+        $r('app.string.nature_delete_failed')));
+    } finally { this.busy = false; }
+  }
+
+  private async measureEditorBottomInset(): Promise<void> {
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      this.editorBottomInset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) {
+      Diag.error('SpendingNaturePage.measureEditorBottomInset', error);
+      this.editorBottomInset = 0;
+    }
   }
 
   private sheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: 540, showClose: false };
+    const options: SheetOptions = { height: 540, showClose: false, onAppear: () => { this.measureEditorBottomInset(); } };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
@@ -164,6 +213,17 @@ export struct SpendingNaturePage {
       if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
     }
     return options;
+  }
+
+  private moreMenu(item: SpendingNatureProfile): MenuElement[] {
+    const menu: MenuElement[] = [
+      { value: $r('app.string.catmgmt_33'), action: () => { if (!this.busy) { this.beginEdit(item); } } },
+      { value: item.archived ? $r('app.string.nature_11') : $r('app.string.nature_10'), action: () => { this.archive(item); } }
+    ];
+    if (item.archived && !item.builtIn) {
+      menu.push({ value: $r('app.string.catmgmt_13'), action: () => { this.remove(item); } });
+    }
+    return menu;
   }
 
   @Builder
@@ -188,10 +248,7 @@ export struct SpendingNaturePage {
           Image($r('app.media.lucide_ellipsis1')).width(20).height(20).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
         }.width(40).height(40).padding(0).backgroundColor(Color.Transparent)
           .enabled(!this.busy).id('spending-nature-more-' + item.id).accessibilityText(SeedNames.nature(item.name) + I18nText.get($r('app.string.nature_15')))
-          .bindMenu([
-            { value: $r('app.string.catmgmt_33'), action: () => { if (!this.busy) { this.beginEdit(item); } } },
-            { value: item.archived ? $r('app.string.nature_11') : $r('app.string.nature_10'), action: () => { this.archive(item); } }
-          ], this.moreMenuOptions())
+          .bindMenu(this.moreMenu(item), this.moreMenuOptions())
       }.width(40).height(40).flexShrink(0)
     }.alignItems(VerticalAlign.Center).padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
       .id('spending-nature-row-' + item.id)
@@ -314,8 +371,14 @@ export struct SpendingNaturePage {
           Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44).fontSize('14fp')
             .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
             .id('spending-nature-save').onClick(() => { this.save(); })
-        }.width('100%')
-      }.padding({ left: 16, right: 16, top: 12, bottom: 16 }).width('100%').height('100%')
+        }.width('100%').margin({ bottom: 16 + this.editorBottomInset })
+      }.padding({ left: 16, right: 16, top: 12, bottom: 0 }).width('100%').height('100%')
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+        .onAreaChange((previous: Area, current: Area) => {
+          if (previous.width !== current.width || previous.height !== current.height) {
+            this.measureEditorBottomInset();
+          }
+        })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
         enableComponentSafeArea: true,
@@ -348,6 +411,7 @@ export struct SpendingNaturePage {
         Column({ space: 16 }) {
           Text(this.showArchived ? $r('app.string.nature_24') : $r('app.string.nature_25'))
             .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            .padding({ left: 8, right: 8 })
           if (this.loading) {
             Text($r('app.string.adjhist_7')).fontSize('14fp').padding(24)
           } else if (this.error.length > 0 && this.values.length === 0) {

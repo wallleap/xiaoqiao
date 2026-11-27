@@ -7,7 +7,7 @@ import { Money } from '../../../main/ets/core/money/Money';
 import { DEFAULT_BOOK_ID } from '../../../main/ets/data/rdb/LedgerDatabase';
 import { LedgerWorkspace } from '../../../main/ets/data/rdb/LedgerWorkspace';
 import { ExpenseCommand } from '../../../main/ets/domain/model/ExpenseRecord';
-import { BudgetNatureLine } from '../../../main/ets/domain/model/SpendingNature';
+import { BudgetNatureLine, SpendingNatureProfile } from '../../../main/ets/domain/model/SpendingNature';
 import { REVIEW_SCHEMA_SHA256, REVIEW_SCHEMA_STATEMENTS } from '../../../main/ets/data/rdb/ReviewSchema';
 import { RdbSession } from '../../../main/ets/data/rdb/RdbSession';
 import { TransferMigration } from '../../../main/ets/data/rdb/TransferMigration';
@@ -107,6 +107,45 @@ export default function budgetNatureTest() {
         expect(snapshot.budgetTotalMinor).assertEqual('200000');
         expect(survival === undefined ? '' : survival.amountMinor).assertEqual('70000');
         expect(growth === undefined ? '' : growth.amountMinor).assertEqual('0');
+      } finally {
+        await LedgerWorkspace.close(name);
+        await relationalStore.deleteRdbStore(host, name);
+      }
+    });
+
+    it('archives_all_natures_and_keeps_total_budget_and_historical_allocations_usable', 0, async () => {
+      const host = await testContext();
+      const name = 'xiaoqiao_app_test_all_natures_archived_' + util.generateRandomUUID() + '.db';
+      try {
+        const workspace = await LedgerWorkspace.open(host, name);
+        await workspace.setMonthlyBudget('2027-03', '1000');
+        await workspace.setBudgetNatureAmount('2027-03', 'nature-survival', '300');
+        await workspace.saveExpense(expense(workspace, 'archived-nature-expense', '75', 'nature-survival'));
+        for (const nature of await workspace.spendingNatures()) {
+          await workspace.archiveSpendingNature(nature.id, nature.revision, true);
+        }
+        expect((await workspace.snapshot('2027-03')).spendingNatures.length).assertEqual(0);
+
+        await workspace.saveExpense(expense(workspace, 'no-active-nature-expense', '25'));
+        const snapshot = await workspace.snapshot('2027-03');
+        expect(snapshot.budgetTotalMinor).assertEqual('100000');
+        expect(snapshot.budgetUsedMinor).assertEqual('10000');
+        expect((await workspace.entryDetail('archived-nature-expense')).spendingNatureId).assertEqual('nature-survival');
+        const line = snapshot.budgetNatureLines.find((value: BudgetNatureLine) => value.natureId === 'nature-survival');
+        expect(line?.archived).assertTrue();
+        expect(line?.amountMinor).assertEqual('30000');
+        expect(line?.usedMinor).assertEqual('7500');
+
+        await workspace.setBudgetNatureAmount('2027-03', 'nature-survival', '200');
+        const updated = (await workspace.snapshot('2027-03')).budgetNatureLines
+          .find((value: BudgetNatureLine) => value.natureId === 'nature-survival');
+        expect(updated?.amountMinor).assertEqual('20000');
+        const archived = (await workspace.spendingNatures())
+          .find((nature: SpendingNatureProfile) => nature.id === 'nature-survival');
+        if (archived !== undefined) {
+          await workspace.archiveSpendingNature(archived.id, archived.revision, false);
+        }
+        expect((await workspace.snapshot('2027-03')).spendingNatures.length).assertEqual(1);
       } finally {
         await LedgerWorkspace.close(name);
         await relationalStore.deleteRdbStore(host, name);
