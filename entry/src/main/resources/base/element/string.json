@@ -1666,7 +1666,11 @@
     },
     {
       "name": "detail_37",
-      "value": "历史导入账目，不改变账户余额"
+      "value": "从%1$s导入"
+    },
+    {
+      "name": "detail_import_from_file",
+      "value": "从文件导入"
     },
     {
       "name": "detail_38",
@@ -1676,6 +1680,8 @@
       "name": "detail_39",
       "value": "备注"
     },
+    { "name": "detail_add_image", "value": "添加图片" },
+    { "name": "detail_image_preview", "value": "图片预览" },
     {
       "name": "detail_40",
       "value": "正在读取账目…"

@@ -56,6 +56,7 @@ export default function entryEditTest() {
         await workspace.saveExpense(command(workspace, 'edit-target', 'account-a', '20', '2'));
         let detail = await workspace.entryDetail('edit-target');
         expect(detail.categoryPath).assertEqual('餐饮 / 午餐');
+        expect(detail.imported).assertFalse();
         expect(detail.revision).assertEqual(1); expect(detail.canEdit).assertTrue();
         await balances(host, name, '-1800', '0');
         workspace = await LedgerWorkspace.open(host, name);
@@ -129,8 +130,10 @@ export default function entryEditTest() {
         const workspace = await LedgerWorkspace.open(host, name);
         const detail = await workspace.entryDetail('imported');
         expect(detail.balanceMode).assertEqual('preserve');
+        expect(detail.imported).assertTrue();
         await workspace.updateExpense(command(workspace, 'imported', 'account-b', '22', '2'), detail.revision);
         expect((await workspace.entryDetail('imported')).balanceMode).assertEqual('preserve');
+        expect((await workspace.entryDetail('imported')).imported).assertTrue();
         expect((await workspace.snapshot('2026-11')).budgetUsedMinor).assertEqual('2000');
         await balances(host, name, '0', '0');
         const verify = await LedgerDatabase.open(host, name);

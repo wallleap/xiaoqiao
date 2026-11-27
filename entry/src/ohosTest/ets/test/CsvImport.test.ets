@@ -177,6 +177,10 @@ export default function csvImportTest() {
         expect(imported.entries.length).assertEqual(4);
         const transfer = imported.entries.find((entry) => entry.note === '还款');
         expect(transfer?.transfer).assertTrue();
+        const transferDetail = await workspace.entryDetail(transfer?.id || '');
+        expect(transferDetail.balanceMode).assertEqual('apply');
+        expect(transferDetail.imported).assertTrue();
+        expect(transferDetail.importSource).assertEqual('alipay');
         expect(transfer?.toAccount).assertEqual('信用卡');
         expect(transfer?.minor).assertEqual('9700');
         expect(transfer?.expenseMinor).assertEqual('200');

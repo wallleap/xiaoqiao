@@ -9,14 +9,16 @@ import { LedgerAccount } from '../domain/model/LedgerSnapshot';
 import { EntryLocationMap } from './EntryLocationMap';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
+import { ApiInfo } from '../utils/ApiInfo';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { EntryDetail } from '../domain/model/EntryDetail';
 import { TagChoice } from '../domain/model/LedgerSnapshot';
 import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
-import { LedgerAttachment } from '../domain/model/LedgerAttachment';
+import { LedgerAttachment, MAX_LEDGER_ATTACHMENTS } from '../domain/model/LedgerAttachment';
 import { I18nText } from '../utils/I18nText';
+import { AttachmentAddButton } from './AttachmentAddButton';
 
 @Component
 export struct EntryDetailPage {
@@ -26,12 +28,16 @@ export struct EntryDetailPage {
   @Prop loading: boolean = false;
   @Prop error: string = '';
   @Prop busy: boolean = false;
+  @Prop attachmentBusy: boolean = false;
+  @Prop menuMaterial: SystemUiMaterial | undefined = undefined;
+  @Prop attachmentError: string = '';
   workspace: LedgerWorkspace | undefined = undefined;
   accounts: LedgerAccount[] = [];
   accountProfiles: AccountProfile[] = [];
   onRecoveryChanged: () => Promise<void> = async () => {};
   onClose: () => void = () => {};
   onEdit: () => void = () => {};
+  onAddImages: () => void = () => {};
   onDelete: () => void = () => {};
   onRetry: () => void = () => {};
   private readonly recoveryController: ExpenseRecoveryController = new ExpenseRecoveryController();
@@ -56,6 +62,27 @@ export struct EntryDetailPage {
     return this.entry.localDate + ' ' + String(local.getUTCHours()).padStart(2, '0') + ':' + String(local.getUTCMinutes()).padStart(2, '0');
   }
 
+  private importSourceName(source: string): string {
+    const name = source.trim();
+    // Source records can contain either a platform key or the import screen's localized label.
+    if (/^(alipay( bill| 明細)?|支付宝(账单)?|支付寶(帳單)?|알리페이( 거래명세서)?)$/i.test(name)) {
+      return I18nText.get($r('app.string.import_platform_alipay'));
+    }
+    if (/^(wechat( bill| 明細)?|weixin|微信(账单|帳單)?|위챗( 거래명세서)?)$/i.test(name)) {
+      return I18nText.get($r('app.string.import_platform_wechat'));
+    }
+    if (/^(miaomiao|喵喵记账|喵喵記帳|먀오먀오 가계부)$/i.test(name)) {
+      return I18nText.get($r('app.string.import_platform_miaomiao'));
+    }
+    if (/^csv( file| 文件| ファイル| 파일| 檔案)?$/i.test(name)) {
+      return I18nText.get($r('app.string.import_9'));
+    }
+    if (/^(xlsx|excel( workbook| 工作簿| ブック| 통합 문서)?)$/i.test(name)) {
+      return I18nText.get($r('app.string.import_8'));
+    }
+    return name;
+  }
+
   private canManageRecovery(): boolean {
     const entry = this.entry;
     return !this.loading && !this.busy && !this.recoveryWorking && this.error.length === 0 &&
@@ -71,6 +98,14 @@ export struct EntryDetailPage {
   private requestRecovery(action: RecoveryMenuAction): void {
     if (!this.canManageRecovery() || this.recoveryRemaining() <= BigInt(0)) { return; }
     this.recoveryController.request(action);
+  }
+
+  private moreMenuOptions(): MenuOptions {
+    const options: MenuOptions = { placement: Placement.BottomRight };
+    if (ApiInfo.isLightSenseApiAvailable() && this.menuMaterial !== undefined) {
+      options.systemMaterial = this.menuMaterial;
+    }
+    return options;
   }
 
   @Builder
@@ -94,7 +129,7 @@ export struct EntryDetailPage {
         Image($r('app.media.lucide_ellipsis1')).width(24).height(24).fillColor($r('app.color.xq_icon_primary')).draggable(false)
       }.width(44).height(44).padding(10).backgroundColor(Color.Transparent)
         .enabled(this.canManageRecovery()).accessibilityText($r('app.string.detail_6')).id('entry-detail-more')
-        .bindMenu(this.moreMenu, { placement: Placement.BottomRight })
+        .bindMenu(this.moreMenu, this.moreMenuOptions())
     }.width('100%').justifyContent(FlexAlign.End).padding({ right: 16 }).hitTestBehavior(HitTestMode.Transparent)
   }
 
@@ -109,7 +144,7 @@ export struct EntryDetailPage {
   }
 
   @Builder
-  private exclusionBadge(label: string, badgeId: string) {
+  private receiptBadge(label: Resource, badgeId: string) {
     Text(label).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
       .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(6)
       .padding({ left: 8, right: 8, top: 4, bottom: 4 }).margin({ right: 6, bottom: 4 }).id(badgeId)
@@ -120,9 +155,11 @@ export struct EntryDetailPage {
   private footerField(label: string, value: string, fieldId: string) {
     Row({ space: 16 }) {
       Text(label).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-      Blank()
-      Text(value).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.End)
-        .constraintSize({ maxWidth: '68%' }).id(fieldId)
+      if (value.trim().length > 0) {
+        Blank()
+        Text(value).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.End)
+          .constraintSize({ maxWidth: '68%' }).id(fieldId)
+      }
     }.width('100%').alignItems(VerticalAlign.Top).padding({ top: 9, bottom: 9 })
   }
 
@@ -162,37 +199,57 @@ export struct EntryDetailPage {
 
   @Builder
   private attachmentGallery() {
-    if ((this.entry?.attachments || []).length > 0) {
-      Column({ space: 10 }) {
-        Row() {
-          Text($r('app.string.detail_11')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-          Blank()
-          Text($r('app.string.detail_attachments_count', (this.entry?.attachments || []).length)).fontSize('12fp')
-            .fontColor($r('app.color.xq_font_tertiary'))
-        }.width('100%')
-        Scroll() {
-          Row({ space: 10 }) {
-            ForEach(this.entry?.attachments || [], (attachment: LedgerAttachment) => {
-              Stack() {
-                if (this.failedAttachmentPaths.includes(attachment.filePath)) {
-                  Text($r('app.string.detail_12')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-                } else {
-                  Image('file://' + attachment.filePath).width(88).height(88).objectFit(ImageFit.Cover).draggable(false)
-                    .onError(() => { this.failedAttachmentPaths = [...this.failedAttachmentPaths, attachment.filePath]; })
-                }
-              }.width(88).height(88).borderRadius(12)
-                .backgroundColor($r('app.color.xq_app_surface_page'))
-                .id('entry-attachment-' + attachment.id)
-                .onClick(() => {
-                  this.previewFailed = false;
-                  this.previewAttachment = attachment;
-                  this.showAttachmentPreview = true;
-                })
-            }, (attachment: LedgerAttachment) => attachment.id)
-          }
-        }.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
-          .edgeEffect(EdgeEffect.Spring).id('entry-detail-attachments')
-      }.width('100%').padding({ top: 12, bottom: 12 })
+    Scroll() {
+      Row({ space: 8 }) {
+        ForEach(this.entry?.attachments || [], (attachment: LedgerAttachment) => {
+          Stack() {
+            if (this.failedAttachmentPaths.includes(attachment.filePath)) {
+              Text($r('app.string.detail_12')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+            } else {
+              Image('file://' + attachment.filePath).width('100%').height('100%').objectFit(ImageFit.Cover).draggable(false)
+                .onError(() => { this.failedAttachmentPaths = [...this.failedAttachmentPaths, attachment.filePath]; })
+            }
+          }.width(84).height(84).borderRadius(8).clip(true)
+            .backgroundColor($r('app.color.xq_app_surface_page'))
+            .id('entry-attachment-' + attachment.id)
+            .onClick(() => {
+              this.previewFailed = false;
+              this.previewAttachment = attachment;
+              this.showAttachmentPreview = true;
+            })
+        }, (attachment: LedgerAttachment) => attachment.id)
+        if ((this.entry?.attachments || []).length < MAX_LEDGER_ATTACHMENTS) {
+          AttachmentAddButton({ fieldId: 'entry-detail-add-image', busy: this.attachmentBusy,
+            canAdd: !this.busy && !this.recoveryWorking && this.entry?.canEdit === true && this.workspace !== undefined,
+            label: $r('app.string.detail_add_image'), onAdd: () => { this.onAddImages(); } })
+        }
+      }
+    }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.Spring).id('entry-detail-attachments')
+  }
+
+  @Builder
+  private noteSection() {
+    if (this.entry !== undefined) {
+      Column({ space: 8 }) {
+        this.footerField(I18nText.get($r('app.string.detail_39')), this.entry.note, 'entry-detail-note')
+        this.attachmentGallery()
+        if (this.attachmentError.length > 0) {
+          Text(this.attachmentError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+        }
+      }.width('100%').alignItems(HorizontalAlign.Start)
+        .id('entry-detail-note-section')
+    }
+  }
+
+  @Builder
+  private recoveryPanel() {
+    if (this.entry !== undefined && this.entry.kind === 'expense' && this.entry.canEdit) {
+      ForEach([this.entry], (item: EntryDetail) => {
+        ExpenseRecoveryPanel({ entry: item, workspace: this.workspace, accounts: this.accounts,
+          onChanged: this.onRecoveryChanged, controller: this.recoveryController,
+          onBusyChange: (busy: boolean) => { this.recoveryWorking = busy; } })
+      }, (item: EntryDetail) => item.id + ':' + item.revision)
     }
   }
 
@@ -216,7 +273,7 @@ export struct EntryDetailPage {
       .titleBar({
         enableComponentSafeArea: true,
         content: {
-          title: { mainTitle: $r('app.string.detail_11') },
+          title: { mainTitle: $r('app.string.detail_image_preview') },
           menu: {
             value: [{
               content: {
@@ -268,6 +325,13 @@ export struct EntryDetailPage {
               .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           }.margin({ top: 10 })
         }
+        if (this.entry.imported) {
+          Text((this.entry.importSource || '').trim().length > 0 ?
+            I18nText.format($r('app.string.detail_37'), this.importSourceName(this.entry.importSource || '')) :
+            I18nText.get($r('app.string.detail_import_from_file')))
+            .width('100%').fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+            .textAlign(TextAlign.Center).margin({ top: 8 }).id('entry-detail-imported')
+        }
         Stack() {
           Row().width('100%').height(1).border({ width: { top: 1 }, style: BorderStyle.Dashed,
             color: $r('app.color.xq_comp_divider') })
@@ -311,13 +375,14 @@ export struct EntryDetailPage {
           }
           this.fundsAccount()
         }
-        if ((this.entry.kind === 'expense' && !this.entry.includeInBudget) || (!this.entry.includeInAssets && !this.entry.prepaidLinked)) {
+        if ((this.entry.kind === 'expense' && !this.entry.includeInBudget) ||
+          (!this.entry.includeInAssets && !this.entry.prepaidLinked)) {
           Flex({ wrap: FlexWrap.Wrap }) {
             if (this.entry.kind === 'expense' && !this.entry.includeInBudget) {
-              this.exclusionBadge(I18nText.get($r('app.string.detail_32')), 'entry-detail-budget-excluded')
+              this.receiptBadge($r('app.string.detail_32'), 'entry-detail-budget-excluded')
             }
             if (!this.entry.includeInAssets && !this.entry.prepaidLinked) {
-              this.exclusionBadge(I18nText.get($r('app.string.detail_33')), 'entry-detail-assets-excluded')
+              this.receiptBadge($r('app.string.detail_33'), 'entry-detail-assets-excluded')
             }
           }.width('100%').padding({ top: 4, bottom: 4 })
         }
@@ -331,21 +396,10 @@ export struct EntryDetailPage {
             EntryLocationMap({ location: item.location, merchantName: item.merchantName || '', addressText: item.addressText || '' })
           }, (item: EntryDetail) => item.id + ':' + item.revision)
         }
-        this.attachmentGallery()
-        if (this.entry.balanceMode === 'preserve') {
-          Text($r('app.string.detail_37')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-            .width('100%').padding({ top: 8, bottom: 12 })
-        }
         Divider().color($r('app.color.xq_comp_background_tertiary')).margin({ top: 8 })
         this.footerField(I18nText.get($r('app.string.detail_38')), this.dateText(), 'entry-detail-date')
-        if (this.entry.note.trim().length > 0) { this.footerField(I18nText.get($r('app.string.detail_39')), this.entry.note, 'entry-detail-note') }
-        if (this.entry.kind === 'expense' && this.entry.canEdit) {
-          ForEach([this.entry], (item: EntryDetail) => {
-            ExpenseRecoveryPanel({ entry: item, workspace: this.workspace, accounts: this.accounts,
-              onChanged: this.onRecoveryChanged, controller: this.recoveryController,
-              onBusyChange: (busy: boolean) => { this.recoveryWorking = busy; } })
-          }, (item: EntryDetail) => item.id + ':' + item.revision)
-        }
+        this.noteSection()
+        this.recoveryPanel()
         // Page-colored cuts form the perforated paper edge without a bitmap asset.
         Row() {
           ForEach(Array.from({ length: 24 }, (_: number, index: number) => index), (index: number) => {
@@ -369,7 +423,10 @@ export struct EntryDetailPage {
               Text($r('app.string.detail_40')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(32)
             } else if (this.error.length > 0) {
               Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(20)
-              Button($r('app.string.adjhist_8')).onClick(() => { this.onRetry(); }).id('entry-detail-retry')
+              Button($r('app.string.adjhist_8'), { type: ButtonType.Capsule }).constraintSize({ minHeight: 40 })
+                .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary'))
+                .backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
+                .onClick(() => { this.onRetry(); }).id('entry-detail-retry')
             } else { this.receipt() }
           }.width('100%').padding({ left: 16, right: 16, top: 16, bottom: 16 })
         }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
@@ -380,10 +437,10 @@ export struct EntryDetailPage {
               .fontSize('16fp').fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
               .enabled(!this.busy && !this.recoveryWorking && !this.entry.prepaidLinked).onClick(() => { this.onDelete(); }).id('entry-detail-delete')
             Button($r('app.string.detail_42'), { type: ButtonType.Capsule }).height(48).layoutWeight(2)
-              .fontSize('16fp').fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
+              .fontSize('16fp').fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
               .enabled(!this.busy && !this.recoveryWorking && this.entry.canEdit).onClick(() => { this.onEdit(); }).id('entry-detail-edit')
           }.padding({ left: 16, right: 16, top: 12, bottom: 8 }).width('100%')
-            .backgroundColor($r('app.color.xq_app_surface_page')).zIndex(1)
+            .zIndex(1)
             .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         }
       }.width('100%').height('100%').constraintSize({ maxWidth: 720 }).align(Alignment.Top)

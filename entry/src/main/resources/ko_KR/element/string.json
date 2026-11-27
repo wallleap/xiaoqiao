@@ -1666,7 +1666,11 @@
     },
     {
       "name": "detail_37",
-      "value": "과거 가져오기 거래로, 계좌 잔액을 변경하지 않습니다"
+      "value": "%1$s에서 가져옴"
+    },
+    {
+      "name": "detail_import_from_file",
+      "value": "파일에서 가져옴"
     },
     {
       "name": "detail_38",
@@ -1676,6 +1680,8 @@
       "name": "detail_39",
       "value": "메모"
     },
+    { "name": "detail_add_image", "value": "이미지 추가" },
+    { "name": "detail_image_preview", "value": "이미지 미리보기" },
     {
       "name": "detail_40",
       "value": "거래를 불러오는 중…"

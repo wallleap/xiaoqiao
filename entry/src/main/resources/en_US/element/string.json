@@ -1666,7 +1666,11 @@
     },
     {
       "name": "detail_37",
-      "value": "Historically imported entry; does not change account balances"
+      "value": "Imported from %1$s"
+    },
+    {
+      "name": "detail_import_from_file",
+      "value": "Imported from a file"
     },
     {
       "name": "detail_38",
@@ -1676,6 +1680,8 @@
       "name": "detail_39",
       "value": "Note"
     },
+    { "name": "detail_add_image", "value": "Add image" },
+    { "name": "detail_image_preview", "value": "Image preview" },
     {
       "name": "detail_40",
       "value": "Loading entry…"

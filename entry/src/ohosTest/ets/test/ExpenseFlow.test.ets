@@ -459,12 +459,24 @@ export default function expenseFlowTest() {
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-saved.png')).assertTrue();
       // Read the saved receipt and edit the same record, then restore its amount for the existing delete checks.
       const savedId = snapshot.entries[0].id;
-      await (await driver.findComponent(ON.id(savedId))).click();
+      const homeScroll = await driver.waitForComponent(ON.id('ledger-scroll'), 5000);
+      await homeScroll.scrollToBottom(1200);
+      const savedRow = await driver.waitForComponent(ON.id(savedId), 5000);
+      const savedBounds = await savedRow.getBounds();
+      await savedRow.click();
+      await (await driver.waitForComponent(ON.id('entry-detail-close'), 5000)).click();
+      const returnedRow = await driver.waitForComponent(ON.id(savedId), 5000);
+      expect(Math.abs((await returnedRow.getBounds()).top - savedBounds.top) <= 2).assertTrue();
+      await returnedRow.click();
       await driver.waitForComponent(ON.id('entry-detail-amount'), 5000);
       expect(await (await driver.findComponent(ON.id('entry-detail-amount'))).getText()).assertEqual('11.00');
       expect(await (await driver.findComponent(ON.id('entry-detail-discount'))).getText()).assertEqual('优惠 2.00');
       await driver.waitForComponent(ON.text('成长提升'), 5000);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-entry-receipt.png')).assertTrue();
+      const detailScroll = await driver.waitForComponent(ON.id('entry-detail-scroll'), 5000);
+      expect(await detailScroll.scrollSearch(ON.id('entry-detail-add-image').enabled(true)) !== null).assertTrue();
+      await driver.waitForComponent(ON.text('备注').within(ON.id('entry-detail-note-section')), 5000);
+      expect(await driver.findComponent(ON.id('entry-detail-note'))).assertNull();
       await (await driver.findComponent(ON.id('entry-detail-edit'))).click();
       await driver.waitForComponent(ON.id('expense-edit-title'), 5000);
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('13.00');

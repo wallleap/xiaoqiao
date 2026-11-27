@@ -24,7 +24,7 @@ ETS 文件位于 `entry/src/main/ets/components`。
 | SpendingNaturePage.ets／预算分类 | 已有滚动光感，补齐正文裁剪、安全区配套及滚动状态主题色。 |
 | TagManagementPage.ets／标签 | 已有滚动光感，补齐正文裁剪、安全区配套及滚动状态主题色。 |
 | LedgerImportPage.ets、LedgerExportPage.ets／账目导入、账目导出 | 已有滚动光感，补齐正文裁剪、安全区配套及滚动状态主题色。 |
-| EntryDetailPage.ets／账目详情 | 已有滚动光感，补齐安全区与正文 clip(false)，为底部删除／编辑操作栏增加背景、层级及底部安全区，替代此前通过整个正文裁剪阻止底部穿透的处理。 |
+| EntryDetailPage.ets／账目详情 | 保留滚动光感与正文 clip(false)。底部操作栏透明，保持按钮层级、按钮各自的底色和底部安全区。 |
 
 账目首页 Index、资产 AccountsPage、统计 StatisticsPage、设置 LocalBackupPage 已有对应滚动光感、滚动绑定和不裁剪配置，本轮检查后保留。弹层、地图原生页面和嵌入式 WebDAV 面板不作为独立 HDS 导航页改造。
 

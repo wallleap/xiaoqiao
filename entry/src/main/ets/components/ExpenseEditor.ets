@@ -3,6 +3,7 @@ import { CurrencyFlagBadge } from './CurrencyFlagBadge';
 import { CurrencySwitchAmounts, prepareCurrencySwitch } from '../presentation/ledger/CurrencySwitchDraft';
 import { enabledCurrencies } from '../core/money/CurrencySettings';
 import { CategoryIconBadge } from './CategoryIconBadge';
+import { AttachmentAddButton } from './AttachmentAddButton';
 import { AccountAvatar } from './AccountAvatar';
 import { PrepaidEventCommand } from '../domain/model/Prepaid';
 import { CurrencyDefinition, currencyUnit, currencyDefinition, crossRate } from '../core/money/Currencies';
@@ -1591,21 +1592,9 @@ export struct ExpenseEditor {
           }.width(84).height(84).borderRadius(8).clip(true).margin({ right: 10, bottom: 10 })
         }, (attachment: ExpenseImageAttachment) => attachment.sha256)
         if (this.attachments.length < 9) {
-          Button({ type: ButtonType.Normal }) {
-            Column({ space: 6 }) {
-              if (this.attachmentBusy) {
-                LoadingProgress().width(24).height(24).color($r('app.color.xq_icon_secondary'))
-                Text($r('app.string.calib_27')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-              } else {
-                Image($r('app.media.lucide_camera1')).width(28).height(28).draggable(false)
-                  .fillColor($r('app.color.xq_icon_tertiary'))
-              }
-            }.width('100%').height('100%').justifyContent(FlexAlign.Center)
-          }.width(84).height(84).padding(0).borderRadius(8)
-            .backgroundColor($r('app.color.xq_app_surface_page')).margin({ right: 10, bottom: 10 })
-            .enabled(!this.attachmentBusy && !this.saving && !this.saved && !this.conflicted)
-            .accessibilityText(this.attachmentBusy ? $r('app.string.editor_72') : $r('app.string.editor_73'))
-            .id('expense-attachment-add').onClick(() => { this.chooseImages(); })
+          AttachmentAddButton({ fieldId: 'expense-attachment-add', busy: this.attachmentBusy,
+            canAdd: !this.saving && !this.saved && !this.conflicted, onAdd: () => { this.chooseImages(); } })
+            .margin({ right: 10, bottom: 10 })
         }
       }.width('100%').id('expense-attachment-list')
       if (this.errorText.length > 0 && this.errorField === ExpenseErrorField.Attachments) { this.errorMessage() }

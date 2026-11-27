@@ -1,3 +1,5 @@
+export const MAX_LEDGER_ATTACHMENTS: number = 9;
+
 export interface LedgerAttachmentDraft {
   relativePath: string;
   sha256: string;
@@ -12,7 +14,7 @@ export interface LedgerAttachment extends LedgerAttachmentDraft {
 
 export function validateAttachmentDrafts(attachments?: LedgerAttachmentDraft[]): LedgerAttachmentDraft[] | undefined {
   if (attachments === undefined) { return undefined; }
-  if (attachments.length > 9) { throw new Error('INVALID_ATTACHMENT_COUNT'); }
+  if (attachments.length > MAX_LEDGER_ATTACHMENTS) { throw new Error('INVALID_ATTACHMENT_COUNT'); }
   const result: LedgerAttachmentDraft[] = [];
   const hashes: Set<string> = new Set();
   for (const attachment of attachments) {

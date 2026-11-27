@@ -52,6 +52,8 @@ export interface EntryDetail {
   includeInBudget: boolean;
   includeInAssets: boolean;
   balanceMode: string;
+  imported?: boolean;
+  importSource?: string;
   occurredAtMs: number;
   localDate: string;
   timezone: string;

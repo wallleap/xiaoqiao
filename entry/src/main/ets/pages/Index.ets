@@ -8,7 +8,7 @@ import { ExchangeRatesPage } from '../components/ExchangeRatesPage';
 import { BookCoverBadge } from '../components/BookCoverBadge';
 import { BookCoverPicker } from '../components/BookCoverPicker';
 import { SearchField } from '../components/FormFieldContainer';
-import { LedgerAttachmentDraft } from '../domain/model/LedgerAttachment';
+import { LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS } from '../domain/model/LedgerAttachment';
 import { CategoryIconBadge } from '../components/CategoryIconBadge';
 import { AccountAvatar } from '../components/AccountAvatar';
 import { LedgerSearchPage } from '../components/LedgerSearchPage';
@@ -62,6 +62,8 @@ import { LedgerEntry, LedgerKind, displayAmount, filterEntries, previewEntries, 
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { Diag } from '../data/Diag';
 
 const SEARCH_ACTION_ID = 'ledger-search-action';
 const FILTER_ACTION_ID = 'ledger-filter-action';
@@ -192,6 +194,8 @@ struct Index {
   @State private detail: EntryDetail | undefined = undefined;
   @State private editingEntry: EntryDetail | undefined = undefined;
   @State private detailLoading: boolean = false;
+  @State private detailAttachmentBusy: boolean = false;
+  @State private detailAttachmentError: string = '';
   @State private detailError: string = '';
   private detailId: string = '';
   private detailRequest: number = 0;
@@ -877,11 +881,11 @@ struct Index {
 
   private async openDetail(id: string, edit: boolean = false): Promise<void> {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_60'))); return; }
-    if (this.workspace === undefined || this.detailLoading || this.deleting) { return; }
+    if (this.workspace === undefined || this.detailLoading || this.deleting || this.detailAttachmentBusy) { return; }
     const prepaid=this.ledger?.entries.find((item:SavedLedgerEntry)=>item.id===id)?.prepaidId;
     if (prepaid) { this.prepaidProjectId=prepaid; this.showPrepaid=true; return; }
     this.activeSwipeId = ''; this.detailId = id; this.detail = undefined;
-    this.showDetail = true; this.detailLoading = true; this.detailError = '';
+    this.showDetail = true; this.detailLoading = true; this.detailError = ''; this.detailAttachmentError = '';
     const request = ++this.detailRequest;
     try {
       const detail = await this.workspace.entryDetail(id);
@@ -895,8 +899,39 @@ struct Index {
   }
 
   private editDetail(): void {
-    if (this.detail === undefined || !this.detail.canEdit || this.deleting) { return; }
+    if (this.detail === undefined || !this.detail.canEdit || this.deleting || this.detailAttachmentBusy) { return; }
     this.editingEntry = this.detail; this.showExpense = true;
+  }
+
+  private async addDetailImages(): Promise<void> {
+    const workspace = this.workspace;
+    const entry = this.detail;
+    const remaining = MAX_LEDGER_ATTACHMENTS - (entry?.attachments || []).length;
+    if (workspace === undefined || entry === undefined || !entry.canEdit || remaining <= 0 ||
+      this.detailLoading || this.detailAttachmentBusy || this.deleting || this.deletePromptOpen) { return; }
+    this.detailAttachmentBusy = true;
+    this.detailAttachmentError = '';
+    try {
+      const options = new photoAccessHelper.PhotoSelectOptions();
+      options.maxSelectNumber = remaining;
+      options.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+      options.isSearchSupported = true;
+      const selected = await new photoAccessHelper.PhotoViewPicker().select(options);
+      if (selected.photoUris.length === 0) { return; }
+      await workspace.addEntryImages(entry, selected.photoUris);
+      try { this.detail = await workspace.entryDetail(entry.id); }
+      catch (error) {
+        Diag.error('Index.addDetailImages.refresh', error as Error);
+        this.detailError = I18nText.get($r('app.string.idx_62'));
+      }
+      await this.loadLedger();
+    } catch (error) {
+      Diag.error('Index.addDetailImages', error as Error);
+      const reason = (error as Error).message;
+      this.detailAttachmentError = I18nText.get(reason === 'PACKAGE_SIZE' ? $r('app.string.editor_12') :
+        reason === 'RESOURCE_FORMAT' ? $r('app.string.editor_13') :
+        reason === 'ENTRY_IMAGES_CHANGED' ? $r('app.string.editor_47') : $r('app.string.editor_14'));
+    } finally { this.detailAttachmentBusy = false; }
   }
 
   private closeDetail(): void {
@@ -972,8 +1007,11 @@ struct Index {
   private detailPage() {
     EntryDetailPage({ workspace: this.workspace, accounts: this.editAccounts(),
       accountProfiles: this.accountError.length === 0 ? this.accountOverview?.accounts || [] : [],
+      menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRecoveryChanged: async (): Promise<void> => { await this.loadLedger(); if (this.workspace !== undefined) { await this.refreshAccountOverview(this.workspace); } if (this.showDetail) { await this.openDetail(this.detailId); } },
-      entry: this.detail, loading: this.detailLoading, error: this.detailError, busy: this.deleting,
+      entry: this.detail, loading: this.detailLoading, error: this.detailError, busy: this.deleting || this.detailAttachmentBusy,
+      attachmentBusy: this.detailAttachmentBusy, attachmentError: this.detailAttachmentError,
+      onAddImages: () => { this.addDetailImages(); },
       onClose: () => { this.closeDetail(); }, onEdit: () => { this.editDetail(); },
       onRetry: () => { this.openDetail(this.detailId); }, onDelete: () => {
         if (this.detail !== undefined) {
@@ -1166,7 +1204,7 @@ struct Index {
     if (this.showSpendingNatures) { this.showSpendingNatures = false; this.loadLedger(); return true; }
     if (this.showAccountEditor) { if (!this.accountSaving) { this.showAccountEditor = false; this.editingAccount = undefined; } return true; }
     if (this.showExpense) { if (!this.savingExpense) { this.closeEditor(); } return true; }
-    if (this.showDetail) { if (!this.deleting) { this.closeDetail(); } return true; }
+    if (this.showDetail) { if (!this.deleting && !this.detailAttachmentBusy) { this.closeDetail(); } return true; }
     if (this.showDetailPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
     if (this.showDetailAdjustments) { this.showDetailAdjustments = false; return true; }
     if (this.showAccountDetail) { this.closeAccountDetail(); return true; }
@@ -1659,7 +1697,7 @@ struct Index {
               .accessibilityText($r('app.string.idx_93')).id('ledger-thumbnail-' + entry.id + '-' + attachment.sha256)
           }, (attachment: LedgerAttachmentDraft) => attachment.sha256)
         }
-      }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
+      }.align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
         .width('100%').height(52).margin({ top: 2, bottom: 8 })
     }
   }
@@ -2723,13 +2761,17 @@ struct Index {
         if (this.showDetail && !this.showSearchPage) { this.detailPage() }
       }.width('100%').height('100%')
     }
-    else if (this.showDetail && !this.showSearchPage) { this.detailPage() }
     else {
-      Stack({ alignContent: Alignment.Bottom }) {
-        this.homeTabs()
-        if (this.prepaidNoticeId.length > 0) {
-          Column() { this.prepaidNotice() }.width('100%').padding({ left: 16, right: 16, bottom: 104 }).zIndex(10)
-        }
+      Stack() {
+        // Keep the existing tabs and list mounted while a receipt is open.
+        Stack({ alignContent: Alignment.Bottom }) {
+          this.homeTabs()
+          if (this.prepaidNoticeId.length > 0) {
+            Column() { this.prepaidNotice() }.width('100%').padding({ left: 16, right: 16, bottom: 104 }).zIndex(10)
+          }
+        }.width('100%').height('100%')
+          .visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
+        if (this.showDetail && !this.showSearchPage) { this.detailPage() }
       }.width('100%').height('100%')
     }
   }

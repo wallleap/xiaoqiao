@@ -56,7 +56,7 @@ import { balanceSnapshotImportId, CsvPreviewRow } from '../exchange/LedgerCsvImp
 import { CsvColumnMapping } from '../exchange/LedgerCsvImport';
 import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportProfile,
   ImportProfileOptions } from '../exchange/ImportProfile';
-import { LedgerAttachment, LedgerAttachmentDraft } from '../../domain/model/LedgerAttachment';
+import { LedgerAttachment, LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS, validateAttachmentDrafts } from '../../domain/model/LedgerAttachment';
 import { RdbAttachmentLinks } from './RdbAttachmentLinks';
 import { BackupFiles } from '../backup/BackupFiles';
 import { Diag } from '../Diag';
@@ -695,6 +695,49 @@ export class LedgerWorkspace {
     const stored = await this.backup.resources.putImage(uri, qualityKey);
     return { relativePath: stored.relativePath, sha256: stored.sha256, bytes: stored.bytes,
       mimeType: stored.mimeType };
+  }
+
+  /** Append images to the current revision of a posted entry. */
+  async addEntryImages(entry: EntryDetail, sources: string[]): Promise<void> {
+    const remaining = MAX_LEDGER_ATTACHMENTS - (entry.attachments || []).length;
+    if (sources.length === 0 || remaining <= 0) { return; }
+    const id = entry.id;
+    const bookId = entry.bookId;
+    const revision = entry.revision;
+    if (!entry.canEdit || !Number.isSafeInteger(revision) || revision < 1 || revision >= Number.MAX_SAFE_INTEGER) {
+      throw new Error('ENTRY_IMAGES_CHANGED');
+    }
+    const drafts: LedgerAttachmentDraft[] = [];
+    try {
+      for (const source of sources.slice(0, remaining)) {
+        const draft = await this.saveImageAttachment(source, 'original');
+        if (!drafts.some((image: LedgerAttachmentDraft) => image.sha256 === draft.sha256)) { drafts.push(draft); }
+      }
+      const attachments = validateAttachmentDrafts(drafts) || [];
+      await this.validateAttachmentFiles(attachments);
+      await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+        if (bookId !== await this.activeBookFromMeta(db)) { throw new Error('ENTRY_IMAGES_CHANGED'); }
+        const target = await db.querySql("SELECT 1 FROM v_posted_transactions t WHERE t.id=? AND t.book_id=? " +
+          "AND t.revision=? AND t.kind IN ('expense','income','transfer') AND t.group_id IS NULL " +
+          'AND NOT EXISTS(SELECT 1 FROM v_prepaid_events p WHERE p.transaction_id=t.id)',
+          [id, bookId, revision]);
+        try {
+          if (!target.goToFirstRow()) { throw new Error('ENTRY_IMAGES_CHANGED'); }
+        } finally { target.close(); }
+        if (!await RdbAttachmentLinks.append(db, id, attachments)) { return; }
+        const changed = await db.update({ revision: revision + 1, updated_at_ms: Date.now() },
+          new relationalStore.RdbPredicates('transactions').equalTo('id', id).equalTo('book_id', bookId)
+            .equalTo('revision', revision).equalTo('posting_state', 'posted').isNull('deleted_at_ms'));
+        if (changed !== 1) { throw new Error('ENTRY_IMAGES_CHANGED'); }
+      });
+    } catch (error) {
+      Diag.error('LedgerWorkspace.addEntryImages', error as Error);
+      for (const draft of drafts) {
+        try { await this.discardUnpersistedImage(draft); }
+        catch (cleanupError) { Diag.error('LedgerWorkspace.addEntryImages.cleanup', cleanupError as Error); }
+      }
+      throw error as Error;
+    }
   }
 
   async discardUnpersistedImage(attachment: LedgerAttachmentDraft): Promise<void> {
@@ -1452,13 +1495,17 @@ export class LedgerWorkspace {
       }
       detail.attachments = attachments;
       const extras = await db.querySql("SELECT COALESCE(t.merchant_name_snapshot,m.name,'')," +
-        "COALESCE(t.address_text,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status FROM transactions t LEFT JOIN merchants m ON m.id=t.merchant_id WHERE t.id=?",
+        "COALESCE(t.address_text,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,t.import_batch_id," +
+        "COALESCE(t.source_provider,'') " +
+        "FROM transactions t LEFT JOIN merchants m ON m.id=t.merchant_id WHERE t.id=?",
       [detail.id]);
       try {
         if (extras.goToFirstRow()) {
           detail.merchantName = extras.getString(0);
           detail.addressText = extras.getString(1);
           detail.reimbursementPending = extras.getString(4) === 'pending';
+          detail.imported = !extras.isColumnNull(5);
+          if (detail.imported) { detail.importSource = extras.getString(6); }
           if (!extras.isColumnNull(2) && !extras.isColumnNull(3)) {
             detail.location = { latitudeE6: extras.getLong(2), longitudeE6: extras.getLong(3) };
           }

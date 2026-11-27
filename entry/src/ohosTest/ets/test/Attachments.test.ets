@@ -44,19 +44,35 @@ export default function attachmentsTest() {
       const host = await testContext();
       const name = 'xiaoqiao_app_test_attachments_' + util.generateRandomUUID() + '.db';
       const source = host.cacheDir + '/attachment-source-' + util.generateRandomUUID() + '.png';
+      const secondSource = host.cacheDir + '/attachment-source-' + util.generateRandomUUID() + '.png';
       const archive = host.cacheDir + '/attachment-export-' + util.generateRandomUUID() + '.zip';
       let resourceRoot = '';
       let resourceFile = '';
+      let secondResourceFile = '';
       try {
         const png = new util.Base64Helper().decodeSync(
           'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR42mP4Eqv0nxLMMGrAqAGjBgwXAwDriXIf1SGMUgAAAABJRU5ErkJggg==');
         await BackupFiles.write(source, png.buffer as ArrayBuffer);
         const workspace = await LedgerWorkspace.open(host, name);
         resourceRoot = workspace.backup.resources.root;
-        const draft = await workspace.saveImageAttachment(source);
+        const draft = await workspace.saveImageAttachment(source, 'original');
         resourceFile = resourceRoot + '/' + draft.relativePath;
         expect((await BackupFiles.read(resourceFile, 1024 * 1024)).byteLength > 0).assertTrue();
-        await workspace.saveExpense(expense(workspace, 'attachment-entry', [draft]));
+        await workspace.saveExpense(expense(workspace, 'attachment-entry', []));
+        const before = await workspace.entryDetail('attachment-entry');
+        await workspace.addEntryImages(before, []);
+        expect((await workspace.entryDetail(before.id)).revision).assertEqual(before.revision);
+        await workspace.addEntryImages(before, [source, source]);
+        const uploaded = await workspace.entryDetail(before.id);
+        expect(uploaded.revision).assertEqual(before.revision + 1);
+        expect(uploaded.note).assertEqual(before.note);
+        expect(uploaded.paidMinor).assertEqual(before.paidMinor);
+        expect((uploaded.attachments || []).length).assertEqual(1);
+        let rejected = false;
+        try { await workspace.addEntryImages(before, [source]); }
+        catch (error) { rejected = (error as Error).message === 'ENTRY_IMAGES_CHANGED'; }
+        expect(rejected).assertTrue();
+        expect((await workspace.entryDetail(before.id)).revision).assertEqual(uploaded.revision);
         await workspace.createAccount({ id: 'attachment-source-account', name: '附件储蓄卡', kind: 'asset',
           styleKey: 'bank_card', includeInNetAssets: true, opening: Money.parse('100', workspace.currency) });
         await workspace.createAccount({ id: 'attachment-target-account', name: '附件微信', kind: 'asset',
@@ -91,8 +107,19 @@ export default function attachmentsTest() {
         expect(parts.some((part) => part.path === 'docProps/xiaoqiao-entries.csv')).assertTrue();
         expect(parts.some((part) => part.path === 'docProps/attachments.json')).assertTrue();
         expect(parts.some((part) => part.path === 'xl/media/' + draft.sha256 + '.png')).assertTrue();
+        const secondPng = new util.Base64Helper().decodeSync(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2xkAAAAASUVORK5CYII=');
+        await BackupFiles.write(secondSource, secondPng.buffer as ArrayBuffer);
+        await workspace.addEntryImages(detail, [source, secondSource]);
+        const appended = await workspace.entryDetail(detail.id);
+        secondResourceFile = appended.attachments?.[1].filePath || '';
+        expect((appended.attachments || []).length).assertEqual(2);
+        expect(appended.attachments?.[0].id).assertEqual(detail.attachments?.[0].id);
+        expect(appended.revision).assertEqual(detail.revision + 1);
+        await workspace.addEntryImages(appended, [secondSource]);
+        expect((await workspace.entryDetail(detail.id)).revision).assertEqual(appended.revision);
         const changed = expense(workspace, 'attachment-entry', []);
-        await workspace.updateExpense(changed, detail.revision);
+        await workspace.updateExpense(changed, appended.revision);
         expect(((await workspace.entryDetail('attachment-entry')).attachments || []).length).assertEqual(0);
         expect(((await workspace.entryDetail('attachment-income')).attachments || []).length).assertEqual(1);
         expect(((await workspace.entryDetail('attachment-transfer')).attachments || []).length).assertEqual(1);
@@ -100,11 +127,13 @@ export default function attachmentsTest() {
         await LedgerWorkspace.close(name);
         await relationalStore.deleteRdbStore(host, name);
         if (resourceFile.length > 0) { await BackupFiles.remove(resourceFile); }
+        if (secondResourceFile.length > 0) { await BackupFiles.remove(secondResourceFile); }
         if (resourceRoot.length > 0) {
           await BackupFiles.remove(resourceRoot + '/images');
           await BackupFiles.remove(resourceRoot);
         }
         if (await fs.access(source)) { await BackupFiles.remove(source); }
+        if (await fs.access(secondSource)) { await BackupFiles.remove(secondSource); }
         if (await fs.access(archive)) { await BackupFiles.remove(archive); }
       }
     });
@@ -152,12 +181,24 @@ export default function attachmentsTest() {
         await driver.waitForComponent(ON.id('ledger-export-page'), 5000);
         await (await driver.findComponent(ON.id('ledger-export-close'))).click();
         await (await driver.waitForComponent(ON.id('ledger-tab-0'), 5000)).click();
+        const listThumbnail = await driver.waitForComponent(ON.id('ledger-thumbnail-attachment-ui-entry-' + draft.sha256), 5000);
+        const subtitle = await driver.waitForComponent(ON.id('ledger-entry-subtitle-attachment-ui-entry'), 5000);
+        expect((await listThumbnail.getBounds()).left).assertEqual((await subtitle.getBounds()).left);
         await (await driver.waitForComponent(ON.id('attachment-ui-entry'), 5000)).click();
-        await driver.waitForComponent(ON.id('entry-detail-attachments'), 5000);
+        const detailScroll = await driver.waitForComponent(ON.id('entry-detail-scroll'), 5000);
+        expect(await detailScroll.scrollSearch(ON.id('entry-detail-note-section').within(ON.id('entry-detail-receipt'))) !== null)
+          .assertTrue();
+        expect(await (await driver.waitForComponent(ON.id('entry-detail-note'), 5000)).getText()).assertEqual('附件详情截图');
+        const gallery = await driver.waitForComponent(ON.id('entry-detail-attachments'), 5000);
+        const addImage = await driver.waitForComponent(ON.id('entry-detail-add-image').enabled(true), 5000);
         expect(await driver.screenCap(host.filesDir + '/xiaoqiao-entry-attachments.png')).assertTrue();
         const detail = await workspace.entryDetail('attachment-ui-entry');
         const attachmentId = detail.attachments?.[0].id || '';
-        await (await driver.findComponent(ON.id('entry-attachment-' + attachmentId))).click();
+        const firstImage = await driver.findComponent(ON.id('entry-attachment-' + attachmentId));
+        const firstImageBounds = await firstImage.getBounds();
+        expect(firstImageBounds.left).assertEqual((await gallery.getBounds()).left);
+        expect((await addImage.getBounds()).left > firstImageBounds.right).assertTrue();
+        await firstImage.click();
         await driver.waitForComponent(ON.id('entry-attachment-preview-image'), 5000);
         await driver.delayMs(1500);
         expect(await driver.screenCap(host.filesDir + '/xiaoqiao-entry-attachment-preview.png')).assertTrue();

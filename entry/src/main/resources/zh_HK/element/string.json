@@ -1666,7 +1666,11 @@
     },
     {
       "name": "detail_37",
-      "value": "歷史匯入帳目，不改變帳戶餘額"
+      "value": "從%1$s匯入"
+    },
+    {
+      "name": "detail_import_from_file",
+      "value": "從檔案匯入"
     },
     {
       "name": "detail_38",
@@ -1676,6 +1680,8 @@
       "name": "detail_39",
       "value": "備註"
     },
+    { "name": "detail_add_image", "value": "新增圖片" },
+    { "name": "detail_image_preview", "value": "圖片預覽" },
     {
       "name": "detail_40",
       "value": "正在讀取帳目…"

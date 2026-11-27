@@ -1666,7 +1666,11 @@
     },
     {
       "name": "detail_37",
-      "value": "履歴インポートの記録です。口座残高は変更しません"
+      "value": "%1$sからインポート"
+    },
+    {
+      "name": "detail_import_from_file",
+      "value": "ファイルからインポート"
     },
     {
       "name": "detail_38",
@@ -1676,6 +1680,8 @@
       "name": "detail_39",
       "value": "メモ"
     },
+    { "name": "detail_add_image", "value": "画像を追加" },
+    { "name": "detail_image_preview", "value": "画像プレビュー" },
     {
       "name": "detail_40",
       "value": "記録を読み込み中…"
