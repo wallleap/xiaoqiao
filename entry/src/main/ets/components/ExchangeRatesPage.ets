@@ -1,3 +1,4 @@
+import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { enabledCurrencies } from '../core/money/CurrencySettings';
 import { CurrencyManagerSheet } from './CurrencyManagerSheet';
@@ -340,8 +341,10 @@ export struct ExchangeRatesPage {
             Text($r('app.string.fx_20')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
           }.width('100%').padding({ bottom: 4 })
         }
-        if (this.loading) {
-          ListItem() { Text(this.rows.length > 0 ? $r('app.string.fx_21') : $r('app.string.fx_2')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).padding(16) }
+        if (this.loading && this.rows.length === 0) {
+          ListItem() { LedgerLoadingSkeleton({ variant: 'rates', label: $r('app.string.fx_2') }) }
+        } else if (this.loading) {
+          ListItem() { LedgerLoadingIndicator({ label: $r('app.string.fx_21') }) }
         }
         if (this.error && !this.loading && !this.rows.some((row: ExchangeRateRow) => row.rate.length > 0)) {
           ListItem() {

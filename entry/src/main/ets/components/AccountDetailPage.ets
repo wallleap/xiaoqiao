@@ -1,3 +1,4 @@
+import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { hdsMaterial, DividerShowType, HdsNavigation, HdsNavigationTitleMode, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { ApiInfo } from '../utils/ApiInfo';
@@ -742,15 +743,16 @@ export struct AccountDetailPage {
         ListItem() {
           Column({ space: 12 }) {
             this.statementHeader()
-            this.totalsCard()
+            if (this.loading) {
+              LedgerLoadingSkeleton({ variant: 'totals' })
+            } else {
+              this.totalsCard()
+            }
           }.width('100%').margin({ bottom: 16 })
         }
         if (this.loading) {
           ListItem() {
-            Row({ space: 8 }) {
-              LoadingProgress().width(20).height(20).color($r('app.color.xq_brand'))
-              Text($r('app.string.bill_38')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
-            }.width('100%').justifyContent(FlexAlign.Center).padding(32)
+            LedgerLoadingSkeleton({ label: $r('app.string.bill_38') })
           }
         } else if (this.error && this.items.length === 0) {
           ListItem() {
@@ -799,10 +801,7 @@ export struct AccountDetailPage {
           }, (date: string) => date)
           if (this.loadingMore) {
             ListItem() {
-              Row({ space: 8 }) {
-                LoadingProgress().width(16).height(16).color($r('app.color.xq_brand'))
-                Text($r('app.string.bill_38')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-              }.width('100%').justifyContent(FlexAlign.Center).padding(24)
+              LedgerLoadingIndicator()
             }
           } else if (this.error) {
             ListItem() {

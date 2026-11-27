@@ -1,4 +1,5 @@
 import { recoveryError } from '../domain/model/ExpenseRecovery';
+import { LedgerLoadingIndicator } from './LedgerLoadingSkeleton';
 import { common } from '@kit.AbilityKit';
 import { fileUri, picker } from '@kit.CoreFileKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
@@ -1103,6 +1104,7 @@ export struct LedgerImportPage {
         Column({ space: 10 }) {
           Text($r('app.string.import_platform_heading')).fontSize('16fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary')).width('100%')
+          if (this.loading) { LedgerLoadingIndicator({ label: $r('app.string.idx_105') }) }
           this.platformGrid(IMPORT_PLATFORMS)
         }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
       }

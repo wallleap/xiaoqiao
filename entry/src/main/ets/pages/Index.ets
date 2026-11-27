@@ -13,6 +13,7 @@ import { CategoryIconBadge } from '../components/CategoryIconBadge';
 import { AccountAvatar } from '../components/AccountAvatar';
 import { LedgerSearchPage } from '../components/LedgerSearchPage';
 import { MascotIllustration } from '../components/MascotIllustration';
+import { LedgerLoadingSkeleton } from '../components/LedgerLoadingSkeleton';
 import { BillDetailsPage } from '../components/BillDetailsPage';
 import { PrepaidPage } from '../components/PrepaidPage';
 import { currencyUnit, currencyDefinition, CurrencyDefinition } from '../core/money/Currencies';
@@ -47,6 +48,8 @@ import { ExpenseEditor } from '../components/ExpenseEditor';
 import { EntryDetailPage } from '../components/EntryDetailPage';
 import { LedgerSwipeActions } from '../components/LedgerSwipeActions';
 import { common } from '@kit.AbilityKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { ApiInfo } from '../utils/ApiInfo';
 import { util } from '@kit.ArkTS';
 import { FilterMaterials } from '../presentation/materials/FilterMaterials';
@@ -71,6 +74,7 @@ const FILTER_CHIPS_ID = 'ledger-filters';
 const MONTH_SELECTOR_ID = 'ledger-month-selector';
 const PREPAID_NOTICE_ID = 'prepaid-notice';
 const PREPAID_NOTICE_GO_ID = 'prepaid-notice-go';
+const FILE_NOT_FOUND = 13900002;
 
 interface EntryDeleteTarget { id: string; category: string; minor: string; }
 
@@ -188,6 +192,7 @@ struct Index {
   @State private loadError: string = '';
   @State private upgradeRequired: boolean = false;
   @State private loading: boolean = true;
+  @State private initializingEmptyLedger: boolean = false;
   @State private showExpense: boolean = false;
   @State private expenseCreatedOption: string = '';
   @State private showDetail: boolean = false;
@@ -282,6 +287,20 @@ struct Index {
     } catch (_) { this.materialReady = false; }
   }
 
+  private hasLocalLedger(context: common.Context, name: string): boolean {
+    try {
+      return fs.accessSync(context.databaseDir + '/rdb/' + name);
+    } catch (error) {
+      if ((error as BusinessError).code === FILE_NOT_FOUND) { return false; }
+      Diag.error('Index.hasLocalLedger', error as Error);
+      return true;
+    }
+  }
+
+  private showLoadingSkeleton(): boolean {
+    return !this.preview && this.loading && !this.initializingEmptyLedger;
+  }
+
   private async loadLedger(): Promise<void> {
     this.loading = true;
     this.prepaidCount = 0; this.pendingPrepaidCount = 0;
@@ -291,6 +310,7 @@ struct Index {
       // Nonpersistent override exists only for isolated device tests; normal launch always uses xiaoqiao.db.
       const name = AppStorage.get<string>('ledgerDatabaseName') || 'xiaoqiao.db';
       const initialLoad = this.workspace === undefined;
+      if (initialLoad) { this.initializingEmptyLedger = !this.hasLocalLedger(context, name); }
       this.workspace = await LedgerWorkspace.open(context, name);
       await this.workspace.loadTransactionColors();
       if (initialLoad) { this.selectedMonth = MonthlyBudget.monthForDate(this.todayText(), this.workspace.monthStartDay); }
@@ -311,7 +331,10 @@ struct Index {
       this.upgradeRequired = code === 'LEDGER_UPGRADE_REQUIRED';
       if (code === 'BACKUP_RECOVERY_REQUIRED') { this.showRecoveryError(); }
       else { this.loadError = this.upgradeRequired ? I18nText.get($r('app.string.idx_6')) : I18nText.get($r('app.string.idx_7')); }
-    } finally { this.loading = false; }
+    } finally {
+      this.loading = false;
+      this.initializingEmptyLedger = false;
+    }
   }
 
   private async openBookSheet(management: boolean = false): Promise<void> {
@@ -1457,6 +1480,15 @@ struct Index {
 
   @Builder
   private summary() {
+    if (this.showLoadingSkeleton() && this.ledger === undefined) {
+      LedgerLoadingSkeleton({ variant: 'summary' })
+    } else {
+      this.summaryCard()
+    }
+  }
+
+  @Builder
+  private summaryCard() {
     Column({ space: 16 }) {
       Row() {
         Text(this.budgetProgress().overBudget ? $r('app.string.idx_79') : $r('app.string.idx_80')).fontSize('12fp')
@@ -1734,6 +1766,7 @@ struct Index {
         Button($r('app.string.idx_98'), { type: ButtonType.Capsule }).fontSize('14fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
           .constraintSize({ minHeight: 40 }).padding({ top: 8, bottom: 8, left: 24, right: 24 }).margin({ top: 12 })
+          .enabled(!this.loading)
           .onClick(() => { this.openExpense(); })
       }
     }.width('100%').padding({ top: 24, bottom: 24, left: 16, right: 16 })
@@ -1948,8 +1981,8 @@ struct Index {
           '#' + (this.ledger?.tags.find((tag: TagChoice) => tag.id === id)?.name || $r('app.string.idx_104'))).join('  '))
           .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
       }
-      if (!this.preview && this.loading) {
-        Text($r('app.string.idx_105')).fontSize('14fp').padding(32)
+      if (this.showLoadingSkeleton()) {
+        LedgerLoadingSkeleton()
       } else if (!this.preview && this.loadError.length > 0) {
         Text(this.loadError).fontSize('14fp').fontColor($r('app.color.xq_warning')).padding(16)
         Button(this.upgradeRequired ? $r('app.string.idx_106') : $r('app.string.idx_107'))

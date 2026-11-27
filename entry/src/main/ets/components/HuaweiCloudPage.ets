@@ -1,3 +1,4 @@
+import { LedgerLoadingIndicator } from './LedgerLoadingSkeleton';
 import { common } from '@kit.AbilityKit';
 import { authentication, LoginWithHuaweiIDButton, loginComponentManager } from '@kit.AccountKit';
 import { util } from '@kit.ArkTS';
@@ -334,14 +335,16 @@ export struct HuaweiCloudPage {
             }.width('100%')
             Text($r('app.string.cloud_68')).fontSize('12fp')
               .fontColor($r('app.color.xq_font_secondary')).width('100%')
-            if (this.records.length === 0 && this.recordsLoaded && !this.busy && !this.error) {
+            if (this.busy) {
+              LedgerLoadingIndicator({ label: this.recordsLoaded ? $r('app.string.cloud_64') : $r('app.string.cloud_70') })
+            } else if (this.records.length === 0 && this.recordsLoaded && !this.error) {
               Column({ space: 8 }) {
                 MascotIllustration({ artwork: $r('app.media.mascot_cloud_empty'), displayWidth: 128 })
                 Text($r('app.string.cloud_69')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
                   .width('100%').textAlign(TextAlign.Center)
               }.width('100%').padding({ top: 12, bottom: 16, left: 8, right: 8 })
             } else if (this.records.length === 0) {
-              Text(this.busy ? $r('app.string.cloud_70') : $r('app.string.cloud_71')).fontSize('14fp')
+              Text($r('app.string.cloud_71')).fontSize('14fp')
                 .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ top: 12, bottom: 12 })
             }
             ForEach(this.records, (record: CloudBackupRecord) => {

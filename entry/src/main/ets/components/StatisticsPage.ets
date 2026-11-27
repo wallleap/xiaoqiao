@@ -1,3 +1,4 @@
+import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { CategoryIconBadge } from './CategoryIconBadge';
@@ -1150,8 +1151,7 @@ export struct StatisticsPage {
       List({ scroller: this.entriesSheetScroller }) {
         if (this.entriesLoading) {
           ListItem() {
-            Text($r('app.string.stat_45')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-              .padding(24).width('100%').textAlign(TextAlign.Center)
+            LedgerLoadingSkeleton({ label: $r('app.string.stat_45') })
           }
         } else if (this.entriesError.length > 0) {
           ListItem() {
@@ -1225,14 +1225,14 @@ export struct StatisticsPage {
     Scroll(this.scroller) {
       Column({ space: 16 }) {
         if (this.loading && this.statistics === undefined) {
-          Text($r('app.string.stat_47')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-            .width('100%').padding(32).textAlign(TextAlign.Center)
+          LedgerLoadingSkeleton({ variant: 'charts', label: $r('app.string.stat_47') })
         } else if (this.error.length > 0) {
           Column({ space: 12 }) {
             Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning'))
             Button($r('app.string.adjhist_8')).onClick(() => { this.load(); }).id('statistics-retry')
           }.width('100%').padding(24)
         } else {
+          if (this.loading) { LedgerLoadingIndicator({ label: $r('app.string.stat_47') }) }
           this.trendCard()
           this.lineTrendCard(false)
           this.lineTrendCard(true)

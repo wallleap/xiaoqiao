@@ -1,3 +1,4 @@
+import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { MonthlyBudget } from '../domain/model/MonthlyBudget';
 import { CategoryIconBadge } from './CategoryIconBadge';
@@ -461,7 +462,9 @@ export struct BillDetailsPage {
         }.width('100%')
           }.width('100%').padding({ top: 12, bottom: 12 })
         }
-          if (this.loading) { ListItem() { Text($r('app.string.bill_33')).fontSize('14fp').padding(24) } }
+          if (this.loading) {
+            ListItem() { LedgerLoadingSkeleton({ label: $r('app.string.bill_33') }) }
+          }
           else if (this.error && this.entries.length === 0) {
             ListItem() { Button(this.error + I18nText.get($r('app.string.bill_34'))).fontSize('14fp').onClick(() => { this.reload(); }) }
           } else if (this.visible().length === 0) {
@@ -496,7 +499,7 @@ export struct BillDetailsPage {
               }
             }, (date: string) => date)
             if (this.loadingMore) {
-              ListItem() { Text($r('app.string.bill_38')).fontSize('12fp').width('100%').textAlign(TextAlign.Center).padding(24) }
+              ListItem() { LedgerLoadingIndicator() }
             } else if (this.error) {
               ListItem() { Button($r('app.string.bill_39')).onClick(() => { this.error = ''; this.fetchFlow(true); }) }
             } else if (!this.hasMore) {

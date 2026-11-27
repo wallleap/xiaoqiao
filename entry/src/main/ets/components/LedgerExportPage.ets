@@ -1,3 +1,4 @@
+import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { common } from '@kit.AbilityKit';
 import { picker } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
@@ -894,32 +895,32 @@ export struct LedgerExportPage {
             }.width('100%').height(48).padding({ left: 14, right: 14 }).borderRadius(12)
               .backgroundColor($r('app.color.xq_app_surface_card'))
               .id('data-export-fields').onClick(() => { this.openFieldSheet(); })
-            Row({ space: 6 }) {
-              if (this.loading || this.rangeQuerying) {
-                LoadingProgress().width(16).height(16).color($r('app.color.xq_font_tertiary'))
-              }
-              Text(this.loading || this.rangeQuerying ? $r('app.string.export_10') :
-                I18nText.format($r('app.string.export_total_entries'), this.exportSnapshot?.entries.length || 0))
+            if (this.loading || this.rangeQuerying) {
+              LedgerLoadingSkeleton({ variant: 'count', label: $r('app.string.export_10') })
+            } else {
+              Text(I18nText.format($r('app.string.export_total_entries'), this.exportSnapshot?.entries.length || 0))
+                .width('100%').textAlign(TextAlign.End).padding({ right: 4 })
                 .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-            }.width('100%').justifyContent(FlexAlign.End).padding({ right: 4 })
-            Button(this.busy ? $r('app.string.export_11') : $r('app.string.export_12'), { type: ButtonType.Capsule }).width('100%').height(48)
+            }
+            Button($r('app.string.export_12'), { type: ButtonType.Capsule }).width('100%').height(48)
               .fontSize('15fp').fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
-              .enabled(!this.loading && !this.busy && (this.exportSnapshot?.entries.length || 0) > 0 &&
+              .enabled(!this.loading && !this.rangeQuerying && !this.busy && (this.exportSnapshot?.entries.length || 0) > 0 &&
                 this.selectedExportKeys.length > 0)
               .id('data-export-csv').onClick(() => { this.exportCsv(); })
-            Button(this.busy ? $r('app.string.export_11') : $r('app.string.export_13'), { type: ButtonType.Capsule }).width('100%').height(48)
+            Button($r('app.string.export_13'), { type: ButtonType.Capsule }).width('100%').height(48)
               .fontSize('15fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
               .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') })
-              .enabled(!this.loading && !this.busy && (this.exportSnapshot?.entries.length || 0) > 0 &&
+              .enabled(!this.loading && !this.rangeQuerying && !this.busy && (this.exportSnapshot?.entries.length || 0) > 0 &&
                 this.selectedExportKeys.length > 0)
               .id('data-export-xlsx').onClick(() => { this.exportXlsx(); })
-            Button(this.busy ? $r('app.string.export_11') : I18nText.format($r('app.string.export_zip_button'), this.exportAttachmentCount()),
+            Button(I18nText.format($r('app.string.export_zip_button'), this.exportAttachmentCount()),
               { type: ButtonType.Capsule }).width('100%').height(48)
               .fontSize('15fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
               .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') })
-              .enabled(!this.loading && !this.busy && this.exportAttachmentCount() > 0 &&
+              .enabled(!this.loading && !this.rangeQuerying && !this.busy && this.exportAttachmentCount() > 0 &&
                 this.selectedExportKeys.length > 0)
               .id('data-export-attachment-zip').onClick(() => { this.exportAttachmentZip(); })
+            if (this.busy) { LedgerLoadingIndicator({ label: $r('app.string.export_11') }) }
           }.width('100%')
             .bindSheet($$this.showBookSheet, this.bookSheet(), this.bookSheetOptions())
           if (this.message.length > 0) {
