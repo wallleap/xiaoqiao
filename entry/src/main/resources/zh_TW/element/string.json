@@ -4947,6 +4947,10 @@
       "value": "帳戶順序已儲存"
     },
     {
+      "name": "idx_138",
+      "value": "選擇帳單月份"
+    },
+    {
       "name": "recoverym_1",
       "value": "這筆帳目關聯預付款，請到“預付款與核銷”專案中撤銷對應流水"
     },
@@ -6449,6 +6453,10 @@
     {
       "name": "acctdetail_23",
       "value": "不計餘額"
+    },
+    {
+      "name": "acctdetail_24",
+      "value": "回到本月"
     },
     {
       "name": "acctdetail_22",

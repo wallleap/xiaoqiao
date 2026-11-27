@@ -21,7 +21,8 @@ import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { ChipGroup, ChipSize, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
-  HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode, BottomBuilderShowType } from '@kit.UIDesignKit';
+  HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode, TextStyleMode,
+  HdsNavigationMenuItemOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountsPage } from '../components/AccountsPage';
 import { AccountDetailPage } from '../components/AccountDetailPage';
@@ -195,6 +196,9 @@ struct Index {
   private readonly bookCurrencyScroller: Scroller = new Scroller();
   private readonly filterSheetScroller: Scroller = new Scroller();
   private readonly budgetSheetScroller: Scroller = new Scroller();
+  @State private showMonthSheet: boolean = false;
+  @State private monthPickerYear: number = new Date().getFullYear();
+  private readonly monthSheetScroller: Scroller = new Scroller();
   private bookSelectionMaterial: SystemUiMaterial | undefined = undefined;
   private preparingBookSelectionMaterial: Promise<void> | undefined = undefined;
   @State @Watch('syncRecordSource') private account: string = '';
@@ -1509,36 +1513,180 @@ struct Index {
       .hitTestBehavior(this.navigationTitleOpacity > 0 ? HitTestMode.Default : HitTestMode.None)
   }
 
-  private chooseLedgerMonth(): void {
+  private openMonthPicker(): void {
     if (this.loading || this.bookBusy || this.backupBusy) { return; }
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_77'))); return; }
-    const parts = this.selectedMonth.split('-');
-    const selectedYear = Number(parts[0]);
-    const firstYear = Math.min(1900, selectedYear);
-    const lastYear = Math.max(2100, selectedYear);
-    const years: string[] = [];
-    const months: string[] = [];
-    for (let year = firstYear; year <= lastYear; year++) { years.push(I18nText.yearTitle(year)); }
-    for (let month = 1; month <= 12; month++) { months.push(I18nText.monthOnlyTitle(month)); }
-    this.getUIContext().getFocusController().clearFocus();
-    this.getUIContext().showTextPickerDialog({
-      range: [years, months], selected: [selectedYear - firstYear, Number(parts[1]) - 1], canLoop: false,
-      selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
-      acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
-      cancelButtonStyle: { fontColor: $r('app.color.xq_font_secondary') },
-      onAccept: (result: TextPickerResult) => {
-        if (typeof result.index === 'number' || result.index.length !== 2) { return; }
-        const year = firstYear + result.index[0];
-        const month = result.index[1] + 1;
-        if (year < firstYear || year > lastYear || month < 1 || month > 12) { return; }
-        const key = year.toString() + '-' + month.toString().padStart(2, '0');
-        if (key === this.selectedMonth || this.loading || this.bookBusy || this.backupBusy) { return; }
-        this.selectedMonth = key;
-        this.activeSwipeId = '';
-        this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
-        this.loadLedger();
+    const year = Number((this.selectedMonth || '').split('-')[0]);
+    this.monthPickerYear = year > 1900 ? Math.min(year, new Date().getFullYear()) : new Date().getFullYear();
+    this.showMonthSheet = true;
+  }
+
+  private monthGridLabel(month: number): Resource {
+    switch (month) {
+      case 0: return $r('app.string.acctdetail_26');
+      case 1: return $r('app.string.acctdetail_27');
+      case 2: return $r('app.string.acctdetail_28');
+      case 3: return $r('app.string.acctdetail_29');
+      case 4: return $r('app.string.acctdetail_30');
+      case 5: return $r('app.string.acctdetail_31');
+      case 6: return $r('app.string.acctdetail_32');
+      case 7: return $r('app.string.acctdetail_33');
+      case 8: return $r('app.string.acctdetail_34');
+      case 9: return $r('app.string.acctdetail_35');
+      case 10: return $r('app.string.acctdetail_36');
+      default: return $r('app.string.acctdetail_37');
+    }
+  }
+
+  /** 该年份可选的最后一个月（0 基）：本年截止到本月，往年 12 个月，未来年份不可选。 */
+  private lastSelectableMonth(year: number): number {
+    const now = new Date();
+    return year < now.getFullYear() ? 11 : year === now.getFullYear() ? now.getMonth() : -1;
+  }
+
+  private monthSelectable(year: number, month: number): boolean {
+    return month >= 0 && month <= this.lastSelectableMonth(year);
+  }
+
+  private monthSelected(year: number, month: number): boolean {
+    return this.selectedMonth === year.toString() + '-' + (month + 1).toString().padStart(2, '0');
+  }
+
+  private shiftMonthPickerYear(step: number): void {
+    const next = this.monthPickerYear + step;
+    if (next < 1900 || next > new Date().getFullYear()) { return; }
+    this.monthPickerYear = next;
+  }
+
+  private applyLedgerMonth(year: number, month: number): void {
+    if (!this.monthSelectable(year, month)) { return; }
+    const key = year.toString() + '-' + (month + 1).toString().padStart(2, '0');
+    this.showMonthSheet = false;
+    if (key === this.selectedMonth || this.loading || this.bookBusy || this.backupBusy) { return; }
+    this.selectedMonth = key;
+    this.activeSwipeId = '';
+    this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
+    this.loadLedger();
+  }
+
+  /** 当前账期对应的月份键，与首页初始账期一致。 */
+  private currentMonthKey(): string {
+    const startDay = this.workspace?.monthStartDay || this.ledger?.monthStartDay || 1;
+    return MonthlyBudget.monthForDate(this.todayText(), startDay);
+  }
+
+  /** 「回到本月」仅在当前账期不是本月时出现，关闭入口始终最右。 */
+  private monthSheetMenu(): HdsNavigationMenuItemOptions[] {
+    const items: HdsNavigationMenuItemOptions[] = [];
+    if (this.selectedMonth !== this.currentMonthKey()) {
+      items.push({
+        content: {
+          label: $r('app.string.acctdetail_24'), type: TextStyleMode.NORMAL,
+          action: (): void => {
+            const now = new Date();
+            this.applyLedgerMonth(now.getFullYear(), now.getMonth());
+          }
+        }
+      });
+    }
+    items.push({
+      content: {
+        icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+        action: (): void => { this.showMonthSheet = false; }
       }
     });
+    return items;
+  }
+
+  private monthSheetOptions(): SheetOptions {
+    const options: SheetOptions = { height: 352, showClose: false };
+    if (ApiInfo.isLightSenseApiAvailable() && this.materialReady && !this.forceLegacyMaterials &&
+      this.filterMaterials !== undefined) {
+      options.systemMaterial = this.filterMaterials.menu;
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_page');
+    }
+    return options;
+  }
+
+  @Builder
+  private monthPickerHeader() {
+    Row() {
+      Row({ space: 12 }) {
+        Button({ type: ButtonType.Normal }) {
+          Image($r('app.media.lucide_arrow_left1')).width(18).height(18).draggable(false)
+            .fillColor($r('app.color.xq_icon_secondary'))
+        }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
+          .backgroundColor(Color.Transparent)
+          .enabled(this.monthPickerYear > 1900).opacity(this.monthPickerYear > 1900 ? 1 : 0.35)
+          .accessibilityText($r('app.string.bill_23'))
+          .onClick(() => { this.shiftMonthPickerYear(-1); })
+        Text(I18nText.yearTitle(this.monthPickerYear)).fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_primary')).flexShrink(1).textAlign(TextAlign.Center)
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        Button({ type: ButtonType.Normal }) {
+          Image($r('app.media.lucide_arrow_right1')).width(18).height(18).draggable(false)
+            .fillColor($r('app.color.xq_icon_secondary'))
+        }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
+          .backgroundColor(Color.Transparent)
+          .enabled(this.monthPickerYear < new Date().getFullYear())
+          .opacity(this.monthPickerYear < new Date().getFullYear() ? 1 : 0.35)
+          .accessibilityText($r('app.string.bill_24'))
+          .onClick(() => { this.shiftMonthPickerYear(1); })
+      }.constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
+    }.width('100%').height(40).justifyContent(FlexAlign.Center)
+  }
+
+  @Builder
+  private monthPickerGrid() {
+    Column({ space: 4 }) {
+      ForEach([0, 1, 2, 3], (rowIndex: number) => {
+        Row() {
+          ForEach([0, 1, 2], (colIndex: number) => {
+            Text(this.monthGridLabel(rowIndex * 3 + colIndex)).fontSize('14fp').layoutWeight(1)
+              .textAlign(TextAlign.Center).height(40).borderRadius(12)
+              .backgroundColor(this.monthSelected(this.monthPickerYear, rowIndex * 3 + colIndex) ?
+                $r('app.color.xq_brand') : Color.Transparent)
+              .fontColor(this.monthSelected(this.monthPickerYear, rowIndex * 3 + colIndex) ?
+                $r('app.color.xq_font_on_primary') :
+                this.monthSelectable(this.monthPickerYear, rowIndex * 3 + colIndex) ?
+                  $r('app.color.xq_font_primary') : $r('app.color.xq_font_tertiary'))
+              .enabled(this.monthSelectable(this.monthPickerYear, rowIndex * 3 + colIndex))
+              .onClick(() => { this.applyLedgerMonth(this.monthPickerYear, rowIndex * 3 + colIndex); })
+          }, (colIndex: number) => '' + colIndex)
+        }.width('100%').height(44)
+      }, (rowIndex: number) => '' + rowIndex)
+    }.width('100%')
+  }
+
+  @Builder
+  private monthPickerSheet() {
+    HdsNavigation() {
+      Scroll(this.monthSheetScroller) {
+        Column({ space: 12 }) {
+          this.monthPickerHeader()
+          this.monthPickerGrid()
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.idx_138') },
+          menu: {
+            value: this.monthSheetMenu()
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.monthSheetScroller])
   }
 
   private navigationMonthLabel(): string {
@@ -1564,7 +1712,7 @@ struct Index {
         .systemMaterial(this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.action : undefined)
         .enabled(!this.loading && !this.bookBusy && !this.backupBusy)
         .accessibilityText(I18nText.get($r('app.string.idx_78')) + this.month()).id(MONTH_SELECTOR_ID)
-        .onClick(() => { this.chooseLedgerMonth(); })
+        .onClick(() => { this.openMonthPicker(); })
     } else {
       Button({ type: ButtonType.Capsule }) {
         Row({ space: 4 }) {
@@ -1578,7 +1726,7 @@ struct Index {
         .backgroundColor($r('app.color.xq_app_surface_card'))
         .enabled(!this.loading && !this.bookBusy && !this.backupBusy)
         .accessibilityText(I18nText.get($r('app.string.idx_78')) + this.month()).id(MONTH_SELECTOR_ID)
-        .onClick(() => { this.chooseLedgerMonth(); })
+        .onClick(() => { this.openMonthPicker(); })
     }
   }
 
@@ -2768,6 +2916,7 @@ struct Index {
     })
     .backgroundColor($r('app.color.xq_comp_common_contrary'))
     .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
+    .bindSheet($$this.showMonthSheet, this.monthPickerSheet(), this.monthSheetOptions())
     .onAppear(() => { this.restoreStatusBar(); })
   }
 

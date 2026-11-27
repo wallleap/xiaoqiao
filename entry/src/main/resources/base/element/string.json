@@ -4947,6 +4947,10 @@
       "value": "账户顺序已保存"
     },
     {
+      "name": "idx_138",
+      "value": "选择账单月份"
+    },
+    {
       "name": "recoverym_1",
       "value": "这笔账目关联预付款，请到“预付款与核销”项目中撤销对应流水"
     },
@@ -6449,6 +6453,10 @@
     {
       "name": "acctdetail_23",
       "value": "不计余额"
+    },
+    {
+      "name": "acctdetail_24",
+      "value": "回到本月"
     },
     {
       "name": "acctdetail_22",

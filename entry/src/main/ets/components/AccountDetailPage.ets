@@ -1,5 +1,6 @@
 import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
-import { hdsMaterial, DividerShowType, HdsNavigation, HdsNavigationTitleMode, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
+import { hdsMaterial, DividerShowType, HdsNavigation, HdsNavigationTitleMode, ScrollEffectType, IconStyleMode,
+  TextStyleMode, HdsNavigationMenuItemOptions } from '@kit.UIDesignKit';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { ApiInfo } from '../utils/ApiInfo';
 import { AccountProfile } from '../domain/model/AccountProfile';
@@ -66,7 +67,7 @@ export struct AccountDetailPage {
   @State private pickerMode: StatisticsRange = 'month';
   @State private pickerYear: number = new Date().getFullYear();
   @State private pickerMonth: number = new Date().getMonth();
-  @State private yearPageStart: number = new Date().getFullYear() - 4;
+  @State private yearPageStart: number = new Date().getFullYear() - 8;
   @State private draftStart: string = '';
   @State private draftEnd: string = '';
   private cursor: AccountStatementCursor | undefined = undefined;
@@ -146,7 +147,7 @@ export struct AccountDetailPage {
     this.pickerMode = this.rangeMode;
     this.pickerYear = anchor.getFullYear();
     this.pickerMonth = anchor.getMonth();
-    this.yearPageStart = this.pickerYear - 4;
+    this.yearPageStart = this.yearPageStartFor(this.pickerYear);
     this.draftStart = this.range.startDate;
     this.draftEnd = localDate(end);
     this.showRangeSheet = true;
@@ -183,7 +184,7 @@ export struct AccountDetailPage {
     end.setDate(end.getDate() - 1);
     this.pickerYear = end.getFullYear();
     this.pickerMonth = end.getMonth();
-    this.yearPageStart = this.pickerYear - 4;
+    this.yearPageStart = this.yearPageStartFor(this.pickerYear);
   }
 
   private sheetOptions(): SheetOptions {
@@ -266,13 +267,71 @@ export struct AccountDetailPage {
     return anchor.getFullYear() === this.pickerYear && anchor.getMonth() === month;
   }
 
+  /** 本年不得选择本月之后的月份。 */
+  private monthSelectable(month: number): boolean {
+    const now = new Date();
+    return this.pickerYear < now.getFullYear() ||
+      (this.pickerYear === now.getFullYear() && month <= now.getMonth());
+  }
+
+  private yearSelectable(year: number): boolean {
+    return year <= new Date().getFullYear();
+  }
+
+  /** 年份页保持 9 格，且整页不越过当前年份。 */
+  private yearPageStartFor(year: number): number {
+    return Math.max(1900, Math.min(year - 4, new Date().getFullYear() - 8));
+  }
+
+  private canShiftPicker(step: number): boolean {
+    const now = new Date();
+    if (this.pickerMode === 'year') {
+      return step < 0 ? this.yearPageStart > 1900 : this.yearPageStart < now.getFullYear() - 8;
+    }
+    if (this.pickerMode === 'month') {
+      return step < 0 ? this.pickerYear > 1900 : this.pickerYear < now.getFullYear();
+    }
+    return true;
+  }
+
   private yearSelected(year: number): boolean {
     return this.anchorDate().getFullYear() === year;
   }
 
+  /** 当前展示的就是本月范围时不需要「回到本月」。 */
+  private onCurrentMonthRange(): boolean {
+    if (this.rangeMode !== 'month') { return false; }
+    const current = currentRange('month', new Date(), '', '', this.monthStartDay(), this.weekStartDay);
+    return this.range.startDate === current.startDate;
+  }
+
   private pickerTitle(): string {
-    return this.pickerMode === 'week' ? I18nText.monthTitle(this.pickerYear, this.pickerMonth + 1) :
-      I18nText.yearTitle(this.pickerYear);
+    if (this.pickerMode === 'week') { return I18nText.monthTitle(this.pickerYear, this.pickerMonth + 1); }
+    if (this.pickerMode === 'year') {
+      const last = Math.min(this.yearPageStart + 8, new Date().getFullYear());
+      return this.yearPageStart + ' – ' + last;
+    }
+    return I18nText.yearTitle(this.pickerYear);
+  }
+
+  /** 月模式下在标题右侧提供「回到本月」文字菜单，关闭入口始终最右。 */
+  private rangeSheetMenu(): HdsNavigationMenuItemOptions[] {
+    const items: HdsNavigationMenuItemOptions[] = [];
+    if (this.pickerMode === 'month' && !this.onCurrentMonthRange()) {
+      items.push({
+        content: {
+          label: $r('app.string.acctdetail_24'), type: TextStyleMode.NORMAL,
+          action: (): void => { this.selectCurrentMonth(); }
+        }
+      });
+    }
+    items.push({
+      content: {
+        icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+        action: (): void => { this.showRangeSheet = false; }
+      }
+    });
+    return items;
   }
 
   private shiftPicker(step: number): void {
@@ -282,8 +341,14 @@ export struct AccountDetailPage {
       this.pickerMonth = next.getMonth();
       return;
     }
-    this.pickerYear += step;
-    if (this.pickerMode === 'year') { this.yearPageStart = this.pickerYear - 4; }
+    const now = new Date();
+    if (this.pickerMode === 'year') {
+      this.yearPageStart = Math.max(1900, Math.min(this.yearPageStart + step * 9, now.getFullYear() - 8));
+      return;
+    }
+    const next = this.pickerYear + step;
+    if (next < 1900 || next > now.getFullYear()) { return; }
+    this.pickerYear = next;
   }
 
   private selectWeek(startKey: string): void {
@@ -294,13 +359,22 @@ export struct AccountDetailPage {
   }
 
   private selectMonth(month: number): void {
+    if (!this.monthSelectable(month)) { return; }
     this.rangeMode = 'month';
     this.range = currentRange('month', new Date(this.pickerYear, month, 1), '', '', this.monthStartDay(), this.weekStartDay);
     this.showRangeSheet = false;
     this.load(false);
   }
 
+  private selectCurrentMonth(): void {
+    const today = new Date();
+    this.pickerYear = today.getFullYear();
+    this.pickerMonth = today.getMonth();
+    this.selectMonth(today.getMonth());
+  }
+
   private selectYear(year: number): void {
+    if (!this.yearSelectable(year)) { return; }
     this.rangeMode = 'year';
     this.range = currentRange('year', new Date(year, 0, 1), '', '', this.monthStartDay(), this.weekStartDay);
     this.showRangeSheet = false;
@@ -530,23 +604,28 @@ export struct AccountDetailPage {
   @Builder
   private pickerHeader() {
     Row() {
-      Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.lucide_arrow_left1')).width(18).height(18).draggable(false)
-          .fillColor($r('app.color.xq_icon_secondary'))
-      }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
-        .backgroundColor(Color.Transparent)
-        .accessibilityText($r('app.string.bill_23'))
-        .onClick(() => { this.shiftPicker(-1); })
-      Text(this.pickerTitle()).fontSize('14fp').fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Center).maxLines(1)
-      Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.lucide_arrow_right1')).width(18).height(18).draggable(false)
-          .fillColor($r('app.color.xq_icon_secondary'))
-      }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
-        .backgroundColor(Color.Transparent)
-        .accessibilityText($r('app.string.bill_24'))
-        .onClick(() => { this.shiftPicker(1); })
-    }.width('100%').height(40)
+      Row({ space: 12 }) {
+        Button({ type: ButtonType.Normal }) {
+          Image($r('app.media.lucide_arrow_left1')).width(18).height(18).draggable(false)
+            .fillColor($r('app.color.xq_icon_secondary'))
+        }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
+          .backgroundColor(Color.Transparent)
+          .enabled(this.canShiftPicker(-1)).opacity(this.canShiftPicker(-1) ? 1 : 0.35)
+          .accessibilityText($r('app.string.bill_23'))
+          .onClick(() => { this.shiftPicker(-1); })
+        Text(this.pickerTitle()).fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_primary')).flexShrink(1).textAlign(TextAlign.Center)
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        Button({ type: ButtonType.Normal }) {
+          Image($r('app.media.lucide_arrow_right1')).width(18).height(18).draggable(false)
+            .fillColor($r('app.color.xq_icon_secondary'))
+        }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
+          .backgroundColor(Color.Transparent)
+          .enabled(this.canShiftPicker(1)).opacity(this.canShiftPicker(1) ? 1 : 0.35)
+          .accessibilityText($r('app.string.bill_24'))
+          .onClick(() => { this.shiftPicker(1); })
+      }.constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
+    }.width('100%').height(40).justifyContent(FlexAlign.Center)
   }
 
   @Builder
@@ -586,7 +665,9 @@ export struct AccountDetailPage {
               .textAlign(TextAlign.Center).height(40).borderRadius(12)
               .backgroundColor(this.monthSelected(rowIndex * 3 + colIndex) ? $r('app.color.xq_brand') : Color.Transparent)
               .fontColor(this.monthSelected(rowIndex * 3 + colIndex) ? $r('app.color.xq_font_on_primary') :
-                $r('app.color.xq_font_primary'))
+                this.monthSelectable(rowIndex * 3 + colIndex) ? $r('app.color.xq_font_primary') :
+                  $r('app.color.xq_font_tertiary'))
+              .enabled(this.monthSelectable(rowIndex * 3 + colIndex))
               .onClick(() => { this.selectMonth(rowIndex * 3 + colIndex); })
           }, (colIndex: number) => '' + colIndex)
         }.width('100%').height(44)
@@ -605,7 +686,10 @@ export struct AccountDetailPage {
               .backgroundColor(this.yearSelected(this.yearPageStart + rowIndex * 3 + colIndex) ?
                 $r('app.color.xq_brand') : Color.Transparent)
               .fontColor(this.yearSelected(this.yearPageStart + rowIndex * 3 + colIndex) ?
-                $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_primary'))
+                $r('app.color.xq_font_on_primary') :
+                this.yearSelectable(this.yearPageStart + rowIndex * 3 + colIndex) ? $r('app.color.xq_font_primary') :
+                  $r('app.color.xq_font_tertiary'))
+              .enabled(this.yearSelectable(this.yearPageStart + rowIndex * 3 + colIndex))
               .onClick(() => { this.selectYear(this.yearPageStart + rowIndex * 3 + colIndex); })
           }, (colIndex: number) => '' + colIndex)
         }.width('100%').height(44)
@@ -719,18 +803,13 @@ export struct AccountDetailPage {
         content: {
           title: { mainTitle: '' },
           menu: {
-            value: [{
-              content: {
-                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
-                action: (): void => { this.showRangeSheet = false; }
-              }
-            }]
+            value: this.rangeSheetMenu()
           },
           divider: { showType: DividerShowType.OFF }
         },
         style: {
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
           systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
         }

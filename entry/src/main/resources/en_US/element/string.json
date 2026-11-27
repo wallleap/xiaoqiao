@@ -4947,6 +4947,10 @@
       "value": "Account order saved"
     },
     {
+      "name": "idx_138",
+      "value": "Choose bill month"
+    },
+    {
       "name": "recoverym_1",
       "value": "This entry is linked to a prepaid item. Please revert the corresponding transaction under \"Prepaid & write-offs\""
     },
@@ -6449,6 +6453,10 @@
     {
       "name": "acctdetail_23",
       "value": "Not counted in balance"
+    },
+    {
+      "name": "acctdetail_24",
+      "value": "Back to this month"
     },
     {
       "name": "acctdetail_22",

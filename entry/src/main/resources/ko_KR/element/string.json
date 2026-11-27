@@ -4947,6 +4947,10 @@
       "value": "계좌 순서가 저장되었습니다"
     },
     {
+      "name": "idx_138",
+      "value": "거래 달 선택"
+    },
+    {
       "name": "recoverym_1",
       "value": "이 거래는 선불과 연결되어 있습니다. '선불과 정산' 프로젝트에서 해당 내역을 취소해 주세요"
     },
@@ -6449,6 +6453,10 @@
     {
       "name": "acctdetail_23",
       "value": "잔액 미반영"
+    },
+    {
+      "name": "acctdetail_24",
+      "value": "이번 달로"
     },
     {
       "name": "acctdetail_22",
