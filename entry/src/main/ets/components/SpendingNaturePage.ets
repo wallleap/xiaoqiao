@@ -419,16 +419,13 @@ export struct SpendingNaturePage {
             Button($r('app.string.adjhist_8')).onClick(() => { this.load(); })
           } else {
             if (this.visible().length === 0) {
-              if (this.showArchived) {
-                Column({ space: 8 }) {
-                  MascotIllustration({ artwork: $r('app.media.mascot_budget_archive_empty') })
-                  Text($r('app.string.nature_26')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-                    .width('100%').textAlign(TextAlign.Center)
-                }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
-              } else {
-                Text($r('app.string.nature_27')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-                  .width('100%').padding({ top: 24, bottom: 24 })
-              }
+              Column({ space: 8 }) {
+                MascotIllustration({ artwork: this.showArchived ? $r('app.media.mascot_budget_archive_empty') :
+                  $r('app.media.mascot_budget_active_empty') })
+                Text(this.showArchived ? $r('app.string.nature_26') : $r('app.string.nature_27'))
+                  .fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                  .width('100%').textAlign(TextAlign.Center)
+              }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
             } else {
               Column({ space: 12 }) {
                 ForEach(this.visible(), (item: SpendingNatureProfile) => {
