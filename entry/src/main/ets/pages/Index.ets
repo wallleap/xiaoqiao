@@ -785,6 +785,7 @@ struct Index {
   private huaweiCloudPage() {
     HuaweiCloudPage({
       getBackup: () => this.workspace?.backup,
+      menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       ready: !this.preview && !this.loading && !this.deleting && this.loadError.length === 0 && this.ledger !== undefined,
       onBusy: (busy: boolean) => { this.backupBusy = busy; },
       onClose: () => { if (!this.backupBusy) { this.showHuaweiCloud = false; } },

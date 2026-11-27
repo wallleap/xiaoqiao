@@ -277,9 +277,11 @@ export struct LedgerImportPage {
   }
 
   private hasRequiredMapping(): boolean {
-    const columns = [this.importMapping.date, this.importMapping.type, this.importMapping.amount];
-    return columns.every((column: number) => column >= 0 && column < this.importHeaders.length) &&
-      new Set<number>(columns).size === columns.length;
+    const required = [this.importMapping.date, this.importMapping.amount];
+    if (!required.every((column: number) => column >= 0 && column < this.importHeaders.length)) { return false; }
+    const mapped = [this.importMapping.date, this.importMapping.type, this.importMapping.amount]
+      .filter((column: number) => column >= 0 && column < this.importHeaders.length);
+    return new Set<number>(mapped).size === mapped.length;
   }
 
   private platformHeaderUnrecognized(): boolean {
@@ -528,8 +530,7 @@ export struct LedgerImportPage {
     return values;
   }
 
-  private updateMapping(field: string, selected: number): void {
-    const index = selected - 1;
+  private updateMapping(field: string, index: number): void {
     this.importMapping = {
       date: field === 'date' ? index : this.importMapping.date,
       time: field === 'time' ? index : this.importMapping.time,
@@ -579,7 +580,11 @@ export struct LedgerImportPage {
     this.importMessage = I18nText.format($r('app.string.import_header_switched'), index + 1);
   }
 
-  private sheetMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+  private sheetMenuOptions(): MenuOptions {
+    const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    return options;
+  }
   @Builder
   private sheetMenu() {
     Menu() {
@@ -592,7 +597,11 @@ export struct LedgerImportPage {
     }
   }
 
-  private headerMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+  private headerMenuOptions(): MenuOptions {
+    const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    return options;
+  }
   @Builder
   private headerMenu() {
     Menu() {
@@ -605,7 +614,11 @@ export struct LedgerImportPage {
     }
   }
 
-  private delimiterMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+  private delimiterMenuOptions(): MenuOptions {
+    const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    return options;
+  }
   @Builder
   private delimiterMenu() {
     Menu() {
@@ -618,7 +631,11 @@ export struct LedgerImportPage {
     }
   }
 
-  private profileMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+  private profileMenuOptions(): MenuOptions {
+    const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    return options;
+  }
   @Builder
   private profileMenu() {
     Menu() {
@@ -985,10 +1002,18 @@ export struct LedgerImportPage {
     this.syncPreviewLines();
   }
 
-  private mappingMenuOptions(): MenuOptions { return { placement: Placement.Top, borderRadius: 16 }; }
+  private mappingMenuOptions(): MenuOptions {
+    const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    return options;
+  }
 
   private mappingFieldIndex(): number {
-    switch (this.activeMappingField) {
+    return this.mappingValue(this.activeMappingField);
+  }
+
+  private mappingValue(field: string): number {
+    switch (field) {
       case 'date': return this.importMapping.date;
       case 'time': return this.importMapping.time;
       case 'type': return this.importMapping.type;
@@ -1034,13 +1059,14 @@ export struct LedgerImportPage {
   }
 
   @Builder
-  private mappingRow(label: string, field: string, selected: number) {
+  private mappingRow(label: string, field: string) {
     Row({ space: 12 }) {
       Text(label).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(72)
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         FormFieldContainer({ variant: 'page', mode: 'edit', fieldHeight: 48 }) {
           Row() {
-            Text(this.mappingLabel(selected)).fontSize('14fp').fontColor(selected >= 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary')).layoutWeight(1)
+            Text(this.mappingLabel(this.mappingValue(field))).fontSize('14fp')
+              .fontColor(this.mappingValue(field) >= 0 ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary')).layoutWeight(1)
             FieldChevron()
           }.width('100%')
         }
@@ -1200,33 +1226,33 @@ export struct LedgerImportPage {
                 }
               }.width('100%')
             }.padding(10).width('100%').borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page'))
-            this.mappingRow(I18nText.get($r('app.string.import_55')), 'date', this.importMapping.date)
-            this.mappingRow(I18nText.get($r('app.string.detail_38')), 'time', this.importMapping.time)
-            this.mappingRow(I18nText.get($r('app.string.import_56')), 'type', this.importMapping.type)
-            this.mappingRow(I18nText.get($r('app.string.import_57')), 'amount', this.importMapping.amount)
-            this.mappingRow(I18nText.get($r('app.string.editor_17')), 'transferAmount', this.importMapping.transferAmount)
-            this.mappingRow(I18nText.get($r('app.string.import_58')), 'category', this.importMapping.category)
-            this.mappingRow(I18nText.get($r('app.string.acctedit_1')), 'account', this.importMapping.account)
-            this.mappingRow(I18nText.get($r('app.string.detail_10')), 'toAccount', this.importMapping.toAccount)
-            this.mappingRow(I18nText.get($r('app.string.editor_89')), 'purpose', this.importMapping.purpose)
-            this.mappingRow(I18nText.get($r('app.string.detail_26')), 'fee', this.importMapping.fee)
-            this.mappingRow(I18nText.get($r('app.string.import_59')), 'coupon', this.importMapping.coupon)
-            this.mappingRow(I18nText.get($r('app.string.import_60')), 'feeBudget', this.importMapping.feeBudget)
-            this.mappingRow(I18nText.get($r('app.string.detail_39')), 'note', this.importMapping.note)
-            this.mappingRow(I18nText.get($r('app.string.import_61')), 'sourceId', this.importMapping.sourceId)
-            this.mappingRow(I18nText.get($r('app.string.detail_35')), 'merchant', this.importMapping.merchant)
-            this.mappingRow(I18nText.get($r('app.string.detail_36')), 'address', this.importMapping.address)
-            this.mappingRow(I18nText.get($r('app.string.import_62')), 'latitude', this.importMapping.latitude ?? -1)
-            this.mappingRow(I18nText.get($r('app.string.import_63')), 'longitude', this.importMapping.longitude ?? -1)
+            this.mappingRow(I18nText.get($r('app.string.import_55')), 'date')
+            this.mappingRow(I18nText.get($r('app.string.detail_38')), 'time')
+            this.mappingRow(I18nText.get($r('app.string.import_56')), 'type')
+            this.mappingRow(I18nText.get($r('app.string.import_57')), 'amount')
+            this.mappingRow(I18nText.get($r('app.string.editor_17')), 'transferAmount')
+            this.mappingRow(I18nText.get($r('app.string.import_58')), 'category')
+            this.mappingRow(I18nText.get($r('app.string.acctedit_1')), 'account')
+            this.mappingRow(I18nText.get($r('app.string.detail_10')), 'toAccount')
+            this.mappingRow(I18nText.get($r('app.string.editor_89')), 'purpose')
+            this.mappingRow(I18nText.get($r('app.string.detail_26')), 'fee')
+            this.mappingRow(I18nText.get($r('app.string.import_59')), 'coupon')
+            this.mappingRow(I18nText.get($r('app.string.import_60')), 'feeBudget')
+            this.mappingRow(I18nText.get($r('app.string.detail_39')), 'note')
+            this.mappingRow(I18nText.get($r('app.string.import_61')), 'sourceId')
+            this.mappingRow(I18nText.get($r('app.string.detail_35')), 'merchant')
+            this.mappingRow(I18nText.get($r('app.string.detail_36')), 'address')
+            this.mappingRow(I18nText.get($r('app.string.import_62')), 'latitude')
+            this.mappingRow(I18nText.get($r('app.string.import_63')), 'longitude')
             Text($r('app.string.import_64'))
               .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
-            this.mappingRow(I18nText.get($r('app.string.import_65')), 'includeInBudget', this.importMapping.includeInBudget ?? -1)
-            this.mappingRow(I18nText.get($r('app.string.detail_31')), 'spendingNature', this.importMapping.spendingNature ?? -1)
-            this.mappingRow(I18nText.get($r('app.string.import_66')), 'spendingNatureColor', this.importMapping.spendingNatureColor ?? -1)
-            this.mappingRow(I18nText.get($r('app.string.import_67')), 'originalEntryId', this.importMapping.originalEntryId ?? -1)
-            this.mappingRow(I18nText.get($r('app.string.editor_86')), 'reimbursementPending', this.importMapping.reimbursementPending ?? -1)
+            this.mappingRow(I18nText.get($r('app.string.import_65')), 'includeInBudget')
+            this.mappingRow(I18nText.get($r('app.string.detail_31')), 'spendingNature')
+            this.mappingRow(I18nText.get($r('app.string.import_66')), 'spendingNatureColor')
+            this.mappingRow(I18nText.get($r('app.string.import_67')), 'originalEntryId')
+            this.mappingRow(I18nText.get($r('app.string.editor_86')), 'reimbursementPending')
             Text($r('app.string.import_68')).fontSize('12fp').width('100%')
-            this.mappingRow(I18nText.get($r('app.string.import_69')), 'status', this.importMapping.status)
+            this.mappingRow(I18nText.get($r('app.string.import_69')), 'status')
             Text($r('app.string.import_70'))
               .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
           }

@@ -7,6 +7,7 @@ import { cloudSync } from '@kit.CoreFileKit';
 import { MascotIllustration } from './MascotIllustration';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
+import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerBackupPackage } from '../data/backup/LedgerBackupPackage';
 import { LocalBackupPreview } from '../data/rdb/LocalLedgerBackup';
 import { CloudBackupRecord, HuaweiAccountConnection, HuaweiCloudBackup } from '../data/cloud/HuaweiCloudBackup';
@@ -20,6 +21,7 @@ export struct HuaweiCloudPage {
   onClose: () => void = () => {};
   onRestored: () => Promise<boolean> = async () => true;
   onRecoveryRequired: () => void = () => {};
+  menuMaterial: SystemUiMaterial | undefined = undefined;
   @State private connected: boolean = false;
   @State private busy: boolean = false;
   @State private records: CloudBackupRecord[] = [];
@@ -60,6 +62,15 @@ export struct HuaweiCloudPage {
   }
 
   private setBusy(value: boolean): void { this.busy = value; this.onBusy(value); }
+
+  private recordMenuOptions(): MenuOptions {
+    const options: MenuOptions = { placement: Placement.BottomRight };
+    if (ApiInfo.isLightSenseApiAvailable() && this.menuMaterial !== undefined) {
+      options.systemMaterial = this.menuMaterial;
+    }
+    return options;
+  }
+
   private async resumeConnection(): Promise<void> {
     try { await HuaweiAccountConnection.current(); await this.connect(); }
     catch (_) { this.connected = false; }
@@ -361,7 +372,7 @@ export struct HuaweiCloudPage {
                   .bindMenu([
                     { value: $r('app.string.cloud_73'), enabled: this.ready, action: () => { this.choose(record); } },
                     { value: $r('app.string.cloud_46'), action: () => { this.deleteBackup(record); } }
-                  ], { placement: Placement.BottomRight })
+                  ], this.recordMenuOptions())
               }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
             }, (record: CloudBackupRecord) => record.name)
             if (this.preview !== undefined) {
