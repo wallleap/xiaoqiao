@@ -19,7 +19,7 @@ import { PrepaidPage } from '../components/PrepaidPage';
 import { currencyUnit, currencyDefinition, CurrencyDefinition } from '../core/money/Currencies';
 import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
-import { ChipGroup, ChipSize, curves, window } from '@kit.ArkUI';
+import { ChipGroup, ChipSize, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
   HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
@@ -61,7 +61,7 @@ import { EntryDetail } from '../domain/model/EntryDetail';
 import { MonthlyBudget, BudgetProgress, DEFAULT_MONTHLY_BUDGET_MINOR } from '../domain/model/MonthlyBudget';
 import { Money } from '../core/money/Money';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
-import { LedgerEntry, LedgerKind, displayAmount, filterEntries, previewEntries, presentEntry, dailyTotals, isToday, navigationHandoff } from '../presentation/ledger/LedgerOverview';
+import { LedgerEntry, LedgerKind, DailyTotals, displayAmount, filterEntries, previewEntries, presentEntry, dailyTotals, isToday, navigationHandoff } from '../presentation/ledger/LedgerOverview';
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
@@ -92,12 +92,36 @@ interface LedgerRowPreview {
   sourceCurrency: string;
 }
 
-/** 账目列表按天分组后的渲染单元，避免每一行都重新过滤/排序整月账目。 */
-interface LedgerDaySection {
-  date: string;
-  entries: LedgerEntry[];
+/** 某一行在某个筛选（全部/支出/收入）下的展示信息。 */
+interface LedgerKindView {
+  visible: boolean;
+  head: boolean;
+  headTop: number;
+  divider: boolean;
   incomeMinor: string;
   expenseMinor: string;
+}
+
+/** 一条账目对应一份常驻行，三个筛选只切换 views，不重建行组件。 */
+interface LedgerRecordRow {
+  id: string;
+  entry: LedgerEntry;
+  date: string;
+  views: LedgerKindView[];
+}
+
+class LedgerRecordSource {
+  private rows: LedgerRecordRow[] = [];
+
+  replace(rows: LedgerRecordRow[]): void { this.rows = rows; }
+
+  list(): LedgerRecordRow[] { return this.rows; }
+
+  visibleCount(kindIndex: number): number {
+    let count = 0;
+    for (const row of this.rows) { if (row.views[kindIndex].visible) { count++; } }
+    return count;
+  }
 }
 
 @Entry
@@ -105,8 +129,8 @@ interface LedgerDaySection {
 struct Index {
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
-  @StorageProp('ledgerPreview') private preview: boolean = false;
-  @StorageProp('ledgerScrollPreview') private scrollPreview: boolean = false;
+  @StorageProp('ledgerPreview') @Watch('syncRecordSource') private preview: boolean = false;
+  @StorageProp('ledgerScrollPreview') @Watch('syncRecordSource') private scrollPreview: boolean = false;
   @StorageProp('ledgerForceLegacyMaterials') private forceLegacyMaterials: boolean = false;
   @State private selectedTab: number = 0;
   @State private backupBusy: boolean = false;
@@ -155,9 +179,7 @@ struct Index {
   @State private editingAccount: AccountProfile | undefined = undefined;
   @State private accountSaving: boolean = false;
   @State private kind: LedgerKind = LedgerKind.All;
-  @State private displayedKind: LedgerKind = LedgerKind.All;
-  @State private kindDirection: number = 1;
-  @State private keyword: string = '';
+  @State @Watch('syncRecordSource') private keyword: string = '';
   @State private showSelection: boolean = false;
   @State private selectionKind: number = 0;
   @State private bookManagement: boolean = false;
@@ -171,9 +193,9 @@ struct Index {
   private readonly budgetSheetScroller: Scroller = new Scroller();
   private bookSelectionMaterial: SystemUiMaterial | undefined = undefined;
   private preparingBookSelectionMaterial: Promise<void> | undefined = undefined;
-  @State private account: string = '';
+  @State @Watch('syncRecordSource') private account: string = '';
   @State private pendingAccount: string = '';
-  @State private selectedTagIds: string[] = [];
+  @State @Watch('syncRecordSource') private selectedTagIds: string[] = [];
   @State private pendingTagIds: string[] = [];
   @State private books: LedgerBook[] = [];
   @State private bookName: string = '';
@@ -189,11 +211,10 @@ struct Index {
   @State private bookBusy: boolean = false;
   @State private bookError: string = '';
   @State private viewportWidth: number = 390;
-  @State private recordWidth: number = 358;
   @State private bodyViewportHeight: number = 0;
   @State private headerScrolled: boolean = false;
   @State private ledger: LedgerSnapshot | undefined = undefined;
-  @State private ledgerVersion: number = 0;
+  @State @Watch('syncRecordSource') private ledgerVersion: number = 0;
   @State private usage: LedgerUsageSummary | undefined = undefined;
   @State private usageLoading: boolean = false;
   @State private usageError: string = '';
@@ -249,24 +270,91 @@ struct Index {
       this.selectedTagIds);
   }
 
-  /** 一次构建内只调用一次 entries()，按日期分组并预先算好当天合计。 */
-  private recordSections(kind: LedgerKind): LedgerDaySection[] {
-    const rows = this.entries(kind);
-    const sections: LedgerDaySection[] = [];
-    let current: LedgerDaySection | undefined = undefined;
-    for (const entry of rows) {
-      if (current === undefined || current.date !== entry.date) {
-        current = { date: entry.date, entries: [], incomeMinor: '0', expenseMinor: '0' };
-        sections.push(current);
+  private readonly recordSource: LedgerRecordSource = new LedgerRecordSource();
+
+  private kindIndex(): number {
+    return this.kind === LedgerKind.Expense ? 1 : this.kind === LedgerKind.Income ? 2 : 0;
+  }
+
+  private kindOf(index: number): LedgerKind {
+    return index === 1 ? LedgerKind.Expense : index === 2 ? LedgerKind.Income : LedgerKind.All;
+  }
+
+  /** 与 filterEntries 的筛选口径一致，用于逐行决定三个筛选下是否显示。 */
+  private matchesKind(entry: LedgerEntry, kind: LedgerKind): boolean {
+    if (kind === LedgerKind.All) { return true; }
+    if (entry.prepaidId) { return false; }
+    if (entry.transfer) { return kind === LedgerKind.Expense && BigInt(entry.expenseMinor || '0') > BigInt(0); }
+    return entry.income === (kind === LedgerKind.Income);
+  }
+
+  /** 账目行只构建一次，三个筛选各自是否显示/日期头/分隔线/当天合计预先算好。 */
+  private buildRecordRows(): LedgerRecordRow[] {
+    const entries = this.entries(LedgerKind.All);
+    const groups: LedgerEntry[][] = [];
+    const dates: string[] = [];
+    for (const entry of entries) {
+      if (dates.length === 0 || dates[dates.length - 1] !== entry.date) {
+        dates.push(entry.date);
+        groups.push([]);
       }
-      current.entries.push(entry);
+      groups[groups.length - 1].push(entry);
     }
-    for (const section of sections) {
-      const totals = dailyTotals(section.entries, section.date);
-      section.incomeMinor = totals.incomeMinor;
-      section.expenseMinor = totals.expenseMinor;
+    const rows: LedgerRecordRow[] = [];
+    const daySeen: boolean[] = [false, false, false];
+    for (let g = 0; g < groups.length; g++) {
+      const dayEntries = groups[g];
+      const firstIndex: number[] = [-1, -1, -1];
+      const matched: LedgerEntry[][] = [[], [], []];
+      for (let i = 0; i < dayEntries.length; i++) {
+        for (let k = 0; k < 3; k++) {
+          if (this.matchesKind(dayEntries[i], this.kindOf(k))) {
+            if (firstIndex[k] < 0) { firstIndex[k] = i; }
+            matched[k].push(dayEntries[i]);
+          }
+        }
+      }
+      const totals: DailyTotals[] = [dailyTotals(matched[0], dates[g]), dailyTotals(matched[1], dates[g]),
+        dailyTotals(matched[2], dates[g])];
+      for (let i = 0; i < dayEntries.length; i++) {
+        const entry = dayEntries[i];
+        const views: LedgerKindView[] = [];
+        for (let k = 0; k < 3; k++) {
+          const visible = this.matchesKind(entry, this.kindOf(k));
+          const head = firstIndex[k] === i;
+          views.push({
+            visible: visible,
+            head: head,
+            headTop: head ? (daySeen[k] ? 12 : 0) : 0,
+            divider: visible && firstIndex[k] < i,
+            incomeMinor: totals[k].incomeMinor,
+            expenseMinor: totals[k].expenseMinor
+          });
+        }
+        rows.push({
+          id: entry.id + ':' + entry.date + ':' + entry.minor + ':' + entry.category + ':' +
+            (entry.recoveryBadges || []).join(','),
+          entry: entry,
+          date: dates[g],
+          views: views
+        });
+      }
+      for (let k = 0; k < 3; k++) { if (firstIndex[k] >= 0) { daySeen[k] = true; } }
     }
-    return sections;
+    return rows;
+  }
+
+  /** 数据或关键字/账户/标签变化时重建行；切换全部/支出/收入不触发重建。 */
+  private syncRecordSource(): void {
+    this.recordSource.replace(this.buildRecordRows());
+  }
+
+  private rowView(row: LedgerRecordRow): LedgerKindView {
+    return row.views[this.kindIndex()];
+  }
+
+  private visibleRecordCount(): number {
+    return this.recordSource.visibleCount(this.kindIndex());
   }
 
   private todayText(): string { const now = new Date(); return now.getFullYear().toString() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'); }
@@ -489,7 +577,7 @@ struct Index {
       await this.workspace.selectBook(book.id);
       const now = new Date();
       this.selectedMonth = MonthlyBudget.monthForDate(now.getFullYear().toString() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), book.monthStartDay || 1);
-      this.kind = LedgerKind.All; this.displayedKind = LedgerKind.All;
+      this.kind = LedgerKind.All;
       this.account = ''; this.selectedTagIds = []; this.keyword = '';
       this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
       await this.loadLedger();
@@ -800,7 +888,7 @@ struct Index {
       onOpenHuaweiCloud: () => { this.showHuaweiCloud = true; },
       onRecoveryRequired: () => { this.showRecoveryError(); },
       onRestored: async (): Promise<boolean> => {
-        this.kind = LedgerKind.All; this.displayedKind = LedgerKind.All;
+        this.kind = LedgerKind.All;
         this.account = ''; this.selectedTagIds = []; this.keyword = '';
         await this.workspace?.currencySettings.load();
         await this.loadLedger();
@@ -819,7 +907,7 @@ struct Index {
       onClose: () => { if (!this.backupBusy) { this.showHuaweiCloud = false; } },
       onRecoveryRequired: () => { this.showRecoveryError(); },
       onRestored: async (): Promise<boolean> => {
-        this.kind = LedgerKind.All; this.displayedKind = LedgerKind.All;
+        this.kind = LedgerKind.All;
         this.account = ''; this.selectedTagIds = []; this.keyword = '';
         await this.workspace?.currencySettings.load();
         await this.loadLedger();
@@ -1009,7 +1097,7 @@ struct Index {
     this.selectedTab = 0;
     this.showExpense = false; this.editingEntry = undefined;
     this.selectedMonth = MonthlyBudget.monthForDate(date, this.ledger?.monthStartDay || 1);
-    this.kind = LedgerKind.All; this.displayedKind = LedgerKind.All;
+    this.kind = LedgerKind.All;
     this.account = ''; this.selectedTagIds = []; this.keyword = '';
     this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
     await this.loadLedger();
@@ -1852,31 +1940,7 @@ struct Index {
     const next = selected[0] === 1 ? LedgerKind.Expense : selected[0] === 2 ? LedgerKind.Income : LedgerKind.All;
     if (next === this.kind) { return; }
     this.activeSwipeId = '';
-    this.kindDirection = next > this.kind ? 1 : -1;
     this.kind = next;
-    // Update only the content key in the animation scope. ChipGroup keeps its native selected-state feedback.
-    this.getUIContext().animateTo({ curve: curves.springMotion(0.34, 0.90, 0.12) }, () => {
-      this.displayedKind = next;
-    });
-  }
-
-  private recordTransition(): TransitionEffect {
-    const distance = this.recordWidth * 0.18;
-    return TransitionEffect.asymmetric(
-      TransitionEffect.translate({ x: this.kindDirection * distance }).combine(TransitionEffect.OPACITY),
-      TransitionEffect.translate({ x: -this.kindDirection * distance }).combine(TransitionEffect.OPACITY));
-  }
-
-  @Builder
-  private animatedRecords() {
-    Stack({ alignContent: Alignment.TopStart }) {
-      ForEach([this.displayedKind], (pageKind: LedgerKind) => {
-        Column() { this.records(pageKind) }.width('100%')
-          .hitTestBehavior(pageKind === this.kind ? HitTestMode.Default : HitTestMode.None)
-          .accessibilityLevel(pageKind === this.kind ? 'auto' : 'no-hide-descendants')
-          .transition(this.recordTransition()).id(`ledger-record-page-${pageKind}`)
-      }, (pageKind: LedgerKind) => `${pageKind}`)
-    }.width('100%').clip(true).id('ledger-record-transition')
   }
 
   @Builder
@@ -1964,52 +2028,82 @@ struct Index {
   }
 
   @Builder
-  private dailyFigure(section: LedgerDaySection, income: boolean) {
+  private dailyFigure(date: string, income: boolean, incomeMinor: string, expenseMinor: string) {
     Text() {
       Span(income ? $r('app.string.bill_36') : $r('app.string.idx_101')).fontColor(this.transactionColor(income ? 'income' : 'expense'))
-      Span(this.bookAmount(income ? section.incomeMinor : section.expenseMinor)).fontFamily('XiaoQiaoDINRegular')
+      Span(this.bookAmount(income ? incomeMinor : expenseMinor)).fontFamily('XiaoQiaoDINRegular')
     }.fontSize('12fp').fontColor(this.transactionColor(income ? 'income' : 'expense')).maxLines(1)
       .minFontSize('10fp').maxFontSize('12fp').textAlign(TextAlign.End).flexShrink(1)
-      .textOverflow({ overflow: TextOverflow.Ellipsis }).id(`ledger-day-${income ? 'income' : 'expense'}-${section.date}`)
+      .textOverflow({ overflow: TextOverflow.Ellipsis }).id(`ledger-day-${income ? 'income' : 'expense'}-${date}`)
   }
 
   @Builder
-  private dateHeader(section: LedgerDaySection) {
+  private dateHeader(date: string, incomeMinor: string, expenseMinor: string) {
     Row({ space: 12 }) {
       Column({ space: 2 }) {
-        if (isToday(section.date)) {
+        if (isToday(date)) {
           Text($r('app.string.idx_102')).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
         }
-        Text(I18nText.ledgerDayTitle(section.date))
+        Text(I18nText.ledgerDayTitle(date))
           .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
       }.alignItems(HorizontalAlign.Start)
       Blank()
-      if (isToday(section.date)) {
+      if (isToday(date)) {
         Column({ space: 2 }) {
-          this.dailyFigure(section, true)
-          this.dailyFigure(section, false)
+          this.dailyFigure(date, true, incomeMinor, expenseMinor)
+          this.dailyFigure(date, false, incomeMinor, expenseMinor)
         }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '75%' })
       } else {
         Row({ space: '16.8fp' }) {
-          this.dailyFigure(section, true)
-          this.dailyFigure(section, false)
+          this.dailyFigure(date, true, incomeMinor, expenseMinor)
+          this.dailyFigure(date, false, incomeMinor, expenseMinor)
         }.constraintSize({ maxWidth: '75%' })
       }
     }.width('100%').padding({ top: 16, left: 12, right: 12 })
-      .alignItems(VerticalAlign.Center).id(`ledger-day-${section.date}`)
+      .alignItems(VerticalAlign.Center).id(`ledger-day-${date}`)
   }
 
   @Builder
-  private records(pageKind: LedgerKind) {
+  private filterSummaryHints() {
+    if (this.account.length > 0) {
+      Text(I18nText.format($r('app.string.idx_account_line'), this.account)).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
+    }
+    if (this.selectedTagIds.length > 0) {
+      Text(I18nText.get($r('app.string.idx_103')) + this.selectedTagIds.map((id: string) =>
+        '#' + (this.ledger?.tags.find((tag: TagChoice) => tag.id === id)?.name || $r('app.string.idx_104'))).join('  '))
+        .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
+    }
+  }
+
+  /** 常驻账目行：切换筛选只改可见性/日期头/分隔线，不重建行组件。 */
+  @Builder
+  private recordRowItem(row: LedgerRecordRow) {
+    Column({ space: 0 }) {
+      if (this.rowView(row).head) {
+        Column() { this.dateHeader(row.date, this.rowView(row).incomeMinor, this.rowView(row).expenseMinor) }
+          .width('100%').margin({ top: this.rowView(row).headTop, bottom: 12 })
+      }
+      if (this.rowView(row).divider) {
+        Row() {
+          Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+        }.height(8).width('100%').padding({ left: 72, right: 12 })
+          .id('ledger-entry-divider-' + row.entry.id)
+      }
+      LedgerSwipeActions({ entryId: row.entry.id, activeId: $activeSwipeId, busy: this.deleting,
+        editable: !this.preview, prepaid: !!row.entry.prepaidId,
+        onPrepaidAction: (action: string) => { this.openPrepaidAction(row.entry, action); },
+        onEdit: () => { this.openDetail(row.entry.id, true); },
+        menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+        content: () => { this.ledgerRow(row.entry, this.kind); }, onDelete: () => {
+          this.confirmDelete({ id: row.entry.id, category: row.entry.recoveryKind ? (row.entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25'))) : row.entry.category, minor: row.entry.recoveryKind ? (-BigInt(row.entry.minor)).toString() : row.entry.minor });
+        } }).width('100%')
+    }.width('100%').visibility(this.rowView(row).visible ? Visibility.Visible : Visibility.None)
+  }
+
+  @Builder
+  private records() {
     Column({ space: 12 }) {
-      if (this.account.length > 0) {
-        Text(I18nText.format($r('app.string.idx_account_line'), this.account)).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
-      }
-      if (this.selectedTagIds.length > 0) {
-        Text(I18nText.get($r('app.string.idx_103')) + this.selectedTagIds.map((id: string) =>
-          '#' + (this.ledger?.tags.find((tag: TagChoice) => tag.id === id)?.name || $r('app.string.idx_104'))).join('  '))
-          .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
-      }
+      this.filterSummaryHints()
       if (this.showLoadingSkeleton()) {
         LedgerLoadingSkeleton()
       } else if (!this.preview && this.loadError.length > 0) {
@@ -2019,8 +2113,8 @@ struct Index {
           .onClick(() => {
             if (this.upgradeRequired) { this.confirmDatabaseUpgrade(); } else { this.loadLedger(); }
           }).id('ledger-upgrade-or-retry')
-      } else if (this.entries(pageKind).length === 0) {
-        if (this.preview || pageKind !== LedgerKind.All || this.keyword.length > 0 || this.account.length > 0 ||
+      } else if (this.visibleRecordCount() === 0) {
+        if (this.preview || this.kind !== LedgerKind.All || this.keyword.length > 0 || this.account.length > 0 ||
           this.selectedTagIds.length > 0) {
           this.emptyState(true)
         } else {
@@ -2028,27 +2122,9 @@ struct Index {
         }
       } else {
         Column({ space: 0 }) {
-          ForEach(this.recordSections(pageKind), (section: LedgerDaySection, sectionIndex: number) => {
-            Column() { this.dateHeader(section) }.width('100%')
-              .margin({ top: sectionIndex === 0 ? 0 : 12, bottom: 12 })
-            ForEach(section.entries, (entry: LedgerEntry, index: number) => {
-              if (index > 0) {
-                Row() {
-                  Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
-                }.height(8).width('100%').padding({ left: 72, right: 12 })
-                  .id('ledger-entry-divider-' + entry.id)
-              }
-              LedgerSwipeActions({ entryId: entry.id, activeId: $activeSwipeId, busy: this.deleting,
-                editable: !this.preview, prepaid: !!entry.prepaidId,
-                onPrepaidAction: (action: string) => { this.openPrepaidAction(entry, action); },
-                onEdit: () => { this.openDetail(entry.id, true); },
-                menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
-                content: () => { this.ledgerRow(entry, pageKind); }, onDelete: () => {
-                  this.confirmDelete({ id: entry.id, category: entry.recoveryKind ? (entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25'))) : entry.category, minor: entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.minor });
-                } }).width('100%')
-            }, (entry: LedgerEntry) => entry.id + ':' + (entry.recoveryBadges || []).join(','))
-          }, (section: LedgerDaySection) => section.date + ':' + section.incomeMinor + ':' + section.expenseMinor + ':' +
-            section.entries.map((entry: LedgerEntry) => entry.id + '/' + entry.minor).join(','))
+          ForEach(this.recordSource.list().slice(), (row: LedgerRecordRow) => {
+            this.recordRowItem(row)
+          }, (row: LedgerRecordRow) => row.entry.transfer ? row.id + ':' + this.kind : row.id)
           Text($r('app.string.bill_40')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
             .width('100%').textAlign(TextAlign.Center).padding({ top: 24, bottom: 16 })
         }.width('100%')
@@ -2057,10 +2133,6 @@ struct Index {
       // Fill the remaining viewport so a shorter filter result cannot clamp the list above the docking threshold.
       // Include the 56vp handoff travel so empty results can retain the fully docked position.
       .constraintSize({ minHeight: Math.max(0, this.bodyViewportHeight - this.filterHeight - 112 + 56 + 2) })
-      .onAreaChange((_previous: Area, current: Area) => {
-      const available = Number(current.width);
-      if (available > 0 && available !== this.recordWidth) { this.recordWidth = available; }
-    })
   }
 
   @Builder
@@ -2115,9 +2187,11 @@ struct Index {
           if (this.viewportWidth >= 720) {
             Row({ space: 24 }) {
               Column() { if (!this.upgradeRequired) { this.summary(); this.prepaidEntry(); } }.width(320).alignSelf(ItemAlign.Start)
-              Column() { this.animatedRecords() }.layoutWeight(1)
+              Column() { this.records() }.layoutWeight(1)
             }.width('100%').alignItems(VerticalAlign.Top)
-          } else { this.animatedRecords() }
+          } else {
+            this.records()
+          }
         }
       }.width('100%')
     }.id('ledger-scroll').width('100%').height('100%').constraintSize({ maxWidth: 1040 })
