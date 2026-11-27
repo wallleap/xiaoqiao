@@ -1,6 +1,6 @@
 import { bundleManager, common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, TitleBarContentOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { SupportPageKind, HelpQuestion, FeedbackDraft, FEEDBACK_EMAIL, supportTitle, searchHelp, feedbackText, feedbackMailUri } from '../presentation/support/SupportContent';
 import { I18nText } from '../utils/I18nText';
@@ -103,9 +103,14 @@ export struct SupportPage {
     }
   }
   @Builder
+  private helpSearchBar() {
+    Row() {
+      SearchField({ value: this.query, placeholder: I18nText.get($r('app.string.support_15')), variant: 'page',
+        fieldId: 'help-query', onChange: (value: string) => { this.query = value; } })
+    }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
+  }
+  @Builder
   private helpContent() {
-    SearchField({ value: this.query, placeholder: I18nText.get($r('app.string.support_15')), variant: 'page',
-      fieldId: 'help-query', onChange: (value: string) => { this.query = value; } })
     ForEach(searchHelp(this.query), (item: HelpQuestion) => {
       Column() {
         Button({ type: ButtonType.Normal }) {
@@ -198,6 +203,17 @@ export struct SupportPage {
         .enabled(!this.versionLoading).onClick(() => { this.loadVersion(); })
     }
   }
+  private titleBarContent(): TitleBarContentOptions {
+    const content: TitleBarContentOptions = {
+      title: { mainTitle: supportTitle(this.kind) },
+      divider: { showType: DividerShowType.OFF },
+      backIcon: { action: () => { this.closePage(); } }
+    };
+    if (this.kind === 'help') {
+      content.bottomBuilder = { builder: (): void => { this.helpSearchBar(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW };
+    }
+    return content;
+  }
   build() {
     HdsNavigation() {
       Scroll(this.scroller) {
@@ -209,7 +225,7 @@ export struct SupportPage {
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: supportTitle(this.kind) }, divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.closePage(); } } },
+        content: this.titleBarContent(),
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },

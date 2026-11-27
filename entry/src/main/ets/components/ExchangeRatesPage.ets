@@ -320,18 +320,23 @@ export struct ExchangeRatesPage {
       .accessibilityText('1 ' + this.baseCode + I18nText.get($r('app.string.fx_17')) + this.converted(row) + ' ' + row.code + I18nText.get($r('app.string.fx_18')))
       .onClick(() => { this.manage(row.code); })
   }
+  @Builder
+  private rateSearchBar() {
+    Row() {
+      SearchField({ value: this.keyword, placeholder: I18nText.get($r('app.string.curr_17')), variant: 'page',
+        fieldId: 'exchange-currency-search', onChange: (value: string) => { this.keyword = value; } })
+    }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
+  }
   build() {
     HdsNavigation() {
       // Follow the working search-page structure. HDS owns only its title safe
-      // area; the base selector and search remain in one natural-height ListItem.
+      // area; the search stays fixed in the title bottomBuilder, the base selector scrolls.
       List({ space: 12, scroller: this.scroller }) {
         ListItem() {
           Column({ space: 12 }) {
             this.baseSelector()
             Text('1 ' + this.baseCode + I18nText.get($r('app.string.fx_19'))).fontSize('20fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
             Text($r('app.string.fx_20')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            SearchField({ value: this.keyword, placeholder: I18nText.get($r('app.string.curr_17')), variant: 'page',
-              fieldId: 'exchange-currency-search', onChange: (value: string) => { this.keyword = value; } })
           }.width('100%').padding({ bottom: 4 })
         }
         if (this.loading) {
@@ -357,6 +362,7 @@ export struct ExchangeRatesPage {
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: $r('app.string.fx_24') }, backIcon: { action: () => { this.onClose(); } },
           menu: { maxCount: 1, value: [{ content: { icon: $r('app.media.lucide_plus1'), label: $r('app.string.curr_5'), isEnabled: this.workspace !== undefined, action: () => { this.manage(); } } }] },
+          bottomBuilder: { builder: (): void => { this.rateSearchBar(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
           divider: { showType: DividerShowType.OFF } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
           backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') }, menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
