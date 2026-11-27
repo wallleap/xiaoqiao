@@ -92,6 +92,14 @@ interface LedgerRowPreview {
   sourceCurrency: string;
 }
 
+/** 账目列表按天分组后的渲染单元，避免每一行都重新过滤/排序整月账目。 */
+interface LedgerDaySection {
+  date: string;
+  entries: LedgerEntry[];
+  incomeMinor: string;
+  expenseMinor: string;
+}
+
 @Entry
 @Component
 struct Index {
@@ -239,6 +247,26 @@ struct Index {
     const saved = this.ledger?.entries.map(presentEntry) || [];
     return filterEntries(this.preview ? previewEntries(this.scrollPreview) : saved, kind, this.keyword, this.account,
       this.selectedTagIds);
+  }
+
+  /** 一次构建内只调用一次 entries()，按日期分组并预先算好当天合计。 */
+  private recordSections(kind: LedgerKind): LedgerDaySection[] {
+    const rows = this.entries(kind);
+    const sections: LedgerDaySection[] = [];
+    let current: LedgerDaySection | undefined = undefined;
+    for (const entry of rows) {
+      if (current === undefined || current.date !== entry.date) {
+        current = { date: entry.date, entries: [], incomeMinor: '0', expenseMinor: '0' };
+        sections.push(current);
+      }
+      current.entries.push(entry);
+    }
+    for (const section of sections) {
+      const totals = dailyTotals(section.entries, section.date);
+      section.incomeMinor = totals.incomeMinor;
+      section.expenseMinor = totals.expenseMinor;
+    }
+    return sections;
   }
 
   private todayText(): string { const now = new Date(); return now.getFullYear().toString() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'); }
@@ -1936,40 +1964,39 @@ struct Index {
   }
 
   @Builder
-  private dailyFigure(date: string, income: boolean, pageKind: LedgerKind) {
+  private dailyFigure(section: LedgerDaySection, income: boolean) {
     Text() {
       Span(income ? $r('app.string.bill_36') : $r('app.string.idx_101')).fontColor(this.transactionColor(income ? 'income' : 'expense'))
-      Span(this.bookAmount(income ? dailyTotals(this.entries(pageKind), date).incomeMinor :
-        dailyTotals(this.entries(pageKind), date).expenseMinor)).fontFamily('XiaoQiaoDINRegular')
+      Span(this.bookAmount(income ? section.incomeMinor : section.expenseMinor)).fontFamily('XiaoQiaoDINRegular')
     }.fontSize('12fp').fontColor(this.transactionColor(income ? 'income' : 'expense')).maxLines(1)
       .minFontSize('10fp').maxFontSize('12fp').textAlign(TextAlign.End).flexShrink(1)
-      .textOverflow({ overflow: TextOverflow.Ellipsis }).id(`ledger-day-${income ? 'income' : 'expense'}-${date}`)
+      .textOverflow({ overflow: TextOverflow.Ellipsis }).id(`ledger-day-${income ? 'income' : 'expense'}-${section.date}`)
   }
 
   @Builder
-  private dateHeader(date: string, pageKind: LedgerKind) {
+  private dateHeader(section: LedgerDaySection) {
     Row({ space: 12 }) {
       Column({ space: 2 }) {
-        if (isToday(date)) {
+        if (isToday(section.date)) {
           Text($r('app.string.idx_102')).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
         }
-        Text(I18nText.ledgerDayTitle(date))
+        Text(I18nText.ledgerDayTitle(section.date))
           .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
       }.alignItems(HorizontalAlign.Start)
       Blank()
-      if (isToday(date)) {
+      if (isToday(section.date)) {
         Column({ space: 2 }) {
-          this.dailyFigure(date, true, pageKind)
-          this.dailyFigure(date, false, pageKind)
+          this.dailyFigure(section, true)
+          this.dailyFigure(section, false)
         }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '75%' })
       } else {
         Row({ space: '16.8fp' }) {
-          this.dailyFigure(date, true, pageKind)
-          this.dailyFigure(date, false, pageKind)
+          this.dailyFigure(section, true)
+          this.dailyFigure(section, false)
         }.constraintSize({ maxWidth: '75%' })
       }
     }.width('100%').padding({ top: 16, left: 12, right: 12 })
-      .alignItems(VerticalAlign.Center).id(`ledger-day-${date}`)
+      .alignItems(VerticalAlign.Center).id(`ledger-day-${section.date}`)
   }
 
   @Builder
@@ -2001,26 +2028,27 @@ struct Index {
         }
       } else {
         Column({ space: 0 }) {
-          ForEach(this.entries(pageKind), (entry: LedgerEntry, index: number) => {
-            if (index === 0 || entry.date !== this.entries(pageKind)[index - 1].date) {
-              Column() { this.dateHeader(entry.date, pageKind) }.width('100%')
-                .margin({ top: index === 0 ? 0 : 12, bottom: 12 })
-            }
-            if (index > 0 && entry.date === this.entries(pageKind)[index - 1].date) {
-              Row() {
-                Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
-              }.height(8).width('100%').padding({ left: 72, right: 12 })
-                .id('ledger-entry-divider-' + entry.id)
-            }
-            LedgerSwipeActions({ entryId: entry.id, activeId: $activeSwipeId, busy: this.deleting,
-              editable: !this.preview, prepaid: !!entry.prepaidId,
-              onPrepaidAction: (action: string) => { this.openPrepaidAction(entry, action); },
-              onEdit: () => { this.openDetail(entry.id, true); },
-              menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
-              content: () => { this.ledgerRow(entry, pageKind); }, onDelete: () => {
-                this.confirmDelete({ id: entry.id, category: entry.recoveryKind ? (entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25'))) : entry.category, minor: entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.minor });
-              } }).width('100%')
-          }, (entry: LedgerEntry) => entry.id + ':' + (entry.recoveryBadges || []).join(','))
+          ForEach(this.recordSections(pageKind), (section: LedgerDaySection, sectionIndex: number) => {
+            Column() { this.dateHeader(section) }.width('100%')
+              .margin({ top: sectionIndex === 0 ? 0 : 12, bottom: 12 })
+            ForEach(section.entries, (entry: LedgerEntry, index: number) => {
+              if (index > 0) {
+                Row() {
+                  Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+                }.height(8).width('100%').padding({ left: 72, right: 12 })
+                  .id('ledger-entry-divider-' + entry.id)
+              }
+              LedgerSwipeActions({ entryId: entry.id, activeId: $activeSwipeId, busy: this.deleting,
+                editable: !this.preview, prepaid: !!entry.prepaidId,
+                onPrepaidAction: (action: string) => { this.openPrepaidAction(entry, action); },
+                onEdit: () => { this.openDetail(entry.id, true); },
+                menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+                content: () => { this.ledgerRow(entry, pageKind); }, onDelete: () => {
+                  this.confirmDelete({ id: entry.id, category: entry.recoveryKind ? (entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25'))) : entry.category, minor: entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.minor });
+                } }).width('100%')
+            }, (entry: LedgerEntry) => entry.id + ':' + (entry.recoveryBadges || []).join(','))
+          }, (section: LedgerDaySection) => section.date + ':' + section.incomeMinor + ':' + section.expenseMinor + ':' +
+            section.entries.map((entry: LedgerEntry) => entry.id + '/' + entry.minor).join(','))
           Text($r('app.string.bill_40')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
             .width('100%').textAlign(TextAlign.Center).padding({ top: 24, bottom: 16 })
         }.width('100%')
@@ -2731,72 +2759,19 @@ struct Index {
       .onAreaChange((_oldArea: Area, newArea: Area) => { this.viewportWidth = Number(newArea.width); })
   }
 
+  /** 有整页子页面打开；此时隐藏首页但保留其组件，返回时无需重建列表。 */
+  private subpageOpen(): boolean {
+    return this.showAccountSort || this.supportPage !== '' || this.showExpense || this.showBookManagement ||
+      this.showBudgetPage || this.showCategories || this.showTags || this.showLedgerImport || this.showLedgerExport ||
+      this.showHuaweiCloud || this.showPrepaid || this.showExchangeRates || this.showBackupRestore || this.showSettings ||
+      this.showSpendingNatures || (this.showAccountEditor && !this.showAccountDetail) || this.showAccountDetail ||
+      this.showBillDetails;
+  }
+
   @Builder
   private routedPage() {
-    if (this.showAccountSort) {
-      AccountSortPage({ workspace: this.workspace, accounts: this.accountOverview?.accounts || [],
-        onRegisterBack: (handler: () => boolean) => { this.accountSortBackHandler = handler; },
-        onClose: () => { this.showAccountSort = false; },
-        onSaved: () => { this.showAccountSort = false; this.loadLedger(); this.notify(I18nText.get($r('app.string.idx_135'))); } })
-    }
-    else if (this.supportPage !== '') {
-      SupportPage({ kind: this.supportPage, onClose: () => { this.supportPage = ''; },
-        onRegisterBack: (handler: () => boolean) => { this.supportBackHandler = handler; } })
-    }
-    else if (this.showExpense) { this.expenseWithManagement() }
-    else if (this.showBookManagement) { this.bookManagementPage() }
-    else if (this.showBudgetPage) { this.budgetPage() }
-    else if (this.showCategories) { this.categoryManagementPage() }
-    else if (this.showTags) { this.tagManagementPage() }
-    else if (this.showLedgerImport) { this.ledgerImportPage() }
-    else if (this.showLedgerExport) { this.ledgerExportPage() }
-    else if (this.showHuaweiCloud) { this.huaweiCloudPage() }
-    else if (this.showPrepaid) { this.prepaidPage() }
-    else if (this.showExchangeRates) {
-      ExchangeRatesPage({ workspace: this.workspace, onClose: () => { this.showExchangeRates = false; this.loadLedger(); },
-        actionMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.action : undefined,
-        searchMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
-        sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
-    }
-    else if (this.showBackupRestore) { this.backupRestorePage() }
-    else if (this.showSettings) {
-      SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },
-        onWeekStartChanged: (day: number) => { this.weekStartDay = day; },
-        menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
-    }
-    else if (this.showSpendingNatures) { this.spendingNaturePage() }
-    else if (this.showAccountEditor && !this.showAccountDetail) { this.accountEditorPage() }
-    else if (this.showAccountDetail) {
-      Stack() {
-        Column() { this.accountDetailPage(this.detailAccount()) }.width('100%').height('100%')
-          .visibility(this.showDetail || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments ?
-            Visibility.Hidden : Visibility.Visible)
-        if (this.showDetail) { this.detailPage() }
-        if (this.showAccountEditor) { this.accountEditorPage() }
-        if (this.showDetailAdjustments) { this.detailAdjustmentHistoryPage() }
-        if (this.showDetailPrepaid) { this.detailPrepaidPage() }
-      }.width('100%').height('100%')
-    }
-    else if (this.showBillDetails) {
-      Stack() {
-        Column() {
-          BillDetailsPage({ workspace: this.workspace, refreshToken: this.ledgerVersion,
-            rangeMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
-            onSearch: () => { this.openLedgerSearch(); },
-            onClose: () => { this.showBillDetails = false; }, onOpenEntry: (entry: LedgerEntry) => {
-              if (entry.prepaidId) { this.prepaidProjectId = entry.prepaidId; this.showPrepaid = true; }
-              else { this.openDetail(entry.id); }
-            },
-            onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
-            onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
-            onPrepaidAction: (entry: LedgerEntry, action: string) => { this.openPrepaidAction(entry, action); },
-            editable: !this.preview, busy: this.deleting,
-            menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
-        }.width('100%').height('100%').visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
-        if (this.showDetail && !this.showSearchPage) { this.detailPage() }
-      }.width('100%').height('100%')
-    }
-    else {
+    Stack() {
+      // Keep the home tabs mounted while a subpage is open so returning and switching back to 首页 does not rebuild the list.
       Stack() {
         // Keep the existing tabs and list mounted while a receipt is open.
         Stack({ alignContent: Alignment.Bottom }) {
@@ -2808,7 +2783,71 @@ struct Index {
           .visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
         if (this.showDetail && !this.showSearchPage) { this.detailPage() }
       }.width('100%').height('100%')
-    }
+        .visibility(this.subpageOpen() ? Visibility.Hidden : Visibility.Visible)
+      if (this.showAccountSort) {
+        AccountSortPage({ workspace: this.workspace, accounts: this.accountOverview?.accounts || [],
+          onRegisterBack: (handler: () => boolean) => { this.accountSortBackHandler = handler; },
+          onClose: () => { this.showAccountSort = false; },
+          onSaved: () => { this.showAccountSort = false; this.loadLedger(); this.notify(I18nText.get($r('app.string.idx_135'))); } })
+      }
+      else if (this.supportPage !== '') {
+        SupportPage({ kind: this.supportPage, onClose: () => { this.supportPage = ''; },
+          onRegisterBack: (handler: () => boolean) => { this.supportBackHandler = handler; } })
+      }
+      else if (this.showExpense) { this.expenseWithManagement() }
+      else if (this.showBookManagement) { this.bookManagementPage() }
+      else if (this.showBudgetPage) { this.budgetPage() }
+      else if (this.showCategories) { this.categoryManagementPage() }
+      else if (this.showTags) { this.tagManagementPage() }
+      else if (this.showLedgerImport) { this.ledgerImportPage() }
+      else if (this.showLedgerExport) { this.ledgerExportPage() }
+      else if (this.showHuaweiCloud) { this.huaweiCloudPage() }
+      else if (this.showPrepaid) { this.prepaidPage() }
+      else if (this.showExchangeRates) {
+        ExchangeRatesPage({ workspace: this.workspace, onClose: () => { this.showExchangeRates = false; this.loadLedger(); },
+          actionMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.action : undefined,
+          searchMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
+          sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+      }
+      else if (this.showBackupRestore) { this.backupRestorePage() }
+      else if (this.showSettings) {
+        SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },
+          onWeekStartChanged: (day: number) => { this.weekStartDay = day; },
+          menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+      }
+      else if (this.showSpendingNatures) { this.spendingNaturePage() }
+      else if (this.showAccountEditor && !this.showAccountDetail) { this.accountEditorPage() }
+      else if (this.showAccountDetail) {
+        Stack() {
+          Column() { this.accountDetailPage(this.detailAccount()) }.width('100%').height('100%')
+            .visibility(this.showDetail || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments ?
+              Visibility.Hidden : Visibility.Visible)
+          if (this.showDetail) { this.detailPage() }
+          if (this.showAccountEditor) { this.accountEditorPage() }
+          if (this.showDetailAdjustments) { this.detailAdjustmentHistoryPage() }
+          if (this.showDetailPrepaid) { this.detailPrepaidPage() }
+        }.width('100%').height('100%')
+      }
+      else if (this.showBillDetails) {
+        Stack() {
+          Column() {
+            BillDetailsPage({ workspace: this.workspace, refreshToken: this.ledgerVersion,
+              rangeMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
+              onSearch: () => { this.openLedgerSearch(); },
+              onClose: () => { this.showBillDetails = false; }, onOpenEntry: (entry: LedgerEntry) => {
+                if (entry.prepaidId) { this.prepaidProjectId = entry.prepaidId; this.showPrepaid = true; }
+                else { this.openDetail(entry.id); }
+              },
+              onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
+              onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
+              onPrepaidAction: (entry: LedgerEntry, action: string) => { this.openPrepaidAction(entry, action); },
+              editable: !this.preview, busy: this.deleting,
+              menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+          }.width('100%').height('100%').visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
+          if (this.showDetail && !this.showSearchPage) { this.detailPage() }
+        }.width('100%').height('100%')
+      }
+    }.width('100%').height('100%')
   }
 
   build() {
