@@ -311,6 +311,11 @@ export struct BillDetailsPage {
       }, (row: number) => this.month + ':' + row.toString())
     }.padding(10).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
       .onAreaChange((_oldArea: Area, area: Area) => { this.calendarWidth = Math.max(1, Number(area.width) - 20); })
+      .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
+        .onActionEnd((event: GestureEvent) => {
+          if (event.offsetX <= -28) { this.shift(1); }
+          else if (event.offsetX >= 28) { this.shift(-1); }
+        }))
   }
   private bookCode(): string { return this.workspace?.bookCurrency.id || 'CNY'; }
   private bookAmount(minor: string): string { return displayAmount(minor, currencyUnit(this.bookCode())); }

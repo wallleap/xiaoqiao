@@ -1657,6 +1657,11 @@ struct Index {
         }.width('100%').height(44)
       }, (rowIndex: number) => '' + rowIndex)
     }.width('100%')
+      .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
+        .onActionEnd((event: GestureEvent) => {
+          if (event.offsetX <= -28) { this.shiftMonthPickerYear(1); }
+          else if (event.offsetX >= 28) { this.shiftMonthPickerYear(-1); }
+        }))
   }
 
   @Builder

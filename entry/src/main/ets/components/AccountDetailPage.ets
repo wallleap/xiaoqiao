@@ -784,15 +784,22 @@ export struct AccountDetailPage {
               .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
               .onClick(() => { this.applyCustom(); })
           } else {
-            this.pickerHeader()
-            if (this.pickerMode === 'week') {
-              this.weekdayRow()
-              this.weekGrid()
-            } else if (this.pickerMode === 'month') {
-              this.monthGrid()
-            } else {
-              this.yearGrid()
-            }
+            Column() {
+              this.pickerHeader()
+              if (this.pickerMode === 'week') {
+                this.weekdayRow()
+                this.weekGrid()
+              } else if (this.pickerMode === 'month') {
+                this.monthGrid()
+              } else {
+                this.yearGrid()
+              }
+            }.width('100%').alignItems(HorizontalAlign.Start)
+              .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
+                .onActionEnd((event: GestureEvent) => {
+                  if (event.offsetX <= -28) { this.shiftPicker(1); }
+                  else if (event.offsetX >= 28) { this.shiftPicker(-1); }
+                }))
           }
         }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
