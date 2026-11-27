@@ -9,6 +9,7 @@ import { spendingNatureBackground, spendingNatureText } from '../presentation/le
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
 import { InlineFieldLabel } from './FormFieldContainer';
+import { MascotIllustration } from './MascotIllustration';
 
 const CUSTOM_COLOR_ID = 'spending-nature-custom-color';
 
@@ -354,8 +355,16 @@ export struct SpendingNaturePage {
             Button($r('app.string.adjhist_8')).onClick(() => { this.load(); })
           } else {
             if (this.visible().length === 0) {
-              Text(this.showArchived ? $r('app.string.nature_26') : $r('app.string.nature_27')).fontSize('14fp')
-                .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ top: 24, bottom: 24 })
+              if (this.showArchived) {
+                Column({ space: 8 }) {
+                  MascotIllustration({ artwork: $r('app.media.mascot_budget_archive_empty') })
+                  Text($r('app.string.nature_26')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                    .width('100%').textAlign(TextAlign.Center)
+                }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
+              } else {
+                Text($r('app.string.nature_27')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                  .width('100%').padding({ top: 24, bottom: 24 })
+              }
             } else {
               Column({ space: 12 }) {
                 ForEach(this.visible(), (item: SpendingNatureProfile) => {

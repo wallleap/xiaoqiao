@@ -7,6 +7,7 @@ import { TAG_COLORS, TagProfile, isCustomTagColor } from '../domain/model/TagPro
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
 import { I18nText } from '../utils/I18nText';
 import { InlineFieldLabel } from './FormFieldContainer';
+import { MascotIllustration } from './MascotIllustration';
 
 const TAG_CREATE_ID = 'tag-create';
 
@@ -238,10 +239,12 @@ export struct TagManagementPage {
             Button($r('app.string.adjhist_8')).onClick(() => { this.load(); })
           } else if (this.values.length === 0) {
             Column({ space: 8 }) {
-              Image($r('app.media.lucide_tags1')).width(40).height(40).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
+              MascotIllustration({ artwork: $r('app.media.mascot_tags_empty') })
               Text($r('app.string.tag_18')).fontSize('16fp').fontColor($r('app.color.xq_font_primary'))
+                .width('100%').textAlign(TextAlign.Center)
               Text($r('app.string.tag_19')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-            }.width('100%').padding(32)
+                .width('100%').textAlign(TextAlign.Center)
+            }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
           } else {
             Column() {
               ForEach(this.values, (item: TagProfile, index: number) => {

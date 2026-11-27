@@ -3,6 +3,7 @@ import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountProfile, AccountOrderItem } from '../domain/model/AccountProfile';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { AccountAvatar } from './AccountAvatar';
+import { MascotIllustration } from './MascotIllustration';
 import { I18nText } from '../utils/I18nText';
 
 @Component
@@ -73,6 +74,15 @@ export struct AccountSortPage {
         Text($r('app.string.accksort_6')).fontSize('13fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
         List({ space: 12, scroller: this.scroller }) {
+          if (this.rows.length === 0) {
+            ListItem() {
+              Column({ space: 8 }) {
+                MascotIllustration({ artwork: $r('app.media.mascot_account_sort_empty') })
+                Text($r('app.string.accksort_8')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
+                  .width('100%').textAlign(TextAlign.Center)
+              }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
+            }
+          }
           ForEach(this.rows, (item: AccountProfile) => {
             ListItem() {
               Row({ space: 12 }) {
@@ -90,7 +100,7 @@ export struct AccountSortPage {
             })
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off).clip(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).enabled(!this.saving && !this.confirming)
-        if (this.rows.length < 2) { Text($r('app.string.accksort_8')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')) }
+        if (this.rows.length === 1) { Text($r('app.string.accksort_8')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')) }
         if (this.error.length > 0) { Text(this.error).fontSize('13fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 }) }
         Button(this.saving ? $r('app.string.accksort_9') : $r('app.string.accksort_10'), { type: ButtonType.Capsule }).width('100%').height(48)
           .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))

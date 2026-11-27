@@ -155,12 +155,8 @@ export struct AccountsPage {
             }.width('100%')
             if (this.visible().length === 0) {
               Column({ space: 12 }) {
-                if (this.showArchived) {
-                  Image($r('app.media.lucide_wallet1')).width(40).height(40)
-                    .fillColor($r('app.color.xq_icon_tertiary')).draggable(false).accessibilityLevel('no')
-                } else {
-                  MascotIllustration({ artwork: $r('app.media.mascot_accounts_empty') })
-                }
+                MascotIllustration({ artwork: this.showArchived ? $r('app.media.mascot_accounts_archived_empty') :
+                  $r('app.media.mascot_accounts_empty') })
                 Text(this.showArchived ? $r('app.string.accounts_13') : $r('app.string.accounts_14')).fontSize('16fp').fontColor($r('app.color.xq_font_primary'))
                   .width('100%').textAlign(TextAlign.Center)
                 Text(this.showArchived ? $r('app.string.accounts_15') : $r('app.string.accounts_16')).fontSize('12fp')
