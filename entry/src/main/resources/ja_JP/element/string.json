@@ -3295,6 +3295,14 @@
       "value": "記録を書き込み中"
     },
     {
+      "name": "import_phase_preparing",
+      "value": "取り込み記録を準備中"
+    },
+    {
+      "name": "import_phase_creating",
+      "value": "カテゴリと口座を作成中"
+    },
+    {
       "name": "import_96",
       "value": "記録のインポート"
     },

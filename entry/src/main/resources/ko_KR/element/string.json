@@ -3295,6 +3295,14 @@
       "value": "거래를 기록하는 중"
     },
     {
+      "name": "import_phase_preparing",
+      "value": "가져오기 기록 준비 중"
+    },
+    {
+      "name": "import_phase_creating",
+      "value": "카테고리와 계정 생성 중"
+    },
+    {
       "name": "import_96",
       "value": "거래 가져오기"
     },

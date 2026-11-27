@@ -3295,6 +3295,14 @@
       "value": "Writing entries"
     },
     {
+      "name": "import_phase_preparing",
+      "value": "Preparing import records"
+    },
+    {
+      "name": "import_phase_creating",
+      "value": "Creating categories and accounts"
+    },
+    {
       "name": "import_96",
       "value": "Entry import"
     },

@@ -72,6 +72,15 @@ interface StoredImportValueMapping {
   feeInBudget: boolean;
 }
 
+/** 导入过程中待创建的分类/账户，key 与主循环缓存键一致。 */
+interface PendingCsvCreate {
+  kind: string;
+  key: string;
+  name: string;
+  code: string;
+  rowType: string;
+}
+
 /** Owns the store for the foreground ledger. All runtime SQL goes through its shared serial session. */
 export class LedgerWorkspace {
   private static readonly ACTIVE_BOOK_KEY: string = 'active_book_id';
@@ -442,7 +451,7 @@ export class LedgerWorkspace {
 
   async importCsvBatch(fileName: string, fileSha256: string, rows: CsvPreviewRow[],
     delimiter: string, applyBalance: boolean = false,
-    onProgress: (completed: number, total: number) => void = () => {},
+    onProgress: (completed: number, total: number, phase: string) => void = () => {},
     metadata: CsvImportMetadata = { headerRow: 1, sheetName: '', sourceKind: '', encoding: 'utf-8',
       profileSnapshot: '{"source":"csv","version":1}', feeInBudget: false }): Promise<number> {
     if (fileName.trim().length === 0 || fileSha256.trim().length === 0 || rows.length === 0) {
@@ -496,7 +505,9 @@ export class LedgerWorkspace {
         status: 'committing',
         total_count: rows.length, selected_count: validRows.length, skipped_count: rows.length - validRows.length,
         confirmed_at_ms: now, created_at_ms: now });
-      onProgress(0, validRows.length);
+      // 阶段一：写入导入记录（含重复/无效行），单独汇报进度。
+      onProgress(0, rows.length, 'preparing');
+      let prepared = 0;
       const importRowIds: Map<number, string> = new Map();
       for (const row of rows) {
         const rowId = util.generateRandomUUID();
@@ -509,11 +520,56 @@ export class LedgerWorkspace {
           duplicate_candidate_ids_json: row.duplicate && row.sourceId.length > 0 ?
             JSON.stringify([row.sourceId]) : '[]',
           selected: row.valid && row.selected ? 1 : 0 });
+        prepared++;
+        if (prepared % 25 === 0 || prepared === rows.length) { onProgress(prepared, rows.length, 'preparing'); }
+      }
+      // 阶段二：先按需创建缺失的分类与账户，与逐条写账目分开汇报进度。
+      const pendingCreates: PendingCsvCreate[] = [];
+      const pendingKeys: Set<string> = new Set();
+      const queueCreate = (item: PendingCsvCreate): void => {
+        const dedupe = item.kind + ':' + item.key;
+        if (pendingKeys.has(dedupe)) { return; }
+        pendingKeys.add(dedupe);
+        pendingCreates.push(item);
+      };
+      for (const row of validRows) {
+        const fx = importFx.get(row.rowNumber);
+        const code = fx?.currencyId || row.currencyId || 'CNY';
+        const accountCode = row.type === 'transfer' ? code : fx?.accountCurrencyId || code;
+        const incomingCode = fx?.receivedCurrencyId || code;
+        if (row.accountId.length === 0 && row.createAccount) {
+          queueCreate({ kind: 'account', key: accountCode + ':' + row.accountName.trim().toLowerCase(),
+            name: row.accountName, code: accountCode, rowType: row.type });
+        }
+        if (row.type !== 'balance_snapshot' && row.type !== 'refund' && row.type !== 'reimbursement' &&
+          (row.toAccountId ?? '').length === 0 && row.createToAccount === true && (row.toAccountName || '').trim().length > 0) {
+          queueCreate({ kind: 'account', key: incomingCode + ':' + (row.toAccountName || '').trim().toLowerCase(),
+            name: row.toAccountName || '', code: incomingCode, rowType: row.type });
+        }
+        if (row.type !== 'transfer' && row.type !== 'balance_snapshot' && row.type !== 'refund' &&
+          row.type !== 'reimbursement' && row.categoryId.length === 0 && row.createCategory) {
+          queueCreate({ kind: 'category', key: row.type + ':' + row.categoryName.trim().toLowerCase().replace(/\s+/g, ''),
+            name: row.categoryName, code: '', rowType: row.type });
+        }
+      }
+      if (pendingCreates.length > 0) {
+        onProgress(0, pendingCreates.length, 'creating');
+        let created = 0;
+        for (const item of pendingCreates) {
+          if (item.kind === 'account') {
+            createdAccounts.set(item.key, await this.ensureCsvAccount(db, item.name, item.code, insertedAccountTypes));
+          } else {
+            createdCategories.set(item.key, await this.ensureCsvCategory(db, this.activeBookId, item.rowType, item.name));
+          }
+          created++;
+          onProgress(created, pendingCreates.length, 'creating');
+        }
       }
       const importedExpenses: Map<string, string> = new Map();
       const orderedRows = validRows.filter((row: CsvPreviewRow) => row.type !== 'refund' && row.type !== 'reimbursement')
         .concat(validRows.filter((row: CsvPreviewRow) => row.type === 'refund' || row.type === 'reimbursement'));
       let processed = 0;
+      onProgress(0, validRows.length, 'writing');
       for (const row of orderedRows) {
         const fx = importFx.get(row.rowNumber);
         const code = fx?.currencyId || row.currencyId || 'CNY';
@@ -542,7 +598,7 @@ export class LedgerWorkspace {
             occurred_at_ms: occurred.getTime(), occurred_local_date: row.date,
             occurred_offset_minutes: -occurred.getTimezoneOffset()
           });
-          processed++; onProgress(processed, validRows.length);
+          processed++; onProgress(processed, validRows.length, 'writing');
           continue;
         }
         if (row.type === 'refund' || row.type === 'reimbursement') {
@@ -567,7 +623,7 @@ export class LedgerWorkspace {
             accountId: accountId, bookMinor: fx?.bookMinor, occurredAtMs: date.getTime(), localDate: row.date,
             offsetMinutes: -date.getTimezoneOffset(), note: row.note }, batchId, row.sourceId || String(row.rowNumber), applyBalance,
             importRowIds.get(row.rowNumber) || '');
-          processed++; onProgress(processed, validRows.length);
+          processed++; onProgress(processed, validRows.length, 'writing');
           continue;
         }
         let toAccountId = row.toAccountId || '';
@@ -682,7 +738,7 @@ export class LedgerWorkspace {
           importedExpenses.set(row.sourceId, importedExpenses.has(row.sourceId) ? 'AMBIGUOUS' : transactionId);
         }
         processed++;
-        onProgress(processed, validRows.length);
+        onProgress(processed, validRows.length, 'writing');
       }
       const committed = await db.update({ status: 'committed', committed_at_ms: Date.now() },
         new relationalStore.RdbPredicates('import_batches').equalTo('id', batchId).equalTo('status', 'committing'));

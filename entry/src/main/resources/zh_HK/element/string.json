@@ -3295,6 +3295,14 @@
       "value": "正在寫入帳目"
     },
     {
+      "name": "import_phase_preparing",
+      "value": "正在準備匯入記錄"
+    },
+    {
+      "name": "import_phase_creating",
+      "value": "正在建立分類和帳戶"
+    },
+    {
       "name": "import_96",
       "value": "帳目匯入"
     },

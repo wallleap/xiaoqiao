@@ -97,12 +97,19 @@ struct ImportCommitDialog {
   @Link total: number;
   @Link failure: string;
   @Link readingFile: boolean;
+  @Link phase: string;
   private controller?: CustomDialogController;
+
+  private phaseLabel(): Resource {
+    if (this.phase === 'preparing') { return $r('app.string.import_phase_preparing'); }
+    if (this.phase === 'creating') { return $r('app.string.import_phase_creating'); }
+    return $r('app.string.import_95');
+  }
 
   build() {
     Column({ space: 16 }) {
       Text(this.failure.length > 0 ? $r('app.string.import_28') :
-        this.readingFile ? $r('app.string.import_44') : $r('app.string.import_95'))
+        this.readingFile ? $r('app.string.import_44') : this.phaseLabel())
         .width('100%').fontSize('18fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
       if (this.failure.length > 0) {
         Text(this.failure).width('100%').fontSize('14fp').fontColor($r('app.color.xq_warning'))
@@ -168,10 +175,11 @@ export struct LedgerImportPage {
   @State private importDelimiter: string = ',';
   @State private importCompleted: number = 0;
   @State private importTotal: number = 0;
+  @State private importPhase: string = '';
   @State private importCommitFailure: string = '';
   @State private readingImportFile: boolean = false;
   private readonly importCommitDialog: CustomDialogController = new CustomDialogController({
-    builder: ImportCommitDialog({ completed: $importCompleted, total: $importTotal,
+    builder: ImportCommitDialog({ completed: $importCompleted, total: $importTotal, phase: $importPhase,
       failure: $importCommitFailure, readingFile: $readingImportFile }),
     alignment: DialogAlignment.Center,
     customStyle: true,
@@ -927,6 +935,7 @@ export struct LedgerImportPage {
       this.importPreview.filter((row: CsvPreviewRow) => row.valid && row.selected).length === 0) { return; }
     this.importBusy = true;
     this.importCompleted = 0;
+    this.importPhase = 'preparing';
     this.importTotal = this.importPreview.filter((row: CsvPreviewRow) => row.valid && row.selected).length;
     const skippedCount = this.importPreview.length - this.importTotal;
     const duplicateCount = this.importPreview.filter((row: CsvPreviewRow) => row.duplicate).length;
@@ -953,9 +962,10 @@ export struct LedgerImportPage {
         feeInBudget: feeInBudget
       };
       count = await this.workspace.importCsvBatch(this.importFileName, this.importSha256,
-        this.importPreview, this.importDelimiter, applyBalance, (completed: number, total: number) => {
+        this.importPreview, this.importDelimiter, applyBalance, (completed: number, total: number, phase: string) => {
           this.importCompleted = completed;
           this.importTotal = total;
+          this.importPhase = phase;
         }, metadata);
     } catch (error) {
       Diag.error('LedgerImportPage.confirmImportCsv', error);
