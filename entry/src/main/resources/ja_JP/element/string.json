@@ -6439,6 +6439,10 @@
       "value": "残高"
     },
     {
+      "name": "acctdetail_23",
+      "value": "残高対象外"
+    },
+    {
       "name": "acctdetail_22",
       "value": "期間を選択"
     },

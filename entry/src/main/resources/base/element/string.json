@@ -6439,6 +6439,10 @@
       "value": "余额"
     },
     {
+      "name": "acctdetail_23",
+      "value": "不计余额"
+    },
+    {
       "name": "acctdetail_22",
       "value": "选择时间范围"
     },

@@ -300,7 +300,7 @@ base/en_US/zh_TW/zh_HK 同步追加两条语言名资源（各 1509 条）；`I1
 
 ## 2026-11-25：账户级流水特殊行支持点击、左滑与长按
 
-账户详情页的期初余额、余额调整（手动校准）、预付款（充值/退款）行此前只读无交互，现与普通账目行一致支持点击、左滑、长按。`AccountStatementItem` 新增 `projectId` 字段（`RdbAccountStatement` 四段 UNION 各补 `project_id` 列，仅预付款段取 `e.project_id`，其余空串）。`LedgerSwipeActions` 新增 `viewOnly` 模式：左滑出单个"查看"品牌色按钮（`swipe_5`），长按菜单单项"余额调整记录"（`adjhist_11`），适配已入账调整不可变（库层 `adjustment_immutable`/`adjustment_no_delete`）只能查看的约束。
+账户详情页的期初余额、余额调整（手动校准）、预付款（充值/退款）行此前只读无交互，现与普通账目行一致支持点击、左滑、长按。`AccountStatementItem` 新增 `projectId` 字段（`RdbAccountStatement` 五段 UNION 各补 `project_id` 列，仅预付款段取 `e.project_id`，其余空串）。`LedgerSwipeActions` 新增 `viewOnly` 模式：左滑出单个"查看"品牌色按钮（`swipe_5`），长按菜单单项"余额调整记录"（`adjhist_11`），适配已入账调整不可变（库层 `adjustment_immutable`/`adjustment_no_delete`）只能查看的约束。
 
 AccountDetailPage 行渲染按 kind 三分支：预付款行走 `prepaid: true` 模式（左滑核销/查看、长按消费/退款/追加付款/编辑项目/查看流水，行为与主账目列表预付行一致），调整行=viewOnly，普通行维持编辑/删除；行点击分流到交易详情、预付款页（带 projectId 与 initialAction）或余额调整记录页。
 

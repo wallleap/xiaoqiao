@@ -6439,6 +6439,10 @@
       "value": "Balance"
     },
     {
+      "name": "acctdetail_23",
+      "value": "Not counted in balance"
+    },
+    {
       "name": "acctdetail_22",
       "value": "Select period"
     },

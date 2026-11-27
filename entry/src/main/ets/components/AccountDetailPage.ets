@@ -425,6 +425,7 @@ export struct AccountDetailPage {
     let inflow = BigInt(0);
     let outflow = BigInt(0);
     for (const item of this.itemsFor(date)) {
+      if (item.balancePreserved) { continue; }
       const value = BigInt(item.deltaMinor);
       if (value > BigInt(0)) { inflow = inflow + value; }
       else if (value < BigInt(0)) { outflow = outflow - value; }
@@ -649,8 +650,9 @@ export struct AccountDetailPage {
       Column({ space: 4 }) {
         Text(this.signedAmount(item)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
           .fontColor(this.transactionColor(this.itemColor(item))).maxLines(1)
-        Text(I18nText.get($r('app.string.acctdetail_21')) + ' ' + this.balanceText(item.balanceAfterMinor))
-          .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).maxLines(1)
+        Text(item.balancePreserved ? I18nText.get($r('app.string.acctdetail_23')) :
+          I18nText.get($r('app.string.acctdetail_21')) + ' ' + this.balanceText(item.balanceAfterMinor))
+          .fontSize('11fp').fontColor(item.balancePreserved ? $r('app.color.xq_font_tertiary') : $r('app.color.xq_font_secondary')).maxLines(1)
       }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '46%' })
     }.width('100%').padding(16).borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))

@@ -6439,6 +6439,10 @@
       "value": "잔액"
     },
     {
+      "name": "acctdetail_23",
+      "value": "잔액 미반영"
+    },
+    {
       "name": "acctdetail_22",
       "value": "기간 선택"
     },

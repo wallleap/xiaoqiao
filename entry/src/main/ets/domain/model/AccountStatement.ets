@@ -25,6 +25,8 @@ export interface AccountStatementItem {
   deltaMinor: string;
   /** 该笔入账后的账户余额（按时间正序累计，与账户当前余额同一口径）。 */
   balanceAfterMinor: string;
+  /** 保留余额的导入记录：只在账户明细展示，不计入运行余额、区间合计和账户余额。 */
+  balancePreserved: boolean;
   transactionId: string;
   /** 分类名、转账用途、预付款项目名或调整原因；展示时按 kind 二次本地化。 */
   title: string;
