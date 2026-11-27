@@ -179,6 +179,10 @@ struct Index {
   @State private editingAccount: AccountProfile | undefined = undefined;
   @State private accountSaving: boolean = false;
   @State private kind: LedgerKind = LedgerKind.All;
+  /** 收支筛选切换时的滑入/淡入进度，1 表示完全就位。 */
+  @State private kindReveal: number = 1;
+  /** 滑入方向：1 从右侧进入，-1 从左侧进入。 */
+  @State private kindSlideDirection: number = 1;
   @State @Watch('syncRecordSource') private keyword: string = '';
   @State private showSelection: boolean = false;
   @State private selectionKind: number = 0;
@@ -1940,7 +1944,12 @@ struct Index {
     const next = selected[0] === 1 ? LedgerKind.Expense : selected[0] === 2 ? LedgerKind.Income : LedgerKind.All;
     if (next === this.kind) { return; }
     this.activeSwipeId = '';
+    this.kindSlideDirection = next > this.kind ? 1 : -1;
+    this.kindReveal = 0;
     this.kind = next;
+    this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+      this.kindReveal = 1;
+    });
   }
 
   @Builder
@@ -2130,6 +2139,8 @@ struct Index {
         }.width('100%')
       }
     }.width('100%')
+      .opacity(this.kindReveal)
+      .translate({ x: (1 - this.kindReveal) * 28 * this.kindSlideDirection })
       // Fill the remaining viewport so a shorter filter result cannot clamp the list above the docking threshold.
       // Include the 56vp handoff travel so empty results can retain the fully docked position.
       .constraintSize({ minHeight: Math.max(0, this.bodyViewportHeight - this.filterHeight - 112 + 56 + 2) })
