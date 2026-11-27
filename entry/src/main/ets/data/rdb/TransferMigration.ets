@@ -1,3 +1,4 @@
+import { BOOK_SCOPE_SCHEMA_SHA256 } from './BookScopeSchema';
 import { ACCOUNT_CREDIT_SCHEMA_SHA256 } from './AccountCreditSchema';
 import { BALANCE_SNAPSHOT_IMPORT_SCHEMA_SHA256 } from './BalanceSnapshotImportSchema';
 import { BALANCE_SNAPSHOT_SCHEMA_SHA256 } from './BalanceSnapshotSchema';
@@ -32,7 +33,7 @@ export class TransferMigration {
       const rows = await db.querySql('SELECT version,checksum FROM schema_migrations ORDER BY version');
       let version: number = 1;
       try {
-        if ((rows.rowCount < 1 || rows.rowCount > 18) || !rows.goToFirstRow() || rows.getLong(0) !== 1 || rows.getString(1) !== REVIEW_SCHEMA_SHA256) {
+        if ((rows.rowCount < 1 || rows.rowCount > 19) || !rows.goToFirstRow() || rows.getLong(0) !== 1 || rows.getString(1) !== REVIEW_SCHEMA_SHA256) {
           throw new Error('UNSUPPORTED_LEDGER_SCHEMA');
         }
         if (rows.rowCount >= 2) {
@@ -108,6 +109,12 @@ export class TransferMigration {
           if (!rows.goToNextRow() || rows.getLong(0) !== 18 ||
             rows.getString(1) !== ACCOUNT_CREDIT_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
           version = 18;
+        }
+        if (rows.rowCount === 19) {
+          if (!rows.goToNextRow() || rows.getLong(0) !== 19 || rows.getString(1) !== BOOK_SCOPE_SCHEMA_SHA256) {
+            throw new Error('UNSUPPORTED_LEDGER_SCHEMA');
+          }
+          version = 19;
         }
       } finally { rows.close(); }
       const marker = await db.querySql("SELECT value FROM db_meta WHERE key='transfer_schema_checksum'");

@@ -117,7 +117,7 @@ export class RdbPrepaidRepository {
       const category = await db.querySql('SELECT id FROM categories WHERE id=? AND book_id=? AND kind=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL', [categoryId,command.bookId,income ? 'income' : 'expense']);
       try { if (!category.goToFirstRow()) { throw new Error('PREPAID_CATEGORY'); } } finally { category.close(); }
       if (command.kind === 'consume' && command.spendingNatureId) {
-        const nature = await db.querySql('SELECT id FROM spending_natures WHERE id=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL', [command.spendingNatureId]);
+        const nature = await db.querySql('SELECT id FROM spending_natures WHERE id=? AND book_id=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL', [command.spendingNatureId, command.bookId]);
         try { if (!nature.goToFirstRow()) { throw new Error('PREPAID_CATEGORY'); } } finally { nature.close(); }
       }
       const bookCode = await RdbPrepaidRepository.bookCode(db, command.bookId);

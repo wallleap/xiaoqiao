@@ -92,7 +92,7 @@ function fixture(values, { confirm = true, failure } = {}) {
 }
 
 const last = fixture([target, archived]);
-const row = { id: target.id, revision: target.revision, archived_at_ms: null, deleted_at_ms: null };
+const row = { id: target.id, book_id: 'book', revision: target.revision, archived_at_ms: null, deleted_at_ms: null };
 const db = {
   querySql: async () => ({ goToFirstRow: () => false, close() {} }),
   update: async (changes, predicates) => {
@@ -102,7 +102,7 @@ const db = {
     return 1;
   }
 };
-const workspace = Object.assign(new context.exports.Workspace(), { session: { write: work => work(db) } });
+const workspace = Object.assign(new context.exports.Workspace(), { activeBookFromMeta: async () => 'book', session: { write: work => work(db) } });
 last.page.workspace = Object.assign(workspace, {
   spendingNatures: async () => [archived, { id: row.id, revision: row.revision, archived: row.archived_at_ms !== null }]
 });
@@ -156,18 +156,19 @@ const sqlite = new DatabaseSync(':memory:');
 try {
   sqlite.exec(`
     CREATE TABLE spending_natures (id TEXT PRIMARY KEY, name_key TEXT, built_in INTEGER,
-      archived_at_ms INTEGER, deleted_at_ms INTEGER, revision INTEGER, updated_at_ms INTEGER);
-    CREATE UNIQUE INDEX spending_nature_name ON spending_natures(name_key) WHERE deleted_at_ms IS NULL;
+      archived_at_ms INTEGER, deleted_at_ms INTEGER, revision INTEGER, updated_at_ms INTEGER, book_id TEXT);
+    CREATE UNIQUE INDEX spending_nature_name ON spending_natures(book_id,name_key) WHERE deleted_at_ms IS NULL;
     CREATE TABLE transactions (book_id TEXT, spending_nature_id TEXT, deleted_at_ms INTEGER);
     CREATE TABLE budget_nature_lines (book_id TEXT, spending_nature_id TEXT);
     CREATE TABLE prepaid_events (project_id TEXT, quote_json TEXT);
     INSERT INTO spending_natures VALUES
-      ('target', 'reusable-name', 0, 1, NULL, 1, 1),
-      ('active', 'active', 0, NULL, NULL, 1, 1),
-      ('built-in', 'built-in', 1, 1, NULL, 1, 1),
-      ('transaction', 'transaction', 0, 1, NULL, 1, 1),
-      ('allocation', 'allocation', 0, 1, NULL, 1, 1),
-      ('prepaid', 'prepaid', 0, 1, NULL, 1, 1);
+      ('target', 'reusable-name', 0, 1, NULL, 1, 1, 'book'),
+      ('active', 'active', 0, NULL, NULL, 1, 1, 'book'),
+      ('built-in', 'built-in', 1, 1, NULL, 1, 1, 'book'),
+      ('transaction', 'transaction', 0, 1, NULL, 1, 1, 'book'),
+      ('allocation', 'allocation', 0, 1, NULL, 1, 1, 'book'),
+      ('prepaid', 'prepaid', 0, 1, NULL, 1, 1, 'book'),
+      ('foreign', 'reusable-name', 0, 1, NULL, 1, 1, 'other-book');
     INSERT INTO transactions VALUES ('other-book', 'transaction', 1);
     INSERT INTO budget_nature_lines VALUES ('other-book', 'allocation');
     INSERT INTO prepaid_events VALUES ('other-project', '{"entry":{"spendingNatureId":"prepaid"}}'),
@@ -195,17 +196,18 @@ try {
     },
     async update(changes, predicates) {
       assert.equal(predicates.table, 'spending_natures');
-      assert.deepEqual(predicates.filters, { id: 'target', revision: 1, built_in: 0, deleted_at_ms: null });
+      assert.deepEqual(predicates.filters, { id: 'target', book_id: 'book', revision: 1, built_in: 0, deleted_at_ms: null });
       assert.deepEqual(predicates.nonNull, ['archived_at_ms']);
       const result = sqlite.prepare(`UPDATE spending_natures SET deleted_at_ms=?, updated_at_ms=?, revision=?
-        WHERE id=? AND revision=? AND built_in=? AND archived_at_ms IS NOT NULL AND deleted_at_ms IS NULL`)
+        WHERE id=? AND book_id=? AND revision=? AND built_in=? AND archived_at_ms IS NOT NULL AND deleted_at_ms IS NULL`)
         .run(changes.deleted_at_ms, changes.updated_at_ms, changes.revision,
-          predicates.filters.id, predicates.filters.revision, predicates.filters.built_in);
+          predicates.filters.id, predicates.filters.book_id, predicates.filters.revision, predicates.filters.built_in);
       if (failAfterUpdate) { throw new Error('WRITE_FAILED'); }
       return result.changes;
     }
   };
   const deletionWorkspace = Object.assign(new context.exports.Workspace(), {
+    activeBookFromMeta: async () => 'book',
     session: {
       async write(work) {
         sqlite.exec('BEGIN IMMEDIATE');
@@ -229,6 +231,8 @@ try {
     assert.equal(deletedAt(id), null);
   }
   await assert.rejects(deletionWorkspace.deleteSpendingNature('target', 2), { message: 'SPENDING_NATURE_CHANGED' });
+  await assert.rejects(deletionWorkspace.deleteSpendingNature('foreign', 1), { message: 'SPENDING_NATURE_CHANGED' });
+  assert.equal(deletedAt('foreign'), null);
   failAfterUpdate = true;
   await assert.rejects(deletionWorkspace.deleteSpendingNature('target', 1), { message: 'WRITE_FAILED' });
   assert.equal(deletedAt('target'), null);
@@ -269,7 +273,7 @@ try {
   assert.deepEqual(confirmed.feedback, []);
   assert(deletedAt('target') > 0);
   await assert.rejects(deletionWorkspace.deleteSpendingNature('target', 1), { message: 'SPENDING_NATURE_CHANGED' });
-  sqlite.exec("INSERT INTO spending_natures VALUES ('new-id', 'reusable-name', 0, NULL, NULL, 1, 1)");
+  sqlite.exec("INSERT INTO spending_natures VALUES ('new-id', 'reusable-name', 0, NULL, NULL, 1, 1, 'book')");
   console.log('PASS archived-custom deletion, cross-book references, prepaid context, cancellation, rollback and name reuse (isolated host SQLite)');
 } finally {
   sqlite.close();

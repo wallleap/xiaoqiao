@@ -2835,6 +2835,10 @@
       "value": "Please enter a template name before saving"
     },
     {
+      "name": "import_profile_update_failed",
+      "value": "Could not update the field mapping template. Go back and try again."
+    },
+    {
       "name": "import_17",
       "value": "Delete this field mapping template?"
     },
@@ -4580,7 +4584,7 @@
     },
     {
       "name": "idx_44",
-      "value": "Back up on this device first, then upgrade category history snapshots, category deletion and empty prepaid item cleanup support. Existing entries and balances are kept; a failed upgrade rolls back and keeps the pre-upgrade backup."
+      "value": "The app will back up your data on this device, then give each existing ledger its own budget categories, merchants, import templates, and colors. Your entries and balances will be preserved. If this upgrade fails, the app will roll it back and keep the backup."
     },
     {
       "name": "idx_45",

@@ -1,3 +1,4 @@
+import { TransactionColors } from '../../presentation/ledger/TransactionColors';
 import { RdbTransactionColors } from './RdbTransactionColors';
 import { SeedNames } from '../../utils/SeedNames';
 import { RdbBookDeletion, BookDeletionResult } from './RdbBookDeletion';
@@ -158,8 +159,23 @@ export class LedgerWorkspace {
     }
   }
 
-  async loadTransactionColors(): Promise<void> { await RdbTransactionColors.load(this.session); }
-  async saveTransactionColors(json: string): Promise<void> { await RdbTransactionColors.save(this.session,json); }
+  async transactionColors(bookId: string): Promise<string> {
+    return this.session.read((db: relationalStore.RdbStore): Promise<string> => RdbTransactionColors.read(db, bookId));
+  }
+
+  async saveTransactionColors(json: string): Promise<void> {
+    try {
+      const bookId = this.activeBookId;
+      const normalized = await this.session.write(async (db: relationalStore.RdbStore): Promise<string> => {
+        if (bookId !== await this.activeBookFromMeta(db)) { throw new Error('LEDGER_BOOK_CHANGED'); }
+        return RdbTransactionColors.save(db, bookId, json);
+      });
+      if (bookId === this.activeBookId) { TransactionColors.publish(normalized); }
+    } catch (error) {
+      Diag.error('LedgerWorkspace.saveTransactionColors', error as Error);
+      throw error as Error;
+    }
+  }
 
   async saveExpense(command: ExpenseCommand): Promise<void> {
     await this.validateAttachmentFiles(command.attachments);
@@ -225,8 +241,8 @@ export class LedgerWorkspace {
         if (!rows.goToFirstRow()) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
       } finally { rows.close(); }
       await this.saveActiveBook(db, id);
-      this.activeBookId = id;
       await this.readBookSettings(db, id);
+      this.activeBookId = id;
     });
   }
 
@@ -241,27 +257,12 @@ export class LedgerWorkspace {
       const now = Date.now();
       await db.insert('books', { id: draft.id, name: draft.name, base_currency_id: draft.currencyId, month_start_day: draft.monthStartDay, timezone: 'Asia/Shanghai',
         sort_order: sortOrder, created_at_ms: now, updated_at_ms: now, cover_palette: draft.coverPalette, cover_icon: draft.coverIcon });
-      const source = await db.querySql('SELECT id FROM books WHERE id=? AND deleted_at_ms IS NULL', [DEFAULT_BOOK_ID]);
-      let sourceBook: string;
-      try { sourceBook = source.goToFirstRow() ? source.getString(0) : this.activeBookId; } finally { source.close(); }
-      const templates = await db.querySql("SELECT id,parent_id FROM categories WHERE book_id=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL", [sourceBook]);
-      const ids: Map<string, string> = new Map<string, string>();
-      try {
-        while (templates.goToNextRow()) { ids.set(templates.getString(0), util.generateRandomUUID()); }
-      } finally { templates.close(); }
-      const rows = await db.querySql("SELECT id,kind,parent_id,name,name_key,icon_key,sort_order FROM categories WHERE book_id=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL ORDER BY kind DESC,sort_order,id",
-        [sourceBook]);
-      try {
-        while (rows.goToNextRow()) {
-          const parent = rows.isColumnNull(2) ? undefined : ids.get(rows.getString(2));
-          await db.insert('categories', { id: ids.get(rows.getString(0)), book_id: draft.id, kind: rows.getString(1), parent_id: parent,
-            name: rows.getString(3), name_key: rows.getString(4), icon_key: rows.getString(5), sort_order: rows.getLong(6),
-            created_at_ms: now, updated_at_ms: now });
-        }
-      } finally { rows.close(); }
+      await LedgerDatabase.seedNewBookCatalogs(db, draft.id, now);
       await this.saveActiveBook(db, draft.id);
-      this.activeBookId = draft.id;
     });
+    this.activeBookId = draft.id;
+    this.bookCurrency = currencyUnit(draft.currencyId || 'CNY');
+    this.monthStartDay = draft.monthStartDay || 1;
   }
 
   async updateBook(id: string, name: string, revision: number, appearance?: BookAppearance): Promise<void> {
@@ -291,7 +292,7 @@ export class LedgerWorkspace {
       let fallback: string = '';
       let wasActive: boolean = false;
       if (archived) {
-        const other = await db.querySql('SELECT id FROM books WHERE id<>? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL LIMIT 1', [id]);
+        const other = await db.querySql('SELECT id FROM books WHERE id<>? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL ORDER BY sort_order,created_at_ms,id LIMIT 1', [id]);
         try {
           if (!other.goToFirstRow()) { throw new Error('LAST_ACTIVE_LEDGER_BOOK'); }
           fallback = other.getString(0);
@@ -304,6 +305,7 @@ export class LedgerWorkspace {
       if (changed !== 1) { throw new Error('LEDGER_BOOK_CHANGED'); }
       if (archived && wasActive) {
         await this.saveActiveBook(db, fallback);
+        await this.readBookSettings(db, fallback);
         this.activeBookId = fallback;
       }
     });
@@ -311,8 +313,9 @@ export class LedgerWorkspace {
 
   async spendingNatures(): Promise<SpendingNatureProfile[]> {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<SpendingNatureProfile[]> => {
+      const bookId = await this.activeBookFromMeta(db);
       const values: SpendingNatureProfile[] = [];
-      const rows = await db.querySql('SELECT id,name,COALESCE(custom_color,color_token),built_in,sort_order,revision,archived_at_ms FROM spending_natures WHERE deleted_at_ms IS NULL ORDER BY archived_at_ms IS NOT NULL,sort_order,created_at_ms,id');
+      const rows = await db.querySql('SELECT id,name,COALESCE(custom_color,color_token),built_in,sort_order,revision,archived_at_ms FROM spending_natures WHERE book_id=? AND deleted_at_ms IS NULL ORDER BY archived_at_ms IS NOT NULL,sort_order,created_at_ms,id', [bookId]);
       try {
         while (rows.goToNextRow()) {
           values.push({ id: rows.getString(0), name: rows.getString(1), colorKey: rows.getString(2), builtIn: rows.getLong(3) === 1,
@@ -326,13 +329,14 @@ export class LedgerWorkspace {
   async createSpendingNature(command: SpendingNatureCommand): Promise<void> {
     const draft = new ValidatedSpendingNature(command).command;
     await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const duplicate = await db.querySql('SELECT id FROM spending_natures WHERE deleted_at_ms IS NULL AND name_key=? LIMIT 1', [draft.name]);
+      const bookId = await this.activeBookFromMeta(db);
+      const duplicate = await db.querySql('SELECT id FROM spending_natures WHERE book_id=? AND deleted_at_ms IS NULL AND name_key=? LIMIT 1', [bookId, draft.name]);
       try { if (duplicate.goToFirstRow()) { throw new Error('SPENDING_NATURE_NAME_EXISTS'); } } finally { duplicate.close(); }
-      const order = await db.querySql('SELECT COALESCE(MAX(sort_order),-1)+1 FROM spending_natures');
+      const order = await db.querySql('SELECT COALESCE(MAX(sort_order),-1)+1 FROM spending_natures WHERE book_id=?', [bookId]);
       let sortOrder: number = 0;
       try { if (order.goToFirstRow()) { sortOrder = order.getLong(0); } } finally { order.close(); }
       const now = Date.now();
-      await db.insert('spending_natures', { id: draft.id, name: draft.name, name_key: draft.name, color_token: isCustomNatureColor(draft.colorKey) ? 'neutral' : draft.colorKey,
+      await db.insert('spending_natures', { id: draft.id, book_id: bookId, name: draft.name, name_key: draft.name, color_token: isCustomNatureColor(draft.colorKey) ? 'neutral' : draft.colorKey,
         custom_color: isCustomNatureColor(draft.colorKey) ? draft.colorKey : null, built_in: 0, sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
     });
   }
@@ -341,12 +345,13 @@ export class LedgerWorkspace {
     const draft = new ValidatedSpendingNature(command).command;
     if (!Number.isSafeInteger(revision) || revision < 1 || revision >= Number.MAX_SAFE_INTEGER) { throw new Error('INVALID_EXPECTED_REVISION'); }
     await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const duplicate = await db.querySql('SELECT id FROM spending_natures WHERE id<>? AND deleted_at_ms IS NULL AND name_key=? LIMIT 1',
-        [draft.id, draft.name]);
+      const bookId = await this.activeBookFromMeta(db);
+      const duplicate = await db.querySql('SELECT id FROM spending_natures WHERE book_id=? AND id<>? AND deleted_at_ms IS NULL AND name_key=? LIMIT 1',
+        [bookId, draft.id, draft.name]);
       try { if (duplicate.goToFirstRow()) { throw new Error('SPENDING_NATURE_NAME_EXISTS'); } } finally { duplicate.close(); }
       const changed = await db.update({ name: draft.name, name_key: draft.name, color_token: isCustomNatureColor(draft.colorKey) ? 'neutral' : draft.colorKey,
         custom_color: isCustomNatureColor(draft.colorKey) ? draft.colorKey : null, updated_at_ms: Date.now(), revision: revision + 1 }, new relationalStore.RdbPredicates('spending_natures')
-        .equalTo('id', draft.id).equalTo('revision', revision).isNull('deleted_at_ms'));
+        .equalTo('id', draft.id).equalTo('book_id', bookId).equalTo('revision', revision).isNull('deleted_at_ms'));
       if (changed !== 1) { throw new Error('SPENDING_NATURE_CHANGED'); }
     });
   }
@@ -354,8 +359,9 @@ export class LedgerWorkspace {
   async archiveSpendingNature(id: string, revision: number, archived: boolean): Promise<void> {
     if (!Number.isSafeInteger(revision) || revision < 1 || revision >= Number.MAX_SAFE_INTEGER) { throw new Error('INVALID_EXPECTED_REVISION'); }
     await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
       const changed = await db.update({ archived_at_ms: archived ? Date.now() : null, updated_at_ms: Date.now(), revision: revision + 1 },
-        new relationalStore.RdbPredicates('spending_natures').equalTo('id', id).equalTo('revision', revision).isNull('deleted_at_ms'));
+        new relationalStore.RdbPredicates('spending_natures').equalTo('id', id).equalTo('book_id', bookId).equalTo('revision', revision).isNull('deleted_at_ms'));
       if (changed !== 1) { throw new Error('SPENDING_NATURE_CHANGED'); }
     });
   }
@@ -365,11 +371,12 @@ export class LedgerWorkspace {
       throw new Error('INVALID_EXPECTED_REVISION');
     }
     await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
       const blockers = await db.querySql('SELECT n.built_in,n.archived_at_ms,' +
         'EXISTS(SELECT 1 FROM transactions t WHERE t.spending_nature_id=n.id),' +
         'EXISTS(SELECT 1 FROM budget_nature_lines l WHERE l.spending_nature_id=n.id),' +
         "EXISTS(SELECT 1 FROM prepaid_events e WHERE json_extract(CASE WHEN json_valid(e.quote_json) THEN e.quote_json ELSE '{}' END,'$.entry.spendingNatureId')=n.id) " +
-        'FROM spending_natures n WHERE n.id=? AND n.revision=? AND n.deleted_at_ms IS NULL', [id, revision]);
+        'FROM spending_natures n WHERE n.id=? AND n.book_id=? AND n.revision=? AND n.deleted_at_ms IS NULL', [id, bookId, revision]);
       try {
         if (!blockers.goToFirstRow()) { throw new Error('SPENDING_NATURE_CHANGED'); }
         if (blockers.getLong(0) !== 0 || blockers.isColumnNull(1)) { throw new Error('SPENDING_NATURE_DELETE_UNAVAILABLE'); }
@@ -379,7 +386,7 @@ export class LedgerWorkspace {
       } finally { blockers.close(); }
       const now = Date.now();
       const changed = await db.update({ deleted_at_ms: now, updated_at_ms: now, revision: revision + 1 },
-        new relationalStore.RdbPredicates('spending_natures').equalTo('id', id).equalTo('revision', revision)
+        new relationalStore.RdbPredicates('spending_natures').equalTo('id', id).equalTo('book_id', bookId).equalTo('revision', revision)
           .equalTo('built_in', 0).isNotNull('archived_at_ms').isNull('deleted_at_ms'));
       if (changed !== 1) { throw new Error('SPENDING_NATURE_CHANGED'); }
     });
@@ -673,7 +680,7 @@ export class LedgerWorkspace {
           const merchantKey = row.merchant.trim().toLowerCase().replace(/\s+/g, '');
           merchantId = createdMerchants.get(merchantKey) || '';
           if (merchantId.length === 0) {
-            merchantId = await this.ensureCsvMerchant(db, row.merchant, row.address);
+            merchantId = await this.ensureCsvMerchant(db, importBookId, row.merchant, row.address);
             createdMerchants.set(merchantKey, merchantId);
           }
         }
@@ -839,9 +846,10 @@ export class LedgerWorkspace {
 
   async importProfiles(): Promise<ImportProfile[]> {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<ImportProfile[]> => {
+      const bookId = await this.activeBookFromMeta(db);
       const profiles: ImportProfile[] = [];
       const rows = await db.querySql('SELECT id,name,source_kind,profile_version,parse_options_json,' +
-        'column_mapping_json,value_mapping_json,updated_at_ms FROM import_profiles ORDER BY updated_at_ms DESC,id');
+        'column_mapping_json,value_mapping_json,updated_at_ms FROM import_profiles WHERE book_id=? ORDER BY updated_at_ms DESC,id', [bookId]);
       try {
         while (rows.goToNextRow()) {
           const parse = JSON.parse(rows.getString(4)) as StoredImportParseOptions;
@@ -868,8 +876,10 @@ export class LedgerWorkspace {
     const profileName = name.trim();
     if (profileName.length === 0) { throw new Error('IMPORT_PROFILE_NAME_REQUIRED'); }
     return this.session.write(async (db: relationalStore.RdbStore): Promise<string> => {
+      const bookId = await this.activeBookFromMeta(db);
       const now = Date.now();
-      const profileId = id.trim().length > 0 ? id : util.generateRandomUUID();
+      const creating = id.trim().length === 0;
+      const profileId = creating ? util.generateRandomUUID() : id;
       const parse: StoredImportParseOptions = { headerRow: Math.max(1, options.headerRow),
         delimiter: options.delimiter || ',' };
       const values: StoredImportValueMapping = {
@@ -877,16 +887,19 @@ export class LedgerWorkspace {
         createMissingAccounts: options.createMissingAccounts,
         feeInBudget: options.feeInBudget
       };
-      const changed = await db.update({ name: profileName, source_kind: sourceKind,
+      const payload: relationalStore.ValuesBucket = { name: profileName, source_kind: sourceKind,
         profile_version: 1, parse_options_json: JSON.stringify(parse),
         column_mapping_json: JSON.stringify(this.normalizeImportMapping(mapping)),
-        value_mapping_json: JSON.stringify(values), updated_at_ms: now },
-        new relationalStore.RdbPredicates('import_profiles').equalTo('id', profileId));
-      if (changed === 0) {
-        await db.insert('import_profiles', { id: profileId, name: profileName, source_kind: sourceKind,
-          profile_version: 1, parse_options_json: JSON.stringify(parse),
-          column_mapping_json: JSON.stringify(this.normalizeImportMapping(mapping)),
-          value_mapping_json: JSON.stringify(values), created_at_ms: now, updated_at_ms: now });
+        value_mapping_json: JSON.stringify(values), updated_at_ms: now };
+      if (creating) {
+        payload['id'] = profileId;
+        payload['book_id'] = bookId;
+        payload['created_at_ms'] = now;
+        await db.insert('import_profiles', payload);
+      } else {
+        const changed = await db.update(payload,
+          new relationalStore.RdbPredicates('import_profiles').equalTo('id', profileId).equalTo('book_id', bookId));
+        if (changed !== 1) { throw new Error('IMPORT_PROFILE_CHANGED'); }
       }
       return profileId;
     });
@@ -895,7 +908,9 @@ export class LedgerWorkspace {
   async deleteImportProfile(id: string): Promise<void> {
     if (id.trim().length === 0) { return; }
     await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      await db.delete(new relationalStore.RdbPredicates('import_profiles').equalTo('id', id));
+      const bookId = await this.activeBookFromMeta(db);
+      const removed = await db.delete(new relationalStore.RdbPredicates('import_profiles').equalTo('id', id).equalTo('book_id', bookId));
+      if (removed !== 1) { throw new Error('IMPORT_PROFILE_CHANGED'); }
     });
   }
 
@@ -1087,7 +1102,7 @@ export class LedgerWorkspace {
     }
   }
 
-  private async ensureCsvMerchant(db: relationalStore.RdbStore, name: string, address: string): Promise<string> {
+  private async ensureCsvMerchant(db: relationalStore.RdbStore, bookId: string, name: string, address: string): Promise<string> {
     try {
       const merchantName = name.trim();
       const normalized = merchantName.toLowerCase().replace(/\s+/g, '');
@@ -1096,7 +1111,7 @@ export class LedgerWorkspace {
       let revision = 0;
       let existingAddress = '';
       const existing = await db.querySql("SELECT id,revision,COALESCE(default_address,'') FROM merchants " +
-        'WHERE normalized_name=? AND deleted_at_ms IS NULL LIMIT 1', [normalized]);
+        'WHERE book_id=? AND normalized_name=? AND deleted_at_ms IS NULL ORDER BY created_at_ms,id LIMIT 1', [bookId, normalized]);
       try {
         if (existing.goToFirstRow()) {
           id = existing.getString(0); revision = existing.getLong(1); existingAddress = existing.getString(2);
@@ -1106,12 +1121,12 @@ export class LedgerWorkspace {
       if (id.length > 0) {
         if (existingAddress.length === 0 && address.trim().length > 0) {
           await db.update({ default_address: address.trim(), updated_at_ms: now, revision: revision + 1 },
-            new relationalStore.RdbPredicates('merchants').equalTo('id', id).equalTo('revision', revision));
+            new relationalStore.RdbPredicates('merchants').equalTo('id', id).equalTo('book_id', bookId).equalTo('revision', revision));
         }
         return id;
       }
       id = util.generateRandomUUID();
-      await db.insert('merchants', { id: id, name: merchantName, normalized_name: normalized,
+      await db.insert('merchants', { id: id, book_id: bookId, name: merchantName, normalized_name: normalized,
         default_address: address.trim().length > 0 ? address.trim() : null,
         created_at_ms: now, updated_at_ms: now });
       return id;
@@ -1355,7 +1370,7 @@ export class LedgerWorkspace {
       await this.readBookSettings(db, this.activeBookId);
       const period = MonthlyBudget.period(month, this.monthStartDay);
       const amount = MonthlyBudget.parse(decimal, this.bookCurrency);
-      const nature = await db.querySql('SELECT id FROM spending_natures WHERE id=? AND deleted_at_ms IS NULL', [natureId]);
+      const nature = await db.querySql('SELECT id FROM spending_natures WHERE id=? AND book_id=? AND deleted_at_ms IS NULL', [natureId, this.activeBookId]);
       try { if (!nature.goToFirstRow()) { throw new Error('SPENDING_NATURE_UNAVAILABLE'); } } finally { nature.close(); }
       const rows = await db.querySql('SELECT id,currency_id,CAST(total_minor AS TEXT) FROM budgets WHERE book_id=? AND period_start_date=? AND period_end_date_exclusive=? AND deleted_at_ms IS NULL',
         [this.activeBookId, period.start, period.endExclusive]);
@@ -1725,7 +1740,7 @@ export class LedgerWorkspace {
         }
       } finally { categoryRows.close(); }
       const spendingNatures: SpendingNatureChoice[] = [];
-      const natureRows = await db.querySql('SELECT id,name,COALESCE(custom_color,color_token) FROM spending_natures WHERE deleted_at_ms IS NULL AND archived_at_ms IS NULL ORDER BY sort_order,created_at_ms,id');
+      const natureRows = await db.querySql('SELECT id,name,COALESCE(custom_color,color_token) FROM spending_natures WHERE book_id=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL ORDER BY sort_order,created_at_ms,id', [targetBookId]);
       try {
         while (natureRows.goToNextRow()) {
           spendingNatures.push({ id: natureRows.getString(0), name: SeedNames.nature(natureRows.getString(1)), colorKey: natureRows.getString(2) });
@@ -1891,8 +1906,8 @@ export class LedgerWorkspace {
       const lines = await db.querySql('SELECT n.id,n.name,COALESCE(n.custom_color,n.color_token),CAST(COALESCE(l.amount_minor,0) AS TEXT),' +
         "CAST(COALESCE((SELECT SUM(t.amount_minor) FROM v_budget_expense_flows t WHERE t.spending_nature_id=n.id AND t.book_id=? AND t.local_date>=? AND t.local_date<?),0) AS TEXT)," +
         'n.archived_at_ms FROM spending_natures n LEFT JOIN budget_nature_lines l ON l.spending_nature_id=n.id AND l.budget_id=? ' +
-        'WHERE n.deleted_at_ms IS NULL AND (n.archived_at_ms IS NULL OR l.id IS NOT NULL OR EXISTS(SELECT 1 FROM v_budget_expense_flows f WHERE f.spending_nature_id=n.id AND f.book_id=? AND f.local_date>=? AND f.local_date<?)) ORDER BY n.sort_order,n.created_at_ms,n.id',
-        [targetBookId, period.start, period.endExclusive, budgetId, targetBookId, period.start, period.endExclusive]);
+        'WHERE n.book_id=? AND n.deleted_at_ms IS NULL AND (n.archived_at_ms IS NULL OR l.id IS NOT NULL OR EXISTS(SELECT 1 FROM v_budget_expense_flows f WHERE f.spending_nature_id=n.id AND f.book_id=? AND f.local_date>=? AND f.local_date<?)) ORDER BY n.sort_order,n.created_at_ms,n.id',
+        [targetBookId, period.start, period.endExclusive, budgetId, targetBookId, targetBookId, period.start, period.endExclusive]);
       try {
         while (lines.goToNextRow()) {
           budgetNatureLines.push({ natureId: lines.getString(0), name: SeedNames.nature(lines.getString(1)), colorKey: lines.getString(2),

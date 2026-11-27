@@ -229,6 +229,7 @@ struct Index {
   @State private loadError: string = '';
   @State private upgradeRequired: boolean = false;
   @State private loading: boolean = true;
+  private ledgerLoadRequest: number = 0;
   @State private initializingEmptyLedger: boolean = false;
   @State private showExpense: boolean = false;
   @State private expenseCreatedOption: string = '';
@@ -426,6 +427,7 @@ struct Index {
   }
 
   private async loadLedger(): Promise<void> {
+    const request = ++this.ledgerLoadRequest;
     this.loading = true;
     this.prepaidCount = 0; this.pendingPrepaidCount = 0;
     this.loadError = ''; this.upgradeRequired = false;
@@ -433,31 +435,54 @@ struct Index {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
       // Nonpersistent override exists only for isolated device tests; normal launch always uses xiaoqiao.db.
       const name = AppStorage.get<string>('ledgerDatabaseName') || 'xiaoqiao.db';
-      const initialLoad = this.workspace === undefined;
-      if (initialLoad) { this.initializingEmptyLedger = !this.hasLocalLedger(context, name); }
-      this.workspace = await LedgerWorkspace.open(context, name);
-      await this.workspace.loadTransactionColors();
-      if (initialLoad) { this.selectedMonth = MonthlyBudget.monthForDate(this.todayText(), this.workspace.monthStartDay); }
-      this.ledger = await this.workspace.snapshot(this.selectedMonth);
-      this.books = await this.workspace.books();
-      const availableTags = new Set(this.ledger.tags.map((tag: TagChoice) => tag.id));
+      if (this.workspace === undefined) { this.initializingEmptyLedger = !this.hasLocalLedger(context, name); }
+      const workspace = await LedgerWorkspace.open(context, name);
+      if (request !== this.ledgerLoadRequest) { return; }
+      this.workspace = workspace;
+      const books = await workspace.books();
+      const activeBook = books.find((book: LedgerBook) => book.id === workspace.bookId());
+      if (activeBook === undefined) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
+      const bookChanged = this.ledger?.bookId !== activeBook.id;
+      const month = bookChanged ? MonthlyBudget.monthForDate(this.todayText(), activeBook.monthStartDay || 1) : this.selectedMonth;
+      const ledger = await workspace.snapshot(month);
+      if (request !== this.ledgerLoadRequest || ledger.bookId !== activeBook.id || workspace.bookId() !== activeBook.id) { return; }
+      const colors = await workspace.transactionColors(ledger.bookId);
+      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return; }
+      if (bookChanged) {
+        this.kind = LedgerKind.All;
+        this.account = ''; this.selectedTagIds = []; this.keyword = ''; this.activeSwipeId = '';
+        this.pendingAccount = ''; this.pendingTagIds = [];
+        this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
+      }
+      this.selectedMonth = month;
+      this.ledger = ledger;
+      this.books = books;
+      TransactionColors.publish(colors);
+      const availableTags = new Set(ledger.tags.map((tag: TagChoice) => tag.id));
       this.selectedTagIds = this.selectedTagIds.filter((id: string) => availableTags.has(id));
       this.ledgerVersion++;
-      await this.refreshAccountOverview(this.workspace);
-      await this.refreshUsage(this.workspace);
-      const projects = await this.workspace.prepaidProjects();
+      await this.refreshAccountOverview(workspace);
+      if (request !== this.ledgerLoadRequest) { return; }
+      await this.refreshUsage(workspace);
+      if (request !== this.ledgerLoadRequest) { return; }
+      const projects = await workspace.prepaidProjects();
+      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return; }
       this.prepaidCount = projects.length;
       let pending = 0;
       for (const project of projects) { if (BigInt(project.remainingMinor) > BigInt(0)) { pending++; } }
       this.pendingPrepaidCount = pending;
     } catch (error) {
+      if (request !== this.ledgerLoadRequest) { return; }
+      Diag.error('Index.loadLedger', error as Error);
       const code = (error as Error).message;
       this.upgradeRequired = code === 'LEDGER_UPGRADE_REQUIRED';
       if (code === 'BACKUP_RECOVERY_REQUIRED') { this.showRecoveryError(); }
       else { this.loadError = this.upgradeRequired ? I18nText.get($r('app.string.idx_6')) : I18nText.get($r('app.string.idx_7')); }
     } finally {
-      this.loading = false;
-      this.initializingEmptyLedger = false;
+      if (request === this.ledgerLoadRequest) {
+        this.loading = false;
+        this.initializingEmptyLedger = false;
+      }
     }
   }
 
@@ -583,14 +608,12 @@ struct Index {
     this.bookBusy = true;
     try {
       await this.workspace.selectBook(book.id);
-      const now = new Date();
-      this.selectedMonth = MonthlyBudget.monthForDate(now.getFullYear().toString() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), book.monthStartDay || 1);
-      this.kind = LedgerKind.All;
-      this.account = ''; this.selectedTagIds = []; this.keyword = '';
-      this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
       await this.loadLedger();
       this.showSelection = false;
-    } catch (_) { this.bookError = I18nText.get($r('app.string.idx_14')); }
+    } catch (error) {
+      Diag.error('Index.switchBook', error as Error);
+      this.bookError = I18nText.get($r('app.string.idx_14'));
+    }
     finally { this.bookBusy = false; }
   }
 
@@ -608,8 +631,9 @@ struct Index {
       } else {
         await workspace.updateBook(this.editingBook.id, name, this.editingBook.revision, { coverPalette: this.bookPalette, coverIcon: this.bookIcon, currencyId: this.bookCurrencyId, monthStartDay: this.bookMonthStartDay });
       }
-      this.books = await workspace.books();
-      if (this.editingBook === undefined || this.editingBook.id === this.ledger?.bookId) { this.selectedMonth = MonthlyBudget.monthForDate(this.todayText(), this.bookMonthStartDay); }
+      if (this.editingBook !== undefined && this.editingBook.id === this.ledger?.bookId) {
+        this.selectedMonth = MonthlyBudget.monthForDate(this.todayText(), this.bookMonthStartDay);
+      }
       await this.loadLedger();
       this.bookEditing = false;
       this.editingBook = undefined;
@@ -698,12 +722,18 @@ struct Index {
   }
 
   private async refreshAfterDeletion(workspace: LedgerWorkspace): Promise<void> {
+    const request = this.ledgerLoadRequest;
     try {
-      this.ledger = await workspace.snapshot(this.selectedMonth);
+      const ledger = await workspace.snapshot(this.selectedMonth);
+      if (request !== this.ledgerLoadRequest || ledger.bookId !== this.ledger?.bookId || workspace.bookId() !== ledger.bookId) { return; }
+      this.ledger = ledger;
       this.ledgerVersion++;
       this.loadError = '';
       await this.refreshUsage(workspace);
-    } catch (_) { this.loadError = I18nText.get($r('app.string.idx_42')); }
+    } catch (error) {
+      Diag.error('Index.refreshAfterDeletion', error as Error);
+      if (request === this.ledgerLoadRequest) { this.loadError = I18nText.get($r('app.string.idx_42')); }
+    }
   }
 
   private confirmDatabaseUpgrade(): void {
@@ -717,7 +747,10 @@ struct Index {
       try {
         const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
         await LedgerDatabase.upgrade(host); await this.loadLedger();
-      } catch (_) { this.loadError = I18nText.get($r('app.string.idx_46')); }
+      } catch (error) {
+        Diag.error('Index.confirmDatabaseUpgrade', error as Error);
+        this.loadError = I18nText.get($r('app.string.idx_46'));
+      }
       finally { this.loading = false; }
     }).catch(() => {});
   }

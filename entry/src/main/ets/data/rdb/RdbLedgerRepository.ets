@@ -137,8 +137,8 @@ export class RdbLedgerRepository implements LedgerRepository, ExpenseUpdateRepos
       try { if (!category.goToFirstRow()) { throw new Error('CATEGORY_UNAVAILABLE'); } }
       finally { category.close(); }
       if (command.spendingNatureId !== undefined) {
-        const nature = await db.querySql('SELECT id FROM spending_natures WHERE id=? AND deleted_at_ms IS NULL AND (archived_at_ms IS NULL OR id=?)',
-          [command.spendingNatureId, oldNature]);
+        const nature = await db.querySql('SELECT id FROM spending_natures WHERE id=? AND book_id=? AND deleted_at_ms IS NULL AND (archived_at_ms IS NULL OR id=?)',
+          [command.spendingNatureId, command.bookId, oldNature]);
         try { if (!nature.goToFirstRow()) { throw new Error('SPENDING_NATURE_UNAVAILABLE'); } }
         finally { nature.close(); }
       }

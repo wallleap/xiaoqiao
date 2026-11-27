@@ -1,3 +1,4 @@
+import { BookScopeMigration } from './BookScopeMigration';
 import { BalanceSnapshotImportMigration } from './BalanceSnapshotImportMigration';
 import { AccountCreditMigration } from './AccountCreditMigration';
 import { BalanceSnapshotMigration } from './BalanceSnapshotMigration';
@@ -110,10 +111,10 @@ export class LocalLedgerBackup {
 
   private static async check(db: relationalStore.RdbStore, allowLegacy: boolean = false): Promise<void> {
     try {
-      const version = await AccountCreditMigration.status(db);
-      if (version !== 18 && (!allowLegacy || ![2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(version))) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
+      const version = await BookScopeMigration.status(db);
+      if (version !== 19 && (!allowLegacy || ![2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(version))) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
       if (version >= 7) { await RdbCurrencySettings.read(db); }
-      await RdbTransactionColors.read(db);
+      await RdbTransactionColors.validate(db, version >= 19);
       const integrity = await db.querySql('PRAGMA integrity_check(1)');
       try {
         if (integrity.rowCount !== 1 || !integrity.goToFirstRow() || integrity.getString(0) !== 'ok') {
@@ -149,7 +150,7 @@ export class LocalLedgerBackup {
       const candidate = await relationalStore.getRdbStore(this.context, { name: this.candidateName,
         securityLevel: relationalStore.SecurityLevel.S1 });
       try {
-        let version = await AccountCreditMigration.status(candidate);
+        let version = await BookScopeMigration.status(candidate);
         if (version === 2) {
           await SpendingNatureMigration.upgradeCandidate(candidate);
           version = 3;
@@ -178,7 +179,8 @@ export class LocalLedgerBackup {
         if (version === 15) { await BalanceSnapshotMigration.upgradeCandidate(candidate); version = 16; }
         if (version === 16) { await BalanceSnapshotImportMigration.upgradeCandidate(candidate); version = 17; }
         if (version === 17) { await AccountCreditMigration.upgradeCandidate(candidate); version = 18; }
-        if (version !== 18) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
+        if (version === 18) { await BookScopeMigration.upgradeCandidate(candidate); version = 19; }
+        if (version !== 19) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
         if (await LocalLedgerBackup.schema(candidate) !== schema) { throw new Error('BACKUP_SCHEMA_MISMATCH'); }
         await LocalLedgerBackup.check(candidate);
         return await LocalLedgerBackup.preview(candidate, (await fs.stat(this.candidate)).size);

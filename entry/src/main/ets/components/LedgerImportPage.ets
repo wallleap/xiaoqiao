@@ -729,8 +729,11 @@ export struct LedgerImportPage {
       this.importProfiles = await this.workspace.importProfiles();
       this.importMessage = I18nText.get($r('app.string.import_15'));
       this.importError = false;
-    } catch (_) {
-      this.importMessage = I18nText.get($r('app.string.import_16'));
+    } catch (error) {
+      const reason = (error as Error).message;
+      Diag.error('LedgerImportPage.saveImportProfile', error as Error);
+      this.importMessage = I18nText.get(reason === 'IMPORT_PROFILE_NAME_REQUIRED' ?
+        $r('app.string.import_16') : $r('app.string.import_profile_update_failed'));
       this.importError = true;
     }
   }
@@ -744,12 +747,18 @@ export struct LedgerImportPage {
         { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
     }).catch(() => undefined);
     if (result?.index !== 1 || this.workspace === undefined) { return; }
-    await this.workspace.deleteImportProfile(this.selectedImportProfileId);
-    this.selectedImportProfileId = '';
-    this.importProfileName = '';
-    this.importProfiles = await this.workspace.importProfiles();
-    this.importMessage = I18nText.get($r('app.string.import_19'));
-    this.importError = false;
+    try {
+      await this.workspace.deleteImportProfile(this.selectedImportProfileId);
+      this.selectedImportProfileId = '';
+      this.importProfileName = '';
+      this.importProfiles = await this.workspace.importProfiles();
+      this.importMessage = I18nText.get($r('app.string.import_19'));
+      this.importError = false;
+    } catch (error) {
+      Diag.error('LedgerImportPage.deleteImportProfile', error as Error);
+      this.importMessage = I18nText.get($r('app.string.import_profile_update_failed'));
+      this.importError = true;
+    }
   }
 
   private async refreshImportHistory(): Promise<void> {

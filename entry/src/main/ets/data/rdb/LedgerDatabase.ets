@@ -1,3 +1,4 @@
+import { BookScopeMigration } from './BookScopeMigration';
 import { BalanceSnapshotImportMigration } from './BalanceSnapshotImportMigration';
 import { AccountCreditMigration } from './AccountCreditMigration';
 import { BalanceSnapshotMigration } from './BalanceSnapshotMigration';
@@ -8,6 +9,7 @@ import { BookDeletionMigration } from './BookDeletionMigration';
 import { BookSettingsMigration } from './BookSettingsMigration';
 import { LedgerBackupPackage } from '../backup/LedgerBackupPackage';
 import { common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
 import { relationalStore } from '@kit.ArkData';
 import { REVIEW_SCHEMA_SHA256, REVIEW_SCHEMA_STATEMENTS } from './ReviewSchema';
 import { TransferMigration } from './TransferMigration';
@@ -84,11 +86,12 @@ export class LedgerDatabase {
             await BalanceSnapshotMigration.apply(db);
             await BalanceSnapshotImportMigration.apply(db);
             await AccountCreditMigration.apply(db);
+            await BookScopeMigration.apply(db);
             await LedgerDatabase.ensureIncomeCategories(db);
           });
         } else {
-          let version = await session.read(async (db: relationalStore.RdbStore): Promise<number> => AccountCreditMigration.status(db));
-          if (version < 18 && !allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
+          let version = await session.read(async (db: relationalStore.RdbStore): Promise<number> => BookScopeMigration.status(db));
+          if (version < 19 && !allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
           if (version === 1) {
             if (!allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
             await TransferMigration.upgrade(store, name);
@@ -116,6 +119,7 @@ export class LedgerDatabase {
           if (version === 15) { await BalanceSnapshotMigration.upgrade(store, name); version = 16; }
           if (version === 16) { await BalanceSnapshotImportMigration.upgrade(store, name); version = 17; }
           if (version === 17) { await AccountCreditMigration.upgrade(store, name); version = 18; }
+          if (version === 18) { await BookScopeMigration.upgrade(store, name); }
           await session.write(async (db: relationalStore.RdbStore): Promise<void> => { await LedgerDatabase.ensureIncomeCategories(db); });
         }
         return store;
@@ -135,14 +139,7 @@ export class LedgerDatabase {
       const hasIncome = existing.rowCount > 0;
       existing.close();
       if (!hasIncome) {
-        const names: string[] = ['工资', '奖金', '兼职', '理财', '红包', '其他收入'];
-        const icons: string[] = ['salary', 'bonus', 'sidejob', 'investment', 'gift', 'other'];
-        const now = Date.now();
-        for (let index = 0; index < names.length; index++) {
-          await db.insert('categories', { id: 'income-' + icons[index], book_id: DEFAULT_BOOK_ID, kind: 'income',
-            name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
-            created_at_ms: now, updated_at_ms: now });
-        }
+        await LedgerDatabase.seedIncomeCategories(db, DEFAULT_BOOK_ID, '', Date.now());
       }
       await db.insert('db_meta', { key: 'income_categories_v1', value: '1' });
     } catch (error) {
@@ -160,23 +157,50 @@ export class LedgerDatabase {
         minor_unit: 2, valid_from: '2026-01-01', source_version: 'xiaoqiao-cny-v1' });
       await db.insert('books', { id: DEFAULT_BOOK_ID, name: '日常账本', base_currency_id: 'CNY',
         timezone: 'Asia/Shanghai', created_at_ms: now, updated_at_ms: now });
-      const names: string[] = ['餐饮', '交通', '服饰', '汽车', '娱乐', '个护', '生活', '学习', '医疗健康', '人情', '公益', '保险', '其他'];
-      const icons: string[] = ['food', 'transport', 'clothes', 'car', 'fun', 'care', 'home', 'study', 'health', 'gift', 'charity', 'insurance', 'other'];
-      for (let index = 0; index < names.length; index++) {
-        await db.insert('categories', { id: 'expense-' + icons[index], book_id: DEFAULT_BOOK_ID, kind: 'expense',
-          name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
-          created_at_ms: now, updated_at_ms: now });
-      }
-      const meals: string[] = ['早餐', '午餐', '晚餐', '夜宵', '外卖'];
-      for (let index = 0; index < meals.length; index++) {
-        await db.insert('categories', { id: 'expense-food-' + index, book_id: DEFAULT_BOOK_ID, kind: 'expense',
-          parent_id: 'expense-food', name: meals[index], name_key: meals[index], icon_key: 'food', sort_order: index,
-          created_at_ms: now, updated_at_ms: now });
-      }
+      await LedgerDatabase.seedExpenseCategories(db, DEFAULT_BOOK_ID, '', now);
       // No fabricated transactions, budgets, accounts, or opening balances.
     } catch (error) {
       Diag.error('LedgerDatabase.seed', error);
       throw error as Error;
+    }
+  }
+
+  static async seedNewBookCatalogs(db: relationalStore.RdbStore, bookId: string, now: number): Promise<void> {
+    const prefix = util.generateRandomUUID() + ':';
+    await LedgerDatabase.seedExpenseCategories(db, bookId, prefix, now);
+    await LedgerDatabase.seedIncomeCategories(db, bookId, prefix, now);
+    const names: string[] = ['生存保障', '体验享受', '成长提升', '突发支出'];
+    const tokens: string[] = ['survival', 'experience', 'growth', 'emergency'];
+    for (let index = 0; index < names.length; index++) {
+      await db.insert('spending_natures', { id: prefix + 'nature-' + tokens[index], book_id: bookId,
+        name: names[index], name_key: names[index], color_token: tokens[index], built_in: 1, sort_order: index,
+        created_at_ms: now, updated_at_ms: now });
+    }
+  }
+
+  private static async seedExpenseCategories(db: relationalStore.RdbStore, bookId: string, prefix: string, now: number): Promise<void> {
+    const names: string[] = ['餐饮', '交通', '服饰', '汽车', '娱乐', '个护', '生活', '学习', '医疗健康', '人情', '公益', '保险', '其他'];
+    const icons: string[] = ['food', 'transport', 'clothes', 'car', 'fun', 'care', 'home', 'study', 'health', 'gift', 'charity', 'insurance', 'other'];
+    for (let index = 0; index < names.length; index++) {
+      await db.insert('categories', { id: prefix + 'expense-' + icons[index], book_id: bookId, kind: 'expense',
+        name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
+        created_at_ms: now, updated_at_ms: now });
+    }
+    const meals: string[] = ['早餐', '午餐', '晚餐', '夜宵', '外卖'];
+    for (let index = 0; index < meals.length; index++) {
+      await db.insert('categories', { id: prefix + 'expense-food-' + index, book_id: bookId, kind: 'expense',
+        parent_id: prefix + 'expense-food', name: meals[index], name_key: meals[index], icon_key: 'food', sort_order: index,
+        created_at_ms: now, updated_at_ms: now });
+    }
+  }
+
+  private static async seedIncomeCategories(db: relationalStore.RdbStore, bookId: string, prefix: string, now: number): Promise<void> {
+    const names: string[] = ['工资', '奖金', '兼职', '理财', '红包', '其他收入'];
+    const icons: string[] = ['salary', 'bonus', 'sidejob', 'investment', 'gift', 'other'];
+    for (let index = 0; index < names.length; index++) {
+      await db.insert('categories', { id: prefix + 'income-' + icons[index], book_id: bookId, kind: 'income',
+        name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
+        created_at_ms: now, updated_at_ms: now });
     }
   }
 }

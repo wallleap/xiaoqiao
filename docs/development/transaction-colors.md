@@ -25,11 +25,11 @@
 
 ## 保存及完整备份恢复
 
-`TransactionColors.ets` 定义合法色板、互斥约束及主题资源映射。`RdbTransactionColors.ets` 将版本 1 JSON 保存在现有 `db_meta.transaction_colors_v1`，全账本共用。不增加数据表，不需要新数据库迁移或修改备份包格式。
+`TransactionColors.ets` 定义合法色板、互斥约束及主题资源映射。V19 起 `RdbTransactionColors.ets` 将版本 1 JSON 保存在当前账本的 `books.transaction_colors_json`。升级时将旧全局配色复制到每个已有账本，新账本使用默认色板。
 
 `LedgerWorkspace.saveTransactionColors` 在串行数据库事务中持久保存，提交成功后才通过 AppStorage 发布；失败不改变已生效颜色。打开账本及恢复后的 `Index.loadLedger` 读取并发布已保存设置。各金额页面以 StorageProp 订阅，AmountText 的 color 属性可响应更新。
 
-完整 SQLite 备份本身包含 db_meta，故本地、WebDAV、华为云所共用的完整备份包均包含颜色。恢复与数据库、图片继续共用原有备份／回滚边界，无额外偏好文件需要分别提交。备份校验显式读取并验证该设置；非法枚举、版本或冲突组合拒绝恢复。旧备份不含该键时按默认色板读取，不向旧数据库静默写入默认值。
+本地、WebDAV、华为云共用的完整 SQLite 备份包包含各账本的配色。恢复与数据库、图片继续共用原有备份／回滚边界，无额外偏好文件需要分别提交。备份校验显式读取并验证该设置；非法枚举、版本或冲突组合拒绝恢复。旧备份缺少原配色键时，升级后各账本使用默认值。
 
 ## 文件与验证
 
@@ -37,6 +37,6 @@
 - 设置：presentation/ledger/TransactionColors、data/rdb/RdbTransactionColors、LedgerWorkspace、LocalLedgerBackup。
 - 主题资源：base/dark/element/color.json。
 
-`node tools/verify-transaction-colors.mjs` 覆盖所有 20 个合法组合、红绿互斥与黑色例外、非法配置、真实 db_meta 保存、失败不发布、完整 SQLite 备份恢复、旧备份默认值、主题资源及设置子页面返回保护。相关主机回归运行分类删除、记账币种选择、预付款清理、个人汇总及账本设置脚本。
+`node tools/verify-transaction-colors.mjs` 覆盖所有 20 个合法组合、红绿互斥与黑色例外、非法配置、按账本保存与切换、失败不发布、完整 SQLite 备份恢复、旧备份默认值、主题资源及设置子页面返回保护。相关主机回归运行分类删除、记账币种选择、预付款清理、个人汇总及账本设置脚本。
 
 验证使用主机及临时数据库，未运行原生构建、设备数据库操作或真机视觉验收。原生 HDS 布局、深浅色切换与 Canvas 绘制的最终视觉仍需设备验收。

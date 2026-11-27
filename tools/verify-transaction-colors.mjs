@@ -12,18 +12,13 @@ const require=createRequire(import.meta.url),ts=require('/Applications/DevEco-St
 const appValues=new Map();globalThis.AppStorage={setOrCreate:(key,value)=>appValues.set(key,value)};globalThis.$r=name=>({id:name});
 const root=path.resolve(import.meta.dirname,'..'),base=root+'/entry/src/main/ets',cache=new Map();
 class Predicates{constructor(table){this.table=table;this.where=[];this.args=[];}equalTo(k,v){this.where.push(k+'=?');this.args.push(v);return this;}isNull(k){this.where.push(k+' IS NULL');return this;}}
-function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;vm.runInThisContext(`(function(require,module,exports){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:{},m,m.exports);return m.exports;}
+function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;vm.runInThisContext(`(function(require,module,exports){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:id==='@kit.PerformanceAnalysisKit'?{hilog:{error(){}}}:{},m,m.exports);return m.exports;}
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'xq-book-delete-'));
 const fixture=spawnSync('python3',['-c',`
 import sys,sqlite3
 sys.path.insert(0,sys.argv[1]+'/docs/database')
-from verify_category_deletion import CategoryDeletionTests
-f=CategoryDeletionTests();f.setUp();f.old.expense('a',amount=500);f.old.expense('b',book='b2',amount=200)
-f.db.execute("UPDATE transactions SET posting_state='draft' WHERE id='a'")
-f.db.execute("UPDATE transactions SET occurred_at_ms=1795132800000 WHERE id='a'")
-f.db.execute("UPDATE account_movements SET occurred_at_ms=1795132800000 WHERE transaction_id='a'")
-f.db.execute("UPDATE transactions SET posting_state='posted' WHERE id='a'")
-f.db.execute("UPDATE categories SET name='餐饮',icon_key='food' WHERE id='b1expense'")
+from verify_book_scope import BookScopeTests
+f=BookScopeTests();f.setUp();f.migrate()
 f.db.execute("INSERT OR REPLACE INTO db_meta(key,value) VALUES('active_book_id','b1')")
 x=sqlite3.connect(sys.argv[2]);f.db.backup(x);x.close();f.doCleanups()
 `,root,temp+'/ledger.db'],{encoding:'utf8'});assert.equal(fixture.status,0,fixture.stderr);
@@ -49,6 +44,12 @@ let tail=Promise.resolve();const session={read(fn){const result=tail.then(()=>fn
 try {
  const {TransactionColors:C,DEFAULT_TRANSACTION_COLORS:D}=load(base+'/presentation/ledger/TransactionColors.ets');
  const {RdbTransactionColors:R}=load(base+'/data/rdb/RdbTransactionColors.ets');
+ const {LedgerWorkspace}=load(base+'/data/rdb/LedgerWorkspace.ets');
+ const workspace=Object.assign(Object.create(LedgerWorkspace.prototype), {session,activeBookId:'b1'});
+ const select=async book=>{
+  await workspace.selectBook(book);
+  C.publish(await workspace.transactionColors(book));
+ };
  assert.equal(C.selected('expense',D),'orange');assert.equal(C.selected('income',D),'green');assert.equal(C.selected('transfer',D),'black');
  assert.deepEqual(C.options('expense').map(x=>x.id),['red','orange','green','black']);
  assert.deepEqual(C.options('income').map(x=>x.id),['red','green','black']);assert.deepEqual(C.options('transfer').map(x=>x.id),['blue','black']);
@@ -69,18 +70,53 @@ try {
  assert.equal(C.shade(0xFFFFFF,0x000000,5),'#666666');assert.equal(C.shade(0x000000,0xFFFFFF,999),'#999999');
  assert.equal(C.color('expense',json).id,'app.color.xq_font_primary');assert.equal(C.onDark('expense',json).id,'app.color.xq_transaction_black_on_dark');
  for(const invalid of ['null','[]','{}','bad',JSON.stringify({version:2,expense:'orange',income:'green',transfer:'black'}),JSON.stringify({version:1,expense:'blue',income:'green',transfer:'black'})])assert.throws(()=>C.parse(invalid));
- // Real existing db_meta persistence and whole SQLite backup/restore, including legacy absence.
- assert.equal(await R.read(db),D);await R.load(session);assert.equal(C.selected('expense',appValues.get('transactionColorSelection')),'orange');
- const custom=C.change(C.change(D,'expense','red'),'transfer','blue');await R.save(session,custom);
- assert.equal(await R.read(db),custom);assert.equal(appValues.get('transactionColorSelection'),custom);
+ // Read and write the real V19 rows through the workspace, with separate SQLite reader and writer connections.
+ assert.equal(await workspace.transactionColors('b1'),D);
+ await select('b1');assert.equal(appValues.get('transactionColorSelection'),D);
+ const custom=C.change(C.change(D,'expense','red'),'transfer','blue');
+ await workspace.saveTransactionColors(custom);
+ assert.equal(await workspace.transactionColors('b1'),custom);assert.equal(appValues.get('transactionColorSelection'),custom);
+ await select('b2');assert.equal(appValues.get('transactionColorSelection'),D);
+ await workspace.saveTransactionColors(C.change(D,'expense','black'));
+ await select('b1');assert.equal(appValues.get('transactionColorSelection'),custom);
  await rpc({op:'backup',path:temp+'/colors.db'});
- await R.save(session,D);await rpc({op:'restore',path:temp+'/colors.db'});await R.load(session);
+ await workspace.saveTransactionColors(D);await rpc({op:'restore',path:temp+'/colors.db'});await select('b1');
  assert.equal(appValues.get('transactionColorSelection'),custom);
- const original=db.executeSql;db.executeSql=async()=>{throw Error('disk full');};
- await assert.rejects(R.save(session,D),/disk full/);assert.equal(appValues.get('transactionColorSelection'),custom);db.executeSql=original;
- assert.equal(await R.read(db),custom);
- await db.executeSql("DELETE FROM db_meta WHERE key='transaction_colors_v1'");await R.load(session);assert.equal(appValues.get('transactionColorSelection'),D);
- await db.executeSql("INSERT INTO db_meta(key,value) VALUES('transaction_colors_v1',?)",[JSON.stringify({version:1,expense:'red',income:'red',transfer:'black'})]);await assert.rejects(R.read(db),/TRANSACTION_COLORS_INVALID/);
+ const original=db.update;db.update=async()=>{throw Error('disk full');};
+ await assert.rejects(workspace.saveTransactionColors(D),/disk full/);
+ assert.equal(appValues.get('transactionColorSelection'),custom);db.update=original;
+ assert.equal(await workspace.transactionColors('b1'),custom);
+ workspace.activeBookId='b2';
+ await assert.rejects(workspace.saveTransactionColors(D),/LEDGER_BOOK_CHANGED/);
+ await db.executeSql("UPDATE books SET transaction_colors_json=NULL WHERE id='b1'");
+ await select('b1');assert.equal(appValues.get('transactionColorSelection'),D);
+ await db.executeSql("UPDATE categories SET name='Modified default' WHERE id='b1expense'");
+ await workspace.createTag({ id:'first-tag', name:'First tag', colorKey:'brand' });
+ await workspace.createSpendingNature({ id:'user-nature', name:'First custom', colorKey:'neutral' });
+ await workspace.createBook('New ledger','new-book');
+ assert.equal(workspace.bookId(),'new-book');
+ assert.equal(await workspace.transactionColors('new-book'),D);
+ assert.equal((await workspace.tags()).length,0);
+ const categories=await workspace.categories();
+ assert.equal(categories.length,24);
+ assert(!categories.some(category=>category.name==='Modified default'));
+ const meals=categories.filter(category=>category.parentId.length>0);
+ assert.equal(meals.length,5);
+ assert(meals.every(meal=>categories.some(parent=>parent.id===meal.parentId&&parent.name==='餐饮')));
+ const natures=await workspace.spendingNatures();
+ assert.equal(natures.length,4);
+ assert(natures.every(nature=>nature.builtIn));
+ assert(!natures.some(nature=>nature.id==='nature-survival'||nature.id==='user-nature'));
+ await select('b1');
+ assert.equal((await workspace.tags())[0].id,'first-tag');
+ assert((await workspace.spendingNatures()).some(nature=>nature.id==='user-nature'));
+ const invalid=JSON.stringify({version:1,expense:'red',income:'red',transfer:'black'});
+ await db.executeSql("UPDATE books SET transaction_colors_json=? WHERE id='b2'",[invalid]);
+ await assert.rejects(workspace.transactionColors('b2'),/TRANSACTION_COLORS_INVALID/);
+ await assert.rejects(R.validate(db,true),/TRANSACTION_COLORS_INVALID/);
+ await R.validate(db,false);
+ await db.executeSql("INSERT INTO db_meta(key,value) VALUES('transaction_colors_v1',?)",[invalid]);
+ await assert.rejects(R.validate(db,false),/TRANSACTION_COLORS_INVALID/);
  // Palette resources exist in both themes and dark-budget variants remain visible.
  const light=JSON.parse(fs.readFileSync(root+'/entry/src/main/resources/base/element/color.json')).color;
  const dark=JSON.parse(fs.readFileSync(root+'/entry/src/main/resources/dark/element/color.json')).color;
@@ -104,7 +140,7 @@ try {
  const handler=cls.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(tree)==='navigateBack').getText(tree);
  const ctx={exports:{}};vm.runInNewContext(ts.transpileModule('class Settings{'+handler+'}exports.Settings=Settings;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,ctx);
  const page=new ctx.exports.Settings();page.showColors=true;page.colorSaving=true;assert.equal(page.navigateBack(),true);assert.equal(page.showColors,true);page.colorSaving=false;assert.equal(page.navigateBack(),true);assert.equal(page.showColors,false);assert.equal(page.navigateBack(),false);
- const index=fs.readFileSync(base+'/pages/Index.ets','utf8');assert(index.includes('if (!this.settingsBackHandler())'));assert(index.includes('await this.workspace.loadTransactionColors()'));
- assert(fs.readFileSync(base+'/data/rdb/LocalLedgerBackup.ets','utf8').includes('await RdbTransactionColors.read(db)'));
- console.log('PASS 20 legal color combinations; red/green mutual exclusion and black exception; invalid settings; real db_meta save/failure; complete SQLite backup restore and old-backup defaults; theme resources; nested/system back guards (host only)');
+ const index=fs.readFileSync(base+'/pages/Index.ets','utf8');assert(index.includes('if (!this.settingsBackHandler())'));assert(index.includes('await workspace.transactionColors(ledger.bookId)'));
+ assert(fs.readFileSync(base+'/data/rdb/LocalLedgerBackup.ets','utf8').includes('await RdbTransactionColors.validate(db, version >= 19)'));
+ console.log('PASS 20 legal color combinations; red/green mutual exclusion and black exception; invalid settings; independent book save/failure; complete SQLite backup restore and old-backup defaults; theme resources; nested/system back guards (host only)');
 }finally{worker.stdin.end();await new Promise(resolve=>worker.on('exit',resolve));fs.rmSync(temp,{recursive:true,force:true});}

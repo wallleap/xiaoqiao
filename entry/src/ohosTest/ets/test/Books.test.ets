@@ -48,12 +48,18 @@ export default function booksTest() {
         expect(books.length).assertEqual(1);
         expect(books[0].id).assertEqual(DEFAULT_BOOK_ID);
         expect(workspace.bookId()).assertEqual(DEFAULT_BOOK_ID);
+        await workspace.createCategory({ id: 'home-custom-category', kind: 'expense', name: '日常自定义', iconKey: 'other' });
+        await workspace.createTag({ id: 'home-tag', name: '日常标签', colorKey: 'brand' });
+        await workspace.createSpendingNature({ id: 'home-nature', name: '日常预算分类', colorKey: 'neutral' });
         await workspace.createBook('  旅行账本  ', 'book-travel-test');
         expect(workspace.bookId()).assertEqual('book-travel-test');
         let travel = await workspace.snapshot('2027-01');
         expect(travel.bookName).assertEqual('旅行账本');
         expect(travel.categories.length).assertEqual(18);
         expect(travel.incomeCategories.length).assertEqual(6);
+        expect(travel.tags.length).assertEqual(0);
+        expect(travel.spendingNatures.length).assertEqual(4);
+        expect(travel.spendingNatures.some((item) => item.id === 'nature-survival' || item.id === 'home-nature')).assertFalse();
         expect(travel.categories.some((item) => item.id === 'expense-food')).assertFalse();
         const travelCategory = travel.categories.find((item) => item.name === '午餐');
         expect(travelCategory === undefined ? '' : travelCategory.parentId.length > 0).assertTrue();
@@ -67,6 +73,9 @@ export default function booksTest() {
         const home = await workspace.snapshot('2027-01');
         expect(home.bookName).assertEqual('日常账本');
         expect(home.entries.length).assertEqual(0);
+        expect(home.categories.some((item) => item.id === 'home-custom-category')).assertTrue();
+        expect(home.tags.some((item) => item.id === 'home-tag')).assertTrue();
+        expect(home.spendingNatures.some((item) => item.id === 'home-nature')).assertTrue();
         expect(home.budgetTotalMinor).assertEqual('250000');
         let hidden = false;
         try { await workspace.entryDetail('travel-expense'); } catch (_) { hidden = true; }

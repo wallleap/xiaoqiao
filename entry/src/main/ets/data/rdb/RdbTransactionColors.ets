@@ -1,32 +1,35 @@
 import { relationalStore } from '@kit.ArkData';
-import { RdbSession } from './RdbSession';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors } from '../../presentation/ledger/TransactionColors';
 import { Diag } from '../Diag';
 
-const SETTINGS_KEY: string = 'transaction_colors_v1';
-/** Stored in the existing metadata table, so database backups and rollback include colors atomically. */
+/** Colors are stored with the book and included in database backups. */
 export class RdbTransactionColors {
-  static async read(db: relationalStore.RdbStore): Promise<string> {
+  static async read(db: relationalStore.RdbStore, bookId: string): Promise<string> {
     try {
-      const rows = await db.querySql('SELECT value FROM db_meta WHERE key=?', [SETTINGS_KEY]);
+      const rows = await db.querySql('SELECT transaction_colors_json FROM books WHERE id=? AND deleted_at_ms IS NULL', [bookId]);
       try {
-        const json = rows.goToFirstRow() ? rows.getString(0) : DEFAULT_TRANSACTION_COLORS;
-        return JSON.stringify(TransactionColors.parse(json));
+        if (!rows.goToFirstRow()) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
+        return rows.isColumnNull(0) ? DEFAULT_TRANSACTION_COLORS : JSON.stringify(TransactionColors.parse(rows.getString(0)));
       } finally { rows.close(); }
     } catch (error) {
       Diag.error('RdbTransactionColors.read', error);
       throw error as Error;
     }
   }
-  static async load(session: RdbSession): Promise<void> {
-    TransactionColors.publish(await session.read((db: relationalStore.RdbStore): Promise<string> => RdbTransactionColors.read(db)));
-  }
-  static async save(session: RdbSession, json: string): Promise<void> {
+
+  static async save(db: relationalStore.RdbStore, bookId: string, json: string): Promise<string> {
     const normalized = JSON.stringify(TransactionColors.parse(json));
-    await session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      await db.executeSql('INSERT OR REPLACE INTO db_meta(key,value) VALUES(?,?)', [SETTINGS_KEY, normalized]);
-    });
-    // Publish only after the durable write succeeds; failed writes keep the previous choice.
-    TransactionColors.publish(normalized);
+    const changed = await db.update({ transaction_colors_json: normalized },
+      new relationalStore.RdbPredicates('books').equalTo('id', bookId).isNull('deleted_at_ms').isNull('archived_at_ms'));
+    if (changed !== 1) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
+    return normalized;
+  }
+
+  static async validate(db: relationalStore.RdbStore, scoped: boolean): Promise<void> {
+    const rows = await db.querySql(scoped ? 'SELECT transaction_colors_json FROM books WHERE transaction_colors_json IS NOT NULL' :
+      "SELECT value FROM db_meta WHERE key='transaction_colors_v1'");
+    try {
+      while (rows.goToNextRow()) { TransactionColors.parse(rows.getString(0)); }
+    } finally { rows.close(); }
   }
 }

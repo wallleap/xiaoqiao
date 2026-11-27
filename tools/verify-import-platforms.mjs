@@ -868,8 +868,9 @@ const insertRow = (table, values) => {
   sqlite.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`)
     .run(...Object.values(values).map(value => value ?? null));
 };
-const latestSchema = schemas.pop();
-assert.match(latestSchema, /^schema-v17-/);
+const balanceSchemaIndex = schemas.findIndex(schema => /^schema-v17-/.test(schema));
+assert.notEqual(balanceSchemaIndex, -1);
+const updatedSchemas = schemas.splice(balanceSchemaIndex);
 sqlite.exec(readFileSync(new URL(schemas.shift(), dbDocs), 'utf8'));
 insertRow('currencies', { id: 'CNY', code: 'CNY', name: 'CNY', symbol: '¥', minor_unit: 2,
   valid_from: '2000-01-01', source_version: 'fixture' });
@@ -888,10 +889,16 @@ const sqliteAdapter = {
     const query = sqlite.prepare(sql);
     query.setReturnArrays(true);
     const values = query.all(...args);
-    return { goToFirstRow: () => values.length > 0, getString: index => String(values[0][index]),
-      getLong: index => Number(values[0][index]), isColumnNull: index => values[0][index] === null, close() {} };
+    let row = -1;
+    return { goToFirstRow() { row = 0; return values.length > 0; }, goToNextRow() { return ++row < values.length; },
+      getString: index => String(values[row][index]), getLong: index => Number(values[row][index]),
+      isColumnNull: index => values[row][index] === null, close() {} };
   },
   executeSql: (sql, args) => sqlite.prepare(sql).run(...args),
+  delete(predicate) {
+    return sqlite.prepare(`DELETE FROM ${predicate.table} WHERE ${predicate.conditions.map(([key]) => key + '=?').join(' AND ')}`)
+      .run(...predicate.conditions.map(([, value]) => value)).changes;
+  },
   update(values, predicate) {
     return sqlite.prepare(`UPDATE ${predicate.table} SET ${Object.keys(values).map(key => key + '=?').join(',')}
       WHERE ${predicate.conditions.map(([key]) => key + '=?').join(' AND ')}`)
@@ -907,11 +914,14 @@ posting.matchImportedAccount = importedAccounts.matchImportedAccount;
 posting.Diag = { error() {} };
 const writerHelpers = workspace.slice(workspace.indexOf('  private async ensureCsvCategory('),
   workspace.indexOf('  async usageSummary('));
-vm.runInNewContext(transpile(`export class SqliteWorkspace { ${importBatchMethod} ${writerHelpers} }`), posting);
+const profileMethods = workspace.slice(workspace.indexOf('  async importProfiles('), workspace.indexOf('  async recentImportBatches('));
+const normalizeMapping = workspace.slice(workspace.indexOf('  private normalizeImportMapping('),
+  workspace.indexOf('  private async ensureCsvCategory('));
+vm.runInNewContext(transpile(`export class SqliteWorkspace { ${importBatchMethod} ${profileMethods} ${normalizeMapping} ${writerHelpers} }`), posting);
 const sqliteStore = Object.assign(new posting.exports.SqliteWorkspace(), {
   activeBookId: store.activeBookId, activeBookFromMeta: store.activeBookFromMeta,
   bookCurrency: store.bookCurrency, readBookSettings: store.readBookSettings,
-  session: { async write(callback) {
+  session: { read: callback => callback(sqliteAdapter), async write(callback) {
     sqlite.exec('BEGIN');
     try {
       const result = await callback(sqliteAdapter);
@@ -941,7 +951,7 @@ await assert.rejects(sqliteStore.importCsvBatch('sqlite.csv', 'sqlite-sha', prev
 for (const table of ['import_batches', 'import_rows', 'transactions', 'imported_balance_snapshots', 'accounts', 'categories']) {
   assert.equal(countRows(table), 0, `${table} must roll back`);
 }
-sqlite.exec(readFileSync(new URL(latestSchema, dbDocs), 'utf8'));
+for (const schema of updatedSchemas) { sqlite.exec(readFileSync(new URL(schema, dbDocs), 'utf8')); }
 upgraded = true;
 assert.equal(await sqliteStore.importCsvBatch('sqlite.csv', 'sqlite-sha', preview, ','), preview.length);
 assert.equal(countRows('transactions'), preview.length - balanceCount);
@@ -953,5 +963,30 @@ assert.equal(sqlite.prepare("SELECT selected_count FROM import_batches").get().s
 assert.equal(sqlite.prepare('SELECT count(*) AS n FROM imported_balance_snapshots WHERE import_row_id IS NULL').get().n, 0);
 assert.equal(sqlite.prepare('SELECT count(*) AS n FROM v_account_balances WHERE balance_minor<>0').get().n, 0);
 assert.deepEqual(sqlite.prepare('PRAGMA foreign_key_check').all(), []);
+insertRow('books', { id: 'second-book', name: 'Second', base_currency_id: 'CNY', timezone: 'Asia/Shanghai',
+  created_at_ms: 2, updated_at_ms: 2 });
+const firstMerchant = await sqliteStore.ensureCsvMerchant(sqliteAdapter, 'target-book', 'Coffee', 'First address');
+const secondMerchant = await sqliteStore.ensureCsvMerchant(sqliteAdapter, 'second-book', 'Coffee', 'Second address');
+assert.notEqual(firstMerchant, secondMerchant);
+assert.equal(await sqliteStore.ensureCsvMerchant(sqliteAdapter, 'second-book', 'COFFEE', 'New address'), secondMerchant);
+assert.deepEqual(sqlite.prepare('SELECT default_address FROM merchants ORDER BY book_id').all().map(row => row.default_address),
+  ['Second address', 'First address']);
+let profileBook = 'target-book';
+sqliteStore.activeBookFromMeta = async () => profileBook;
+const profileMapping = detectCsvMapping(fixtureTable.headers, 'miaomiao');
+const profileOptions = { headerRow: 1, delimiter: ',', createMissingCategories: true, createMissingAccounts: false, feeInBudget: false };
+const firstProfile = await sqliteStore.saveImportProfile('', 'Same name', 'miaomiao', profileMapping, profileOptions);
+assert.equal((await sqliteStore.importProfiles())[0].id, firstProfile);
+profileBook = 'second-book';
+assert.equal((await sqliteStore.importProfiles()).length, 0);
+await assert.rejects(sqliteStore.saveImportProfile(firstProfile, 'Other name', 'miaomiao', profileMapping, profileOptions),
+  /IMPORT_PROFILE_CHANGED/);
+await assert.rejects(sqliteStore.deleteImportProfile(firstProfile), /IMPORT_PROFILE_CHANGED/);
+const secondProfile = await sqliteStore.saveImportProfile('', 'Same name', 'miaomiao', profileMapping, profileOptions);
+assert.notEqual(secondProfile, firstProfile);
+assert.equal((await sqliteStore.importProfiles())[0].id, secondProfile);
+profileBook = 'target-book';
+assert.equal((await sqliteStore.importProfiles())[0].name, 'Same name');
+console.log('PASS: merchant matching and custom template reads, writes and stale IDs stay within the active book.');
 sqlite.close();
 console.log(`PASS: SQLite reproduced the rollback and committed ${preview.length} rows after upgrade, including ${balanceCount} historical balances.`);
