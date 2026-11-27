@@ -1,6 +1,6 @@
 import { BANK_ACCOUNT_STYLES } from './BankAccountStyles';
 import { FINANCE_ACCOUNT_STYLES } from './FinanceAccountStyles';
-import { ACCOUNT_TYPES, AccountTypeDefinition, accountType, isBankAccountType } from './AccountTypes';
+import { ACCOUNT_TYPES, AccountTypeDefinition, accountType, isBankAccountType, isBillingCreditType, isLoanCreditType } from './AccountTypes';
 import { Money } from '../../core/money/Money';
 import { currencyUnit } from '../../core/money/Currencies';
 
@@ -29,6 +29,11 @@ export interface AccountCommand {
   issuerKey?: string;
   cardTail?: string;
   note?: string;
+  creditLimitMinor?: string;
+  billDay?: number;
+  dueDay?: number;
+  nextDueDateMs?: number;
+  nextDueMinor?: string;
   id: string;
   name: string;
   kind: string;
@@ -53,6 +58,11 @@ export interface AccountProfile {
   revision: number;
   archived: boolean;
   balanceMinor: string;
+  creditLimitMinor?: string;
+  billDay?: number;
+  dueDay?: number;
+  nextDueDateMs?: number;
+  nextDueMinor?: string;
 }
 /** Expected versions make an account-order save atomic against concurrent edits. */
 export interface AccountOrderItem { id: string; revision: number; }
@@ -89,10 +99,30 @@ export class AccountDraft {
       (issuerKey !== '' && issuerKey !== 'other_bank' && !BANK_ACCOUNT_STYLES.some((item: AccountStyle) => item.key === issuerKey && item.variant === 'monochrome'))) {
       throw new Error('INVALID_ACCOUNT_DETAILS');
     }
+    // Credit metadata defaults to 0/unset. Only credit cards + billing types keep a limit/bill day,
+    // and only loan types keep a repayment date + next-due amount.
+    const creditLimitMinor = (command.creditLimitMinor || '0').trim();
+    const nextDueMinor = (command.nextDueMinor || '0').trim();
+    const billDay = command.billDay === undefined ? 0 : command.billDay;
+    const dueDay = command.dueDay === undefined ? 0 : command.dueDay;
+    const nextDueDateMs = command.nextDueDateMs === undefined ? 0 : command.nextDueDateMs;
+    const billingCredit = isBillingCreditType(typeKey);
+    const loanCredit = isLoanCreditType(typeKey);
+    if (!/^[0-9]+$/.test(creditLimitMinor) || !/^[0-9]+$/.test(nextDueMinor) ||
+      BigInt(creditLimitMinor) > BigInt(9007199254740991) || BigInt(nextDueMinor) > BigInt(9007199254740991) ||
+      !Number.isSafeInteger(billDay) || billDay < 0 || billDay > 31 ||
+      !Number.isSafeInteger(dueDay) || dueDay < 0 || dueDay > 31 ||
+      !Number.isSafeInteger(nextDueDateMs) || nextDueDateMs < 0 ||
+      (!billingCredit && (creditLimitMinor !== '0' || billDay !== 0 || dueDay !== 0)) ||
+      (!loanCredit && (nextDueDateMs !== 0 || nextDueMinor !== '0'))) {
+      throw new Error('INVALID_ACCOUNT_CREDIT');
+    }
     this.style = style;
     this.command = { id: command.id, name: command.name.trim(), kind: command.kind, styleKey: command.styleKey,
       includeInNetAssets: command.includeInNetAssets, opening: command.opening,
-      accountType: typeKey, issuerKey: issuerKey, cardTail: cardTail, note: note };
+      accountType: typeKey, issuerKey: issuerKey, cardTail: cardTail, note: note,
+      creditLimitMinor: creditLimitMinor, billDay: billDay, dueDay: dueDay,
+      nextDueDateMs: nextDueDateMs, nextDueMinor: nextDueMinor };
   }
 }
 

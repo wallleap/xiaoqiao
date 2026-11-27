@@ -238,3 +238,5 @@ BankAccountStyles.ets 的 preferredBankStyle 为选中银行和导入创建共�
 ### 账户明细行操作（2026-11-25）
 
 账户详情的交易类流水行复用 LedgerSwipeActions：左滑显示编辑／删除，长按弹出编辑／删除菜单，与首页账目一致。编辑进入该账目的编辑态详情，删除走 Index 的 confirmDelete 二次确认，成功后由 ledgerVersion 触发详情页刷新。余额调整与预付款资金／退款流水没有对应交易 ID，保持只读，不提供滑动或长按操作。流水行与首页一致：独立卡片、16vp 内边距与圆角、`xq_comp_common_contrary` 背景，卡片间距 8vp，左滑与长按预览不再出现外层卡片残留。
+
+发卡行搜索固定在 HDS 标题栏的搜索区。HDS 标题栏负责状态栏避让，标题组件安全区为列表预留标题和搜索栏所需空间，列表与标题栏绑定同一个 Scroller。列表首项直接使用组件安全区的起点，导航显式隐藏未使用的底部工具栏。设备支持沉浸材质时使用 IMMERSIVE_GRADIENT_BLUR，材质不可用时使用 HDS 的 GRADIENT_BLUR。外层 Stack、HDSNavigation 和 List 使用 LayoutPolicy.matchParent 计算高度，使底部布局安全区扩展参与实际测量。导航继续由标题栏避让顶部状态栏，列表末尾保留 16 vp 加实际手势区高度。右侧索引单独布局在搜索栏底缘与手势区之间，空间较小时允许系统折叠字母。搜索时回到首组，点击或拖动索引跳转分组，列表滚动同步高亮。

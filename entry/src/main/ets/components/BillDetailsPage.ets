@@ -1,6 +1,7 @@
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { MonthlyBudget } from '../domain/model/MonthlyBudget';
 import { CategoryIconBadge } from './CategoryIconBadge';
+import { MascotIllustration } from './MascotIllustration';
 import { LedgerSwipeActions } from './LedgerSwipeActions';
 import { BillCalendarDay, billCalendarDays, billDateKey, trimBillDecimal, compactBillAmount } from '../presentation/ledger/BillCalendar';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
@@ -464,7 +465,13 @@ export struct BillDetailsPage {
           else if (this.error && this.entries.length === 0) {
             ListItem() { Button(this.error + I18nText.get($r('app.string.bill_34'))).fontSize('14fp').onClick(() => { this.reload(); }) }
           } else if (this.visible().length === 0) {
-            ListItem() { Text($r('app.string.bill_35')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(32) }
+            ListItem() {
+              Column({ space: 8 }) {
+                MascotIllustration({ artwork: $r('app.media.mascot_ledger_empty'), displayWidth: 128 })
+                Text($r('app.string.bill_35')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                  .width('100%').textAlign(TextAlign.Center)
+              }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
+            }
           } else {
             ForEach(this.dates(), (date: string) => {
               ListItem() {

@@ -3,6 +3,7 @@ import { authentication, LoginWithHuaweiIDButton, loginComponentManager } from '
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { cloudSync } from '@kit.CoreFileKit';
+import { MascotIllustration } from './MascotIllustration';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerBackupPackage } from '../data/backup/LedgerBackupPackage';
@@ -333,8 +334,14 @@ export struct HuaweiCloudPage {
             }.width('100%')
             Text($r('app.string.cloud_68')).fontSize('12fp')
               .fontColor($r('app.color.xq_font_secondary')).width('100%')
-            if (this.records.length === 0) {
-              Text(this.recordsLoaded ? $r('app.string.cloud_69') : this.busy ? $r('app.string.cloud_70') : $r('app.string.cloud_71')).fontSize('14fp')
+            if (this.records.length === 0 && this.recordsLoaded && !this.busy && !this.error) {
+              Column({ space: 8 }) {
+                MascotIllustration({ artwork: $r('app.media.mascot_cloud_empty'), displayWidth: 128 })
+                Text($r('app.string.cloud_69')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                  .width('100%').textAlign(TextAlign.Center)
+              }.width('100%').padding({ top: 12, bottom: 16, left: 8, right: 8 })
+            } else if (this.records.length === 0) {
+              Text(this.busy ? $r('app.string.cloud_70') : $r('app.string.cloud_71')).fontSize('14fp')
                 .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ top: 12, bottom: 12 })
             }
             ForEach(this.records, (record: CloudBackupRecord) => {

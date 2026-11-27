@@ -12,6 +12,7 @@ import { LedgerAttachmentDraft } from '../domain/model/LedgerAttachment';
 import { CategoryIconBadge } from '../components/CategoryIconBadge';
 import { AccountAvatar } from '../components/AccountAvatar';
 import { LedgerSearchPage } from '../components/LedgerSearchPage';
+import { MascotIllustration } from '../components/MascotIllustration';
 import { BillDetailsPage } from '../components/BillDetailsPage';
 import { PrepaidPage } from '../components/PrepaidPage';
 import { currencyUnit, currencyDefinition, CurrencyDefinition } from '../core/money/Currencies';
@@ -1679,26 +1680,22 @@ struct Index {
   }
 
   @Builder
-  private emptyState(pageKind: LedgerKind) {
+  private emptyState(filtered: boolean) {
     Column({ space: 12 }) {
-      Image($r('app.media.illustration_no_record')).width(160).height(160).objectFit(ImageFit.Contain).draggable(false)
-        .id('ledger-empty-illustration')
+      MascotIllustration({ artwork: filtered ? $r('app.media.mascot_search_empty') :
+        $r('app.media.mascot_ledger_empty'), displayWidth: 160 }).id('ledger-empty-illustration')
       Column({ space: 6 }) {
-        Text(this.preview || pageKind !== LedgerKind.All || this.keyword.length > 0 || this.account.length > 0 ||
-          this.selectedTagIds.length > 0 ? $r('app.string.idx_94') : $r('app.string.idx_95'))
+        Text(filtered ? $r('app.string.idx_94') : $r('app.string.idx_95'))
           .fontSize('16fp').fontWeight(FontWeight.Regular).lineHeight('22fp')
           .fontColor($r('app.color.xq_font_secondary')).textAlign(TextAlign.Center).width('100%')
-        Text(this.preview || pageKind !== LedgerKind.All || this.keyword.length > 0 || this.account.length > 0 ||
-          this.selectedTagIds.length > 0 ? $r('app.string.idx_96') : $r('app.string.idx_97'))
+        Text(filtered ? $r('app.string.idx_96') : $r('app.string.idx_97'))
           .fontSize('12fp').fontWeight(FontWeight.Regular).lineHeight('18fp')
           .fontColor($r('app.color.xq_font_tertiary')).textAlign(TextAlign.Center).width('100%')
       }.width('100%')
-      if (!this.preview && pageKind === LedgerKind.All && this.keyword.length === 0 && this.account.length === 0 &&
-        this.selectedTagIds.length === 0) {
-        Button($r('app.string.idx_98'), { type: ButtonType.Capsule }).fontSize('16fp').fontColor(Color.White)
-          .padding({ top: 10, bottom: 10, left: 32, right: 32 })
-          .linearGradient({ angle: 110, colors: [[$r('app.color.xq_app_gradient_start'), 0],
-            [$r('app.color.xq_app_gradient_end'), 1]] }).margin({ top: 12 })
+      if (!filtered) {
+        Button($r('app.string.idx_98'), { type: ButtonType.Capsule }).fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+          .constraintSize({ minHeight: 40 }).padding({ top: 8, bottom: 8, left: 24, right: 24 }).margin({ top: 12 })
           .onClick(() => { this.openExpense(); })
       }
     }.width('100%').padding({ top: 24, bottom: 24, left: 16, right: 16 })
@@ -1923,7 +1920,12 @@ struct Index {
             if (this.upgradeRequired) { this.confirmDatabaseUpgrade(); } else { this.loadLedger(); }
           }).id('ledger-upgrade-or-retry')
       } else if (this.entries(pageKind).length === 0) {
-        this.emptyState(pageKind)
+        if (this.preview || pageKind !== LedgerKind.All || this.keyword.length > 0 || this.account.length > 0 ||
+          this.selectedTagIds.length > 0) {
+          this.emptyState(true)
+        } else {
+          this.emptyState(false)
+        }
       } else {
         Column({ space: 0 }) {
           ForEach(this.entries(pageKind), (entry: LedgerEntry, index: number) => {

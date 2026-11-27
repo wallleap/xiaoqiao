@@ -11,13 +11,15 @@ export class RdbAccountRepository {
   async snapshot(): Promise<AccountOverview> {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<AccountOverview> => {
       const accounts: AccountProfile[] = [];
-      const rows = await db.querySql("SELECT id,name,kind,currency_id,COALESCE(brand,''),COALESCE(icon_key,'bank_card'),COALESCE(icon_variant,'monochrome'),COALESCE(brand_color,'#5378B8'),include_in_net_assets,revision,archived_at_ms,account_type,issuer_key,card_tail,note FROM accounts WHERE deleted_at_ms IS NULL ORDER BY sort_order,created_at_ms,id");
+      const rows = await db.querySql("SELECT id,name,kind,currency_id,COALESCE(brand,''),COALESCE(icon_key,'bank_card'),COALESCE(icon_variant,'monochrome'),COALESCE(brand_color,'#5378B8'),include_in_net_assets,revision,archived_at_ms,account_type,issuer_key,card_tail,note,CAST(credit_limit_minor AS TEXT),bill_day,due_day,next_due_date_ms,CAST(next_due_minor AS TEXT) FROM accounts WHERE deleted_at_ms IS NULL ORDER BY sort_order,created_at_ms,id");
       try {
         while (rows.goToNextRow()) {
           accounts.push({ id: rows.getString(0), name: rows.getString(1), kind: rows.getString(2), currencyId: rows.getString(3),
             brand: rows.getString(4), iconKey: rows.getString(5), iconVariant: rows.getString(6), brandColor: rows.getString(7),
             includeInNetAssets: rows.getLong(8) === 1, revision: rows.getLong(9), archived: !rows.isColumnNull(10), balanceMinor: '0',
-            accountType: rows.getString(11), issuerKey: rows.getString(12), cardTail: rows.getString(13), note: rows.getString(14) });
+            accountType: rows.getString(11), issuerKey: rows.getString(12), cardTail: rows.getString(13), note: rows.getString(14),
+            creditLimitMinor: rows.getString(15), billDay: rows.getLong(16), dueDay: rows.getLong(17), nextDueDateMs: rows.getLong(18),
+            nextDueMinor: rows.getString(19) });
         }
       } finally { rows.close(); }
       // Sum individual integer-text movements with BigInt, never SQLite SUM or floating point.
@@ -67,6 +69,8 @@ export class RdbAccountRepository {
       await db.insert('accounts', { id: value.id, name: value.name, kind: value.kind, currency_id: value.opening.currency.id,
         brand: draft.style.brand, icon_key: draft.style.key, icon_variant: draft.style.variant || 'monochrome', brand_color: draft.style.color,
         account_type: value.accountType || 'other_asset', issuer_key: value.issuerKey || '', card_tail: value.cardTail || '', note: value.note || '',
+        credit_limit_minor: Number(value.creditLimitMinor || '0'), bill_day: value.billDay || 0, due_day: value.dueDay || 0,
+        next_due_date_ms: value.nextDueDateMs || 0, next_due_minor: Number(value.nextDueMinor || '0'),
         include_in_net_assets: value.includeInNetAssets ? 1 : 0, created_at_ms: now, updated_at_ms: now });
       const adjustment = util.generateRandomUUID();
       const minor = value.opening.toSafeMinorNumber();
@@ -136,6 +140,9 @@ export class RdbAccountRepository {
       const changed = await db.update({ name: draft.command.name, brand: draft.style.brand, icon_key: draft.style.key,
         account_type: draft.command.accountType || 'other_asset', issuer_key: draft.command.issuerKey || '',
         card_tail: draft.command.cardTail || '', note: draft.command.note || '',
+        credit_limit_minor: Number(draft.command.creditLimitMinor || '0'), bill_day: draft.command.billDay || 0,
+        due_day: draft.command.dueDay || 0, next_due_date_ms: draft.command.nextDueDateMs || 0,
+        next_due_minor: Number(draft.command.nextDueMinor || '0'),
         icon_variant: draft.style.variant || 'monochrome', brand_color: draft.style.color, include_in_net_assets: command.includeInNetAssets ? 1 : 0,
         updated_at_ms: Date.now(), revision: revision + 1 }, new relationalStore.RdbPredicates('accounts')
         .equalTo('id', command.id).equalTo('kind', command.kind).equalTo('currency_id', command.opening.currency.id)

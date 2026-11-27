@@ -569,6 +569,86 @@
       "value": "儲存帳戶"
     },
     {
+      "name": "acctedit_39",
+      "value": "當前儲值餘額 · "
+    },
+    {
+      "name": "acctedit_40",
+      "value": "已有欠款 · "
+    },
+    {
+      "name": "acctedit_41",
+      "value": "當前剩餘待還本金 · "
+    },
+    {
+      "name": "acctedit_42",
+      "value": "當前帳戶價值 · "
+    },
+    {
+      "name": "acctedit_43",
+      "value": "當前估值 · "
+    },
+    {
+      "name": "acctedit_44",
+      "value": "帳戶名稱"
+    },
+    {
+      "name": "acctedit_45",
+      "value": "幣種"
+    },
+    {
+      "name": "acctedit_46",
+      "value": "發卡行"
+    },
+    {
+      "name": "acctedit_47",
+      "value": "卡號後四位（選填）"
+    },
+    {
+      "name": "acctedit_48",
+      "value": "備註（選填）"
+    },
+    {
+      "name": "acctcredit_section",
+      "value": "信用資料"
+    },
+    {
+      "name": "acctcredit_loan_section",
+      "value": "還款計畫"
+    },
+    {
+      "name": "acctcredit_limit",
+      "value": "信用額度（選填）"
+    },
+    {
+      "name": "acctcredit_bill_day",
+      "value": "帳單日"
+    },
+    {
+      "name": "acctcredit_due_day",
+      "value": "還款日"
+    },
+    {
+      "name": "acctcredit_next_due",
+      "value": "下次還款日（選填）"
+    },
+    {
+      "name": "acctcredit_next_amount",
+      "value": "下期應還金額（選填）"
+    },
+    {
+      "name": "acctcredit_unset",
+      "value": "不設定"
+    },
+    {
+      "name": "acctcredit_clear",
+      "value": "清除"
+    },
+    {
+      "name": "acctcredit_error_amount",
+      "value": "金額格式不正確"
+    },
+    {
       "name": "accksort_1",
       "value": "放棄本次排序？"
     },

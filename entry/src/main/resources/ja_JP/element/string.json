@@ -569,6 +569,86 @@
       "value": "口座を保存"
     },
     {
+      "name": "acctedit_39",
+      "value": "現在のプリペイド残高 ・ "
+    },
+    {
+      "name": "acctedit_40",
+      "value": "現在の未払い金額 ・ "
+    },
+    {
+      "name": "acctedit_41",
+      "value": "現在の未返済元本 ・ "
+    },
+    {
+      "name": "acctedit_42",
+      "value": "現在の口座評価額 ・ "
+    },
+    {
+      "name": "acctedit_43",
+      "value": "現在の評価額 ・ "
+    },
+    {
+      "name": "acctedit_44",
+      "value": "口座名"
+    },
+    {
+      "name": "acctedit_45",
+      "value": "通貨"
+    },
+    {
+      "name": "acctedit_46",
+      "value": "発行銀行"
+    },
+    {
+      "name": "acctedit_47",
+      "value": "カード下4桁（任意）"
+    },
+    {
+      "name": "acctedit_48",
+      "value": "メモ（任意）"
+    },
+    {
+      "name": "acctcredit_section",
+      "value": "クレジット情報"
+    },
+    {
+      "name": "acctcredit_loan_section",
+      "value": "返済プラン"
+    },
+    {
+      "name": "acctcredit_limit",
+      "value": "利用限度額（任意）"
+    },
+    {
+      "name": "acctcredit_bill_day",
+      "value": "締め日"
+    },
+    {
+      "name": "acctcredit_due_day",
+      "value": "支払日"
+    },
+    {
+      "name": "acctcredit_next_due",
+      "value": "次回返済日（任意）"
+    },
+    {
+      "name": "acctcredit_next_amount",
+      "value": "次回返済額（任意）"
+    },
+    {
+      "name": "acctcredit_unset",
+      "value": "未設定"
+    },
+    {
+      "name": "acctcredit_clear",
+      "value": "クリア"
+    },
+    {
+      "name": "acctcredit_error_amount",
+      "value": "金額の形式が正しくありません"
+    },
+    {
       "name": "accksort_1",
       "value": "この並べ替えを破棄しますか？"
     },

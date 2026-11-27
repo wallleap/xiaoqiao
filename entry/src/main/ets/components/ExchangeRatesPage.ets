@@ -13,6 +13,7 @@ import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
 import { SearchField } from './FormFieldContainer';
+import { MascotIllustration } from './MascotIllustration';
 
 const BASE_SELECTOR_ID = 'exchange-base-selector';
 
@@ -342,7 +343,20 @@ export struct ExchangeRatesPage {
         if (this.loading) {
           ListItem() { Text(this.rows.length > 0 ? $r('app.string.fx_21') : $r('app.string.fx_2')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).padding(16) }
         }
-        if (this.error) {
+        if (this.error && !this.loading && !this.rows.some((row: ExchangeRateRow) => row.rate.length > 0)) {
+          ListItem() {
+            Column({ space: 8 }) {
+              MascotIllustration({ artwork: $r('app.media.mascot_rates_unavailable') })
+              Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning'))
+                .width('100%').textAlign(TextAlign.Center)
+              Button($r('app.string.adjhist_8'), { type: ButtonType.Capsule }).fontSize('14fp')
+                .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary'))
+                .backgroundColor($r('app.color.xq_brand')).constraintSize({ minHeight: 40 })
+                .padding({ top: 8, bottom: 8, left: 20, right: 20 })
+                .enabled(!this.loading).onClick(() => { this.openRates(); })
+            }.width('100%').padding({ top: 12, bottom: 16, left: 8, right: 8 })
+          }
+        } else if (this.error) {
           ListItem() {
             Button(this.error + I18nText.get($r('app.string.fx_22'))).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
               .backgroundColor(Color.Transparent).enabled(!this.loading).onClick(() => { this.openRates(); })
@@ -353,7 +367,13 @@ export struct ExchangeRatesPage {
           ListItem() { Text($r('app.string.fx_23')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
         }
         if (!this.loading && !this.error && this.rows.length > 0 && this.visibleRows().length === 0) {
-          ListItem() { Text($r('app.string.fx_11')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
+          ListItem() {
+            Column({ space: 8 }) {
+              MascotIllustration({ artwork: $r('app.media.mascot_search_empty'), displayWidth: 128 })
+              Text($r('app.string.fx_11')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                .width('100%').textAlign(TextAlign.Center)
+            }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
+          }
         }
       }.width('100%').height(LayoutPolicy.matchParent).padding({ left: 16, right: 16 }).contentStartOffset(12).contentEndOffset(24)
         .clip(false).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })

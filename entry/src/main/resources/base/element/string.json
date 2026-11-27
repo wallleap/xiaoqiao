@@ -569,6 +569,86 @@
       "value": "保存账户"
     },
     {
+      "name": "acctedit_39",
+      "value": "当前储值余额 · "
+    },
+    {
+      "name": "acctedit_40",
+      "value": "已有欠款 · "
+    },
+    {
+      "name": "acctedit_41",
+      "value": "当前剩余待还本金 · "
+    },
+    {
+      "name": "acctedit_42",
+      "value": "当前账户价值 · "
+    },
+    {
+      "name": "acctedit_43",
+      "value": "当前估值 · "
+    },
+    {
+      "name": "acctedit_44",
+      "value": "账户名称"
+    },
+    {
+      "name": "acctedit_45",
+      "value": "币种"
+    },
+    {
+      "name": "acctedit_46",
+      "value": "发卡行"
+    },
+    {
+      "name": "acctedit_47",
+      "value": "卡号后四位（选填）"
+    },
+    {
+      "name": "acctedit_48",
+      "value": "备注（选填）"
+    },
+    {
+      "name": "acctcredit_section",
+      "value": "信用资料"
+    },
+    {
+      "name": "acctcredit_loan_section",
+      "value": "还款计划"
+    },
+    {
+      "name": "acctcredit_limit",
+      "value": "信用额度（选填）"
+    },
+    {
+      "name": "acctcredit_bill_day",
+      "value": "账单日"
+    },
+    {
+      "name": "acctcredit_due_day",
+      "value": "还款日"
+    },
+    {
+      "name": "acctcredit_next_due",
+      "value": "下次还款日（选填）"
+    },
+    {
+      "name": "acctcredit_next_amount",
+      "value": "下期应还金额（选填）"
+    },
+    {
+      "name": "acctcredit_unset",
+      "value": "不设置"
+    },
+    {
+      "name": "acctcredit_clear",
+      "value": "清除"
+    },
+    {
+      "name": "acctcredit_error_amount",
+      "value": "金额格式不正确"
+    },
+    {
       "name": "accksort_1",
       "value": "放弃本次排序？"
     },

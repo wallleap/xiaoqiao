@@ -91,3 +91,27 @@ assert.match(searchField, /ApiInfo\.isLightSenseApiAvailable\(\) && this\.materi
 assert.match(searchField, /\.backgroundColor\(Color\.Transparent\)\.systemMaterial\(this\.material\)/);
 assert.match(searchField, /else \{[\s\S]+xq_exchange_form_field_background[\s\S]+xq_exchange_form_border/);
 console.log(`PASS: ${scrollSheets.length + 2} Sheet layouts and five immersed search entry points (host source checks)`);
+
+const bankPicker = read('AccountBankPicker');
+const bankPage = method(bankPicker, 'build');
+assert.match(bankPage, /HdsNavigation\(\) \{\s*(?:\/\/[^\n]*\n\s*)*List\(\{ scroller: this\.scroller \}\)/);
+assert.match(bankPage, /bottomBuilder:[^\n]+this\.bankSearch\(\)[^\n]+DIRECTLY_SHOW/);
+assert.match(bankPage, /scrollEffectType: this\.titleScrollEffect\(\)[\s\S]+?\.bindToScrollable\(\[this\.scroller\]\)[\s\S]+?this\.bankIndex\(\)/);
+assert.match(bankPage, /\.hideToolBar\(true\)[\s\S]+?titleBar\(\{ avoidLayoutSafeArea: true, enableComponentSafeArea: true/);
+assert.doesNotMatch(bankPage, /\.contentStartOffset\(/);
+assert.match(bankPage, /\.ignoreLayoutSafeArea\(\[LayoutSafeAreaType\.SYSTEM\], \[LayoutSafeAreaEdge\.BOTTOM\]\)\s+this\.bankIndex\(\)/);
+assert.match(method(bankPicker, 'titleScrollEffect'), /MaterialType\.NONE[\s\S]+?ScrollEffectType\.GRADIENT_BLUR : ScrollEffectType\.IMMERSIVE_GRADIENT_BLUR/);
+assert.match(bankPage, /\.contentEndOffset\(16 \+ this\.bottomInset\)/);
+assert.match(bankPage, /\.ignoreLayoutSafeArea\(\[LayoutSafeAreaType\.SYSTEM\], \[LayoutSafeAreaEdge\.TOP, LayoutSafeAreaEdge\.BOTTOM\]\)/);
+assert.match(method(bankPicker, 'indexAvailableHeight'), /- this\.bottomInset/);
+assert.equal((bankPage.match(/\.height\(LayoutPolicy\.matchParent\)/g) ?? []).length, 3,
+  'Bank picker List, HDS navigation and outer Stack must measure into the expanded viewport');
+assert.doesNotMatch(bankPage, /\.height\('100%'\)/);
+assert.match(bankPage, /padding\(\{ left: 16, right: 36 \}\)/);
+assert.match(bankPage, /\.onScrollIndex\([\s\S]+?this\.selectedLetter = first/);
+assert.match(method(bankPicker, 'bankSearch'), /this\.searchBottom = Number\(area\.globalPosition\.y\) \+ Number\(area\.height\)/);
+const bankIndex = method(bankPicker, 'bankIndex');
+assert.match(bankIndex, /\.autoCollapse\(true\)/);
+assert.match(bankIndex, /this\.scroller\.scrollToIndex\(index, false, ScrollAlign\.START\)/);
+assert.match(bankIndex, /\.height\(this\.indexHeight\(\)\)/);
+console.log('PASS: bank picker pins search, binds the direct list, and bounds the interactive index below search.');

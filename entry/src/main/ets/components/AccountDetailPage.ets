@@ -3,6 +3,7 @@ import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonText
 import { ApiInfo } from '../utils/ApiInfo';
 import { AccountProfile } from '../domain/model/AccountProfile';
 import { accountTypeName } from '../domain/model/AccountTypes';
+import { MascotIllustration } from './MascotIllustration';
 import { AccountStatementCursor, AccountStatementItem, AccountStatementPage, AccountStatementTotals } from '../domain/model/AccountStatement';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
@@ -762,11 +763,11 @@ export struct AccountDetailPage {
           }
         } else if (this.items.length === 0) {
           ListItem() {
-            Column({ space: 10 }) {
-              Image($r('app.media.lucide_clipboard_list1')).width(36).height(36).draggable(false)
-                .fillColor($r('app.color.xq_icon_tertiary'))
+            Column({ space: 8 }) {
+              MascotIllustration({ artwork: $r('app.media.mascot_ledger_empty'), displayWidth: 128 })
               Text($r('app.string.acctdetail_8')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-            }.width('100%').alignItems(HorizontalAlign.Center).padding({ top: 36, bottom: 36 })
+                .width('100%').textAlign(TextAlign.Center)
+            }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
           }
         } else {
           ForEach(this.dates(), (date: string) => {

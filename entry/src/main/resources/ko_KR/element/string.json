@@ -569,6 +569,86 @@
       "value": "계좌 저장"
     },
     {
+      "name": "acctedit_39",
+      "value": "현재 충전 잔액 · "
+    },
+    {
+      "name": "acctedit_40",
+      "value": "기존 미상환 금액 · "
+    },
+    {
+      "name": "acctedit_41",
+      "value": "현재 미상환 원금 · "
+    },
+    {
+      "name": "acctedit_42",
+      "value": "현재 계좌 평가액 · "
+    },
+    {
+      "name": "acctedit_43",
+      "value": "현재 평가액 · "
+    },
+    {
+      "name": "acctedit_44",
+      "value": "계좌 이름"
+    },
+    {
+      "name": "acctedit_45",
+      "value": "통화"
+    },
+    {
+      "name": "acctedit_46",
+      "value": "발급사"
+    },
+    {
+      "name": "acctedit_47",
+      "value": "카드 끝 4자리 (선택)"
+    },
+    {
+      "name": "acctedit_48",
+      "value": "메모 (선택)"
+    },
+    {
+      "name": "acctcredit_section",
+      "value": "신용 정보"
+    },
+    {
+      "name": "acctcredit_loan_section",
+      "value": "상환 계획"
+    },
+    {
+      "name": "acctcredit_limit",
+      "value": "신용 한도 (선택)"
+    },
+    {
+      "name": "acctcredit_bill_day",
+      "value": "결제일"
+    },
+    {
+      "name": "acctcredit_due_day",
+      "value": "납부일"
+    },
+    {
+      "name": "acctcredit_next_due",
+      "value": "다음 상환일 (선택)"
+    },
+    {
+      "name": "acctcredit_next_amount",
+      "value": "다음 상환 금액 (선택)"
+    },
+    {
+      "name": "acctcredit_unset",
+      "value": "설정 안 함"
+    },
+    {
+      "name": "acctcredit_clear",
+      "value": "지우기"
+    },
+    {
+      "name": "acctcredit_error_amount",
+      "value": "금액 형식이 올바르지 않습니다"
+    },
+    {
       "name": "accksort_1",
       "value": "이 정렬을 버릴까요?"
     },

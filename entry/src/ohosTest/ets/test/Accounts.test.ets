@@ -2,6 +2,7 @@ import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { describe, expect, it } from '@ohos/hypium';
+import { AccountCreditMigration } from '../../../main/ets/data/rdb/AccountCreditMigration';
 import { LedgerDatabase, DEFAULT_BOOK_ID } from '../../../main/ets/data/rdb/LedgerDatabase';
 import { LedgerWorkspace } from '../../../main/ets/data/rdb/LedgerWorkspace';
 import { AccountCommand } from '../../../main/ets/domain/model/AccountProfile';
@@ -111,6 +112,51 @@ export default function accountsTest() {
           try { expect(rows.goToFirstRow()).assertTrue(); expect(rows.getLong(0)).assertEqual(1); expect(rows.getLong(1)).assertEqual(1);
             expect(rows.getLong(2)).assertEqual(1); expect(rows.getLong(3)).assertEqual(0); } finally { rows.close(); }
         } finally { await reopened.close(); }
+      } finally { await LedgerWorkspace.close(name); await relationalStore.deleteRdbStore(host, name); }
+    });
+
+    it('v18_store_reopens_and_reports_version_18', 0, async () => {
+      const host = (await abilityDelegatorRegistry.getAbilityDelegator().getCurrentTopAbility()).context;
+      const name = 'xiaoqiao_app_test_accounts_v18_' + util.generateRandomUUID() + '.db';
+      try {
+        let store = await LedgerDatabase.open(host, name);
+        await store.close();
+        // Reopening must not treat the stored v18 row as an unknown schema.
+        store = await LedgerDatabase.open(host, name);
+        expect(await AccountCreditMigration.status(store)).assertEqual(18);
+        await store.close();
+      } finally { await LedgerWorkspace.close(name); await relationalStore.deleteRdbStore(host, name); }
+    });
+
+    it('credit_metadata_persists_and_is_rejected_for_non_credit', 0, async () => {
+      const host = (await abilityDelegatorRegistry.getAbilityDelegator().getCurrentTopAbility()).context;
+      const name = 'xiaoqiao_app_test_accounts_credit_' + util.generateRandomUUID() + '.db';
+      try {
+        let workspace = await LedgerWorkspace.open(host, name);
+        const card = account(workspace, 'card', '-50', 'liability');
+        card.accountType = 'credit_card'; card.creditLimitMinor = '500000'; card.billDay = 5; card.dueDay = 20;
+        await workspace.createAccount(card);
+        const loan = account(workspace, 'loan', '-2000', 'liability');
+        loan.accountType = 'jiebei'; loan.nextDueMinor = '50000'; loan.nextDueDateMs = new Date(2027, 1, 10, 12).getTime();
+        await workspace.createAccount(loan);
+        let overview = await workspace.accountOverview();
+        expect(overview.accounts.find((item) => item.id === 'card')?.creditLimitMinor).assertEqual('500000');
+        expect(overview.accounts.find((item) => item.id === 'card')?.billDay).assertEqual(5);
+        expect(overview.accounts.find((item) => item.id === 'card')?.dueDay).assertEqual(20);
+        expect(overview.accounts.find((item) => item.id === 'loan')?.nextDueMinor).assertEqual('50000');
+        expect((overview.accounts.find((item) => item.id === 'loan')?.nextDueDateMs || 0) === loan.nextDueDateMs).assertTrue();
+        // A non-credit account must reject credit metadata instead of silently dropping it.
+        let rejected = false;
+        const cash = account(workspace, 'cash', '0');
+        cash.accountType = 'cash'; cash.creditLimitMinor = '100';
+        try { await workspace.createAccount(cash); } catch (_) { rejected = true; }
+        expect(rejected).assertTrue();
+        await LedgerWorkspace.close(name);
+        workspace = await LedgerWorkspace.open(host, name);
+        overview = await workspace.accountOverview();
+        expect(overview.accounts.find((item) => item.id === 'card')?.billDay).assertEqual(5);
+        expect(overview.accounts.find((item) => item.id === 'loan')?.nextDueMinor).assertEqual('50000');
+        await LedgerWorkspace.close(name);
       } finally { await LedgerWorkspace.close(name); await relationalStore.deleteRdbStore(host, name); }
     });
   });

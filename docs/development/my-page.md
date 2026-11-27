@@ -305,3 +305,7 @@ base/en_US/zh_TW/zh_HK 同步追加两条语言名资源（各 1509 条）；`I1
 AccountDetailPage 行渲染按 kind 三分支：预付款行走 `prepaid: true` 模式（左滑核销/查看、长按消费/退款/追加付款/编辑项目/查看流水，行为与主账目列表预付行一致），调整行=viewOnly，普通行维持编辑/删除；行点击分流到交易详情、预付款页（带 projectId 与 initialAction）或余额调整记录页。
 
 Index 在账户详情 Stack 内新增两个覆盖层（与既有 detail/accountEditor 层叠模式一致，账户详情保持挂载不丢状态）：`showDetailPrepaid` 渲染 PrepaidPage（`detailPrepaidProjectId` + initialAction，onChanged 后 `loadLedger` 触发 `ledgerVersion++` 使账户详情经 `refreshToken` Watch 自动刷新），`showDetailAdjustments` 渲染 AccountAdjustmentHistoryPage；`onBackPress` 在账户详情之前优先消费两层返回，`closeAccountDetail` 统一重置新增状态。预付款操作改数据后余额卡与流水随 `loadLedger` 同步。未新增用户可见文案（复用 swipe_4/5、adjhist_11 资源）。arkts_check 仅既有 `$xxx` 双向绑定误报（新增 2 处 `$activeSwipeId` 共 25 处），devecocli build 通过。
+
+## 2026-11-27：小鸟默认头像
+
+「我的」页的 56 vp 头部头像和滚动后 28 vp 的吸顶头像共用圆形裁切。未登录、未授权提供头像或授权头像加载失败时，显示 `mascot_profile_avatar.png`。已取得且能正常加载的华为账号头像优先显示。浅色和深色共用暖杏色背景的小鸟头像。

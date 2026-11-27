@@ -53,6 +53,15 @@ export function accountType(key: string): AccountTypeDefinition | undefined {
   return ACCOUNT_TYPES.find((item: AccountTypeDefinition) => item.key === key);
 }
 export function isBankAccountType(key: string): boolean { return key === 'debit_card' || key === 'credit_card'; }
+/** Loan-type credit tracks a repayment date and next-due amount instead of a spending limit. */
+export function isLoanCreditType(key: string): boolean {
+  return key === 'jiebei' || key === 'weilidai' || key === 'mybank_loan' || key === 'jd_jintiao';
+}
+/** Billing-type credit (credit card and installments) carries a limit plus bill/due day. */
+export function isBillingCreditType(key: string): boolean {
+  const type = accountType(key);
+  return type !== undefined && type.group === 'credit' && !isLoanCreditType(key);
+}
 
 /** 展示名走资源；definition.name 保留中文原文仅供数据层兜底。 */
 export function accountTypeName(key: string): string {

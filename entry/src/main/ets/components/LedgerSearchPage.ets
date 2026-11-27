@@ -1,5 +1,6 @@
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { CategoryIconBadge } from './CategoryIconBadge';
+import { MascotIllustration } from './MascotIllustration';
 import { LedgerSwipeActions } from './LedgerSwipeActions';
 import { AccountProfile } from '../domain/model/AccountProfile';
 import { LedgerSearchCursor } from '../domain/model/LedgerSearch';
@@ -231,7 +232,13 @@ export struct LedgerSearchPage {
           else if (this.error) {
             ListItem() { Button(this.error + I18nText.get($r('app.string.bill_34'))).fontSize('14fp').onClick(() => { if (this.entries.length > 0) { this.fetchPage(true); } else { this.reload(); } }) }
           } else if (this.entries.length === 0) {
-            ListItem() { Text($r('app.string.search_6')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
+            ListItem() {
+              Column({ space: 8 }) {
+                MascotIllustration({ artwork: $r('app.media.mascot_search_empty') })
+                Text($r('app.string.search_6')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                  .width('100%').textAlign(TextAlign.Center)
+              }.width('100%').padding({ top: 24, bottom: 24, left: 8, right: 8 })
+            }
           } else if (!this.hasMore) {
             ListItem() {
               Text($r('app.string.bill_40')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))

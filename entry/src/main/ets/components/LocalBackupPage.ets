@@ -240,17 +240,16 @@ export struct LocalBackupPage {
   }
 
   @Builder
-  private compactAvatar() {
+  private profileAvatar(size: number) {
     Stack() {
       if (this.connected && this.avatarUri.length > 0 && !this.avatarFailed) {
-        Image(this.avatarUri).width(28).height(28).objectFit(ImageFit.Cover).draggable(false)
+        Image(this.avatarUri).width(size).height(size).objectFit(ImageFit.Cover).draggable(false)
           .onError(() => { this.avatarFailed = true; })
       } else {
-        Image($r('app.media.startIcon')).width(28).height(28).objectFit(ImageFit.Contain).draggable(false)
+        Image($r('app.media.mascot_profile_avatar')).width(size).height(size).objectFit(ImageFit.Cover).draggable(false)
       }
-    }.width(28).height(28)
-      .borderRadius(this.connected && this.avatarUri.length > 0 && !this.avatarFailed ? 14 : 0)
-      .clip(this.connected && this.avatarUri.length > 0 && !this.avatarFailed)
+    }.width(size).height(size).borderRadius(size / 2).clip(true)
+      .accessibilityLevel('no-hide-descendants')
   }
 
   @Builder
@@ -283,7 +282,7 @@ export struct LocalBackupPage {
     if (this.headerCollapsed) {
       Row() {
         Row({ space: 8 }) {
-          this.compactAvatar()
+          this.profileAvatar(28)
           Text(this.connected ? this.nickName || this.resString($r('app.string.my_huawei_account_user')) : $r('app.string.my_not_signed_in')).fontSize('16fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             .constraintSize({ maxWidth: 150 })
@@ -304,16 +303,7 @@ export struct LocalBackupPage {
   private personalHeader() {
     Column({ space: 24 }) {
       Row({ space: 16 }) {
-        Stack() {
-          if (this.connected && this.avatarUri.length > 0 && !this.avatarFailed) {
-            Image(this.avatarUri).width(56).height(56).objectFit(ImageFit.Cover).draggable(false)
-              .onError(() => { this.avatarFailed = true; })
-          } else {
-            Image($r('app.media.startIcon')).width(56).height(56).objectFit(ImageFit.Contain).draggable(false)
-          }
-        }.width(56).height(56)
-          .borderRadius(this.connected && this.avatarUri.length > 0 && !this.avatarFailed ? 28 : 0)
-          .clip(this.connected && this.avatarUri.length > 0 && !this.avatarFailed)
+        this.profileAvatar(56)
         Column({ space: 6 }) {
           Row({ space: 6 }) {
             Text(this.connected ? this.nickName || this.resString($r('app.string.my_huawei_account_user')) : $r('app.string.my_not_signed_in')).fontSize('20fp').fontWeight(FontWeight.Medium)

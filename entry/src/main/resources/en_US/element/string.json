@@ -569,6 +569,86 @@
       "value": "Save account"
     },
     {
+      "name": "acctedit_39",
+      "value": "Current stored balance · "
+    },
+    {
+      "name": "acctedit_40",
+      "value": "Amount owed · "
+    },
+    {
+      "name": "acctedit_41",
+      "value": "Remaining principal to repay · "
+    },
+    {
+      "name": "acctedit_42",
+      "value": "Current account value · "
+    },
+    {
+      "name": "acctedit_43",
+      "value": "Current valuation · "
+    },
+    {
+      "name": "acctedit_44",
+      "value": "Account name"
+    },
+    {
+      "name": "acctedit_45",
+      "value": "Currency"
+    },
+    {
+      "name": "acctedit_46",
+      "value": "Issuer"
+    },
+    {
+      "name": "acctedit_47",
+      "value": "Last 4 digits (optional)"
+    },
+    {
+      "name": "acctedit_48",
+      "value": "Note (optional)"
+    },
+    {
+      "name": "acctcredit_section",
+      "value": "Credit details"
+    },
+    {
+      "name": "acctcredit_loan_section",
+      "value": "Repayment plan"
+    },
+    {
+      "name": "acctcredit_limit",
+      "value": "Credit limit (optional)"
+    },
+    {
+      "name": "acctcredit_bill_day",
+      "value": "Bill day"
+    },
+    {
+      "name": "acctcredit_due_day",
+      "value": "Due day"
+    },
+    {
+      "name": "acctcredit_next_due",
+      "value": "Next due date (optional)"
+    },
+    {
+      "name": "acctcredit_next_amount",
+      "value": "Next amount due (optional)"
+    },
+    {
+      "name": "acctcredit_unset",
+      "value": "Not set"
+    },
+    {
+      "name": "acctcredit_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "acctcredit_error_amount",
+      "value": "Invalid amount format"
+    },
+    {
       "name": "accksort_1",
       "value": "Discard this ordering?"
     },

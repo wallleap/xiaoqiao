@@ -1,6 +1,7 @@
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { CategoryIconBadge } from './CategoryIconBadge';
+import { MascotIllustration } from './MascotIllustration';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { DividerShowType, HdsNavigation, HdsNavigationTitleMode, hdsMaterial, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
@@ -495,9 +496,10 @@ export struct StatisticsPage {
       }.width('100%')
       if (this.rankedCategories(false).length === 0 && this.rankedCategories(true).length === 0 &&
         ![...(this.statistics?.buckets || []), ...(this.incomeStatistics?.buckets || [])].some((item: StatisticsBucket) => BigInt(item.amountMinor) !== BigInt(0))) {
-        Column({ space: 10 }) {
-          Image($r('app.media.lucide_chart_no_axes_column1')).width(44).height(44).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-          Text($r('app.string.stat_9')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).id('statistics-empty')
+        Column({ space: 8 }) {
+          MascotIllustration({ artwork: $r('app.media.mascot_statistics_empty'), displayWidth: 128 })
+          Text($r('app.string.stat_9')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+            .textAlign(TextAlign.Center).id('statistics-empty')
         }.width('100%').padding({ top: 18, bottom: 18 })
       } else {
         Stack({ alignContent: Alignment.TopStart }) {

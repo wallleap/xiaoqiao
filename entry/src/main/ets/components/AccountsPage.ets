@@ -5,6 +5,7 @@ import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, Sc
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountOverview, AccountProfile } from '../domain/model/AccountProfile';
 import { AccountAvatar } from './AccountAvatar';
+import { MascotIllustration } from './MascotIllustration';
 import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { I18nText } from '../utils/I18nText';
@@ -154,11 +155,17 @@ export struct AccountsPage {
             }.width('100%')
             if (this.visible().length === 0) {
               Column({ space: 12 }) {
-                Image($r('app.media.lucide_wallet1')).width(40).height(40).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
+                if (this.showArchived) {
+                  Image($r('app.media.lucide_wallet1')).width(40).height(40)
+                    .fillColor($r('app.color.xq_icon_tertiary')).draggable(false).accessibilityLevel('no')
+                } else {
+                  MascotIllustration({ artwork: $r('app.media.mascot_accounts_empty') })
+                }
                 Text(this.showArchived ? $r('app.string.accounts_13') : $r('app.string.accounts_14')).fontSize('16fp').fontColor($r('app.color.xq_font_primary'))
+                  .width('100%').textAlign(TextAlign.Center)
                 Text(this.showArchived ? $r('app.string.accounts_15') : $r('app.string.accounts_16')).fontSize('12fp')
-                  .fontColor($r('app.color.xq_font_secondary'))
-              }.padding({ top: 28, bottom: 32 }).width('100%')
+                  .fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center)
+              }.padding({ top: 20, bottom: 24, left: 8, right: 8 }).width('100%')
             }
             Column({ space: 12 }) {
             ForEach(this.visible(), (account: AccountProfile) => {
