@@ -22,11 +22,13 @@ const {ExpenseAmountInput}=load(base+'/presentation/ledger/ExpenseAmountInput.et
 const source=fs.readFileSync(process.env.XQ_BUDGET_TEST_SOURCE || base+'/components/BudgetPage.ets','utf8');
 const tree=ts.createSourceFile('budget.ts',source.replace('export struct','class'),ts.ScriptTarget.Latest,true);
 const cls=tree.statements.find(ts.isClassDeclaration);
-const names=['amountCurrency','symbol','amount','load','validTotal','validNature','sumAllocated','unallocated','editNature','saveTotal','saveNature'];
+const names=['amountCurrency','symbol','amount','load','validTotal','validNature','sumAllocated','previewTotalMinor','previewUnallocated','exceedsAllocated','editNature','saveTotal','saveNature'];
 const methods=cls.members.filter(m=>ts.isMethodDeclaration(m)&&names.includes(m.name.getText(tree))).map(m=>m.getText(tree)).join('\n');
 const overview=ts.createSourceFile('overview.ts',fs.readFileSync(base+'/presentation/ledger/LedgerOverview.ets','utf8'),ts.ScriptTarget.Latest,true);
 const format=overview.statements.find(m=>ts.isFunctionDeclaration(m)&&m.name?.text==='displayAmount').getText(overview).replace('export ','');
-const context={exports:{},currencyUnit,currencyDefinition,CurrencyUnit,Money,ExpenseAmountInput};
+const strings={'app.string.bill_8':'年','app.string.bill_9':'月','app.string.budget_1':'预算暂时无法读取，请返回后重试'};
+const context={exports:{},currencyUnit,currencyDefinition,CurrencyUnit,Money,ExpenseAmountInput,
+  $r:(key)=>({key}),I18nText:{get:(res)=>strings[res?.key]||''}};
 vm.runInNewContext(ts.transpileModule(format+'\nclass Page{'+methods+'}\nexports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,context);
 function page(extra={}){return Object.assign(new context.exports.Page(),{totalInput:'0',natureInput:'0',loading:true,busy:false,monthKey:'2026-11',error:'',...extra});}
 // Same symbol() and amount() invoked on the first render at the reported crash site.
@@ -35,7 +37,10 @@ p=page({workspace:{}});assert.equal(p.symbol(),'¥');assert.equal(p.amount('123'
 p=page({workspace:{bookCurrency:currencyUnit('JPY')},totalInput:'12.3'});assert.equal(p.symbol(),currencyDefinition('JPY').symbol);assert.equal(p.amount('123'),'123');assert.equal(p.validTotal(),false);
 p.totalInput='12';assert.equal(p.validTotal(),true);p.natureInput='0.1';assert.equal(p.validNature(),false);
 p=page({snapshot:{currencyId:'USD',budgetTotalMinor:'10000',budgetNatureLines:[{amountMinor:'2500'}]},workspace:{bookCurrency:currencyUnit('JPY')}});
-assert.equal(p.symbol(),'$');assert.equal(p.amount(p.sumAllocated().toString()),'25.00');assert.equal(p.unallocated(),'7500');
+assert.equal(p.symbol(),'$');assert.equal(p.amount(p.sumAllocated().toString()),'25.00');assert.equal(p.previewUnallocated(),'0');
+p.totalInput='100';assert.equal(p.previewTotalMinor(),BigInt(10000));assert.equal(p.previewUnallocated(),'7500');assert.equal(p.exceedsAllocated(),false);
+p.totalInput='20';assert.equal(p.previewUnallocated(),'0');assert.equal(p.exceedsAllocated(),true);
+p.totalInput='10+';assert.equal(p.exceedsAllocated(),false);assert.equal(p.previewUnallocated(),'7500');
 let saved;let closed=0;let stopped=0;
 p=page({workspace:{bookCurrency:currencyUnit('JPY'),snapshot:async()=>({currencyId:'JPY',budgetTotalMinor:'2500',budgetNatureLines:[]}),setMonthlyBudget:async(month,amount)=>{saved={month,amount};}},onClose:()=>closed++,totalController:{stopEditing(){stopped++;}}});
 assert.equal(p.symbol(),currencyDefinition('JPY').symbol);await p.load();assert.equal(p.totalInput,'2500');assert.equal(p.loading,false);

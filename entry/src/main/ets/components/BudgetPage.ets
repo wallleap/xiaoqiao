@@ -9,7 +9,7 @@ import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { Money } from '../core/money/Money';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { displayAmount } from '../presentation/ledger/LedgerOverview';
-import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
+import { spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 import { MoneyAmountField } from './MoneyAmountField';
 import { I18nText } from '../utils/I18nText';
 
@@ -74,9 +74,26 @@ export struct BudgetPage {
       sum + BigInt(line.amountMinor), BigInt(0));
   }
 
-  private unallocated(): string {
-    const value = BigInt(this.snapshot?.budgetTotalMinor || '0') - this.sumAllocated();
+  private previewTotalMinor(): bigint {
+    try { return ExpenseAmountInput.nonnegative(this.totalInput, this.amountCurrency()).minor; }
+    catch (_) { return BigInt(this.snapshot?.budgetTotalMinor || '0'); }
+  }
+
+  private previewUnallocated(): string {
+    const value = this.previewTotalMinor() - this.sumAllocated();
     return value > BigInt(0) ? value.toString() : '0';
+  }
+
+  private exceedsAllocated(): boolean {
+    return this.validTotal() && this.previewTotalMinor() < this.sumAllocated();
+  }
+
+  private natureCount(): number {
+    return this.snapshot?.budgetNatureLines.length || 0;
+  }
+
+  private hasUsage(line: BudgetNatureLine): boolean {
+    return line.amountMinor !== '0' || BigInt(line.usedMinor) > BigInt(0);
   }
 
   private async saveTotal(): Promise<void> {
@@ -168,28 +185,45 @@ export struct BudgetPage {
 
   @Builder
   private natureRow(line: BudgetNatureLine) {
-    Column({ space: 10 }) {
+    Column({ space: 8 }) {
       Row({ space: 8 }) {
-        Text(line.name).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor(spendingNatureText(line.colorKey))
-        if (line.archived) { Text($r('app.string.accounts_3')).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary')) }
-        Blank()
-        Text(line.amountMinor === '0' ? $r('app.string.budget_7') : this.symbol() + this.amount(line.amountMinor))
-          .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
-      }.width('100%')
-      Row() {
-        Text(I18nText.get($r('app.string.budget_8')) + this.symbol() + this.amount(line.usedMinor)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-        Blank()
-        Text(line.amountMinor === '0' ? $r('app.string.budget_9') : (BigInt(line.usedMinor) > BigInt(line.amountMinor) ? $r('app.string.budget_10') : $r('app.string.budget_11')))
-          .fontSize('12fp').fontColor(BigInt(line.usedMinor) > BigInt(line.amountMinor) && line.amountMinor !== '0' ?
-            $r('app.color.xq_warning') : $r('app.color.xq_font_secondary'))
-      }.width('100%')
-      if (line.amountMinor !== '0') {
-        Progress({ value: Number(Math.max(0, Math.min(100, Number(line.usedMinor) * 100 / Math.max(1, Number(line.amountMinor))))),
-          total: 100, type: ProgressType.Linear }).height(4).color(spendingNatureText(line.colorKey))
-          .backgroundColor($r('app.color.xq_comp_background_tertiary')).width('100%')
+        Row().width(8).height(8).borderRadius(4).flexShrink(0)
+          .backgroundColor(spendingNatureText(line.colorKey))
+        Text(line.name).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
+        if (line.archived) {
+          Text($r('app.string.accounts_3')).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary')).flexShrink(0)
+        }
+        if (line.amountMinor === '0') {
+          Text($r('app.string.budget_7')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).flexShrink(0)
+        } else {
+          Text(this.symbol() + this.amount(line.amountMinor)).fontSize('16fp')
+            .fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary')).flexShrink(0)
+        }
+        Image($r('app.media.lucide_chevron_right1')).width(16).height(16)
+          .fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0).draggable(false)
+      }.width('100%').alignItems(VerticalAlign.Center)
+      if (this.hasUsage(line)) {
+        Row() {
+          Text(I18nText.get($r('app.string.budget_8')) + this.symbol() + this.amount(line.usedMinor))
+            .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          Blank()
+          if (line.amountMinor === '0') {
+            Text($r('app.string.budget_9')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+          } else if (BigInt(line.usedMinor) > BigInt(line.amountMinor)) {
+            Text($r('app.string.budget_10')).fontSize('12fp').fontColor($r('app.color.xq_warning'))
+          }
+        }.width('100%')
+        if (line.amountMinor !== '0') {
+          Progress({ value: Number(Math.max(0, Math.min(100, Number(line.usedMinor) * 100 / Math.max(1, Number(line.amountMinor))))),
+            total: 100, type: ProgressType.Linear }).height(4)
+            .color(BigInt(line.usedMinor) > BigInt(line.amountMinor) ? $r('app.color.xq_warning') : spendingNatureText(line.colorKey))
+            .backgroundColor($r('app.color.xq_comp_background_tertiary')).width('100%').borderRadius(2)
+        }
       }
-    }.padding(16).width('100%').borderRadius(16).backgroundColor(spendingNatureBackground(line.colorKey))
-      .id('budget-nature-' + line.natureId).onClick(() => { this.editNature(line); })
+    }.padding({ left: 16, right: 16, top: 14, bottom: 14 }).width('100%').constraintSize({ minHeight: 56 })
+      .justifyContent(FlexAlign.Center).id('budget-nature-' + line.natureId)
+      .onClick(() => { this.editNature(line); })
   }
 
   build() {
@@ -198,40 +232,80 @@ export struct BudgetPage {
         Scroll(this.scroller) {
           Column({ space: 16 }) {
             Column({ space: 12 }) {
-              Text($r('app.string.budget_12')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-              MoneyAmountField({ value: $totalInput, fieldId: 'ledger-budget-input', currency: this.amountCurrency(),
-                controller: this.totalController, disabled: this.busy, canSubmit: this.validTotal() && !this.busy,
-                submitLabel: I18nText.get($r('app.string.budget_6')), onSubmit: () => { this.saveTotal(); } })
               Row() {
-                Text($r('app.string.budget_13')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+                Text($r('app.string.budget_12')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
                 Blank()
-                Text(this.symbol() + this.amount(this.sumAllocated().toString())).fontSize('12fp')
+                if (this.monthLabel.length > 0) {
+                  Text(this.monthLabel).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+                }
+              }.width('100%').alignItems(VerticalAlign.Center)
+              Row({ space: 6 }) {
+                Text(this.symbol()).fontSize('20fp').fontFamily('XiaoQiaoDINMedium')
+                  .fontColor($r('app.color.xq_font_secondary'))
+                MoneyAmountField({ value: $totalInput, fieldId: 'ledger-budget-input', currency: this.amountCurrency(),
+                  controller: this.totalController, disabled: this.busy,
+                  canSubmit: this.validTotal() && !this.exceedsAllocated() && !this.busy,
+                  submitLabel: I18nText.get($r('app.string.budget_6')), onSubmit: () => { this.saveTotal(); },
+                  fontSize: '28fp', fontFamily: 'XiaoQiaoDINMedium', fieldHeight: 56 }).layoutWeight(1)
+              }.width('100%').padding({ left: 14, right: 14, top: 2, bottom: 2 })
+                .borderRadius(12).backgroundColor($r('app.color.xq_app_surface_keyboard'))
+                .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') })
+                .alignItems(VerticalAlign.Center)
+              Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle')).width('100%')
+              Row() {
+                Text($r('app.string.budget_13')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                Blank()
+                Text(this.symbol() + this.amount(this.sumAllocated().toString())).fontSize('14fp')
                   .fontFamily('XiaoQiaoDINRegular').fontColor($r('app.color.xq_font_primary'))
               }.width('100%')
               Row() {
-                Text($r('app.string.budget_14')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+                Text($r('app.string.budget_14')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
                 Blank()
-                Text(this.symbol() + this.amount(this.unallocated())).fontSize('12fp')
-                  .fontFamily('XiaoQiaoDINRegular').fontColor($r('app.color.xq_font_primary'))
+                Text(this.symbol() + this.amount(this.previewUnallocated())).fontSize('14fp')
+                  .fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
               }.width('100%')
+              if (this.exceedsAllocated()) {
+                Text($r('app.string.budget_2')).fontSize('12fp')
+                  .fontColor($r('app.color.xq_warning')).width('100%')
+              }
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
-            if (this.error.length > 0) {
+            if (this.error.length > 0 && this.snapshot !== undefined) {
               Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
             }
-            Row() {
-              Text($r('app.string.budget_15')).fontSize('18fp').fontWeight(FontWeight.Medium)
-              Blank()
-              Text($r('app.string.budget_16')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+            Column({ space: 8 }) {
+              Row() {
+                Text($r('app.string.budget_15')).fontSize('18fp').fontWeight(FontWeight.Medium)
+                Blank()
+                Text($r('app.string.budget_16')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+              }.width('100%').padding({ left: 8, right: 8 })
+              if (this.loading) {
+                Text($r('app.string.budget_17')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                  .width('100%').padding({ left: 8, right: 8, top: 8, bottom: 8 })
+              } else if (this.snapshot === undefined) {
+                Column({ space: 12 }) {
+                  Text(this.error.length > 0 ? this.error : I18nText.get($r('app.string.budget_1')))
+                    .fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                    .width('100%').textAlign(TextAlign.Center)
+                  Button($r('app.string.adjhist_8'), { type: ButtonType.Capsule }).height(40)
+                    .fontSize('14fp').fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+                    .enabled(!this.loading).id('budget-retry').onClick(() => { this.load(); })
+                }.width('100%').padding({ top: 16, bottom: 24 })
+              } else {
+                Column() {
+                  ForEach(this.snapshot.budgetNatureLines, (line: BudgetNatureLine, index: number) => {
+                    this.natureRow(line)
+                    if (index < this.natureCount() - 1) {
+                      Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+                        .margin({ left: 16, right: 16 })
+                    }
+                  }, (line: BudgetNatureLine) => line.natureId + ':' + line.amountMinor)
+                }.width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
+              }
+              Text($r('app.string.budget_18'))
+                .fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+                .width('100%').padding({ left: 8, right: 8 })
             }.width('100%')
-            if (this.loading) {
-              Text($r('app.string.budget_17')).fontSize('14fp').padding(24)
-            } else if (this.snapshot !== undefined) {
-              ForEach(this.snapshot.budgetNatureLines, (line: BudgetNatureLine) => {
-                this.natureRow(line)
-              }, (line: BudgetNatureLine) => line.natureId + ':' + line.amountMinor)
-            }
-            Text($r('app.string.budget_18'))
-              .fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
           }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
         }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
