@@ -25,6 +25,7 @@ import { EXPENSE_SHARE_SCHEMA_SHA256 } from './ExpenseShareSchema';
 import { RECURRING_SCHEMA_SHA256 } from './RecurringSchema';
 import { INSTALLMENT_SCHEMA_SHA256 } from './InstallmentSchema';
 import { RECURRING_RULE_DELETION_SCHEMA_SHA256 } from './RecurringRuleDeletionSchema';
+import { RECURRING_AMOUNT_SCHEMA_SHA256 } from './RecurringAmountSchema';
 import { RdbSession } from './RdbSession';
 import { Diag } from '../Diag';
 
@@ -40,7 +41,7 @@ export class TransferMigration {
       const rows = await db.querySql('SELECT version,checksum FROM schema_migrations ORDER BY version');
       let version: number = 1;
       try {
-        if (rows.rowCount < 1 || rows.rowCount > 26 || !rows.goToFirstRow() || rows.getLong(0) !== 1 || rows.getString(1) !== REVIEW_SCHEMA_SHA256) {
+        if (rows.rowCount < 1 || rows.rowCount > 27 || !rows.goToFirstRow() || rows.getLong(0) !== 1 || rows.getString(1) !== REVIEW_SCHEMA_SHA256) {
           throw new Error('UNSUPPORTED_LEDGER_SCHEMA');
         }
         if (rows.rowCount >= 2) {
@@ -159,6 +160,11 @@ export class TransferMigration {
           if (!rows.goToNextRow() || rows.getLong(0) !== 26 ||
             rows.getString(1) !== RECURRING_RULE_DELETION_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
           version = 26;
+        }
+        if (rows.rowCount >= 27) {
+          if (!rows.goToNextRow() || rows.getLong(0) !== 27 ||
+            rows.getString(1) !== RECURRING_AMOUNT_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
+          version = 27;
         }
       } finally { rows.close(); }
       const marker = await db.querySql("SELECT value FROM db_meta WHERE key='transfer_schema_checksum'");

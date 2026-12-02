@@ -61,17 +61,14 @@ export interface RecurringScheduleSpec {
 }
 
 /** 「我的 → 周期记账」列表行；计数由 v_recurring_rule_overview 聚合。 */
-export interface RecurringRuleView {
+export interface RecurringRuleView extends RecurringScheduleSpec {
   id: string;
+  revision: number;
+  amountSegments: RecurringAmountSegment[];
   name: string;
   kind: RecurringKind;
-  freq: RecurringFreq;
-  anchorLocalDate: string;
   timezoneId: string;
   autoPost: boolean;
-  endKind: RecurringEndKind;
-  endLocalDate: string;
-  endCount: number;
   status: RecurringRuleStatus;
   currencyId: string;
   paidMinor: string;
@@ -95,6 +92,24 @@ export interface RecurringRuleView {
   /** 最近已入账期次计划日；无则空串。 */
   lastPostedDate: string;
   deleted: boolean;
+}
+
+export interface RecurringAmountSegment {
+  effectiveLocalDate: string;
+  amountMinor: string;
+}
+
+/** 预览金额使用与数据库相同的规则：取不晚于计划日的最近一个生效段。 */
+export function recurringAmountOnDate(base: string, segments: RecurringAmountSegment[], date: string): string {
+  let effective = '';
+  let amount = base;
+  for (const segment of segments) {
+    if (segment.effectiveLocalDate <= date && segment.effectiveLocalDate >= effective) {
+      effective = segment.effectiveLocalDate;
+      amount = segment.amountMinor;
+    }
+  }
+  return amount;
 }
 
 /** 期次回看（v_recurring_occurrences 单行）；含确认面板所需模板快照。 */
@@ -387,6 +402,8 @@ export function recurringErrorText(code: string): string {
     'ACCOUNT_UNAVAILABLE': $r('app.string.recurring_error_account_unavailable'),
     'TAG_UNAVAILABLE': $r('app.string.recurring_error_tag_unavailable'),
     'RECURRING_OCCURRENCE_CHANGED': $r('app.string.recurring_error_occurrence_changed'),
+    'RECURRING_AMOUNT_DATE_INVALID': $r('app.string.recurring_amount_date_invalid'),
+    'RECURRING_RULE_CHANGED': $r('app.string.recurring_amount_rule_changed'),
     'OCCURRENCE_ALREADY_PROCESSED': $r('app.string.recurring_error_processed'),
     'OCCURRENCE_NOT_SKIPPED': $r('app.string.recurring_error_not_skipped'),
     'OCCURRENCE_NOT_FOUND': $r('app.string.recurring_error_occurrence_missing'),

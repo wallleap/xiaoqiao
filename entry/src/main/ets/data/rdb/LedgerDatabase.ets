@@ -5,6 +5,7 @@ import { ExpenseLineMigration } from './ExpenseLineMigration';
 import { ExpenseShareMigration } from './ExpenseShareMigration';
 import { RecurringMigration } from './RecurringMigration';
 import { InstallmentMigration } from './InstallmentMigration';
+import { RecurringAmountMigration } from './RecurringAmountMigration';
 import { RecurringRuleDeletionMigration } from './RecurringRuleDeletionMigration';
 import { BalanceSnapshotImportMigration } from './BalanceSnapshotImportMigration';
 import { AccountCreditMigration } from './AccountCreditMigration';
@@ -101,9 +102,10 @@ export class LedgerDatabase {
              await RecurringMigration.apply(db);
              await InstallmentMigration.apply(db);
              await RecurringRuleDeletionMigration.apply(db);
+             await RecurringAmountMigration.apply(db);
            });
          } else {
-          let version = await session.read(async (db: relationalStore.RdbStore): Promise<number> => RecurringRuleDeletionMigration.status(db));
+          let version = await session.read(async (db: relationalStore.RdbStore): Promise<number> => RecurringAmountMigration.status(db));
           if (version < 21 && !allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
           if (version === 1) {
             if (!allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
@@ -139,7 +141,8 @@ export class LedgerDatabase {
           if (version === 22) { await ExpenseShareMigration.upgrade(store, name); version = 23; }
           if (version === 23) { await RecurringMigration.upgrade(store, name); version = 24; }
           if (version === 24) { await InstallmentMigration.upgrade(store, name); version = 25; }
-          if (version === 25) { await RecurringRuleDeletionMigration.upgrade(store, name); }
+          if (version === 25) { await RecurringRuleDeletionMigration.upgrade(store, name); version = 26; }
+          if (version === 26) { await RecurringAmountMigration.upgrade(store, name); }
           await session.write(async (db: relationalStore.RdbStore): Promise<void> => { await LedgerDatabase.ensureIncomeCategories(db); });
         }
         return store;

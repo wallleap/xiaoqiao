@@ -7287,6 +7287,38 @@
       "value": "儲存規則"
     },
     {
+      "name": "recurring_amount_segments_title",
+      "value": "分期次生效的金額"
+    },
+    {
+      "name": "recurring_amount_change_title",
+      "value": "從指定期次起改金額"
+    },
+    {
+      "name": "recurring_amount_effective_date",
+      "value": "生效期次"
+    },
+    {
+      "name": "recurring_amount_new",
+      "value": "新金額"
+    },
+    {
+      "name": "recurring_amount_preview",
+      "value": "規則金額預覽"
+    },
+    {
+      "name": "recurring_amount_hint",
+      "value": "從選定日期對應的計畫期次起生效。已入帳、已跳過及單期手動調整會保留。"
+    },
+    {
+      "name": "recurring_amount_date_invalid",
+      "value": "從該日期起沒有符合規則的計畫期次。"
+    },
+    {
+      "name": "recurring_amount_rule_changed",
+      "value": "週期規則已變更，請重新開啟後再儲存。"
+    },
+    {
       "name": "recurring_toast_saved",
       "value": "週期規則已儲存"
     },

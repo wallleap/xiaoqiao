@@ -7287,6 +7287,38 @@
       "value": "규칙 저장"
     },
     {
+      "name": "recurring_amount_segments_title",
+      "value": "적용 회차별 금액 변경"
+    },
+    {
+      "name": "recurring_amount_change_title",
+      "value": "지정 회차부터 금액 변경"
+    },
+    {
+      "name": "recurring_amount_effective_date",
+      "value": "적용 시작 회차"
+    },
+    {
+      "name": "recurring_amount_new",
+      "value": "새 금액"
+    },
+    {
+      "name": "recurring_amount_preview",
+      "value": "예정 금액 미리 보기"
+    },
+    {
+      "name": "recurring_amount_hint",
+      "value": "선택한 날짜 이후의 첫 예정 회차부터 적용됩니다. 기록했거나 건너뛴 회차와 개별 조정은 유지됩니다."
+    },
+    {
+      "name": "recurring_amount_date_invalid",
+      "value": "이 날짜 이후 적용할 예정 회차가 없습니다."
+    },
+    {
+      "name": "recurring_amount_rule_changed",
+      "value": "반복 규칙이 변경되었습니다. 다시 열고 저장해 주세요."
+    },
+    {
       "name": "recurring_toast_saved",
       "value": "정기 규칙을 저장했습니다"
     },

@@ -25,7 +25,8 @@ import { RdbRecoveryRepository } from './RdbRecoveryRepository';
 import { RdbExpenseLines } from './RdbExpenseLines';
 import { RdbExpenseShares } from './RdbExpenseShares';
 import { ShareEntrySummary, ShareSettlementCommand, ShareSettlementHistoryItem } from '../../domain/model/ExpenseShare';
-import { RecurringOccurrenceView, RecurringRuleInput, RecurringRuleStatus, RecurringRuleView, isValidLocalDate, recurringOccurrenceDue } from '../../domain/model/RecurringEntry';
+import { RecurringAmountSegment, RecurringOccurrenceView, RecurringRuleInput, RecurringRuleStatus, RecurringRuleView,
+  isValidLocalDate, recurringDatesFrom, recurringOccurrenceDue } from '../../domain/model/RecurringEntry';
 import { RdbRecurringRules } from './RdbRecurringRules';
 import { RecurringPoster } from './RecurringPoster';
 import { InstallmentAccountPlanView, InstallmentAllocationView, InstallmentPeriodView, InstallmentPlanInput,
@@ -1893,6 +1894,27 @@ export class LedgerWorkspace {
       await RdbRecurringRules.deletePendingOccurrences(db, ruleId);
       await RdbRecurringRules.materializeDueOccurrences(db, bookId, Date.now());
       await RdbRecurringRules.seal(db);
+    });
+  }
+
+  /** 金额独立生效，不重建期次，不覆盖单期输入。 */
+  async saveRecurringAmountSegment(ruleId: string, segment: RecurringAmountSegment, expectedRevision: number): Promise<void> {
+    if (!/^[1-9]\d*$/.test(segment.amountMinor) || !Number.isSafeInteger(Number(segment.amountMinor))) {
+      throw new Error('RECURRING_AMOUNT_INVALID');
+    }
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireRuleBook(db, ruleId, bookId);
+      const rules = await RdbRecurringRules.listOverview(db, bookId);
+      const rule = rules.find((item: RecurringRuleView): boolean => item.id === ruleId);
+      if (rule === undefined || rule.revision !== expectedRevision || rule.status === 'ended') {
+        throw new Error('RECURRING_RULE_CHANGED');
+      }
+      const date = segment.effectiveLocalDate;
+      if (!isValidLocalDate(date) || recurringDatesFrom(rule, date, 1)[0] !== date) {
+        throw new Error('RECURRING_AMOUNT_DATE_INVALID');
+      }
+      await RdbRecurringRules.saveAmountSegment(db, bookId, ruleId, segment, expectedRevision, Date.now());
     });
   }
 

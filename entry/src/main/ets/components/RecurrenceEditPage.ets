@@ -4,12 +4,15 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 import { Money } from '../core/money/Money';
+import { MoneyAmountField } from './MoneyAmountField';
+import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { currencyUnit } from '../core/money/Currencies';
 import { EntryDetail } from '../domain/model/EntryDetail';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
-import { RecurringEndKind, RecurringFreq, RecurringRuleInput, RecurringRuleView, RecurringScheduleSpec,
-  recurringDatesFrom, nextRecurringDates, recurringErrorText } from '../domain/model/RecurringEntry';
+import { RecurringAmountSegment, RecurringEndKind, RecurringFreq, RecurringRuleInput, RecurringRuleView, RecurringScheduleSpec,
+  recurringAmountOnDate, recurringDateInZone, recurringDatesFrom, recurringDatesUpTo, nextRecurringDates,
+  recurringErrorText } from '../domain/model/RecurringEntry';
 
 @Component
 export struct RecurrenceEditPage {
@@ -20,6 +23,7 @@ export struct RecurrenceEditPage {
   ruleId: string = '';
   onClose: () => void = () => {};
   onSaved: () => void = () => {};
+  onAmountSaved: () => void = () => {};
   onRegisterBack: (handler: () => boolean) => void = () => {};
   @State private loading: boolean = false;
   @State private loadError: string = '';
@@ -37,6 +41,10 @@ export struct RecurrenceEditPage {
   @State private endError: string = '';
   @State private saveError: string = '';
   @State private saving: boolean = false;
+  @State private amountSegments: RecurringAmountSegment[] = [];
+  @State private editingAmount: boolean = false;
+  @State private amountDate: string = '';
+  @State private amountText: string = '';
   private anchorEdited: boolean = false;
   private request: number = 0;
   private deletePromptOpen: boolean = false;
@@ -51,6 +59,11 @@ export struct RecurrenceEditPage {
   /** 保存中拦截系统返回；正常时关闭页面并告知已消费。 */
   private attemptClose(): boolean {
     if (this.saving) { return true; }
+    if (this.editingAmount) {
+      this.editingAmount = false;
+      this.saveError = '';
+      return true;
+    }
     this.onClose();
     return true;
   }
@@ -82,6 +95,7 @@ export struct RecurrenceEditPage {
       const rule = rules.find((item: RecurringRuleView): boolean => item.id === this.ruleId);
       if (rule === undefined) { throw new Error('RECURRING_RULE_NOT_FOUND'); }
       this.rule = rule;
+      this.amountSegments = rule.amountSegments;
       this.tagIds = tags;
       this.name = rule.name;
       this.freq = rule.freq;
@@ -96,6 +110,86 @@ export struct RecurrenceEditPage {
     } finally {
       if (request === this.request) { this.loading = false; }
     }
+  }
+
+  private beginAmountChange(): void {
+    const rule = this.rule;
+    if (rule === undefined || rule.status === 'ended' || this.saving) { return; }
+    const from = rule.earliestOpenDate || recurringDateInZone(Date.now(), rule.timezoneId);
+    this.amountDate = recurringDatesFrom(rule, from, 1)[0] || '';
+    this.amountText = '';
+    this.saveError = this.amountDate.length > 0 ? '' : recurringErrorText('RECURRING_AMOUNT_DATE_INVALID');
+    this.editingAmount = true;
+    this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
+  }
+
+  private pickAmountDate(): void {
+    const rule = this.rule;
+    if (rule === undefined || this.saving) { return; }
+    this.getUIContext().showDatePickerDialog({
+      start: this.isoToDate(rule.anchorLocalDate),
+      selected: this.isoToDate(this.amountDate || rule.anchorLocalDate),
+      selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
+      acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
+      cancelButtonStyle: { fontColor: $r('app.color.xq_font_secondary') },
+      onDateAccept: (date: Date) => {
+        if (!this.editingAmount || this.saving) { return; }
+        this.amountDate = recurringDatesFrom(rule, this.dateToIso(date), 1)[0] || '';
+        this.saveError = this.amountDate.length > 0 ? '' : recurringErrorText('RECURRING_AMOUNT_DATE_INVALID');
+      }
+    });
+  }
+
+  private amountDraft(rule: RecurringRuleView): string {
+    try {
+      const money = ExpenseAmountInput.nonnegative(this.amountText, currencyUnit(rule.currencyId));
+      return money.toSafeMinorNumber() > 0 ? money.minor.toString() : '';
+    } catch (_) { return ''; }
+  }
+
+  private amountPreviewDates(rule: RecurringRuleView): string[] {
+    if (this.amountDate.length === 0) { return []; }
+    const previous = recurringDatesUpTo(rule, this.amountDate, Number.MAX_SAFE_INTEGER);
+    const dates = recurringDatesFrom(rule, this.amountDate, 3);
+    if (previous.length > 1) { dates.unshift(previous[previous.length - 2]); }
+    return dates;
+  }
+
+  private previewAmount(rule: RecurringRuleView, date: string): string {
+    const draft = this.amountDraft(rule);
+    const segments = this.amountSegments.slice();
+    if (draft.length > 0) { segments.push({ effectiveLocalDate: this.amountDate, amountMinor: draft }); }
+    const unit = currencyUnit(rule.currencyId);
+    const minor = recurringAmountOnDate(rule.paidMinor, segments, date);
+    return unit.id + ' ' + Money.fromMinorText(minor, unit).toDecimalString();
+  }
+
+  private async saveAmountChange(): Promise<void> {
+    const workspace = this.workspace;
+    const rule = this.rule;
+    if (workspace === undefined || rule === undefined || this.saving) { return; }
+    const minor = this.amountDraft(rule);
+    if (this.amountDate.length === 0 || minor.length === 0) {
+      this.saveError = recurringErrorText(this.amountDate.length === 0 ? 'RECURRING_AMOUNT_DATE_INVALID' : 'RECURRING_AMOUNT_INVALID');
+      return;
+    }
+    const segment: RecurringAmountSegment = { effectiveLocalDate: this.amountDate, amountMinor: minor };
+    this.saving = true;
+    this.saveError = '';
+    try {
+      await workspace.saveRecurringAmountSegment(rule.id, segment, rule.revision);
+      this.amountSegments = this.amountSegments.filter((item: RecurringAmountSegment): boolean =>
+        item.effectiveLocalDate !== segment.effectiveLocalDate);
+      this.amountSegments.push(segment);
+      this.amountSegments.sort((a: RecurringAmountSegment, b: RecurringAmountSegment): number =>
+        a.effectiveLocalDate.localeCompare(b.effectiveLocalDate));
+      rule.revision++;
+      this.editingAmount = false;
+      this.onAmountSaved();
+    } catch (error) {
+      Diag.error('RecurrenceEditPage.saveAmountChange', error as Error);
+      this.saveError = recurringErrorText((error as Error).message);
+    } finally { this.saving = false; }
   }
 
   private initCreateState(): void {
@@ -622,6 +716,61 @@ export struct RecurrenceEditPage {
   }
 
   @Builder
+  private amountSegmentsCard(rule: RecurringRuleView) {
+    Column({ space: 8 }) {
+      this.sectionTitle($r('app.string.recurring_amount_segments_title'), 'recurring-amount-segments-title')
+      ForEach(this.amountSegments, (segment: RecurringAmountSegment) => {
+        this.templateRow(segment.effectiveLocalDate,
+          rule.currencyId + ' ' + Money.fromMinorText(segment.amountMinor, currencyUnit(rule.currencyId)).toDecimalString(),
+          'recurring-amount-segment-' + segment.effectiveLocalDate)
+      }, (segment: RecurringAmountSegment): string => segment.effectiveLocalDate + ':' + segment.amountMinor)
+      if (rule.status !== 'ended') {
+        Button($r('app.string.recurring_amount_change_title'), { type: ButtonType.Capsule })
+          .width('100%').constraintSize({ minHeight: 44 }).fontSize('14fp')
+          .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
+          .enabled(!this.saving).id('recurring-amount-change').onClick(() => { this.beginAmountChange(); })
+      }
+    }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+  }
+
+  @Builder
+  private amountChangeForm(rule: RecurringRuleView) {
+    Column({ space: 8 }) {
+      Text($r('app.string.recurring_amount_effective_date')).fontSize('14fp')
+        .fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Button({ type: ButtonType.Normal }) {
+        Row({ space: 8 }) {
+          Text(this.amountDate.length > 0 ? this.amountDate : I18nText.get($r('app.string.recurring_amount_effective_date')))
+            .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+          Image($r('app.media.lucide_chevron_down1')).width(14).height(14).draggable(false)
+            .fillColor($r('app.color.xq_icon_tertiary'))
+        }.width('100%').alignItems(VerticalAlign.Center)
+      }.width('100%').constraintSize({ minHeight: 48 }).padding({ left: 14, right: 14 }).borderRadius(12)
+        .backgroundColor($r('app.color.xq_comp_background_tertiary'))
+        .enabled(!this.saving).onClick(() => { this.pickAmountDate(); }).id('recurring-amount-effective-date')
+      Text($r('app.string.recurring_amount_new')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        .width('100%').margin({ top: 8 })
+      Row({ space: 8 }) {
+        Text(rule.currencyId).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        MoneyAmountField({ value: $amountText, fieldId: 'recurring-amount-new', currency: currencyUnit(rule.currencyId),
+          fieldHeight: 48, fontSize: '18fp', disabled: this.saving,
+          submitLabel: I18nText.get($r('app.string.split_done')),
+          onChange: () => { this.saveError = ''; } }).layoutWeight(1)
+      }.width('100%').padding({ left: 14, right: 14 }).borderRadius(12)
+        .backgroundColor($r('app.color.xq_comp_background_tertiary'))
+        .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
+    }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+    Column({ space: 8 }) {
+      this.sectionTitle($r('app.string.recurring_amount_preview'), 'recurring-amount-preview')
+      ForEach(this.amountPreviewDates(rule), (date: string) => {
+        this.templateRow(date, this.previewAmount(rule, date), 'recurring-amount-preview-' + date)
+      }, (date: string): string => date + ':' + this.previewAmount(rule, date))
+      Text($r('app.string.recurring_amount_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+        .width('100%')
+    }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+  }
+
+  @Builder
   private lifecycleAction(label: Resource, color: Resource, rowId: string, action: () => void) {
     Button(label, { type: ButtonType.Capsule }).height(36).fontSize('12fp')
       .fontWeight(FontWeight.Medium).fontColor(color)
@@ -672,8 +821,13 @@ export struct RecurrenceEditPage {
                   .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
                   .id('recurring-edit-retry').onClick(() => { this.load(); })
               }.width('100%').padding(24)
+            } else if (this.editingAmount && this.rule !== undefined) {
+              this.amountChangeForm(this.rule)
             } else {
               this.basicCard()
+              if (this.rule !== undefined && (this.rule.status !== 'ended' || this.amountSegments.length > 0)) {
+                this.amountSegmentsCard(this.rule)
+              }
               this.scheduleCard()
               this.modeCard()
               this.endCard()
@@ -697,16 +851,19 @@ export struct RecurrenceEditPage {
             Button($r('app.string.recurring_save'), { type: ButtonType.Capsule })
               .width('100%').constraintSize({ minHeight: 44 }).fontSize('14fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-              .enabled(!this.saving).id('recurring-save-button').onClick(() => { this.save(); })
+              .enabled(!this.saving).id('recurring-save-button').onClick(() => {
+                if (this.editingAmount) { this.saveAmountChange(); } else { this.save(); }
+              })
           }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 })
             .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         }
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: this.mode === 'edit' ? $r('app.string.recurring_edit_title') :
+        content: { title: { mainTitle: this.editingAmount ? $r('app.string.recurring_amount_change_title') :
+            this.mode === 'edit' ? $r('app.string.recurring_edit_title') :
             $r('app.string.recurring_create_title') }, divider: { showType: DividerShowType.OFF },
-          backIcon: { componentId: 'recurring-edit-close', action: (): void => { if (!this.saving) { this.onClose(); } } } },
+          backIcon: { componentId: 'recurring-edit-close', action: (): void => { this.attemptClose(); } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
             backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },

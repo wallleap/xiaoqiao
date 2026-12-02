@@ -1,7 +1,7 @@
 import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import {
-  RecurringEndKind, RecurringFreq, RecurringKind, RecurringOccurrenceStatus, RecurringOccurrenceView,
+  RecurringAmountSegment, RecurringEndKind, RecurringFreq, RecurringKind, RecurringOccurrenceStatus, RecurringOccurrenceView,
   RecurringRuleInput, RecurringRuleStatus, RecurringRuleView, RecurringScheduleSpec,
   recurringDateInZone, recurringDatesUpTo, recurringOccurrenceDue, validateRecurringRule
 } from '../../domain/model/RecurringEntry';
@@ -171,6 +171,7 @@ export class RdbRecurringRules {
   /** 当前账本的规则概览（含已删除标记；调用方按需过滤）。 */
   static async listOverview(db: relationalStore.RdbStore, bookId: string): Promise<RecurringRuleView[]> {
     try {
+      const segments = await RdbRecurringRules.loadAmountSegments(db, bookId);
       const rows = await db.querySql(
         "SELECT id,name,kind,freq,anchor_local_date,timezone_id,auto_post,end_kind," +
         "CASE WHEN end_local_date IS NULL THEN '' ELSE end_local_date END,COALESCE(end_count,0)," +
@@ -185,13 +186,14 @@ export class RdbRecurringRules {
         "pending_count,posted_count,skipped_count,failed_count," +
         "CASE WHEN earliest_open_date IS NULL THEN '' ELSE earliest_open_date END," +
         "CASE WHEN last_posted_date IS NULL THEN '' ELSE last_posted_date END," +
-        "deleted_at_ms IS NOT NULL FROM v_recurring_rule_overview WHERE book_id=? ORDER BY name,id",
+        "deleted_at_ms IS NOT NULL,revision FROM v_recurring_rule_overview WHERE book_id=? ORDER BY name,id",
         [bookId]);
       const result: RecurringRuleView[] = [];
       try {
         while (rows.goToNextRow()) {
           result.push({
-            id: rows.getString(0), name: rows.getString(1), kind: toKind(rows.getString(2)),
+            id: rows.getString(0), revision: rows.getLong(31), amountSegments: segments.get(rows.getString(0)) ?? [],
+            name: rows.getString(1), kind: toKind(rows.getString(2)),
             freq: toFreq(rows.getString(3)), anchorLocalDate: rows.getString(4), timezoneId: rows.getString(5),
             autoPost: rows.getLong(6) !== 0, endKind: toEndKind(rows.getString(7)), endLocalDate: rows.getString(8),
             endCount: rows.getLong(9), status: toRuleStatus(rows.getString(10)), paidMinor: rows.getString(11),
@@ -210,6 +212,40 @@ export class RdbRecurringRules {
       Diag.error('RdbRecurringRules.listOverview', error);
       throw error as Error;
     }
+  }
+
+  private static async loadAmountSegments(db: relationalStore.RdbStore, bookId: string):
+    Promise<Map<string, RecurringAmountSegment[]>> {
+    const rows = await db.querySql('SELECT rule_id,effective_local_date,CAST(amount_minor AS TEXT) FROM recurring_amount_segments ' +
+      'WHERE book_id=? ORDER BY rule_id,effective_local_date', [bookId]);
+    const result: Map<string, RecurringAmountSegment[]> = new Map();
+    try {
+      while (rows.goToNextRow()) {
+        const id = rows.getString(0);
+        const segments = result.get(id) ?? [];
+        segments.push({ effectiveLocalDate: rows.getString(1), amountMinor: rows.getString(2) });
+        result.set(id, segments);
+      }
+    } finally { rows.close(); }
+    return result;
+  }
+
+  static async saveAmountSegment(db: relationalStore.RdbStore, bookId: string, ruleId: string,
+    segment: RecurringAmountSegment, expectedRevision: number, now: number): Promise<void> {
+    const changed = await db.update({ revision: expectedRevision + 1, updated_at_ms: now },
+      new relationalStore.RdbPredicates('recurring_rules').equalTo('id', ruleId).equalTo('book_id', bookId)
+        .equalTo('revision', expectedRevision).isNull('deleted_at_ms').notEqualTo('status', 'ended'));
+    if (changed !== 1) { throw new Error('RECURRING_RULE_CHANGED'); }
+    const date = segment.effectiveLocalDate;
+    await db.executeSql('INSERT INTO recurring_amount_segments(rule_id,book_id,effective_local_date,amount_minor) VALUES(?,?,?,?) ' +
+      'ON CONFLICT(rule_id,effective_local_date) DO UPDATE SET amount_minor=excluded.amount_minor',
+      [ruleId, bookId, date, Number(segment.amountMinor)]);
+    // 报价可能已在事务外开始。仅使本生效段内仍用默认金额的未入账期次的旧报价失效。
+    await db.executeSql("UPDATE recurring_occurrences SET revision=revision+1,updated_at_ms=? " +
+      "WHERE rule_id=? AND book_id=? AND status IN ('pending','failed') AND amount_minor IS NULL " +
+      "AND scheduled_local_date>=? AND NOT EXISTS(SELECT 1 FROM recurring_amount_segments s WHERE s.rule_id=? " +
+      "AND s.book_id=? AND s.effective_local_date>? AND s.effective_local_date<=recurring_occurrences.scheduled_local_date)",
+      [now, ruleId, bookId, date, ruleId, bookId, date]);
   }
 
   /** 规则标签 ID 列表。 */
@@ -285,8 +321,8 @@ export class RdbRecurringRules {
         "CASE WHEN transaction_id IS NULL THEN '' ELSE transaction_id END," +
         "rule_status,freq,anchor_local_date,timezone_id,auto_post,end_kind," +
         "CASE WHEN end_local_date IS NULL THEN '' ELSE end_local_date END,COALESCE(end_count,0)," +
-        "CAST(paid_minor AS TEXT),currency_id,book_currency_id," +
-        "CASE WHEN book_minor IS NULL THEN '' ELSE CAST(book_minor AS TEXT) END," +
+        "CAST(effective_paid_minor AS TEXT),currency_id,book_currency_id," +
+        "CASE WHEN effective_book_minor IS NULL THEN '' ELSE CAST(effective_book_minor AS TEXT) END," +
         "CASE WHEN category_id IS NULL THEN '' ELSE category_id END," +
         "CASE WHEN rule_account_id IS NULL THEN '' ELSE rule_account_id END," +
         "CASE WHEN counter_account_id IS NULL THEN '' ELSE counter_account_id END," +
@@ -294,7 +330,7 @@ export class RdbRecurringRules {
         "include_in_budget,include_in_assets,balance_mode,note," +
         "CASE WHEN source_transaction_id IS NULL THEN '' ELSE source_transaction_id END," +
         "CASE WHEN rule_deleted_at_ms IS NULL THEN 0 ELSE 1 END,occurrence_revision " +
-        'FROM v_recurring_occurrences WHERE ' + where + ' ORDER BY scheduled_local_date,occurrence_id', args);
+        'FROM v_recurring_amount_occurrences WHERE ' + where + ' ORDER BY scheduled_local_date,occurrence_id', args);
       const result: RecurringOccurrenceView[] = [];
       try {
         while (rows.goToNextRow()) {

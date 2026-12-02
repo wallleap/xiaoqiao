@@ -7,7 +7,8 @@ import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
-import { RecurringOccurrenceView, RecurringRuleStatus, RecurringRuleView, recurringErrorText, recurringFreqText } from '../domain/model/RecurringEntry';
+import { RecurringOccurrenceView, RecurringRuleStatus, RecurringRuleView, recurringAmountOnDate, recurringDateInZone,
+  recurringDatesFrom, recurringErrorText, recurringFreqText } from '../domain/model/RecurringEntry';
 import { I18nText } from '../utils/I18nText';
 import { ManagementListAmount, ManagementListEmpty, ManagementListError, MANAGEMENT_ROW_INSET,
   MANAGEMENT_ROW_VERTICAL_INSET, MANAGEMENT_ROW_MIN_HEIGHT, MANAGEMENT_ROW_COLUMN_GAP, MANAGEMENT_ROW_LINE_GAP,
@@ -195,7 +196,9 @@ export struct RecurrenceManagePage {
   }
 
   private ruleAmount(rule: RecurringRuleView): string {
-    return Money.fromMinorText(rule.paidMinor, currencyUnit(rule.currencyId)).toDecimalString();
+    const date = rule.earliestOpenDate || recurringDatesFrom(rule, recurringDateInZone(Date.now(), rule.timezoneId), 1)[0] || '';
+    const minor = recurringAmountOnDate(rule.paidMinor, rule.amountSegments, date);
+    return Money.fromMinorText(minor, currencyUnit(rule.currencyId)).toDecimalString();
   }
 
   private async confirmOccurrence(occurrence: RecurringOccurrenceView): Promise<void> {
@@ -427,7 +430,7 @@ export struct RecurrenceManagePage {
         if (index < this.rulesOf(status).length - 1) {
           Divider().color($r('app.color.xq_comp_divider')).margin({ left: MANAGEMENT_ROW_INSET, right: MANAGEMENT_ROW_INSET })
         }
-      }, (rule: RecurringRuleView) => rule.id + ':' + rule.status + ':' + rule.pendingCount + ':' + rule.postedCount)
+      }, (rule: RecurringRuleView) => rule.id + ':' + rule.revision + ':' + rule.status + ':' + rule.pendingCount + ':' + rule.postedCount)
     }.width('100%').borderRadius(MANAGEMENT_CARD_RADIUS).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
       .id(cardId)
   }

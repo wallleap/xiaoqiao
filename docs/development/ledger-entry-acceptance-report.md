@@ -81,7 +81,7 @@
 | RECURRENCE-01 | 每月 31 日跨 1–3 月（平/闰年） | 1/31、2 月末、3/31 | 通过（2026-01-31→02-28→03-31；2028 闰年 02-29） | **通过** | test_recurrence01_monthly_day31_collapses_to_month_end |
 | RECURRENCE-02 | 每年 2/29；周规则遇时区变化 | 平年落月末；周位置不重排 | 数据层通过；设备时区切换已实测（LA↔上海往返零重排） | **通过**（设备） | test_recurrence02_yearly_feb29…；test_weekly_reference_steps；设备段见「2026-12-02 RECURRENCE-02/03 设备轮记录」 |
 | RECURRENCE-03 | 重复打开/切账本/杀进程 | 同期唯一一笔；失败期可重试可解释 | 幂等与失败保留通过；杀进程已实测（3 轮 force-stop 冷启动零重复） | **通过**（设备） | test_occurrence_idempotent_per_planned_date；test_failed_occurrence_kept_when_transaction_deleted；设备段见「2026-12-02 RECURRENCE-02/03 设备轮记录」 |
-| RECURRENCE-04 | 跳过一期、改一期日期、改金额 | 跳过无账目；单期变更不重复；生效段变化 | 跳期和单期调整已有验证；指定期次起替换规则模板尚未实现 | **部分通过** | test_occurrence_status_flows、test_occurrence_delete_only_pending、test_occurrence_identity_locked；见独立复验记录 |
+| RECURRENCE-04 | 跳过一期、改一期日期、改金额 | 保留跳期和单期调整，从指定期次起采用新默认金额 | **通过**（设备与主机） | V27 用例验证计划日边界、手调金额、日期和账户、及旧版本确认拒绝。见 V27 复验记录。 |
 | RECURRENCE-05 | 无账户支出/转账/外币模板 | 各类型原写入规则；缺价待处理不写半腿 | 通过 | **通过** | test_rule_transfer_requires_both_accounts、test_rule_same_currency_book_mismatch、test_rule_source_transaction_guard |
 | RECURRENCE-06 | 归档账户/分类、暂停、归档账本 | 期次暂停/待处理，不写不完整账目 | 通过 | **通过** | test_occurrence_requires_live_rule_and_account、test_rule_requires_live_book |
 | RECURRENCE-07 | 恢复含各状态期次的备份 | 已处理不重复，待处理可继续 | 幂等数据层通过；备份恢复未执行 | 未执行 | 幂等见 RECURRENCE-03 证据；恢复需设备 |
@@ -106,7 +106,7 @@
 | --- | --- | --- | --- |
 | E2E-01 | 双账本共用信用卡：A 分期 ¥6,000、B 消费 ¥180 并核对 | **通过**（设备） | A 侧分期 ¥6,000 于分期专项轮设备实测；B 侧旅行账本 ¥180 消费入共享信用卡、账户明细长按核对（Sheet 显示旅行账本、标记已核对），account_reconciliations 新增 book=旅行账本 行（reconciled_amount_minor=18000、status=reconciled），与 A 侧 book-default 行并存互不干扰——对账 B 侧设备轮 |
 | E2E-02 | 聚餐拆分类+分摊，次月退款，再收还款 | **通过**（设备，问题 15 已修复）：¥240 餐饮拆分（个护¥140+生活¥100）创建入库；编辑补分摊（我/小王/小李 各¥80）经问题 13 修复后设备通过（DB 分配矩阵闭合、FK 0）；次月退款 ¥60（到账 2027-01-02，问题 14 修复后预填 成员 20/20/20、行 35/25）+ 三人各收还款 ¥60（命中 pending 边界 6000==6000）设备通过；ShareManagePage 已结清 3/3、历史三笔收到归还记录；结算保存后详情页不即时刷新列为问题 15（后修复并设备复验：撤销/记收款均即时刷新，revision bump 落库验证 5→7） | test_shr05_combined_split_share_and_refund_layers；test_issue13_wal_reader_snapshot_regression；tools/verify-recovery-reflow.mjs；tools/verify-settlement-revision-refresh.mjs |
-| E2E-03 | 房租设周期、跳期、跨月改租、备份恢复 | **部分通过**（设备）：建规则、跳期、次月自动入账已执行；周期备份恢复另有设备证据。指定期次起改租尚未实现。 | 房租 ¥1,500，每月 1 日，共 12 期。11 月期次标记跳过、12 月自动入账且无重复。备份恢复验证了周期规则和已过账期次保留。见设备轮记录与独立复验。 |
+| E2E-03 | 房租设周期、跳期、跨月改租、备份恢复 | **通过**（隔离模拟器分段验证）。 | V27 在周期编辑页把房租从 3 月起由 ¥1,500 改为 ¥1,800。原生数据用例验证入账、V26 升级及备份恢复。见 V27 复验记录。 |
 | E2E-04 | 旧编号+行号混合，加 PDF 与对账后恢复备份 | **通过**（设备全链路，见 E2E-04 设备轮记录） | 来源 text、附件双关联、对账独立性均通过；设备全链路：CSV 混合来源行（source_record_id `0000238700`/`5`）→ 凭证 PDF 附件 → 单笔核对 → 保存本地备份 → 选择恢复，恢复后 DB 与恢复前基线 `.dump` 逐字节一致，附件文件回写沙箱、恢复前副本保留、stage/candidate 清理 |
 | E2E-05 | 查看已归档分类历史；删除目标账本 | **通过**（设备） | 主机：test_spl06…（v_historical_categories 历史读、本轮新增行引用阻断回归 test_spl06_line_reference_blocks_category_deletion）、verify_book_deletion.py（附件共享保留/唯一清理）；设备：删「服饰」被支出明细引用预查阻断（问题 17 修复，catmgmt_43 提示、分类保留，提示自动滚入视口＝问题 18 修复）；旅行账本 5ad2b89e 归档→彻底删除，级联清理 0 残留、用户手动账目完好、FK 0——见 E2E-05 设备轮记录 |
 | E2E-06 | 双页面并发编辑父账目与回款/还款 | **部分通过**（设备·锁定拒绝路径，问题 16 已修复并复验）：改金额 ¥240→¥300 保存先被 `transaction_publish` 触发器 EXPENSE_LINE_SUM_MISMATCH 守卫确定性拦截并完整回滚（member locks/source locked/seal 于 DB 层全部生效），修复后前置校验直接提示「已有退款或结算记录，金额不能修改」；恢复原金额保存成功无数据变化；真双页面并发（TRANSACTION_CHANGED/revision 乐观锁）单设备 UI 无法双开编辑器未设备复现，由 `changed!==1` SQL 守卫保障 | 拒绝后拉库全量核对无残留写入；复现、根因与修复见 E2E-06 设备轮记录及问题清单 16 |
@@ -333,3 +333,9 @@
 | E2E-06 旧表单冲突 | 模拟两个先后取得的编辑版本。退款和结算保存后，旧版本的换账户编辑均返回 `TRANSACTION_CHANGED`。验证原金额、账户、备注、退款和结算均保留。双页面物理并开仍未执行。 |
 
 主机数据库测试 306 项全部通过，退款、锁定编辑和账目验收专项通过。周期规则「从指定期次起改租」仍待实现。
+
+## 2026-12-02 V27 房租金额生效段复验
+
+- 模拟器 UI 用例：从「我的 → 周期记账」进入规则，打开「从指定期次起改金额」，填写 ¥1,800，检查 3 月期次预览并保存。2 月保持跳过，3 月的默认值为 ¥1,800，单独调整过的 4 月仍为 ¥1,700。
+- 隔离库用例：从 V26 升级并保留升级前副本。1 月旧账保持 ¥1,500，2 月保持跳过，3 月以 ¥1,800 入账，4 月的手调日期、账户和 ¥1,700 保留，5 月继续使用 ¥1,800。旧期次版本确认会被拒绝。导出并恢复 V27 备份后，两次同步仍是原来的五个期次，已入账交易 ID 未改变。
+- 主机 SQLite 312 项通过，包含迁移失败回滚、跨币种清除旧本位币模板金额、同日改价、较晚生效段、规则清理和目标账本级联清理。应用包与测试包构建成功，以上两个原生用例和既有备份回归共 3 项通过。真机及用户实际账本未执行升级。

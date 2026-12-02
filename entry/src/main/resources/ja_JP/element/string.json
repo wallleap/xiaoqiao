@@ -7287,6 +7287,38 @@
       "value": "ルールを保存"
     },
     {
+      "name": "recurring_amount_segments_title",
+      "value": "適用日付きの金額変更"
+    },
+    {
+      "name": "recurring_amount_change_title",
+      "value": "指定の回から金額を変更"
+    },
+    {
+      "name": "recurring_amount_effective_date",
+      "value": "適用開始の回"
+    },
+    {
+      "name": "recurring_amount_new",
+      "value": "新しい金額"
+    },
+    {
+      "name": "recurring_amount_preview",
+      "value": "予定金額のプレビュー"
+    },
+    {
+      "name": "recurring_amount_hint",
+      "value": "選択日以降の最初の予定回から適用されます。記帳済み、スキップ済みの回と個別の調整は保持されます。"
+    },
+    {
+      "name": "recurring_amount_date_invalid",
+      "value": "この日以降に予定されている回がありません。"
+    },
+    {
+      "name": "recurring_amount_rule_changed",
+      "value": "繰り返しルールが変更されました。開き直してから保存してください。"
+    },
+    {
       "name": "recurring_toast_saved",
       "value": "定期ルールを保存しました"
     },

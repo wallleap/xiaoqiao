@@ -48,7 +48,7 @@ class BackupChainTests(unittest.TestCase):
         versions = [1] + sorted(self.registry)
         self.assertEqual(versions, list(range(1, len(versions) + 1)),
                          'migration versions must be a gapless 1..N range (v1 is the baseline schema)')
-        self.assertGreaterEqual(versions[-1], 26, 'registry must include the V26 deletion migration')
+        self.assertGreaterEqual(versions[-1], 27, 'registry must include the V27 recurring amounts migration')
 
     def test_check_accepts_current_schema_version(self):
         current = max(self.registry)
@@ -61,6 +61,16 @@ class BackupChainTests(unittest.TestCase):
                          f'check() requires version {expected} but the migration registry tops at {current}')
         legacy = [int(value.strip()) for value in match.group(2).split(',') if value.strip()]
         self.assertEqual(legacy, list(range(2, current)), 'allowLegacy list must cover 2..current-1')
+
+    def test_schema_reader_and_package_manifest_use_current_version(self):
+        current = max(self.registry)
+        reader = (RDB / 'TransferMigration.ets').read_text()
+        package = (RDB.parent / 'backup/LedgerBackupPackage.ets').read_text()
+        self.assertEqual(int(re.search(r'rows\.rowCount > (\d+)', reader).group(1)), current)
+        self.assertIn(f'rows.getLong(0) !== {current}', reader)
+        self.assertEqual(int(re.search(r'schema: (\d+)', package).group(1)), current)
+        self.assertEqual([int(item) for item in re.findall(r'manifest\.schema !== (\d+)', package)],
+                         list(range(2, current + 1)))
 
     def test_candidate_chain_upgrades_every_registered_version(self):
         current = max(self.registry)

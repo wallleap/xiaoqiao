@@ -7287,6 +7287,38 @@
       "value": "Save rule"
     },
     {
+      "name": "recurring_amount_segments_title",
+      "value": "Amount changes"
+    },
+    {
+      "name": "recurring_amount_change_title",
+      "value": "Change amount from an occurrence"
+    },
+    {
+      "name": "recurring_amount_effective_date",
+      "value": "Effective occurrence"
+    },
+    {
+      "name": "recurring_amount_new",
+      "value": "New amount"
+    },
+    {
+      "name": "recurring_amount_preview",
+      "value": "Scheduled amounts"
+    },
+    {
+      "name": "recurring_amount_hint",
+      "value": "The change starts with the first scheduled occurrence on or after the selected date. Posted and skipped occurrences and one-time adjustments are kept."
+    },
+    {
+      "name": "recurring_amount_date_invalid",
+      "value": "There are no scheduled occurrences on or after this date."
+    },
+    {
+      "name": "recurring_amount_rule_changed",
+      "value": "The recurring rule has changed. Reopen it before saving."
+    },
+    {
       "name": "recurring_toast_saved",
       "value": "Recurring rule saved"
     },

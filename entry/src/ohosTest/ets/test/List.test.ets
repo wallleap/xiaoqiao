@@ -1,4 +1,5 @@
 import recurringTimezoneTest from './RecurringTimezone.test';
+import recurringAmountSegmentsTest from './RecurringAmountSegments.test';
 import locationMapTest from './LocationMap.test';
 import backupPackageTest from './BackupPackage.test';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
@@ -50,6 +51,7 @@ export default function testsuite() {
   backupPackageTest();
   booksTest();
   recurringTimezoneTest();
+  recurringAmountSegmentsTest();
   spendingNatureTest();
   spendingNatureFlowTest();
   budgetNatureTest();

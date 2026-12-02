@@ -1018,6 +1018,10 @@ struct Index {
       sourceEntry: this.detail,
       onRegisterBack: (handler: () => boolean) => { this.recurrenceEditBackHandler = handler; },
       onClose: () => { this.showRecurrenceEdit = false; },
+      onAmountSaved: () => {
+        this.loadLedger();
+        this.notify(I18nText.get($r('app.string.recurring_toast_saved')));
+      },
       onSaved: () => {
         this.showRecurrenceEdit = false;
         this.loadLedger();

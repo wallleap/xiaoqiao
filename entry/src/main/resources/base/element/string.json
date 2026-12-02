@@ -7287,6 +7287,38 @@
       "value": "保存规则"
     },
     {
+      "name": "recurring_amount_segments_title",
+      "value": "分期次生效的金额"
+    },
+    {
+      "name": "recurring_amount_change_title",
+      "value": "从指定期次起改金额"
+    },
+    {
+      "name": "recurring_amount_effective_date",
+      "value": "生效期次"
+    },
+    {
+      "name": "recurring_amount_new",
+      "value": "新金额"
+    },
+    {
+      "name": "recurring_amount_preview",
+      "value": "规则金额预览"
+    },
+    {
+      "name": "recurring_amount_hint",
+      "value": "从选定日期对应的计划期次起生效。已入账、已跳过和单期手动调整会保留。"
+    },
+    {
+      "name": "recurring_amount_date_invalid",
+      "value": "该日期起没有符合规则的计划期次。"
+    },
+    {
+      "name": "recurring_amount_rule_changed",
+      "value": "周期规则已变更，请重新打开后再保存。"
+    },
+    {
       "name": "recurring_toast_saved",
       "value": "周期规则已保存"
     },
