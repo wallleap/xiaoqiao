@@ -1,4 +1,4 @@
-import { common } from '@kit.AbilityKit';
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { abilityDelegatorRegistry, Driver, ON } from '@kit.TestKit';
@@ -28,18 +28,93 @@ async function testContext(): Promise<common.UIAbilityContext> {
   } finally { await delegator.removeAbilityMonitor(monitor); }
 }
 
-function expense(workspace: LedgerWorkspace, id: string, attachments: LedgerAttachmentDraft[]): ExpenseCommand {
-  const date = new Date(2027, 2, 20, 12, 30);
+function expense(workspace: LedgerWorkspace, id: string, attachments: LedgerAttachmentDraft[],
+  date: Date = new Date(2027, 2, 20, 12, 30), voucherNumber?: string): ExpenseCommand {
   const amount = Money.parse('26.00', workspace.currency);
   return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-0',
     gross: amount, discount: Money.parse('0', workspace.currency), bookPaid: amount,
     includeInAssets: false, includeInBudget: true, note: '附件闭环',
-    attachments: attachments, occurredAtMs: date.getTime(), localDate: '2027-03-20',
+    attachments: attachments, occurredAtMs: date.getTime(), voucherNumber: voucherNumber,
+    localDate: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, offsetMinutes: -date.getTimezoneOffset() };
+}
+
+function pdfFixture(): string {
+  const stream = 'q 1 0 0 rg 12 12 120 40 re f Q\n';
+  const objects: string[] = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 144 84] /Resources << >> /Contents 4 0 R >>',
+    '<< /Length ' + stream.length + ' >>\nstream\n' + stream + 'endstream'
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets: string[] = [];
+  for (let i = 0; i < objects.length; i++) {
+    offsets.push(String(pdf.length).padStart(10, '0') + ' 00000 n \n');
+    pdf += (i + 1).toString() + ' 0 obj\n' + objects[i] + '\nendobj\n';
+  }
+  return pdf + 'xref\n0 5\n0000000000 65535 f \n' + offsets.join('') +
+    'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n' + pdf.length + '\n%%EOF\n';
 }
 
 export default function attachmentsTest() {
   describe('Attachments', () => {
+    it('renders_pdf_thumbnail_in_both_themes_and_opens_native_preview', 0, async () => {
+      const host = await testContext();
+      const name = AppStorage.get<string>('ledgerDatabaseName') || '';
+      if (!name.startsWith('xiaoqiao_app_test_ui_')) { throw new Error('MISSING_TEST_LEDGER'); }
+      const id = 'pdf-followup-entry';
+      const source = host.cacheDir + '/pdf-followup-' + util.generateRandomUUID() + '.pdf';
+      const driver = Driver.create();
+      let resourcePath = '';
+      let saved = false;
+      const app = host.getApplicationContext();
+      const workspace = await LedgerWorkspace.open(host, name);
+      try {
+        await BackupFiles.write(source, new util.TextEncoder().encodeInto(pdfFixture()).buffer as ArrayBuffer);
+        const attachment = await workspace.savePdfAttachment(source);
+        resourcePath = workspace.backup.resources.root + '/' + attachment.relativePath;
+        const now = new Date();
+        const fixtureDate = new Date(now.getFullYear(), now.getMonth() - 1, 15, 12);
+        await workspace.saveExpense(expense(workspace, id, [attachment], fixtureDate, 'XQ-PDF-E2E'));
+        saved = true;
+        const detail = await workspace.entryDetail(id);
+        const detailTile = 'entry-attachment-' + detail.attachments?.[0].id;
+        await (await driver.waitForComponent(ON.id('ledger-tab-0'), 5000)).click();
+        await (await driver.waitForComponent(ON.id('ledger-month-selector'), 10000)).click();
+        if (fixtureDate.getFullYear() < now.getFullYear()) {
+          await (await driver.waitForComponent(ON.text('上一周期'), 5000)).click();
+        }
+        await (await driver.waitForComponent(ON.text((fixtureDate.getMonth() + 1).toString() + '月'), 5000)).click();
+        const tileId = 'ledger-thumbnail-' + id + '-' + attachment.sha256;
+        for (const mode of [ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT, ConfigurationConstant.ColorMode.COLOR_MODE_DARK]) {
+          app.setColorMode(mode);
+          const tile = await driver.waitForComponent(ON.id(tileId), 5000);
+          const bounds = await tile.getBounds();
+          expect(bounds.right - bounds.left).assertEqual(bounds.bottom - bounds.top);
+          expect(await driver.findComponent(ON.type('Image').within(ON.id(tileId))) !== null).assertTrue();
+          await driver.delayMs(500);
+          const theme = mode === ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT ? 'light' : 'dark';
+          expect(await driver.screenCap(host.filesDir + '/xiaoqiao-pdf-followup-' + theme + '.png')).assertTrue();
+        }
+        await (await driver.waitForComponent(ON.id(id), 5000)).click();
+        const scroll = await driver.waitForComponent(ON.id('entry-detail-scroll'), 5000);
+        const tile = await scroll.scrollSearch(ON.id(detailTile));
+        expect(tile !== null).assertTrue();
+        await tile.click();
+        await driver.delayMs(1500);
+        expect(await driver.screenCap(host.filesDir + '/xiaoqiao-pdf-followup-preview.png')).assertTrue();
+        const title = await driver.waitForComponent(ON.text('XQ-PDF-E2E · PDF 凭证.pdf'), 5000);
+        expect(title !== null).assertTrue();
+        await driver.pressBack();
+      } finally {
+        app.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
+        await BackupFiles.remove(source);
+        if (saved) { await workspace.deleteEntry(id); }
+        if (resourcePath.length > 0) { await BackupFiles.remove(resourcePath); }
+      }
+    });
+
     it('stores_links_previews_exports_and_updates_transaction_images', 0, async () => {
       const host = await testContext();
       const name = 'xiaoqiao_app_test_attachments_' + util.generateRandomUUID() + '.db';

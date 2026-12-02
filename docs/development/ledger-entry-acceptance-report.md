@@ -81,7 +81,7 @@
 | RECURRENCE-01 | 每月 31 日跨 1–3 月（平/闰年） | 1/31、2 月末、3/31 | 通过（2026-01-31→02-28→03-31；2028 闰年 02-29） | **通过** | test_recurrence01_monthly_day31_collapses_to_month_end |
 | RECURRENCE-02 | 每年 2/29；周规则遇时区变化 | 平年落月末；周位置不重排 | 数据层通过；设备时区切换已实测（LA↔上海往返零重排） | **通过**（设备） | test_recurrence02_yearly_feb29…；test_weekly_reference_steps；设备段见「2026-12-02 RECURRENCE-02/03 设备轮记录」 |
 | RECURRENCE-03 | 重复打开/切账本/杀进程 | 同期唯一一笔；失败期可重试可解释 | 幂等与失败保留通过；杀进程已实测（3 轮 force-stop 冷启动零重复） | **通过**（设备） | test_occurrence_idempotent_per_planned_date；test_failed_occurrence_kept_when_transaction_deleted；设备段见「2026-12-02 RECURRENCE-02/03 设备轮记录」 |
-| RECURRENCE-04 | 跳过一期、改一期日期、改金额 | 跳过无账目；单期变更不重复；生效段变化 | 通过 | **通过** | test_occurrence_status_flows、test_occurrence_delete_only_pending、test_occurrence_identity_locked |
+| RECURRENCE-04 | 跳过一期、改一期日期、改金额 | 跳过无账目；单期变更不重复；生效段变化 | 跳期和单期调整已有验证；指定期次起替换规则模板尚未实现 | **部分通过** | test_occurrence_status_flows、test_occurrence_delete_only_pending、test_occurrence_identity_locked；见独立复验记录 |
 | RECURRENCE-05 | 无账户支出/转账/外币模板 | 各类型原写入规则；缺价待处理不写半腿 | 通过 | **通过** | test_rule_transfer_requires_both_accounts、test_rule_same_currency_book_mismatch、test_rule_source_transaction_guard |
 | RECURRENCE-06 | 归档账户/分类、暂停、归档账本 | 期次暂停/待处理，不写不完整账目 | 通过 | **通过** | test_occurrence_requires_live_rule_and_account、test_rule_requires_live_book |
 | RECURRENCE-07 | 恢复含各状态期次的备份 | 已处理不重复，待处理可继续 | 幂等数据层通过；备份恢复未执行 | 未执行 | 幂等见 RECURRENCE-03 证据；恢复需设备 |
@@ -100,16 +100,16 @@
 | INST-07 | 双账本共用卡，A 账本还款分给 B 计划 | 跨账本分配拒绝；同账户他账本历史可读 | 通过 | **通过** | test_inst05_cross_book_allocation_rejected |
 | INST-08 | 旧库恢复无分期；带计划备份恢复 | 旧口径不变；累计/待还与恢复前一致 | 备份恢复未执行 | 未执行 | — |
 
-### E2E 端到端（全部依赖设备，未执行）
+### E2E 端到端验收
 
 | 编号 | 操作（摘要） | 状态 | 已有主机侧组件证据 |
 | --- | --- | --- | --- |
 | E2E-01 | 双账本共用信用卡：A 分期 ¥6,000、B 消费 ¥180 并核对 | **通过**（设备） | A 侧分期 ¥6,000 于分期专项轮设备实测；B 侧旅行账本 ¥180 消费入共享信用卡、账户明细长按核对（Sheet 显示旅行账本、标记已核对），account_reconciliations 新增 book=旅行账本 行（reconciled_amount_minor=18000、status=reconciled），与 A 侧 book-default 行并存互不干扰——对账 B 侧设备轮 |
 | E2E-02 | 聚餐拆分类+分摊，次月退款，再收还款 | **通过**（设备，问题 15 已修复）：¥240 餐饮拆分（个护¥140+生活¥100）创建入库；编辑补分摊（我/小王/小李 各¥80）经问题 13 修复后设备通过（DB 分配矩阵闭合、FK 0）；次月退款 ¥60（到账 2027-01-02，问题 14 修复后预填 成员 20/20/20、行 35/25）+ 三人各收还款 ¥60（命中 pending 边界 6000==6000）设备通过；ShareManagePage 已结清 3/3、历史三笔收到归还记录；结算保存后详情页不即时刷新列为问题 15（后修复并设备复验：撤销/记收款均即时刷新，revision bump 落库验证 5→7） | test_shr05_combined_split_share_and_refund_layers；test_issue13_wal_reader_snapshot_regression；tools/verify-recovery-reflow.mjs；tools/verify-settlement-revision-refresh.mjs |
-| E2E-03 | 房租设周期、跳期、跨月改租、备份恢复 | **通过**（设备，除备份恢复段前已验）：¥1,500 房租 a9dff028 手工创建；设周期（每月 1 日、按次数结束 12 期，updateRecurringRule 路径）→ 规则 1365591f；11-01 期次跳过（skipped）、12-01 期次自动过账 8aa4895a，与手工账目并存无重复；备份恢复段见备份/恢复轮二记录 | verify_recurring.py 幂等/跳过/生效段全通过；备份恢复段设备实测：恢复含周期规则（weekly anchor）+已过账期次的备份后与备份源逐指标一致（见轮二记录） |
+| E2E-03 | 房租设周期、跳期、跨月改租、备份恢复 | **部分通过**（设备）：建规则、跳期、次月自动入账已执行；周期备份恢复另有设备证据。指定期次起改租尚未实现。 | 房租 ¥1,500，每月 1 日，共 12 期。11 月期次标记跳过、12 月自动入账且无重复。备份恢复验证了周期规则和已过账期次保留。见设备轮记录与独立复验。 |
 | E2E-04 | 旧编号+行号混合，加 PDF 与对账后恢复备份 | **通过**（设备全链路，见 E2E-04 设备轮记录） | 来源 text、附件双关联、对账独立性均通过；设备全链路：CSV 混合来源行（source_record_id `0000238700`/`5`）→ 凭证 PDF 附件 → 单笔核对 → 保存本地备份 → 选择恢复，恢复后 DB 与恢复前基线 `.dump` 逐字节一致，附件文件回写沙箱、恢复前副本保留、stage/candidate 清理 |
 | E2E-05 | 查看已归档分类历史；删除目标账本 | **通过**（设备） | 主机：test_spl06…（v_historical_categories 历史读、本轮新增行引用阻断回归 test_spl06_line_reference_blocks_category_deletion）、verify_book_deletion.py（附件共享保留/唯一清理）；设备：删「服饰」被支出明细引用预查阻断（问题 17 修复，catmgmt_43 提示、分类保留，提示自动滚入视口＝问题 18 修复）；旅行账本 5ad2b89e 归档→彻底删除，级联清理 0 残留、用户手动账目完好、FK 0——见 E2E-05 设备轮记录 |
-| E2E-06 | 双页面并发编辑父账目与回款/还款 | **通过**（设备·锁定拒绝路径，问题 16 已修复并复验）：改金额 ¥240→¥300 保存先被 `transaction_publish` 触发器 EXPENSE_LINE_SUM_MISMATCH 守卫确定性拦截并完整回滚（member locks/source locked/seal 于 DB 层全部生效），修复后前置校验直接提示「已有退款或结算记录，金额不能修改」；恢复原金额保存成功无数据变化；真双页面并发（TRANSACTION_CHANGED/revision 乐观锁）单设备 UI 无法双开编辑器未设备复现，由 `changed!==1` SQL 守卫保障 | 拒绝后拉库全量核对无残留写入；复现、根因与修复见 E2E-06 设备轮记录及问题清单 16 |
+| E2E-06 | 双页面并发编辑父账目与回款/还款 | **部分通过**（设备·锁定拒绝路径，问题 16 已修复并复验）：改金额 ¥240→¥300 保存先被 `transaction_publish` 触发器 EXPENSE_LINE_SUM_MISMATCH 守卫确定性拦截并完整回滚（member locks/source locked/seal 于 DB 层全部生效），修复后前置校验直接提示「已有退款或结算记录，金额不能修改」；恢复原金额保存成功无数据变化；真双页面并发（TRANSACTION_CHANGED/revision 乐观锁）单设备 UI 无法双开编辑器未设备复现，由 `changed!==1` SQL 守卫保障 | 拒绝后拉库全量核对无残留写入；复现、根因与修复见 E2E-06 设备轮记录及问题清单 16 |
 | E2E-07 | 升级+备份恢复；隔离库模拟迁移/附件失败 | 未执行 | 迁移回滚：test_additive_migration_keeps_balances_and_rolls_back 等；设备失败注入未执行 |
 
 **统计：通过 50 / 部分通过 0 / 未执行 3 / 失败 0 / 未实现 0。**
@@ -305,3 +305,31 @@
 - RECURRENCE-02 时区切换段设备通过：设置（com.huawei.hmos.settings/MainAbility）→ 系统 → 日期和时间 → 关闭「自动设置」→ 时区 中国标准时间 → 洛杉矶（美国）GMT-08:00（设备本地时间 12-02 11:0x → 12-01 19:0x，跨日回拨）→ 冷启动 2 轮（每轮 force-stop 后拉库对比）：3 规则/3 期次/18 交易与基线逐项一致，期次 scheduled_local_date 不变（2026-11-01/2026-12-01/2026-12-01）、无新增期次或交易、dupes=0；切回上海（中国）并恢复「自动设置」→ 终验轮冷启动后同样全部一致，PRAGMA integrity_check ok、foreign_key_check 干净。周/月位置不重排、规则时区（America/Chicago）独立于设备时区的断言全程成立。
 - 工具链观察（非缺陷）：`kill <pid>` 对应用进程 Operation not permitted，force-stop 用 `aa force-stop <bundle>`；设置应用 ability 须用全限定名 `com.huawei.hmos.settings.MainAbility`（短名 MainAbility 静默失败留在桌面）；时区选择器右侧 A-Z 索引跳转后仍需多次滚动定位条目（洛杉矶在 L 段中部、上海在 S 段中部）；设备 DB 拉取必须连 -wal/-shm 三件套（同 E2E-05 轮教训）。
 - 待续：E2E-07（需旧版本构建）未执行；提交策略待用户决定（单大提交/按功能拆分）。
+
+
+## 2026-12-02 中断待办对照
+
+本节对照待办截图、后续设备轮记录和已提交代码。截图的完成计数对应中断的执行轮次。以下状态采用各轮已经记录的证据。
+
+| 待办 | 实际状态 |
+| --- | --- |
+| E2E-03 房租周期 | 建规则、跳期、次月入账已有设备记录。周期数据恢复在单独的备份轮验证。指定某期开始采用新租金尚未实现。 |
+| E2E-02 拆分类、分摊、次月退款、收还款 | 原链路已有设备通过记录。提交 `df9df67` 更新退款归属及跨币种分配后，主机专项通过，当前版本的退款至结算 UI 链路待复验。 |
+| E2E-04 混合单号、PDF、对账、备份恢复 | 原链路已有设备记录。提交 `cef2093` 的 PDF 缩略图更新已做静态预览和主机检查，系统预览与备份恢复沿用此前的设备证据。 |
+| E2E-06 父账目锁定编辑 | 截图所列的锁定拒绝路径已有设备通过记录。验收计划另要求双页面并发，仍待验证。 |
+| E2E-05 归档分类、删除目标账本 | 历史分类可读取有主机证据。分类删除保护和归档账本的彻底删除有设备记录。 |
+| 报告、清理、提交 | 已有报告，验收临时产物已移出工作区，账目扩展随 `df9df67` 本地提交。本节核对报告口径，未重复执行删除账本或恢复设备数据库。 |
+
+本轮复跑退款、验收修复、锁定编辑三个主机脚本，均通过。周期 SQLite 测试 41 项和账本删除 SQLite 测试 10 项均通过。本轮未运行原生构建或模拟器。
+
+## 2026-12-02 最新版模拟器复验
+
+基于 `cef2093` 构建主应用和测试包，使用独立测试账本。未操作用户账本、恢复设备数据库或删除设备上的现有账本。
+
+| 验收项 | 本轮结果 |
+| --- | --- |
+| E2E-02 退款与分摊 | 用工作区 API 创建上个月 ¥240 的拆分类与三人分摊支出，从账目详情经 UI 记录本月 ¥60 退款及一名成员归还 ¥60。核对分类退款 ¥35/¥25，成员各冲减 ¥20，已结算成员待收归零。独立的仓库用例另外验证个人统计、预算冲减、两名成员结算和账户余额。 |
+| E2E-04 PDF 显示与预览 | 首页附件磁贴在浅色、深色均显示 PDF 图标。点击详情中的附件后，系统预览显示测试文件的实际页面。 |
+| E2E-06 旧表单冲突 | 模拟两个先后取得的编辑版本。退款和结算保存后，旧版本的换账户编辑均返回 `TRANSACTION_CHANGED`。验证原金额、账户、备注、退款和结算均保留。双页面物理并开仍未执行。 |
+
+主机数据库测试 306 项全部通过，退款、锁定编辑和账目验收专项通过。周期规则「从指定期次起改租」仍待实现。
