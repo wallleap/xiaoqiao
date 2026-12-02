@@ -1,9 +1,16 @@
+import { pasteboard } from '@kit.BasicServicesKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { filePreview } from '@kit.PreviewKit';
+import { fileUri } from '@kit.CoreFileKit';
+import { Diag } from '../data/Diag';
+import { BackupFiles } from '../data/backup/BackupFiles';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { AccountAvatar } from './AccountAvatar';
 import { AccountProfile } from '../domain/model/AccountProfile';
 import { currencyUnit } from '../core/money/Currencies';
 import { ExpenseRecoveryController, ExpenseRecoveryPanel, RecoveryMenuAction } from './ExpenseRecoveryPanel';
+import { ExpenseSharePanel } from './ExpenseSharePanel';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerAccount } from '../domain/model/LedgerSnapshot';
 import { EntryLocationMap } from './EntryLocationMap';
@@ -11,12 +18,16 @@ import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, Sc
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { ApiInfo } from '../utils/ApiInfo';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
-import { EntryDetail } from '../domain/model/EntryDetail';
+import { voucherTypeResource } from '../domain/model/ExpenseRecord';
+import { EntryDetail, EntryImportSource } from '../domain/model/EntryDetail';
+import { RecurringOccurrenceView } from '../domain/model/RecurringEntry';
+import { InstallmentPlanView } from '../domain/model/InstallmentPlan';
+import { ExpenseLineView } from '../domain/model/ExpenseLine';
 import { TagChoice } from '../domain/model/LedgerSnapshot';
 import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
-import { LedgerAttachment, MAX_LEDGER_ATTACHMENTS } from '../domain/model/LedgerAttachment';
+import { LedgerAttachment, MAX_LEDGER_ATTACHMENTS, attachmentSizeLabel } from '../domain/model/LedgerAttachment';
 import { I18nText } from '../utils/I18nText';
 import { AttachmentAddButton } from './AttachmentAddButton';
 
@@ -24,10 +35,13 @@ import { AttachmentAddButton } from './AttachmentAddButton';
 export struct EntryDetailPage {
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
-  @Prop entry: EntryDetail | undefined = undefined;
+  @Prop @Watch('entryChanged') entry: EntryDetail | undefined = undefined;
+  @Prop @Watch('entryChanged') refreshToken: number = 0;
   @Prop loading: boolean = false;
   @Prop error: string = '';
   @Prop busy: boolean = false;
+  @Prop crossBook: boolean = false;
+  @Prop canSwitchBook: boolean = false;
   @Prop attachmentBusy: boolean = false;
   @Prop menuMaterial: SystemUiMaterial | undefined = undefined;
   @Prop attachmentError: string = '';
@@ -37,16 +51,91 @@ export struct EntryDetailPage {
   onRecoveryChanged: () => Promise<void> = async () => {};
   onClose: () => void = () => {};
   onEdit: () => void = () => {};
+  onSwitchBook: () => void = () => {};
   onAddImages: () => void = () => {};
   onDelete: () => void = () => {};
   onRetry: () => void = () => {};
+  onSetRecurring: () => void = () => {};
+  onOpenRecurringRule: (ruleId: string) => void = () => {};
+  onAddInstallment: () => void = () => {};
+  onOpenInstallmentPlan: (planId: string) => void = () => {};
   private readonly recoveryController: ExpenseRecoveryController = new ExpenseRecoveryController();
   @State private recoveryWorking: boolean = false;
+  @State private shareWorking: boolean = false;
+  @State private recurringSource: RecurringOccurrenceView | undefined = undefined;
+  private sourceRequest: number = 0;
+  @State private installmentPlans: InstallmentPlanView[] = [];
+  private installmentRequest: number = 0;
   @State private showAttachmentPreview: boolean = false;
   @State private previewAttachment: LedgerAttachment | undefined = undefined;
   @State private failedAttachmentPaths: string[] = [];
   @State private previewFailed: boolean = false;
+  @State private pdfError: string = '';
+  private pdfOpening: boolean = false;
   private readonly scroller: Scroller = new Scroller();
+
+  /** 拆分类明细：仅支出且存在显式明细行（隐式单行 id 为空串）时展示。 */
+  aboutToAppear(): void { this.loadRecurringSource(); this.loadInstallmentPlans(); }
+
+  private entryChanged(): void { this.loadRecurringSource(); this.loadInstallmentPlans(); }
+
+  /** 已生成账目的期次来源（无则为普通账目）；供详情展示与「设为周期」互斥。 */
+  private async loadRecurringSource(): Promise<void> {
+    const workspace = this.workspace;
+    const entry = this.entry;
+    const request = ++this.sourceRequest;
+    if (workspace === undefined || entry === undefined) {
+      this.recurringSource = undefined; return;
+    }
+    try {
+      const source = await workspace.recurringSourceForTransaction(entry.id);
+      // 保留期次行（含已删规则）：用于门控「设为周期」；是否展示「来自周期」链接由渲染层按 ruleDeleted 判断。
+      if (request === this.sourceRequest) { this.recurringSource = source === null ? undefined : source; }
+    } catch (error) {
+      Diag.error('EntryDetailPage.loadRecurringSource', error as Error);
+      if (request === this.sourceRequest) { this.recurringSource = undefined; }
+    }
+  }
+
+  /** 由已保存账目创建周期规则的入口条件：可编辑、支持类型且未被周期生成。 */
+  private canSetRecurring(): boolean {
+    const entry = this.entry;
+    return !this.loading && !this.busy && !this.recoveryWorking && !this.shareWorking && this.error.length === 0 &&
+      this.workspace !== undefined && entry !== undefined && entry.canEdit &&
+      (entry.kind === 'expense' || entry.kind === 'income' || entry.kind === 'transfer') &&
+      this.recurringSource === undefined;
+  }
+
+  /** 本账目已生成的分期计划；供 footer 入口展示。 */
+  private async loadInstallmentPlans(): Promise<void> {
+    const workspace = this.workspace;
+    const entry = this.entry;
+    const request = ++this.installmentRequest;
+    if (workspace === undefined || entry === undefined) {
+      this.installmentPlans = []; return;
+    }
+    try {
+      const plans = await workspace.installmentPlansForTransaction(entry.id);
+      if (request === this.installmentRequest) { this.installmentPlans = plans; }
+    } catch (error) {
+      Diag.error('EntryDetailPage.loadInstallmentPlans', error as Error);
+      if (request === this.installmentRequest) { this.installmentPlans = []; }
+    }
+  }
+
+  /** 由信用卡支出生成分期的入口条件：可编辑、信用账户入账且按余额入账。 */
+  private canAddInstallment(): boolean {
+    const entry = this.entry;
+    return !this.loading && !this.busy && !this.recoveryWorking && !this.shareWorking && this.error.length === 0 &&
+      this.workspace !== undefined && entry !== undefined && entry.canEdit &&
+      entry.kind === 'expense' && entry.accountKind === 'liability' && entry.balanceMode === 'apply';
+  }
+
+  private explicitLines(): ExpenseLineView[] {
+    const entry = this.entry;
+    if (entry === undefined || entry.kind !== 'expense') { return []; }
+    return (entry.expenseLines || []).filter((line: ExpenseLineView) => line.id.length > 0);
+  }
 
   private amount(minor: string): string {
     const entry = this.entry;
@@ -85,7 +174,7 @@ export struct EntryDetailPage {
 
   private canManageRecovery(): boolean {
     const entry = this.entry;
-    return !this.loading && !this.busy && !this.recoveryWorking && this.error.length === 0 &&
+    return !this.loading && !this.busy && !this.recoveryWorking && !this.shareWorking && this.error.length === 0 &&
       this.workspace !== undefined && entry !== undefined && entry.kind === 'expense' && entry.canEdit;
   }
 
@@ -111,6 +200,10 @@ export struct EntryDetailPage {
   @Builder
   private moreMenu() {
     Menu() {
+      MenuItem({ content: $r('app.string.recurring_menu_set') }).enabled(this.canSetRecurring())
+        .onClick(() => { this.onSetRecurring(); }).id('entry-detail-menu-recurring')
+      MenuItem({ content: $r('app.string.installment_menu_add') }).enabled(this.canAddInstallment())
+        .onClick(() => { this.onAddInstallment(); }).id('entry-detail-menu-installment')
       if (this.recoveryRemaining() <= BigInt(0)) { MenuItem({ content: $r('app.string.detail_1') }).enabled(false) }
       MenuItem({ content: $r('app.string.detail_2') }).enabled(this.canManageRecovery() && this.recoveryRemaining() > BigInt(0))
         .onClick(() => { this.requestRecovery('reimbursement'); }).id('entry-detail-menu-reimbursement')
@@ -128,7 +221,7 @@ export struct EntryDetailPage {
       Button({ type: ButtonType.Circle }) {
         Image($r('app.media.lucide_ellipsis1')).width(24).height(24).fillColor($r('app.color.xq_icon_primary')).draggable(false)
       }.width(44).height(44).padding(10).backgroundColor(Color.Transparent)
-        .enabled(this.canManageRecovery()).accessibilityText($r('app.string.detail_6')).id('entry-detail-more')
+        .enabled(this.canManageRecovery() || this.canSetRecurring()).accessibilityText($r('app.string.detail_6')).id('entry-detail-more')
         .bindMenu(this.moreMenu, this.moreMenuOptions())
     }.width('100%').justifyContent(FlexAlign.End).padding({ right: 16 }).hitTestBehavior(HitTestMode.Transparent)
   }
@@ -203,7 +296,13 @@ export struct EntryDetailPage {
       Row({ space: 8 }) {
         ForEach(this.entry?.attachments || [], (attachment: LedgerAttachment) => {
           Stack() {
-            if (this.failedAttachmentPaths.includes(attachment.filePath)) {
+            if (attachment.mimeType === 'application/pdf') {
+              Column({ space: 4 }) {
+                Image($r('app.media.lucide_file_text1')).width(26).height(26).draggable(false)
+                  .fillColor($r('app.color.xq_icon_secondary'))
+                Text(attachmentSizeLabel(attachment.bytes)).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary'))
+              }.width('100%').height('100%').justifyContent(FlexAlign.Center)
+            } else if (this.failedAttachmentPaths.includes(attachment.filePath)) {
               Text($r('app.string.detail_12')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
             } else {
               Image('file://' + attachment.filePath).width('100%').height('100%').objectFit(ImageFit.Cover).draggable(false)
@@ -213,6 +312,7 @@ export struct EntryDetailPage {
             .backgroundColor($r('app.color.xq_app_surface_page'))
             .id('entry-attachment-' + attachment.id)
             .onClick(() => {
+              if (attachment.mimeType === 'application/pdf') { this.openPdfAttachment(attachment); return; }
               this.previewFailed = false;
               this.previewAttachment = attachment;
               this.showAttachmentPreview = true;
@@ -228,6 +328,83 @@ export struct EntryDetailPage {
       .edgeEffect(EdgeEffect.Spring).id('entry-detail-attachments')
   }
 
+  /** 系统 PDF 预览可能从 URI 取标题，使用缓存副本展示可读文件名。 */
+  private async openPdfAttachment(attachment: LedgerAttachment): Promise<void> {
+    if (this.pdfOpening) { return; }
+    this.pdfOpening = true;
+    this.pdfError = '';
+    let directory = '';
+    try {
+      const context = this.getUIContext().getHostContext();
+      if (context === undefined) { throw new Error('PREVIEW_CONTEXT'); }
+      const title = I18nText.get($r('app.string.attachment_pdf_title'));
+      const voucher = (this.entry?.voucherNumber || '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, ' ').trim();
+      const suffix = Array.from(voucher).slice(0, 40).join('');
+      const fileName = (suffix.length > 0 ? suffix + ' · ' + title : title) + '.pdf';
+      directory = context.cacheDir + '/xiaoqiao-pdf-preview';
+      await BackupFiles.remove(directory);
+      await BackupFiles.mkdir(directory);
+      const previewPath = directory + '/' + fileName;
+      await BackupFiles.copy(attachment.filePath, previewPath);
+      const uri = fileUri.getUriFromPath(previewPath);
+      if (!await filePreview.canPreview(context, uri)) { throw new Error('PREVIEW_UNSUPPORTED'); }
+      await filePreview.openPreview(context, { title: fileName, uri: uri, mimeType: 'application/pdf' });
+    } catch (error) {
+      Diag.error('EntryDetailPage.openPdfAttachment', error as Error);
+      this.pdfError = I18nText.get($r('app.string.attachment_pdf_open_failed'));
+      try { if (directory.length > 0) { await BackupFiles.remove(directory); } }
+      catch (cleanupError) { Diag.error('EntryDetailPage.openPdfAttachment.cleanup', cleanupError as Error); }
+    } finally { this.pdfOpening = false; }
+  }
+
+  @Builder
+  private recurringSourceSection() {
+    if (this.recurringSource !== undefined && !this.recurringSource.ruleDeleted) {
+      Row({ space: 6 }) {
+        Image($r('app.media.lucide_calendar_sync1')).width(14).height(14).draggable(false)
+          .fillColor($r('app.color.xq_icon_secondary'))
+        Text(I18nText.format($r('app.string.recurring_source_text'), this.recurringSource.ruleName,
+          this.recurringSource.scheduledLocalDate))
+          .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+          .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+        Image($r('app.media.lucide_chevron_right1')).width(14).height(14).draggable(false)
+          .fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0)
+      }.width('100%').constraintSize({ minHeight: 36 }).alignItems(VerticalAlign.Center)
+        .id('entry-detail-recurring-source')
+        .onClick(() => {
+          const source = this.recurringSource;
+          if (source !== undefined) { this.onOpenRecurringRule(source.ruleId); }
+        })
+    }
+  }
+
+  /** 分期计划：由本账目生成的计划入口；点击进入计划详情。 */
+  @Builder
+  private installmentSection() {
+    if (this.installmentPlans.length > 0) {
+      Column({ space: 4 }) {
+        Text($r('app.string.installment_entry_section')).fontSize('14fp')
+          .fontColor($r('app.color.xq_font_secondary')).width('100%')
+        ForEach(this.installmentPlans, (plan: InstallmentPlanView) => {
+          Row({ space: 6 }) {
+            Image($r('app.media.lucide_credit_card1')).width(14).height(14).draggable(false)
+              .fillColor($r('app.color.xq_icon_secondary'))
+            Text(I18nText.format($r('app.string.installment_entry_summary_fmt'),
+              this.amount(plan.remainingMinor), plan.paidPeriodCount, plan.periodCount))
+              .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+              .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+            Image($r('app.media.lucide_chevron_right1')).width(14).height(14).draggable(false)
+              .fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0)
+          }.width('100%').constraintSize({ minHeight: 36 }).alignItems(VerticalAlign.Center)
+            .id('entry-detail-installment-' + plan.id)
+            .accessibilityText(I18nText.format($r('app.string.installment_entry_summary_fmt'),
+              this.amount(plan.remainingMinor), plan.paidPeriodCount, plan.periodCount))
+            .onClick(() => { this.onOpenInstallmentPlan(plan.id); })
+        }, (plan: InstallmentPlanView) => plan.id + ':' + plan.planState + ':' + plan.revision)
+      }.width('100%').alignItems(HorizontalAlign.Start).id('entry-detail-installment-section')
+    }
+  }
+
   @Builder
   private noteSection() {
     if (this.entry !== undefined) {
@@ -237,8 +414,66 @@ export struct EntryDetailPage {
         if (this.attachmentError.length > 0) {
           Text(this.attachmentError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
         }
+        if (this.pdfError.length > 0) {
+          Text(this.pdfError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+        }
       }.width('100%').alignItems(HorizontalAlign.Start)
         .id('entry-detail-note-section')
+    }
+  }
+
+  /** 原始单号能证明是真实外部编号时才提供复制；行号与文件名仅作定位提示。 */
+  private async copySourceId(source: EntryImportSource): Promise<void> {
+    try {
+      await pasteboard.getSystemPasteboard()
+        .setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, source.sourceId));
+      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.detail_51') });
+    } catch (error) {
+      const err = error as BusinessError;
+      Diag.error('EntryDetailPage.copySourceId', err);
+    }
+  }
+
+  @Builder
+  private importSourceSection() {
+    if (this.entry !== undefined && this.entry.imported && this.entry.importDetail !== undefined) {
+      Column({ space: 0 }) {
+        Row({ space: 6 }) {
+          Image($r('app.media.lucide_file_spreadsheet1')).width(14).height(14).draggable(false)
+            .fillColor($r('app.color.xq_icon_secondary'))
+          Text($r('app.string.detail_45')).fontSize('13fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_secondary'))
+        }.width('100%').padding({ top: 9, bottom: 3 })
+        this.field(I18nText.get($r('app.string.detail_46')),
+          this.importSourceName(this.entry.importDetail.provider), $r('app.color.xq_font_primary'))
+        if (this.entry.importDetail.sourceId.length > 0) {
+          Row({ space: 16 }) {
+            Text($r('app.string.detail_47')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+            Blank()
+            Text(this.entry.importDetail.sourceId).fontSize('14fp')
+              .fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.End)
+              .constraintSize({ maxWidth: '58%' }).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              .id('entry-detail-source-id')
+            Button({ type: ButtonType.Normal }) {
+              Image($r('app.media.lucide_copy1')).width(14).height(14).draggable(false)
+                .fillColor($r('app.color.xq_font_emphasize'))
+            }.width(30).height(30).padding(0).borderRadius(8)
+              .backgroundColor($r('app.color.xq_app_surface_page'))
+              .accessibilityText(I18nText.get($r('app.string.detail_50')) + ' ' + I18nText.get($r('app.string.detail_47')))
+              .id('entry-detail-source-copy')
+              .onClick(() => {
+                const detail = this.entry?.importDetail;
+                if (detail !== undefined) { this.copySourceId(detail); }
+              })
+          }.width('100%').padding({ top: 9, bottom: 9 })
+        }
+        this.field(I18nText.get($r('app.string.detail_48')),
+          this.entry.importDetail.fileName + (this.entry.importDetail.sheetName.length > 0 ?
+            ' · ' + this.entry.importDetail.sheetName : ''))
+        if (this.entry.importDetail.rowNumber > 0) {
+          this.field(I18nText.get($r('app.string.detail_49')), String(this.entry.importDetail.rowNumber))
+        }
+      }.width('100%').id('entry-detail-import-source')
     }
   }
 
@@ -249,6 +484,18 @@ export struct EntryDetailPage {
         ExpenseRecoveryPanel({ entry: item, workspace: this.workspace, accounts: this.accounts,
           onChanged: this.onRecoveryChanged, controller: this.recoveryController,
           onBusyChange: (busy: boolean) => { this.recoveryWorking = busy; } })
+      }, (item: EntryDetail) => item.id + ':' + item.revision)
+    }
+  }
+
+  @Builder
+  private sharePanel() {
+    if (this.entry !== undefined && this.entry.kind === 'expense') {
+      ForEach([this.entry], (item: EntryDetail) => {
+        ExpenseSharePanel({ entry: item, workspace: this.workspace, accounts: this.accounts,
+          sheetMaterial: this.menuMaterial,
+          onChanged: this.onRecoveryChanged,
+          onBusyChange: (busy: boolean) => { this.shareWorking = busy; } })
       }, (item: EntryDetail) => item.id + ':' + item.revision)
     }
   }
@@ -291,6 +538,38 @@ export struct EntryDetailPage {
           scrollEffectOpts: { enableScrollEffect: false, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
         }
       })
+  }
+
+  @Builder
+  private splitDetailSection() {
+    if (this.explicitLines().length > 0) {
+      Column({ space: 6 }) {
+        Text($r('app.string.split_detail_title')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        ForEach(this.explicitLines(), (line: ExpenseLineView) => {
+          Column({ space: 2 }) {
+            Row({ space: 8 }) {
+              Text(line.categoryName).fontSize('13fp').fontColor($r('app.color.xq_font_primary'))
+                .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text((this.entry?.currencySymbol || '') + this.amount(line.amountMinor))
+                .fontSize('13fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
+            }.width('100%')
+            if (line.note.length > 0) {
+              Text(line.note).fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            }
+            if (BigInt(line.refundedMinor) > BigInt(0)) {
+              Row({ space: 8 }) {
+                Text(I18nText.get($r('app.string.split_line_refunded')) + ' ' + (this.entry?.currencySymbol || '') + this.amount(line.refundedMinor))
+                  .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+                Text(I18nText.get($r('app.string.split_line_net')) + ' ' + (this.entry?.currencySymbol || '') +
+                  this.amount((BigInt(line.amountMinor) - BigInt(line.refundedMinor)).toString()))
+                  .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+              }.width('100%')
+            }
+          }.width('100%')
+        }, (line: ExpenseLineView) => line.id)
+      }.width('100%').padding({ top: 6, bottom: 2 }).alignItems(HorizontalAlign.Start)
+        .id('entry-detail-split-lines')
+    }
   }
 
   @Builder
@@ -370,6 +649,7 @@ export struct EntryDetailPage {
           }
         } else {
           this.field(I18nText.get($r('app.string.catmgmt_2')), this.entry.categoryPath)
+          this.splitDetailSection()
           if (this.entry.spendingNatureName !== undefined && this.entry.spendingNatureName.length > 0) {
             this.field(I18nText.get($r('app.string.detail_31')), this.entry.spendingNatureName)
           }
@@ -391,6 +671,12 @@ export struct EntryDetailPage {
         }
         if ((this.entry.merchantName || '').length > 0) { this.field(I18nText.get($r('app.string.detail_35')), this.entry.merchantName || '') }
         if ((this.entry.addressText || '').length > 0) { this.field(I18nText.get($r('app.string.detail_36')), this.entry.addressText || '') }
+        if (this.entry.voucherType !== undefined && this.entry.voucherType !== 'unspecified') {
+          this.field(I18nText.get($r('app.string.voucher_2')), I18nText.get(voucherTypeResource(this.entry.voucherType)))
+        }
+        if ((this.entry.voucherNumber || '').length > 0) {
+          this.field(I18nText.get($r('app.string.voucher_3')), this.entry.voucherNumber || '', $r('app.color.xq_font_primary'))
+        }
         if (this.entry.location !== undefined) {
           ForEach([this.entry], (item: EntryDetail) => {
             EntryLocationMap({ location: item.location, merchantName: item.merchantName || '', addressText: item.addressText || '' })
@@ -398,8 +684,12 @@ export struct EntryDetailPage {
         }
         Divider().color($r('app.color.xq_comp_background_tertiary')).margin({ top: 8 })
         this.footerField(I18nText.get($r('app.string.detail_38')), this.dateText(), 'entry-detail-date')
+        this.recurringSourceSection()
+        this.installmentSection()
         this.noteSection()
         this.recoveryPanel()
+        this.sharePanel()
+        this.importSourceSection()
         // Page-colored cuts form the perforated paper edge without a bitmap asset.
         Row() {
           ForEach(Array.from({ length: 24 }, (_: number, index: number) => index), (index: number) => {
@@ -433,12 +723,24 @@ export struct EntryDetailPage {
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('entry-detail-scroll')
         if (!this.loading && this.error.length === 0 && this.entry !== undefined) {
           Row({ space: 12 }) {
-            Button($r('app.string.detail_41'), { type: ButtonType.Capsule }).height(48).layoutWeight(1)
-              .fontSize('16fp').fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
-              .enabled(!this.busy && !this.recoveryWorking && !this.entry.prepaidLinked).onClick(() => { this.onDelete(); }).id('entry-detail-delete')
-            Button($r('app.string.detail_42'), { type: ButtonType.Capsule }).height(48).layoutWeight(2)
-              .fontSize('16fp').fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-              .enabled(!this.busy && !this.recoveryWorking && this.entry.canEdit).onClick(() => { this.onEdit(); }).id('entry-detail-edit')
+            if (this.crossBook) {
+              if (this.canSwitchBook) {
+                Button($r('app.string.detail_switch_book'), { type: ButtonType.Capsule })
+                  .constraintSize({ minHeight: 48 }).layoutWeight(1).fontSize('16fp')
+                  .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+                  .enabled(!this.busy).onClick(() => { this.onSwitchBook(); }).id('entry-detail-switch-book')
+              } else {
+                Text($r('app.string.detail_book_archived')).width('100%').fontSize('14fp')
+                  .fontColor($r('app.color.xq_font_secondary')).textAlign(TextAlign.Center)
+              }
+            } else {
+              Button($r('app.string.detail_41'), { type: ButtonType.Capsule }).height(48).layoutWeight(1)
+                .fontSize('16fp').fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
+                .enabled(!this.busy && !this.recoveryWorking && !this.shareWorking && !this.entry.prepaidLinked).onClick(() => { this.onDelete(); }).id('entry-detail-delete')
+              Button($r('app.string.detail_42'), { type: ButtonType.Capsule }).height(48).layoutWeight(2)
+                .fontSize('16fp').fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+                .enabled(!this.busy && !this.recoveryWorking && !this.shareWorking && this.entry.canEdit).onClick(() => { this.onEdit(); }).id('entry-detail-edit')
+            }
           }.padding({ left: 16, right: 16, top: 12, bottom: 8 }).width('100%')
             .zIndex(1)
             .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])

@@ -47,7 +47,7 @@ assert.equal(prepareCurrencySwitch({ ...draft, amount: '1.2345' }, currencyUnit(
 const source = fs.readFileSync(base + '/components/ExpenseEditor.ets', 'utf8');
 const tree = ts.createSourceFile('editor.ts', source.replace('export struct', 'class'), ts.ScriptTarget.Latest, true);
 const cls = tree.statements.find(s => ts.isClassDeclaration(s) && s.name.text === 'ExpenseEditor');
-const names = ['applyCurrency', 'currencyChoices', 'selectCurrency', 'measureCurrencyBottomInset', 'focusAmount', 'currencySheetOptions', 'prepareSaveRates', 'save', 'refreshPreviewRate', 'bookAmountPreview', 'converted', 'effectiveDiscount', 'amountCurrency', 'transferOutgoing', 'isRepayment'];
+const names = ['applyCurrency', 'currencyChoices', 'selectCurrency', 'measureCurrencyBottomInset', 'focusAmount', 'currencySheetOptions', 'prepareSaveRates', 'save', 'refreshPreviewRate', 'bookAmountPreview', 'converted', 'effectiveDiscount', 'amountCurrency', 'transferOutgoing', 'isRepayment', 'splitLocked', 'shareAvailable', 'shareLocked', 'lockedAmountMismatch'];
 const methods = names.map(name => cls.members.find(m => ts.isMethodDeclaration(m) && m.name.getText(tree) === name).getText(tree)).join('\n');
 const code = ts.transpileModule('class Editor {' + methods + '}\nexports.Editor=Editor;', { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 const service = { quote: async (from, to, date) => ({ from, to, rate: from === to ? '1' : '7.2', date, source: from === to ? 'same_currency' : 'manual' }) };

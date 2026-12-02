@@ -129,6 +129,7 @@ function loadDomain(path) {
   return module.exports;
 }
 const transferDomain = loadDomain(new URL('ets/domain/model/TransferRecord.ets', src));
+const expenseDomain = loadDomain(new URL('ets/domain/model/ExpenseRecord.ets', src));
 const importedAccounts = loadDomain(new URL('ets/domain/model/ImportedAccountMatch.ets', src));
 const { previewCsv, balanceSnapshotImportId } = evaluateModule(parser, {
   '../../core/money/CurrencyUnit': currencyUnitModule,
@@ -747,6 +748,7 @@ const { ledgerExportValue } = evaluateModule(exportCode, {
   '../../core/money/Money': moneyModule,
   '../../core/money/Currencies': currencies,
   '../../domain/model/TransferRecord': transferDomain,
+  '../../domain/model/ExpenseRecord': expenseDomain,
 });
 const exportedBorrow = { transfer: true, transferPurpose: 'borrow', account: '', toAccount: '现金',
   grossMinor: '1000', minor: '1200' };

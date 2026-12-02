@@ -1353,6 +1353,10 @@
       "value": "카테고리 새로고침"
     },
     {
+      "name": "catmgmt_43",
+      "value": "이 카테고리는 지출 내역에서 참조되고 있습니다. 먼저 관련 기록을 편집해 내역을 제거해 주세요"
+    },
+    {
       "name": "curr_1",
       "value": "깃발 선택"
     },
@@ -1701,6 +1705,34 @@
     {
       "name": "detail_44",
       "value": "거래로 돌아가기"
+    },
+    {
+      "name": "detail_45",
+      "value": "거래 출처"
+    },
+    {
+      "name": "detail_46",
+      "value": "플랫폼"
+    },
+    {
+      "name": "detail_47",
+      "value": "거래 번호"
+    },
+    {
+      "name": "detail_48",
+      "value": "원본 파일"
+    },
+    {
+      "name": "detail_49",
+      "value": "파일 행 번호"
+    },
+    {
+      "name": "detail_50",
+      "value": "복사"
+    },
+    {
+      "name": "detail_51",
+      "value": "복사됨"
     },
     {
       "name": "map_1",
@@ -2139,6 +2171,50 @@
       "value": "원본 사진 추가"
     },
     {
+      "name": "attachment_add_pdf",
+      "value": "PDF 추가"
+    },
+    {
+      "name": "attachment_pdf_format",
+      "value": "PDF 파일만 지원"
+    },
+    {
+      "name": "attachment_pdf_save_failed",
+      "value": "PDF를 읽거나 저장하지 못했습니다. 파일과 저장 공간을 확인해 주세요"
+    },
+    {
+      "name": "attachment_pdf_open_failed",
+      "value": "PDF를 열 수 없습니다"
+    },
+    {
+      "name": "attachment_pdf_partial",
+      "value": ". 추가한 첨부 파일은 유지되니 확인 후 다시 시도해 주세요"
+    },
+    {
+      "name": "editor_pdf_size",
+      "value": "PDF는 8MB 이하여야 합니다"
+    },
+    {
+      "name": "detail_switch_book",
+      "value": "이 내역의 장부로 전환"
+    },
+    {
+      "name": "detail_book_archived",
+      "value": "보관된 장부입니다. 장부 관리에서 복원한 후 수정할 수 있습니다."
+    },
+    {
+      "name": "attachment_pdf_title",
+      "value": "PDF 증빙"
+    },
+    {
+      "name": "attachment_pdf_label",
+      "value": "PDF"
+    },
+    {
+      "name": "attachment_pdf_tile",
+      "value": "추가한 PDF 첨부 파일"
+    },
+    {
       "name": "editor_74",
       "value": "탭하여 메모 입력"
     },
@@ -2295,6 +2371,74 @@
       "value": "기록 창 닫기"
     },
     {
+      "name": "editor_113",
+      "value": "예상 환급액"
+    },
+    {
+      "name": "editor_114",
+      "value": "회수 가능 금액 기준으로 추적"
+    },
+    {
+      "name": "editor_115",
+      "value": "예상 환급액은 0보다 크고 원래 금액 이하여야 합니다"
+    },
+    {
+      "name": "editor_116",
+      "value": "환급 또는 정산 기록이 있어 금액을 변경할 수 없습니다"
+    },
+    {
+      "name": "editor_117",
+      "value": "데이터 규칙에 따라 저장이 거부되었습니다. 거래는 변경되지 않았습니다"
+    },
+    {
+      "name": "voucher_1",
+      "value": "증빙"
+    },
+    {
+      "name": "voucher_2",
+      "value": "증빙 유형"
+    },
+    {
+      "name": "voucher_3",
+      "value": "증빙 번호"
+    },
+    {
+      "name": "voucher_4",
+      "value": "미지정"
+    },
+    {
+      "name": "voucher_5",
+      "value": "영수증"
+    },
+    {
+      "name": "voucher_6",
+      "value": "세금계산서"
+    },
+    {
+      "name": "voucher_7",
+      "value": "기타"
+    },
+    {
+      "name": "voucher_8",
+      "value": "증빙 번호 입력"
+    },
+    {
+      "name": "voucher_9",
+      "value": "증빙 유형 삭제"
+    },
+    {
+      "name": "voucher_10",
+      "value": "입력한 증빙 번호를 유지할까요?"
+    },
+    {
+      "name": "voucher_11",
+      "value": "번호 유지"
+    },
+    {
+      "name": "voucher_12",
+      "value": "유지 안 함"
+    },
+    {
       "name": "recovery_1",
       "value": "(보관됨)"
     },
@@ -2393,6 +2537,34 @@
     {
       "name": "recovery_25",
       "value": "정산 입금"
+    },
+    {
+      "name": "recovery_26",
+      "value": "예상 환급"
+    },
+    {
+      "name": "recovery_27",
+      "value": "환급됨"
+    },
+    {
+      "name": "recovery_28",
+      "value": "환불됨"
+    },
+    {
+      "name": "recovery_29",
+      "value": "환급 대기"
+    },
+    {
+      "name": "recovery_30",
+      "value": "회수 가능"
+    },
+    {
+      "name": "recovery_31",
+      "value": "환급 및 환불"
+    },
+    {
+      "name": "recovery_32",
+      "value": "입금된 환급액이 예상 환급액보다 많습니다"
     },
     {
       "name": "cloud_1",
@@ -3715,6 +3887,18 @@
       "value": "정산 완료"
     },
     {
+      "name": "prepaid_open_empty",
+      "value": "사용할 선불 항목이 없습니다"
+    },
+    {
+      "name": "prepaid_closed_empty",
+      "value": "정산 완료된 선불 항목이 없습니다"
+    },
+    {
+      "name": "prepaid_all_empty",
+      "value": "선불 항목이 없습니다"
+    },
+    {
       "name": "prepaid_90",
       "value": "없음"
     },
@@ -3916,7 +4100,7 @@
     },
     {
       "name": "stat_15",
-      "value": "위쪽은 수입, 아래쪽은 지출입니다. 차트는 양수 금액만 표시하며, 총 지출에서는 정산과 환불을 차감했습니다."
+      "value": "위쪽은 수입, 아래쪽은 지출입니다. 차트는 양수 금액만 표시합니다. 나눠 낸 지출은 내 부담액만 포함하며, 총지출에서 비용 정산액과 환불액을 뺍니다."
     },
     {
       "name": "stat_16",
@@ -4981,6 +5165,10 @@
     {
       "name": "recoverym_7",
       "value": "유효한 양수 금액과 입금 날짜·시간을 입력해 주세요"
+    },
+    {
+      "name": "recovery_allocation_conflict",
+      "value": "환불 분류와 구성원 배분이 일치하지 않습니다. 배분 금액을 조정해 주세요."
     },
     {
       "name": "recoverym_8",
@@ -6283,6 +6471,34 @@
       "value": "거래 ID"
     },
     {
+      "name": "exportcol_sourcePlatform",
+      "value": "출처 플랫폼"
+    },
+    {
+      "name": "exportcol_sourceId",
+      "value": "거래 번호"
+    },
+    {
+      "name": "exportcol_expectedReimbursement",
+      "value": "예상 환급액"
+    },
+    {
+      "name": "exportcol_pendingReimbursement",
+      "value": "환급 대기 금액"
+    },
+    {
+      "name": "exportcol_voucherType",
+      "value": "증빙 유형"
+    },
+    {
+      "name": "exportcol_voucherNumber",
+      "value": "증빙 번호"
+    },
+    {
+      "name": "exportcol_pdfCount",
+      "value": "PDF 첨부 수"
+    },
+    {
       "name": "webdav_files_found",
       "value": "연결되었으며, 백업 %1$d개를 찾았습니다"
     },
@@ -6478,6 +6694,102 @@
     { "name": "acctdetail_35", "value": "10월" },
     { "name": "acctdetail_36", "value": "11월" },
     { "name": "acctdetail_37", "value": "12월" },
+    {
+      "name": "acctdetail_38",
+      "value": "개별 대조"
+    },
+    {
+      "name": "acctdetail_39",
+      "value": "대조 상태"
+    },
+    {
+      "name": "acctdetail_40",
+      "value": "전체"
+    },
+    {
+      "name": "acctdetail_41",
+      "value": "미대조"
+    },
+    {
+      "name": "acctdetail_42",
+      "value": "대조됨"
+    },
+    {
+      "name": "acctdetail_43",
+      "value": "재대조 필요"
+    },
+    {
+      "name": "acctdetail_44",
+      "value": "필터 날짜"
+    },
+    {
+      "name": "acctdetail_45",
+      "value": "거래 날짜"
+    },
+    {
+      "name": "acctdetail_46",
+      "value": "은행 입금일"
+    },
+    {
+      "name": "acctdetail_47",
+      "value": "계좌"
+    },
+    {
+      "name": "acctdetail_48",
+      "value": "장부"
+    },
+    {
+      "name": "acctdetail_49",
+      "value": "원래 거래 금액"
+    },
+    {
+      "name": "acctdetail_50",
+      "value": "거래일"
+    },
+    {
+      "name": "acctdetail_51",
+      "value": "현재 상태"
+    },
+    {
+      "name": "acctdetail_52",
+      "value": "대조 완료로 표시"
+    },
+    {
+      "name": "acctdetail_53",
+      "value": "대조 취소"
+    },
+    {
+      "name": "acctdetail_54",
+      "value": "날짜 선택"
+    },
+    {
+      "name": "acctdetail_55",
+      "value": "지우기"
+    },
+    {
+      "name": "acctdetail_56",
+      "value": "입금일이 거래일보다 이릅니다. 날짜를 확인하세요."
+    },
+    {
+      "name": "acctdetail_57",
+      "value": "입금일이 미래입니다. 실제 입금 후 대조 완료로 표시하세요."
+    },
+    {
+      "name": "acctdetail_58",
+      "value": "이 내역이 방금 수정되었습니다. 닫고 다시 시도하세요."
+    },
+    {
+      "name": "acctdetail_59",
+      "value": "내역 출처가 변경되었습니다. 새로고침 후 다시 시도하세요."
+    },
+    {
+      "name": "acctdetail_60",
+      "value": "작업이 실패했습니다. 다시 시도하세요."
+    },
+    {
+      "name": "acctdetail_61",
+      "value": "대조"
+    },
     { "name": "settings_section_period", "value": "기간 설정" },
     { "name": "settings_week_start", "value": "주 시작일" },
     { "name": "settings_week_monday", "value": "월요일" },
@@ -6501,6 +6813,1154 @@
     { "name": "export_clear_all", "value": "전체 해제" },
     { "name": "export_invert_selection", "value": "반전" },
     { "name": "export_accounts_count", "value": "%1$d개 계좌 선택됨" },
-    { "name": "editor_currency_rate", "value": "환율 %1$s" }
+    { "name": "editor_currency_rate", "value": "환율 %1$s" },
+    {
+      "name": "split_title",
+      "value": "분류 나누기"
+    },
+    {
+      "name": "split_paid_label",
+      "value": "지출 실지급액"
+    },
+    {
+      "name": "split_add_line",
+      "value": "행 추가"
+    },
+    {
+      "name": "split_allocated_label",
+      "value": "할당됨"
+    },
+    {
+      "name": "split_unallocated_label",
+      "value": "미할당"
+    },
+    {
+      "name": "split_over_label",
+      "value": "초과"
+    },
+    {
+      "name": "split_done",
+      "value": "완료"
+    },
+    {
+      "name": "split_remove_line",
+      "value": "제거"
+    },
+    {
+      "name": "split_fill_remaining",
+      "value": "잔액 채우기"
+    },
+    {
+      "name": "split_line_note_label",
+      "value": "설명 (선택)"
+    },
+    {
+      "name": "split_needs_reallocation",
+      "value": "금액이 변경되었습니다. 분류 내역을 다시 할당하세요"
+    },
+    {
+      "name": "split_summary_et_al",
+      "value": "외"
+    },
+    {
+      "name": "split_detail_title",
+      "value": "분류 내역"
+    },
+    {
+      "name": "split_line_refunded",
+      "value": "환불됨"
+    },
+    {
+      "name": "split_line_net",
+      "value": "순액"
+    },
+    {
+      "name": "refund_line_sources",
+      "value": "어떤 분류에서 환불하나요"
+    },
+    {
+      "name": "recovery_line_remaining",
+      "value": "이 분류에서 환불 가능한 금액 %1$s"
+    },
+    {
+      "name": "split_err_sum",
+      "value": "분류 내역 합계가 실지급액과 일치해야 합니다"
+    },
+    {
+      "name": "split_err_exceeds",
+      "value": "분류 내역 합계가 실지급액을 초과할 수 없습니다"
+    },
+    {
+      "name": "split_err_recovery_conflict",
+      "value": "회수 기록이 있어 분류 내역을 변경할 수 없습니다"
+    },
+    {
+      "name": "split_err_category_deleted",
+      "value": "분류가 삭제되었습니다"
+    },
+    {
+      "name": "split_err_category_mismatch",
+      "value": "주 분류가 분류 내역에 포함되어야 합니다"
+    },
+    {
+      "name": "split_err_invalid",
+      "value": "분류 내역이 올바르지 않습니다"
+    },
+    {
+      "name": "split_err_allocation_incomplete",
+      "value": "회수 분류 할당 합계가 회수 금액과 일치해야 합니다"
+    },
+    {
+      "name": "split_err_allocation_exceeds",
+      "value": "할당 금액이 환불 가능 금액을 초과합니다"
+    },
+    {
+      "name": "split_err_recovery_pending",
+      "value": "먼저 이 회수의 분류 할당을 조정하세요"
+    },
+    {
+      "name": "share_err_sum",
+      "value": "분담 금액의 합계는 실제 지불 금액과 일치해야 합니다"
+    },
+    {
+      "name": "share_err_self_missing",
+      "value": "분담에 본인을 포함해야 합니다"
+    },
+    {
+      "name": "share_err_exceeds",
+      "value": "분담 금액의 합계는 실제 지불 금액을 초과할 수 없습니다"
+    },
+    {
+      "name": "share_err_member_locked",
+      "value": "정산 또는 환불 기록이 있어 분담을 수정할 수 없습니다"
+    },
+    {
+      "name": "share_err_recovery_conflict",
+      "value": "환불 기록이 있어 분담을 수정할 수 없습니다"
+    },
+    {
+      "name": "share_err_settlement_exceeds",
+      "value": "받은 금액은 이 멤버의 미수금을 초과할 수 없습니다"
+    },
+    {
+      "name": "share_err_return_exceeds",
+      "value": "반환 금액은 이 멤버에게 받은 금액을 초과할 수 없습니다"
+    },
+    {
+      "name": "share_err_currency",
+      "value": "계좌 통화는 거래 통화와 일치해야 합니다"
+    },
+    {
+      "name": "share_err_immutable",
+      "value": "금액은 수정할 수 없습니다. 기록을 취소한 후 다시 입력하세요"
+    },
+    {
+      "name": "share_err_incomplete",
+      "value": "할당 금액은 해당 금액과 일치해야 합니다"
+    },
+    {
+      "name": "share_err_allocation_exceeds",
+      "value": "할당 금액이 가능한 한도를 초과했습니다"
+    },
+    {
+      "name": "share_err_expense_settled",
+      "value": "분담 정산 기록이 있어 이 지출을 삭제할 수 없습니다"
+    },
+    {
+      "name": "share_err_invalid",
+      "value": "분담 정보가 올바르지 않습니다"
+    },
+    {
+      "name": "share_err_need_two",
+      "value": "본인과 최소 1명의 다른 멤버가 필요합니다"
+    },
+    {
+      "name": "share_err_member_name",
+      "value": "멤버 이름은 비어 있거나 너무 길거나 중복될 수 없습니다"
+    },
+    {
+      "name": "share_err_member_amount",
+      "value": "%1$d번째 멤버의 금액은 0보다 커야 합니다"
+    },
+    {
+      "name": "share_err_changed",
+      "value": "기록이 변경되었습니다. 새로 고친 후 다시 시도하세요"
+    },
+    {
+      "name": "share_err_account",
+      "value": "계좌를 사용할 수 없거나 삭제되었습니다"
+    },
+    {
+      "name": "share_title",
+      "value": "더치페이"
+    },
+    {
+      "name": "share_self_name",
+      "value": "나"
+    },
+    {
+      "name": "share_mode_even",
+      "value": "균등 분할"
+    },
+    {
+      "name": "share_mode_custom",
+      "value": "직접 입력"
+    },
+    {
+      "name": "share_add_member",
+      "value": "멤버 추가"
+    },
+    {
+      "name": "share_member_name_placeholder",
+      "value": "멤버 이름"
+    },
+    {
+      "name": "share_add_entry",
+      "value": "더치페이 추가"
+    },
+    {
+      "name": "share_clear",
+      "value": "지우기"
+    },
+    {
+      "name": "share_card_summary_prefix",
+      "value": "총 "
+    },
+    {
+      "name": "share_card_summary_suffix",
+      "value": "명 참여"
+    },
+    {
+      "name": "share_member_share_label",
+      "value": "부담액"
+    },
+    {
+      "name": "share_member_pending_label",
+      "value": "미수금"
+    },
+    {
+      "name": "share_member_overpaid_label",
+      "value": "초과수납"
+    },
+    {
+      "name": "share_member_settled_label",
+      "value": "정산 완료"
+    },
+    {
+      "name": "share_member_refunded_label",
+      "value": "환불됨"
+    },
+    {
+      "name": "share_settle_received",
+      "value": "돌려받기"
+    },
+    {
+      "name": "share_settle_returned",
+      "value": "초과분 반환"
+    },
+    {
+      "name": "share_settle_button",
+      "value": "입금 기록"
+    },
+    {
+      "name": "share_settle_max_hint",
+      "value": "최대"
+    },
+    {
+      "name": "share_settlements_title",
+      "value": "정산 기록"
+    },
+    {
+      "name": "share_settlement_undo",
+      "value": "정산 취소"
+    },
+    {
+      "name": "share_settlement_undo_confirm",
+      "value": "취소하면 이 멤버의 미수금과 수령액이 복원됩니다. 이 정산을 취소할까요?"
+    },
+    {
+      "name": "share_refund_members_title",
+      "value": "환불 멤버 매핑"
+    },
+    {
+      "name": "share_refund_member_remaining",
+      "value": "이 멤버의 환불 가능 금액 %1$s"
+    },
+    {
+      "name": "share_manage_history",
+      "value": "기록"
+    },
+    {
+      "name": "share_manage_progress",
+      "value": "정산 완료 %1$d/%2$d"
+    },
+    {
+      "name": "share_manage_pending_empty",
+      "value": "미수금이 없습니다"
+    },
+    {
+      "name": "share_manage_settled_empty",
+      "value": "정산 완료된 항목이 없습니다"
+    },
+    {
+      "name": "share_manage_history_empty",
+      "value": "정산 기록이 없습니다"
+    },
+    {
+      "name": "share_manage_empty_hint",
+      "value": "지출에서 「더치페이」를 사용해 보세요"
+    },
+    {
+      "name": "share_manage_load_error",
+      "value": "더치페이 데이터를 불러오지 못했습니다"
+    },
+    {
+      "name": "recurring_title",
+      "value": "정기 기록"
+    },
+    {
+      "name": "recurring_menu_set",
+      "value": "정기로 설정"
+    },
+    {
+      "name": "recurring_source_text",
+      "value": "정기 「%1$s」· 예정일 %2$s"
+    },
+    {
+      "name": "recurring_create_title",
+      "value": "정기로 설정"
+    },
+    {
+      "name": "recurring_edit_title",
+      "value": "정기 편집"
+    },
+    {
+      "name": "recurring_loading",
+      "value": "불러오는 중…"
+    },
+    {
+      "name": "recurring_load_failed",
+      "value": "정기 규칙을 불러오지 못했습니다"
+    },
+    {
+      "name": "recurring_manage_load_error",
+      "value": "정기 데이터를 불러오지 못했습니다"
+    },
+    {
+      "name": "recurring_name_label",
+      "value": "규칙 이름"
+    },
+    {
+      "name": "recurring_name_placeholder",
+      "value": "예: 매월 월세"
+    },
+    {
+      "name": "recurring_error_name_required",
+      "value": "규칙 이름을 입력하세요"
+    },
+    {
+      "name": "recurring_freq_label",
+      "value": "반복 주기"
+    },
+    {
+      "name": "recurring_option_weekly",
+      "value": "매주"
+    },
+    {
+      "name": "recurring_option_monthly",
+      "value": "매월"
+    },
+    {
+      "name": "recurring_option_yearly",
+      "value": "매년"
+    },
+    {
+      "name": "recurring_freq_weekly",
+      "value": "매주"
+    },
+    {
+      "name": "recurring_freq_monthly",
+      "value": "매월 %1$s일"
+    },
+    {
+      "name": "recurring_freq_yearly",
+      "value": "매년 %1$s월 %2$s일"
+    },
+    {
+      "name": "recurring_first_date_label",
+      "value": "첫 회차 예정일"
+    },
+    {
+      "name": "recurring_first_posted",
+      "value": "이 기록을 첫 회차로 설정"
+    },
+    {
+      "name": "recurring_first_posted_hint",
+      "value": "이 기록을 첫 회차로 하고 다음 회차부터 이어집니다"
+    },
+    {
+      "name": "recurring_preview_label",
+      "value": "다음 예정"
+    },
+    {
+      "name": "recurring_preview_empty",
+      "value": "먼저 주기와 첫 예정일을 설정하세요"
+    },
+    {
+      "name": "recurring_mode_label",
+      "value": "기록 방식"
+    },
+    {
+      "name": "recurring_mode_confirm",
+      "value": "만기되면 직접 확인"
+    },
+    {
+      "name": "recurring_mode_auto",
+      "value": "만기 시 자동 기록"
+    },
+    {
+      "name": "recurring_mode_auto_hint",
+      "value": "앱을 열면 만기 회차를 자동 기록합니다"
+    },
+    {
+      "name": "recurring_end_label",
+      "value": "종료 조건"
+    },
+    {
+      "name": "recurring_end_never",
+      "value": "종료 없음"
+    },
+    {
+      "name": "recurring_end_until_date",
+      "value": "날짜 지정"
+    },
+    {
+      "name": "recurring_end_count",
+      "value": "횟수 지정"
+    },
+    {
+      "name": "recurring_end_date_label",
+      "value": "종료일"
+    },
+    {
+      "name": "recurring_end_count_label",
+      "value": "횟수"
+    },
+    {
+      "name": "recurring_error_end_count",
+      "value": "횟수는 1~1000의 정수여야 합니다"
+    },
+    {
+      "name": "recurring_error_end_before_anchor",
+      "value": "종료일은 첫 예정일 이후여야 합니다"
+    },
+    {
+      "name": "recurring_adjust_occurrence",
+      "value": "이번 회차 조정"
+    },
+    {
+      "name": "recurring_adjust_date",
+      "value": "기록 날짜"
+    },
+    {
+      "name": "recurring_adjust_template_account",
+      "value": "규칙의 계좌 사용"
+    },
+    {
+      "name": "recurring_adjust_save",
+      "value": "이번 회차 저장"
+    },
+    {
+      "name": "recurring_error_occurrence_changed",
+      "value": "이번 회차가 변경되었습니다. 닫은 뒤 새로고침해 주세요."
+    },
+    {
+      "name": "installment_settle_existing_hint",
+      "value": "남은 원금을 모두 충당할 수 있는 기록된 카드 상환을 선택하세요. 이미 기록된 수수료는 원래 상환 내역에 남습니다."
+    },
+    {
+      "name": "installment_settle_no_repayment",
+      "value": "해당하는 상환이 없습니다. 카드 상환을 먼저 기록한 후 연결하세요."
+    },
+    {
+      "name": "recurring_save",
+      "value": "규칙 저장"
+    },
+    {
+      "name": "recurring_toast_saved",
+      "value": "정기 규칙을 저장했습니다"
+    },
+    {
+      "name": "recurring_toast_confirmed",
+      "value": "기록했습니다"
+    },
+    {
+      "name": "recurring_toast_skipped",
+      "value": "이 회차를 건너뛰었습니다"
+    },
+    {
+      "name": "recurring_template_title",
+      "value": "기록 템플릿"
+    },
+    {
+      "name": "recurring_template_amount",
+      "value": "금액"
+    },
+    {
+      "name": "recurring_template_account",
+      "value": "계좌"
+    },
+    {
+      "name": "recurring_kind_label",
+      "value": "유형"
+    },
+    {
+      "name": "recurring_kind_expense",
+      "value": "지출"
+    },
+    {
+      "name": "recurring_kind_income",
+      "value": "수입"
+    },
+    {
+      "name": "recurring_kind_transfer",
+      "value": "이체"
+    },
+    {
+      "name": "recurring_create_scope_hint",
+      "value": "카테고리·태그·메모·이미지는 복사되지 않으며, 생성 시 이 템플릿을 따릅니다"
+    },
+    {
+      "name": "recurring_edit_plan_hint",
+      "value": "주기나 날짜 변경은 이후 회차에만 적용됩니다"
+    },
+    {
+      "name": "recurring_status_label",
+      "value": "상태"
+    },
+    {
+      "name": "recurring_status_active",
+      "value": "사용 중"
+    },
+    {
+      "name": "recurring_status_paused",
+      "value": "일시정지"
+    },
+    {
+      "name": "recurring_status_ended",
+      "value": "종료됨"
+    },
+    {
+      "name": "recurring_lifecycle_title",
+      "value": "수명 주기"
+    },
+    {
+      "name": "recurring_action_pause",
+      "value": "일시정지"
+    },
+    {
+      "name": "recurring_action_resume",
+      "value": "재개"
+    },
+    {
+      "name": "recurring_action_end",
+      "value": "종료"
+    },
+    {
+      "name": "recurring_action_delete",
+      "value": "삭제"
+    },
+    {
+      "name": "recurring_delete_title",
+      "value": "정기 규칙 삭제"
+    },
+    {
+      "name": "recurring_delete_message",
+      "value": "기록된 거래는 유지되며, 처리되지 않은 회차는 삭제됩니다"
+    },
+    {
+      "name": "recurring_section_pending",
+      "value": "확인 대기"
+    },
+    {
+      "name": "recurring_section_active",
+      "value": "사용 중"
+    },
+    {
+      "name": "recurring_section_paused",
+      "value": "일시정지"
+    },
+    {
+      "name": "recurring_section_ended",
+      "value": "종료됨"
+    },
+    {
+      "name": "recurring_pending_confirm",
+      "value": "기록하기"
+    },
+    {
+      "name": "recurring_pending_skip",
+      "value": "건너뛰기"
+    },
+    {
+      "name": "recurring_next_prefix",
+      "value": "다음: %1$s"
+    },
+    {
+      "name": "recurring_posted_until",
+      "value": "%1$s까지 기록됨"
+    },
+    {
+      "name": "recurring_pending_count",
+      "value": "확인 대기 %1$d회"
+    },
+    {
+      "name": "recurring_failed_count",
+      "value": "실패 %1$d회"
+    },
+    {
+      "name": "recurring_posted_count",
+      "value": "기록됨 %1$d회"
+    },
+    {
+      "name": "recurring_empty",
+      "value": "정기 기록이 없습니다"
+    },
+    {
+      "name": "recurring_empty_hint",
+      "value": "상세 페이지에서 「정기로 설정」으로 시작하세요"
+    },
+    {
+      "name": "recurring_error_rate_required",
+      "value": "환율이 없어 자동 기록할 수 없습니다"
+    },
+    {
+      "name": "recurring_error_account_currency",
+      "value": "계좌 통화가 템플릿과 일치하지 않습니다"
+    },
+    {
+      "name": "recurring_error_counter_currency",
+      "value": "상대 계좌 통화가 템플릿과 일치하지 않습니다"
+    },
+    {
+      "name": "recurring_error_category_required",
+      "value": "템플릿 카테고리를 더 이상 사용할 수 없습니다"
+    },
+    {
+      "name": "recurring_error_transfer_accounts",
+      "value": "이체 계좌가 템플릿과 일치하지 않습니다"
+    },
+    {
+      "name": "recurring_error_account_unavailable",
+      "value": "계좌를 더 이상 사용할 수 없습니다"
+    },
+    {
+      "name": "recurring_error_tag_unavailable",
+      "value": "태그를 더 이상 사용할 수 없습니다"
+    },
+    {
+      "name": "recurring_error_processed",
+      "value": "이 회차는 이미 처리되었습니다"
+    },
+    {
+      "name": "recurring_error_not_skipped",
+      "value": "이 회차는 지금 건너뛸 수 없습니다"
+    },
+    {
+      "name": "recurring_error_occurrence_missing",
+      "value": "회차가 없습니다"
+    },
+    {
+      "name": "recurring_error_rule_missing",
+      "value": "정기 규칙이 없습니다"
+    },
+    {
+      "name": "recurring_error_rule_deleted",
+      "value": "정기 규칙이 삭제되었습니다"
+    },
+    {
+      "name": "recurring_error_book_mismatch",
+      "value": "규칙이 현재 장부에 속하지 않습니다"
+    },
+    {
+      "name": "recurring_error_name_too_long",
+      "value": "규칙 이름은 40자를 초과할 수 없습니다"
+    },
+    {
+      "name": "recurring_error_kind_invalid",
+      "value": "유효하지 않은 항목 유형입니다. 템플릿을 다시 선택하세요"
+    },
+    {
+      "name": "recurring_error_freq_invalid",
+      "value": "반복 빈도를 선택하세요"
+    },
+    {
+      "name": "recurring_error_balance_invalid",
+      "value": "유효하지 않은 반영 방식입니다. 템플릿을 다시 선택하세요"
+    },
+    {
+      "name": "recurring_error_currency_required",
+      "value": "통화가 없습니다. 템플릿을 다시 선택하세요"
+    },
+    {
+      "name": "recurring_error_amount_invalid",
+      "value": "유효하지 않은 금액입니다. 템플릿을 다시 선택하세요"
+    },
+    {
+      "name": "recurring_error_book_amount_invalid",
+      "value": "유효하지 않은 장부 금액입니다. 템플릿을 다시 선택하세요"
+    },
+    {
+      "name": "recurring_error_anchor_invalid",
+      "value": "유효한 첫 회차 예정일을 선택하세요"
+    },
+    {
+      "name": "recurring_error_timezone_required",
+      "value": "시간대가 없습니다. 템플릿을 다시 선택하세요"
+    },
+    {
+      "name": "recurring_error_end_date_invalid",
+      "value": "유효한 종료일을 선택하세요"
+    },
+    {
+      "name": "recurring_error_end_date_unexpected",
+      "value": "종료일 설정이 유효하지 않습니다"
+    },
+    {
+      "name": "recurring_error_counter_unexpected",
+      "value": "상대 계좌 설정이 유효하지 않습니다"
+    },
+    {
+      "name": "recurring_error_note_too_long",
+      "value": "비고는 500자를 초과할 수 없습니다"
+    },
+    {
+      "name": "recurring_error_tag_invalid",
+      "value": "유효하지 않은 태그입니다. 다시 선택하세요"
+    },
+    {
+      "name": "recurring_error_invalid",
+      "value": "규칙 설정이 잘못되었습니다"
+    },
+    {
+      "name": "recurring_error_book_changed",
+      "value": "장부가 전환되었습니다. 새로 고친 후 다시 시도하세요"
+    },
+    {
+      "name": "recurring_error_save_failed",
+      "value": "저장에 실패했습니다. 잠시 후 다시 시도해 주세요"
+    },
+    {
+      "name": "installment_title",
+      "value": "할부 계획"
+    },
+    {
+      "name": "installment_create_title",
+      "value": "할부 추가"
+    },
+    {
+      "name": "installment_loading",
+      "value": "불러오는 중…"
+    },
+    {
+      "name": "installment_load_error",
+      "value": "할부 계획을 불러오지 못했습니다"
+    },
+    {
+      "name": "installment_retry",
+      "value": "다시 시도"
+    },
+    {
+      "name": "installment_empty",
+      "value": "할부 계획이 없습니다"
+    },
+    {
+      "name": "installment_empty_hint",
+      "value": "신용카드 지출 상세 페이지에서 추가할 수 있습니다"
+    },
+    {
+      "name": "installment_section_active",
+      "value": "상환 중"
+    },
+    {
+      "name": "installment_section_settled",
+      "value": "상환 완료"
+    },
+    {
+      "name": "installment_section_closed",
+      "value": "조기 상환"
+    },
+    {
+      "name": "installment_menu_add",
+      "value": "할부 추가"
+    },
+    {
+      "name": "installment_create_scope_hint",
+      "value": "할부는 상환 계획만 생성하며 이 지출과 카드 잔액은 바뀌지 않습니다"
+    },
+    {
+      "name": "installment_source_label",
+      "value": "원래 지출"
+    },
+    {
+      "name": "installment_account_label",
+      "value": "신용카드"
+    },
+    {
+      "name": "installment_principal_label",
+      "value": "할부 원금"
+    },
+    {
+      "name": "installment_principal_hint",
+      "value": "원래 지출 금액을 초과할 수 없습니다"
+    },
+    {
+      "name": "installment_principal_error",
+      "value": "원금은 양수이며 원래 지출 금액 이하여야 합니다"
+    },
+    {
+      "name": "installment_periods_label",
+      "value": "할부 횟수"
+    },
+    {
+      "name": "installment_periods_unit",
+      "value": "회"
+    },
+    {
+      "name": "installment_periods_error",
+      "value": "횟수는 1~120 사이여야 합니다"
+    },
+    {
+      "name": "installment_first_due_label",
+      "value": "첫 상환일"
+    },
+    {
+      "name": "installment_fee_label",
+      "value": "수수료"
+    },
+    {
+      "name": "installment_fee_mode_none",
+      "value": "무이자"
+    },
+    {
+      "name": "installment_fee_mode_per_period",
+      "value": "매 회 고정"
+    },
+    {
+      "name": "installment_fee_mode_one_time",
+      "value": "일회성"
+    },
+    {
+      "name": "installment_fee_mode_manual",
+      "value": "회별 직접 입력"
+    },
+    {
+      "name": "installment_fee_amount_label",
+      "value": "수수료 금액"
+    },
+    {
+      "name": "installment_fee_error",
+      "value": "수수료 금액이 잘못되었습니다"
+    },
+    {
+      "name": "installment_preview_title",
+      "value": "상환 계획 미리보기"
+    },
+    {
+      "name": "installment_preview_summary",
+      "value": "총 %1$d회, 회당 원금 %2$s"
+    },
+    {
+      "name": "installment_preview_remainder",
+      "value": "처음 %1$d회는 원금 %2$s(잔차 포함)"
+    },
+    {
+      "name": "installment_view_periods",
+      "value": "전체 회차 보기"
+    },
+    {
+      "name": "installment_hide_periods",
+      "value": "회차 접기"
+    },
+    {
+      "name": "installment_period_due",
+      "value": "제 %1$d회 · %2$s"
+    },
+    {
+      "name": "installment_save",
+      "value": "완료"
+    },
+    {
+      "name": "installment_toast_created",
+      "value": "할부 계획이 생성되었습니다"
+    },
+    {
+      "name": "installment_error_invalid",
+      "value": "할부 설정이 잘못되었습니다"
+    },
+    {
+      "name": "installment_error_adjustment_invalid",
+      "value": "조정이 상환된 원금과 충돌합니다"
+    },
+    {
+      "name": "installment_error_allocation_invalid",
+      "value": "상환 배분이 잘못되었습니다"
+    },
+    {
+      "name": "installment_error_plan_missing",
+      "value": "할부 계획을 찾을 수 없습니다"
+    },
+    {
+      "name": "installment_error_plan_closed",
+      "value": "할부 계획이 종료되었습니다"
+    },
+    {
+      "name": "installment_error_plan_changed",
+      "value": "계획이 변경되었습니다. 새로 고친 후 다시 시도하세요"
+    },
+    {
+      "name": "installment_error_plan_has_payments",
+      "value": "계획에 상환 연결이 있어 삭제할 수 없습니다"
+    },
+    {
+      "name": "installment_error_period_missing",
+      "value": "회차를 찾을 수 없습니다"
+    },
+    {
+      "name": "installment_error_period_locked",
+      "value": "회차가 잠겨 있습니다"
+    },
+    {
+      "name": "installment_error_allocation_missing",
+      "value": "배분 기록을 찾을 수 없습니다"
+    },
+    {
+      "name": "installment_error_repayment_invalid",
+      "value": "이 상환은 연결에 사용할 수 없습니다"
+    },
+    {
+      "name": "installment_error_source_invalid",
+      "value": "이 지출은 할부를 지원하지 않습니다"
+    },
+    {
+      "name": "installment_error_principal_exceeds",
+      "value": "할부 원금이 원래 지출 금액을 초과합니다"
+    },
+    {
+      "name": "installment_error_account_invalid",
+      "value": "신용카드 계정이 잘못되었습니다"
+    },
+    {
+      "name": "installment_error_source_account_mismatch",
+      "value": "지출과 카드 계정이 일치하지 않습니다"
+    },
+    {
+      "name": "installment_error_plan_locked",
+      "value": "계획의 원 거래가 잠겨 있습니다"
+    },
+    {
+      "name": "installment_error_plan_unavailable",
+      "value": "계획을 사용할 수 없거나 종료되었습니다"
+    },
+    {
+      "name": "installment_error_period_mismatch",
+      "value": "회차가 계획과 일치하지 않습니다"
+    },
+    {
+      "name": "installment_error_repayment_account_mismatch",
+      "value": "이 상환은 이 카드로 입금되지 않았습니다"
+    },
+    {
+      "name": "installment_error_period_exceeded",
+      "value": "배분이 이 회차의 남은 원금을 초과합니다"
+    },
+    {
+      "name": "installment_error_repayment_exceeded",
+      "value": "배분이 이 상환의 배분 가능 금액을 초과합니다"
+    },
+    {
+      "name": "installment_error_allocation_immutable",
+      "value": "배분 기록은 수정할 수 없습니다"
+    },
+    {
+      "name": "installment_error_source_locked",
+      "value": "이 지출에는 유효한 할부가 있어 삭제하거나 취소할 수 없습니다"
+    },
+    {
+      "name": "installment_error_repayment_locked",
+      "value": "이 상환은 할부에 연결되어 있어 삭제하거나 취소할 수 없습니다"
+    },
+    {
+      "name": "installment_error_book_changed",
+      "value": "장부가 전환되었습니다. 새로 고친 후 다시 시도하세요"
+    },
+    {
+      "name": "installment_paid_label",
+      "value": "상환된 원금"
+    },
+    {
+      "name": "installment_remaining_label",
+      "value": "남은 원금"
+    },
+    {
+      "name": "installment_fee_total_label",
+      "value": "계획 수수료(미리보기 전용)"
+    },
+    {
+      "name": "installment_progress_fmt",
+      "value": "%1$d / %2$d 회"
+    },
+    {
+      "name": "installment_next_due_fmt",
+      "value": "다음 상환일 %1$s"
+    },
+    {
+      "name": "installment_periods_title",
+      "value": "회차"
+    },
+    {
+      "name": "installment_period_principal_label",
+      "value": "원금"
+    },
+    {
+      "name": "installment_period_fee_label",
+      "value": "수수료"
+    },
+    {
+      "name": "installment_period_allocated_label",
+      "value": "상환됨"
+    },
+    {
+      "name": "installment_period_remaining_label",
+      "value": "남음"
+    },
+    {
+      "name": "installment_link_repayment",
+      "value": "상환 연결"
+    },
+    {
+      "name": "installment_settle_early",
+      "value": "조기 상환"
+    },
+    {
+      "name": "installment_settle_remaining",
+      "value": "남은 원금"
+    },
+    {
+      "name": "installment_settle_open_periods",
+      "value": "미상환 회차"
+    },
+    {
+      "name": "installment_settle_open_fee",
+      "value": "향후 계획 수수료"
+    },
+    {
+      "name": "installment_settle_hint",
+      "value": "상환 완료 시 배분되지 않은 회차는 제거되고 상환 기록은 유지됩니다"
+    },
+    {
+      "name": "installment_settle_confirm",
+      "value": "상환 완료"
+    },
+    {
+      "name": "installment_toast_settled",
+      "value": "조기 상환했습니다"
+    },
+    {
+      "name": "installment_allocations_title",
+      "value": "배분 기록"
+    },
+    {
+      "name": "installment_unbind",
+      "value": "연결 해제"
+    },
+    {
+      "name": "installment_unbind_message",
+      "value": "이 회차와 상환의 연결을 해제할까요? 실제 상환은 유지되고 계획의 남은 원금이 복원됩니다"
+    },
+    {
+      "name": "installment_toast_unbound",
+      "value": "연결을 해제했습니다"
+    },
+    {
+      "name": "installment_delete_plan",
+      "value": "계획 삭제"
+    },
+    {
+      "name": "installment_delete_message",
+      "value": "삭제하면 상환 계획이 더 이상 표시되지 않습니다. 원래 지출과 상환 기록은 유지됩니다"
+    },
+    {
+      "name": "installment_toast_deleted",
+      "value": "할부 계획을 삭제했습니다"
+    },
+    {
+      "name": "installment_open_source",
+      "value": "원래 지출 보기"
+    },
+    {
+      "name": "installment_repayment_title",
+      "value": "상환 연결"
+    },
+    {
+      "name": "installment_repayment_empty",
+      "value": "연결할 수 있는 상환이 없습니다"
+    },
+    {
+      "name": "installment_repayment_hint",
+      "value": "입금 완료되어 이 카드로 들어오고 배분 가능 금액이 남은 상환에서 선택하세요"
+    },
+    {
+      "name": "installment_repayment_actual",
+      "value": "입금액 %1$s"
+    },
+    {
+      "name": "installment_repayment_allocated",
+      "value": "배분됨 %1$s"
+    },
+    {
+      "name": "installment_repayment_available",
+      "value": "배분 가능 %1$s"
+    },
+    {
+      "name": "installment_link_amount_label",
+      "value": "이번 배분 금액"
+    },
+    {
+      "name": "installment_link_amount_error",
+      "value": "배분 금액은 양수이며 배분 가능 금액 이하여야 합니다"
+    },
+    {
+      "name": "installment_link_cap_fmt",
+      "value": "이번 기간 최대 %1$s까지"
+    },
+    {
+      "name": "installment_link_cap_error",
+      "value": "배분 금액은 양수이며 이번 기간 한도 %1$s 이하여야 합니다"
+    },
+    {
+      "name": "installment_link_confirm",
+      "value": "연결"
+    },
+    {
+      "name": "installment_toast_linked",
+      "value": "상환을 연결했습니다"
+    },
+    {
+      "name": "installment_cancel",
+      "value": "취소"
+    },
+    {
+      "name": "installment_entry_section",
+      "value": "할부 계획"
+    },
+    {
+      "name": "installment_entry_summary_fmt",
+      "value": "남음 %1$s · %2$d/%3$d 회"
+    },
+    {
+      "name": "installment_switch_book_hint",
+      "value": "계획이 속한 장부로 전환하여 확인하세요"
+    }
   ]
 }

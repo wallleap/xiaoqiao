@@ -7,6 +7,7 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { I18nText } from '../utils/I18nText';
+import { MascotIllustration } from './MascotIllustration';
 
 @Component
 export struct AccountAdjustmentHistoryPage {
@@ -94,7 +95,11 @@ export struct AccountAdjustmentHistoryPage {
             Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning'))
             Button($r('app.string.adjhist_8')).onClick(() => { this.load(this.items.length > 0); }).id('adjustment-history-retry')
           } else if (!this.loading && this.items.length === 0) {
-            Text($r('app.string.adjhist_9')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(32)
+            Column({ space: 8 }) {
+              MascotIllustration({ artwork: $r('app.media.mascot_balance_adjustments_empty'), displayWidth: 128 })
+              Text($r('app.string.adjhist_9')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                .width('100%').textAlign(TextAlign.Center)
+            }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
           }
           if (this.next !== undefined && !this.loading && !this.error) {
             Button($r('app.string.adjhist_10')).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))

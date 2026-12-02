@@ -28,7 +28,7 @@ async function testContext(): Promise<common.UIAbilityContext> {
 }
 
 function expense(workspace: LedgerWorkspace, snapshot: LedgerSnapshot, id: string): ExpenseCommand {
-  const category = snapshot.categories.find((item) => item.name === '午餐');
+  const category = snapshot.categories.find((item) => item.id.endsWith(':expense-food-1'));
   if (category === undefined) { throw new Error('TEST_CATEGORY_MISSING'); }
   const date = new Date(2027, 0, 20, 12, 30);
   const amount = Money.parse('12.00', workspace.currency);
@@ -61,8 +61,8 @@ export default function booksTest() {
         expect(travel.spendingNatures.length).assertEqual(4);
         expect(travel.spendingNatures.some((item) => item.id === 'nature-survival' || item.id === 'home-nature')).assertFalse();
         expect(travel.categories.some((item) => item.id === 'expense-food')).assertFalse();
-        const travelCategory = travel.categories.find((item) => item.name === '午餐');
-        expect(travelCategory === undefined ? '' : travelCategory.parentId.length > 0).assertTrue();
+        const travelCategory = travel.categories.find((item) => item.id.endsWith(':expense-food-1'));
+        expect(travelCategory?.parentId.endsWith(':expense-food') === true).assertTrue();
         await workspace.saveExpense(expense(workspace, travel, 'travel-expense'));
         await workspace.setMonthlyBudget('2027-01', '5000');
         travel = await workspace.snapshot('2027-01');
@@ -71,15 +71,16 @@ export default function booksTest() {
 
         await workspace.selectBook(DEFAULT_BOOK_ID);
         const home = await workspace.snapshot('2027-01');
-        expect(home.bookName).assertEqual('日常账本');
+        expect(home.bookId).assertEqual(DEFAULT_BOOK_ID);
         expect(home.entries.length).assertEqual(0);
         expect(home.categories.some((item) => item.id === 'home-custom-category')).assertTrue();
         expect(home.tags.some((item) => item.id === 'home-tag')).assertTrue();
         expect(home.spendingNatures.some((item) => item.id === 'home-nature')).assertTrue();
         expect(home.budgetTotalMinor).assertEqual('250000');
-        let hidden = false;
-        try { await workspace.entryDetail('travel-expense'); } catch (_) { hidden = true; }
-        expect(hidden).assertTrue();
+        const crossBookEntry = await workspace.entryDetail('travel-expense');
+        expect(crossBookEntry.bookId).assertEqual('book-travel-test');
+        expect(crossBookEntry.canEdit).assertFalse();
+        expect(workspace.bookId()).assertEqual(DEFAULT_BOOK_ID);
         await workspace.setMonthlyBudget('2027-01', '3000');
 
         await workspace.selectBook('book-travel-test');
@@ -89,7 +90,7 @@ export default function booksTest() {
         expect(workspace.bookId()).assertEqual('book-travel-test');
         const reopened = await workspace.snapshot('2027-01');
         expect(reopened.entries[0].id).assertEqual('travel-expense');
-        expect((await workspace.entryDetail('travel-expense')).bookId).assertEqual('book-travel-test');
+        expect((await workspace.entryDetail('travel-expense')).canEdit).assertTrue();
       } finally {
         await LedgerWorkspace.close(name);
         await relationalStore.deleteRdbStore(host, name);

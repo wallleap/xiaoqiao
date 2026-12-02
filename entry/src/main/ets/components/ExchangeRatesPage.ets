@@ -367,12 +367,18 @@ export struct ExchangeRatesPage {
         }
         ForEach(this.visibleRows(), (row: ExchangeRateRow) => { ListItem() { this.rateRow(row) } }, (row: ExchangeRateRow) => exchangeRateRowKey(this.baseCode, row) + ':' + this.configVersion.toString())
         if (!this.loading && !this.error && this.rows.length === 0) {
-          ListItem() { Text($r('app.string.fx_23')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center).padding(24) }
+          ListItem() {
+            Column({ space: 8 }) {
+              MascotIllustration({ artwork: $r('app.media.mascot_currency_targets_empty'), displayWidth: 128 })
+              Text($r('app.string.fx_23')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
+                .width('100%').textAlign(TextAlign.Center)
+            }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
+          }
         }
         if (!this.loading && !this.error && this.rows.length > 0 && this.visibleRows().length === 0) {
           ListItem() {
             Column({ space: 8 }) {
-              MascotIllustration({ artwork: $r('app.media.mascot_search_empty'), displayWidth: 128 })
+              MascotIllustration({ artwork: $r('app.media.mascot_currency_search_empty'), displayWidth: 128 })
               Text($r('app.string.fx_11')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
                 .width('100%').textAlign(TextAlign.Center)
             }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })

@@ -9,6 +9,8 @@ import { LedgerSearchCursor, LedgerSearchPageResult, LedgerFlowQuery, LedgerFlow
 import { RdbLedgerSearch } from './RdbLedgerSearch';
 import { RdbAccountStatement } from './RdbAccountStatement';
 import { AccountStatementCursor, AccountStatementPage, AccountStatementQuery } from '../../domain/model/AccountStatement';
+import { ReconcileContext, ReconcileMarkCommand, ReconcileMarkResult, ReconcileSourceRef,
+  RdbReconciliationRepository } from './RdbReconciliationRepository';
 import { RdbPrepaidRepository } from './RdbPrepaidRepository';
 import { PrepaidProject, PrepaidDetail, PrepaidProjectCommand, PrepaidEventCommand, prepaidEntryContext } from '../../domain/model/Prepaid';
 import { FxConversion } from '../../core/money/FxConversion';
@@ -20,6 +22,15 @@ import { currencyUnit } from '../../core/money/Currencies';
 import { ExchangeRate } from '../../core/money/ExchangeRate';
 import { RecoveryCommand } from '../../domain/model/ExpenseRecovery';
 import { RdbRecoveryRepository } from './RdbRecoveryRepository';
+import { RdbExpenseLines } from './RdbExpenseLines';
+import { RdbExpenseShares } from './RdbExpenseShares';
+import { ShareEntrySummary, ShareSettlementCommand, ShareSettlementHistoryItem } from '../../domain/model/ExpenseShare';
+import { RecurringOccurrenceView, RecurringRuleInput, RecurringRuleStatus, RecurringRuleView, isValidLocalDate, recurringOccurrenceDue } from '../../domain/model/RecurringEntry';
+import { RdbRecurringRules } from './RdbRecurringRules';
+import { RecurringPoster } from './RecurringPoster';
+import { InstallmentAccountPlanView, InstallmentAllocationView, InstallmentPeriodView, InstallmentPlanInput,
+  InstallmentPlanView, InstallmentRepaymentCandidate, InstallmentSettlementPreview } from '../../domain/model/InstallmentPlan';
+import { InstallmentAllocationEntry, RdbInstallmentPlans } from './RdbInstallmentPlans';
 import { LedgerBackupPackage } from '../backup/LedgerBackupPackage';
 import { LedgerResources } from '../backup/LedgerResources';
 import { AccountCalibrationCommand, AdjustmentCursor, AdjustmentPage } from '../../domain/model/AccountCalibration';
@@ -54,6 +65,7 @@ import { LocalLedgerBackup } from './LocalLedgerBackup';
 import { RdbStatisticsRepository } from './RdbStatisticsRepository';
 import { LedgerStatistics, StatisticsBucketUnit, StatisticsEntry, StatisticsKind } from '../../domain/model/LedgerStatistics';
 import { balanceSnapshotImportId, CsvPreviewRow } from '../exchange/LedgerCsvImport';
+import { LedgerImportSourceValue } from '../exchange/LedgerCsvExport';
 import { CsvColumnMapping } from '../exchange/LedgerCsvImport';
 import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportProfile,
   ImportProfileOptions } from '../exchange/ImportProfile';
@@ -61,6 +73,15 @@ import { LedgerAttachment, LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS, valida
 import { RdbAttachmentLinks } from './RdbAttachmentLinks';
 import { BackupFiles } from '../backup/BackupFiles';
 import { Diag } from '../Diag';
+
+// 旧视图把分摊支出中缺少本人分配的明细按全额计入；该明细的本人金额应为零。
+const BUDGET_EXPENSE_FLOWS = "WITH budget_expense_flows AS (" +
+  "SELECT f.* FROM v_budget_expense_flows f WHERE f.book_id=? AND f.local_date>=? AND f.local_date<? " +
+  "AND (f.amount_minor<=0 OR NOT EXISTS (SELECT 1 FROM expense_category_lines l " +
+  "JOIN expense_share_members m ON m.transaction_id=l.transaction_id AND m.book_id=l.book_id AND m.is_self=1 " +
+  "LEFT JOIN expense_share_allocations a ON a.line_id=l.id AND a.member_id=m.id AND a.book_id=l.book_id " +
+  "WHERE l.transaction_id=f.id AND l.book_id=f.book_id AND l.category_id=f.category_id AND a.id IS NULL)) " +
+  ") ";
 
 interface StoredImportParseOptions {
   headerRow: number;
@@ -97,6 +118,9 @@ export class LedgerWorkspace {
   private readonly updater: UpdateExpense;
   private readonly income: IncomeService;
   private readonly transfer: TransferService;
+  private readonly ledgerRepository: RdbLedgerRepository;
+  private readonly transferRepository: RdbTransferRepository;
+  private readonly recurringPoster: RecurringPoster;
   private readonly accountRepository: RdbAccountRepository;
   private readonly statisticsRepository: RdbStatisticsRepository;
   private activeBookId: string = DEFAULT_BOOK_ID;
@@ -126,9 +150,12 @@ export class LedgerWorkspace {
     this.bookDeletion = new RdbBookDeletion(this.session, this.backup.resources);
     this.accountRepository = new RdbAccountRepository(store);
     this.statisticsRepository = new RdbStatisticsRepository(store);
-    this.transfer = new TransferService(new RdbTransferRepository(store));
-    this.income = new IncomeService(new RdbLedgerRepository(store));
-    this.writer = new RecordExpense(new RdbLedgerRepository(store));
+    this.ledgerRepository = new RdbLedgerRepository(store);
+    this.transferRepository = new RdbTransferRepository(store);
+    this.recurringPoster = new RecurringPoster(this.ledgerRepository, this.transferRepository);
+    this.transfer = new TransferService(this.transferRepository);
+    this.income = new IncomeService(this.ledgerRepository);
+    this.writer = new RecordExpense(this.ledgerRepository);
     this.updater = new UpdateExpense(new RdbLedgerRepository(store));
   }
 
@@ -244,6 +271,7 @@ export class LedgerWorkspace {
       await this.readBookSettings(db, id);
       this.activeBookId = id;
     });
+    await this.syncRecurringOccurrences();
   }
 
   async createBook(name: string, id: string, appearance?: BookAppearance): Promise<void> {
@@ -309,6 +337,7 @@ export class LedgerWorkspace {
         this.activeBookId = fallback;
       }
     });
+    await this.syncRecurringOccurrences();
   }
 
   async spendingNatures(): Promise<SpendingNatureProfile[]> {
@@ -781,8 +810,27 @@ export class LedgerWorkspace {
       mimeType: stored.mimeType };
   }
 
+  /** 保存 PDF 凭证附件；单文件超过 8 MiB 抛出 PDF_SIZE。 */
+  async savePdfAttachment(uri: string): Promise<LedgerAttachmentDraft> {
+    const stored = await this.backup.resources.put('documents', uri);
+    return { relativePath: stored.relativePath, sha256: stored.sha256, bytes: stored.bytes,
+      mimeType: stored.mimeType };
+  }
+
   /** Append images to the current revision of a posted entry. */
   async addEntryImages(entry: EntryDetail, sources: string[]): Promise<void> {
+    await this.appendEntryAttachments(entry, sources, async (uri: string): Promise<LedgerAttachmentDraft> =>
+      this.saveImageAttachment(uri, 'original'));
+  }
+
+  /** Append PDF documents to the current revision of a posted entry. */
+  async addEntryDocuments(entry: EntryDetail, sources: string[]): Promise<void> {
+    await this.appendEntryAttachments(entry, sources, async (uri: string): Promise<LedgerAttachmentDraft> =>
+      this.savePdfAttachment(uri));
+  }
+
+  private async appendEntryAttachments(entry: EntryDetail, sources: string[],
+    save: (uri: string) => Promise<LedgerAttachmentDraft>): Promise<void> {
     const remaining = MAX_LEDGER_ATTACHMENTS - (entry.attachments || []).length;
     if (sources.length === 0 || remaining <= 0) { return; }
     const id = entry.id;
@@ -794,7 +842,7 @@ export class LedgerWorkspace {
     const drafts: LedgerAttachmentDraft[] = [];
     try {
       for (const source of sources.slice(0, remaining)) {
-        const draft = await this.saveImageAttachment(source, 'original');
+        const draft = await save(source);
         if (!drafts.some((image: LedgerAttachmentDraft) => image.sha256 === draft.sha256)) { drafts.push(draft); }
       }
       const attachments = validateAttachmentDrafts(drafts) || [];
@@ -815,22 +863,30 @@ export class LedgerWorkspace {
         if (changed !== 1) { throw new Error('ENTRY_IMAGES_CHANGED'); }
       });
     } catch (error) {
-      Diag.error('LedgerWorkspace.addEntryImages', error as Error);
+      Diag.error('LedgerWorkspace.appendEntryAttachments', error as Error);
       for (const draft of drafts) {
-        try { await this.discardUnpersistedImage(draft); }
-        catch (cleanupError) { Diag.error('LedgerWorkspace.addEntryImages.cleanup', cleanupError as Error); }
+        try { await this.discardUnpersistedAttachment(draft); }
+        catch (cleanupError) { Diag.error('LedgerWorkspace.appendEntryAttachments.cleanup', cleanupError as Error); }
       }
       throw error as Error;
     }
   }
 
   async discardUnpersistedImage(attachment: LedgerAttachmentDraft): Promise<void> {
+    await this.discardUnpersistedAttachment(attachment);
+  }
+
+  /** 未入库附件清理：目录类型按 relativePath 前缀推导，图片与 PDF 通用。 */
+  async discardUnpersistedAttachment(attachment: LedgerAttachmentDraft): Promise<void> {
     const referenced = await this.session.read(async (db: relationalStore.RdbStore): Promise<boolean> => {
       const rows = await db.querySql("SELECT COUNT(*) FROM attachments WHERE content_sha256=? AND state='ready' AND deleted_at_ms IS NULL",
         [attachment.sha256]);
       try { return rows.goToFirstRow() && rows.getLong(0) > 0; } finally { rows.close(); }
     });
-    if (!referenced) { await this.backup.resources.remove('images', attachment.relativePath); }
+    if (!referenced) {
+      const kind = attachment.relativePath.split('/')[0];
+      await this.backup.resources.remove(kind, attachment.relativePath);
+    }
   }
 
   private async validateAttachmentFiles(attachments: LedgerAttachmentDraft[] | undefined): Promise<void> {
@@ -1319,7 +1375,8 @@ export class LedgerWorkspace {
         "EXISTS(SELECT 1 FROM budget_lines WHERE category_id=c.id)," +
         "EXISTS(SELECT 1 FROM prepaid_events e JOIN prepaid_projects p ON p.id=e.project_id WHERE p.book_id=c.book_id AND " +
         "(json_extract(e.quote_json,'$.entry.categoryId')=c.id OR e.transaction_id IN (SELECT id FROM transactions WHERE category_id=c.id)))," +
-        "(c.archived_at_ms IS NULL AND NOT EXISTS(SELECT 1 FROM categories other WHERE other.id<>c.id AND other.book_id=c.book_id AND other.kind=c.kind AND other.deleted_at_ms IS NULL AND other.archived_at_ms IS NULL)) " +
+        "(c.archived_at_ms IS NULL AND NOT EXISTS(SELECT 1 FROM categories other WHERE other.id<>c.id AND other.book_id=c.book_id AND other.kind=c.kind AND other.deleted_at_ms IS NULL AND other.archived_at_ms IS NULL))," +
+        "EXISTS(SELECT 1 FROM expense_category_lines WHERE category_id=c.id) " +
         "FROM categories c WHERE c.id=? AND c.book_id=? AND c.revision=? AND c.deleted_at_ms IS NULL", [id, bookId, revision]);
       try {
         if (!blockers.goToFirstRow()) { throw new Error('CATEGORY_CHANGED'); }
@@ -1327,6 +1384,7 @@ export class LedgerWorkspace {
         if (blockers.getLong(1) === 1) { throw new Error('CATEGORY_HAS_BUDGET'); }
         if (blockers.getLong(2) === 1) { throw new Error('CATEGORY_HAS_PREPAID'); }
         if (blockers.getLong(3) === 1) { throw new Error('LAST_ACTIVE_CATEGORY'); }
+        if (blockers.getLong(4) === 1) { throw new Error('CATEGORY_HAS_EXPENSE_LINES'); }
       } finally { blockers.close(); }
       const changed = await db.delete(new relationalStore.RdbPredicates('categories').equalTo('id', id)
         .equalTo('book_id', bookId).equalTo('revision', revision).isNull('deleted_at_ms'));
@@ -1530,15 +1588,17 @@ export class LedgerWorkspace {
   async entryDetail(id: string): Promise<EntryDetail> {
     if (id.trim().length === 0) { throw new Error('INVALID_TRANSACTION_ID'); }
     return this.session.read(async (db: relationalStore.RdbStore): Promise<EntryDetail> => {
-      this.activeBookId = await this.activeBookFromMeta(db);
-      const linked = await db.querySql('SELECT transaction_id FROM v_expense_recoveries WHERE id=? AND book_id=?', [id, this.activeBookId]);
+      const activeBookId = await this.activeBookFromMeta(db);
+      this.activeBookId = activeBookId;
+      const linked = await db.querySql('SELECT transaction_id FROM v_expense_recoveries WHERE id=?', [id]);
       try { if (linked.goToFirstRow()) { id = linked.getString(0); } } finally { linked.close(); }
-      const rows = await db.querySql("SELECT t.id,t.book_id,b.name,t.kind,t.revision,COALESCE(t.category_id,''),COALESCE(c.name,'转账'),COALESCE(c.icon_key,'other'),COALESCE(m.account_id,d.from_account_id,''),COALESCE(a.name,''),t.currency_id,u.code,u.symbol,u.minor_unit,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),CAST(t.paid_minor AS TEXT),CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,t.include_in_assets,t.balance_mode,t.occurred_at_ms,t.occurred_local_date,t.occurred_timezone,t.occurred_offset_minutes,t.note,t.book_currency_id,COALESCE(m.currency_id,t.currency_id),(SELECT COUNT(*) FROM fx_snapshots WHERE transaction_id=t.id),COALESCE(mi.account_id,''),COALESCE(ai.name,''),COALESCE(mi.currency_id,t.currency_id),t.group_id,COALESCE(d.purpose,'transfer'),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.in_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(a.kind,'asset'),COALESCE(ai.kind,'asset'),COALESCE(nt.spending_nature_id,''),COALESCE(n.name,''),COALESCE(n.custom_color,n.color_token,'') FROM v_posted_transactions t JOIN transactions nt ON nt.id=t.id JOIN books b ON b.id=t.book_id JOIN currencies u ON u.id=t.currency_id LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN spending_natures n ON n.id=nt.spending_nature_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id WHERE t.id=? AND t.book_id=?",
-        [id, this.activeBookId]);
+      const rows = await db.querySql("SELECT t.id,t.book_id,b.name,t.kind,t.revision,COALESCE(t.category_id,''),COALESCE(c.name,'转账'),COALESCE(c.icon_key,'other'),COALESCE(m.account_id,d.from_account_id,''),COALESCE(a.name,''),t.currency_id,u.code,u.symbol,u.minor_unit,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),CAST(t.paid_minor AS TEXT),CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,t.include_in_assets,t.balance_mode,t.occurred_at_ms,t.occurred_local_date,t.occurred_timezone,t.occurred_offset_minutes,t.note,t.book_currency_id,COALESCE(m.currency_id,t.currency_id),(SELECT COUNT(*) FROM fx_snapshots WHERE transaction_id=t.id),COALESCE(mi.account_id,''),COALESCE(ai.name,''),COALESCE(mi.currency_id,t.currency_id),t.group_id,COALESCE(d.purpose,'transfer'),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.in_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(a.kind,'asset'),COALESCE(ai.kind,'asset'),COALESCE(nt.spending_nature_id,''),COALESCE(n.name,''),COALESCE(n.custom_color,n.color_token,'') FROM v_posted_transactions t JOIN transactions nt ON nt.id=t.id JOIN books b ON b.id=t.book_id JOIN currencies u ON u.id=t.currency_id LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN spending_natures n ON n.id=nt.spending_nature_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id WHERE t.id=?",
+        [id]);
       let detail: EntryDetail;
       try {
         if (!rows.goToFirstRow()) { throw new Error('TRANSACTION_NOT_FOUND'); }
-        const canEdit = ['expense','income','transfer'].includes(rows.getString(3)) && rows.isColumnNull(32);
+        const canEdit = rows.getString(1) === activeBookId &&
+          ['expense','income','transfer'].includes(rows.getString(3)) && rows.isColumnNull(32);
         detail = { id: rows.getString(0), bookId: rows.getString(1), bookName: SeedNames.book(rows.getString(1), rows.getString(2)), kind: rows.getString(3),
           revision: rows.getLong(4), categoryId: rows.getString(5), categoryName: SeedNames.category(rows.getString(6)), categoryPath: SeedNames.category(rows.getString(6)),
           iconKey: rows.getString(7), accountId: rows.getString(8), accountName: rows.getString(9), currencyId: rows.getString(10),
@@ -1588,7 +1648,8 @@ export class LedgerWorkspace {
       detail.attachments = attachments;
       const extras = await db.querySql("SELECT COALESCE(t.merchant_name_snapshot,m.name,'')," +
         "COALESCE(t.address_text,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,t.import_batch_id," +
-        "COALESCE(t.source_provider,'') " +
+        "COALESCE(t.source_provider,''),t.expected_reimbursement_minor,COALESCE(t.voucher_type,'unspecified')," +
+        "COALESCE(t.voucher_number,'') " +
         "FROM transactions t LEFT JOIN merchants m ON m.id=t.merchant_id WHERE t.id=?",
       [detail.id]);
       try {
@@ -1598,12 +1659,48 @@ export class LedgerWorkspace {
           detail.reimbursementPending = extras.getString(4) === 'pending';
           detail.imported = !extras.isColumnNull(5);
           if (detail.imported) { detail.importSource = extras.getString(6); }
+          if (detail.kind === 'expense') {
+            if (!extras.isColumnNull(7)) { detail.expectedReimbursementMinor = extras.getString(7); }
+            detail.voucherType = extras.getString(8);
+            detail.voucherNumber = extras.getString(9);
+          }
           if (!extras.isColumnNull(2) && !extras.isColumnNull(3)) {
             detail.location = { latitudeE6: extras.getLong(2), longitudeE6: extras.getLong(3) };
           }
         }
       } finally { extras.close(); }
+      if (detail.imported) {
+        // 交易来源：优先读导入行 normalized_json 的 sourceId 作为原始编号证据，
+        // source_record_id 无法区分真实编号与补写行号；完整原始行与本机路径不进小票。
+        const sourceRows = await db.querySql("SELECT COALESCE(t.source_provider,''),b.file_name," +
+          "COALESCE(b.sheet_name,''),COALESCE(r.row_number,0),COALESCE(r.normalized_json,'') " +
+          "FROM transactions t JOIN import_batches b ON b.id=t.import_batch_id " +
+          "LEFT JOIN import_rows r ON r.id=t.import_row_id WHERE t.id=?", [detail.id]);
+        try {
+          if (sourceRows.goToFirstRow()) {
+            let sourceId = '';
+            const normalized = sourceRows.getString(4);
+            if (normalized.length > 0) {
+              try {
+                const parsed = JSON.parse(normalized) as CsvPreviewRow;
+                sourceId = (parsed.sourceId || '').trim();
+              } catch (_) { sourceId = ''; }
+            }
+            detail.importDetail = { provider: sourceRows.getString(0), sourceId: sourceId,
+              fileName: sourceRows.getString(1), sheetName: sourceRows.getString(2),
+              rowNumber: sourceRows.getLong(3) };
+          }
+        } finally { sourceRows.close(); }
+      }
       detail.recoveries = await RdbRecoveryRepository.list(db, detail.id);
+      if (detail.kind === 'expense') {
+        detail.expenseLines = await RdbExpenseLines.readLines(db, detail.id);
+        const members = await RdbExpenseShares.readMembers(db, detail.id);
+        if (members.length > 0) {
+          detail.shareMembers = members;
+          detail.shareSettlements = await RdbExpenseShares.readSettlements(db, detail.id);
+        }
+      }
       return detail;
     });
   }
@@ -1618,6 +1715,525 @@ export class LedgerWorkspace {
   async deleteRecovery(id: string, revision: number): Promise<void> {
     await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
       await RdbRecoveryRepository.remove(db, await this.activeBookFromMeta(db), id, revision);
+    });
+  }
+
+  /** 记一笔分摊成员结算：金额不可变，改错先撤销再重录。 */
+  async saveShareSettlement(command: ShareSettlementCommand): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      await RdbExpenseShares.recordSettlement(db, await this.activeBookFromMeta(db), command, Date.now());
+    });
+  }
+
+  /** 撤销一笔分摊成员结算：软删除后待收/超收余额即时回退，version 乐观锁防并发双击。 */
+  async undoShareSettlement(id: string, version: number): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      await RdbExpenseShares.undoSettlement(db, await this.activeBookFromMeta(db), id, version, Date.now());
+    });
+  }
+
+  /** 「我的 → 多人分摊」管理页数据：当前账本全部分摊账目汇总 + 结算历史（最新在前）。 */
+  async shareOverview(): Promise<[ShareEntrySummary[], ShareSettlementHistoryItem[]]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<[ShareEntrySummary[], ShareSettlementHistoryItem[]]> => {
+      const bookId = await this.activeBookFromMeta(db);
+      const entries: ShareEntrySummary[] = [];
+      const entryRows = await db.querySql(
+        "SELECT t.id,t.currency_id,u.code,u.symbol,COALESCE(t.merchant_name_snapshot,c.name,'')," +
+        "t.occurred_local_date,t.occurred_at_ms,CAST(t.paid_minor AS TEXT)," +
+        "CAST(COALESCE(SUM(s.pending_minor),0) AS TEXT),COUNT(s.member_id)," +
+        "COALESCE(SUM(CASE WHEN s.pending_minor=0 AND s.overpaid_minor=0 THEN 1 ELSE 0 END),0) " +
+        "FROM v_posted_transactions t JOIN v_share_member_status s ON s.transaction_id=t.id AND s.book_id=t.book_id " +
+        "JOIN currencies u ON u.id=t.currency_id LEFT JOIN v_historical_categories c ON c.id=t.category_id " +
+        "WHERE t.book_id=? AND t.kind='expense' GROUP BY t.id ORDER BY t.occurred_at_ms DESC,t.id DESC", [bookId]);
+      try {
+        while (entryRows.goToNextRow()) {
+          entries.push({ id: entryRows.getString(0), currencyId: entryRows.getString(1), currencyCode: entryRows.getString(2),
+            currencySymbol: entryRows.getString(3), title: SeedNames.category(entryRows.getString(4)), localDate: entryRows.getString(5),
+            occurredAtMs: entryRows.getLong(6), paidMinor: entryRows.getString(7), pendingMinor: entryRows.getString(8),
+            memberCount: entryRows.getLong(9), settledCount: entryRows.getLong(10) });
+        }
+      } finally { entryRows.close(); }
+      const settlements: ShareSettlementHistoryItem[] = [];
+      const historyRows = await db.querySql(
+        "SELECT st.id,st.transaction_id,COALESCE(m.name,''),st.direction,st.currency_id,u.code,u.symbol,CAST(st.amount_minor AS TEXT)," +
+        "st.local_date,st.occurred_at_ms,COALESCE(a.name,''),COALESCE(t.merchant_name_snapshot,c.name,'') " +
+        "FROM expense_share_settlements st JOIN v_posted_transactions t ON t.id=st.transaction_id AND t.book_id=st.book_id " +
+        "JOIN expense_share_members m ON m.id=st.member_id AND m.transaction_id=st.transaction_id " +
+        "JOIN currencies u ON u.id=st.currency_id LEFT JOIN v_historical_categories c ON c.id=t.category_id " +
+        "LEFT JOIN accounts a ON a.id=st.account_id " +
+        "WHERE st.book_id=? AND st.deleted_at_ms IS NULL ORDER BY st.occurred_at_ms DESC,st.id DESC LIMIT 500", [bookId]);
+      try {
+        while (historyRows.goToNextRow()) {
+          settlements.push({ id: historyRows.getString(0), transactionId: historyRows.getString(1), memberName: historyRows.getString(2),
+            direction: historyRows.getString(3), currencyId: historyRows.getString(4), currencyCode: historyRows.getString(5),
+            currencySymbol: historyRows.getString(6), amountMinor: historyRows.getString(7), localDate: historyRows.getString(8),
+            occurredAtMs: historyRows.getLong(9), accountName: historyRows.getString(10), entryTitle: SeedNames.category(historyRows.getString(11)) });
+        }
+      } finally { historyRows.close(); }
+      return [entries, settlements];
+    });
+  }
+
+  /** 只同步发起时的活跃账本。返回变化数供前台刷新。 */
+  async syncRecurringOccurrences(): Promise<number> {
+    const bookId = this.activeBookId;
+    let changed = 0;
+    try {
+      const now = Date.now();
+      changed = await this.session.write(async (db: relationalStore.RdbStore): Promise<number> => {
+        if (await this.activeBookFromMeta(db) !== bookId) { return 0; }
+        const created = await RdbRecurringRules.materializeDueOccurrences(db, bookId, now);
+        if (created > 0) { await RdbRecurringRules.seal(db); }
+        return created;
+      });
+      changed += await this.autoPostDueOccurrences(bookId, now);
+    } catch (error) {
+      Diag.error('LedgerWorkspace.syncRecurringOccurrences', error as Error);
+    }
+    return changed;
+  }
+
+  /** 自动补记逐条独立提交，单批至多 30 条。 */
+  private async autoPostDueOccurrences(bookId: string, now: number): Promise<number> {
+    const due = await this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView[]> => {
+      if (await this.activeBookFromMeta(db) !== bookId) { return []; }
+      return RdbRecurringRules.listAutoPostDue(db, bookId, now, 30);
+    });
+    let changed = 0;
+    for (const occurrence of due) {
+      if (this.activeBookId !== bookId) { break; }
+      try {
+        await this.confirmRecurringOccurrence(occurrence.occurrenceId, await this.quoteForOccurrence(occurrence),
+          occurrence.occurrenceRevision, true);
+        changed++;
+      } catch (error) {
+        const failure = error as Error;
+        if (LedgerWorkspace.autoPostBlocked(failure)) { continue; }
+        Diag.error('LedgerWorkspace.autoPostDueOccurrences', failure);
+        try {
+          changed += await this.session.write(async (db: relationalStore.RdbStore): Promise<number> => {
+            if (await this.activeBookFromMeta(db) !== bookId) { return 0; }
+            const latest = await RdbRecurringRules.occurrenceById(db, occurrence.occurrenceId);
+            if (latest === null || latest.occurrenceRevision !== occurrence.occurrenceRevision) { return 0; }
+            const code = failure.message.length > 0 ? failure.message.slice(0, 40) : 'RECURRING_POST_FAILED';
+            return RdbRecurringRules.markOccurrenceFailed(db, occurrence.occurrenceId, code, Date.now());
+          });
+        } catch (markError) {
+          Diag.error('LedgerWorkspace.autoPostDueOccurrences.mark', markError as Error);
+        }
+      }
+    }
+    return changed;
+  }
+
+  /** 缺价、账户/分类不可用等可修复原因：保留待处理展示原因，不标记失败。 */
+  private static autoPostBlocked(error: Error): boolean {
+    return error.message === 'RECURRING_OCCURRENCE_CHANGED' || error.message === 'LEDGER_BOOK_CHANGED' ||
+      error.message === 'OCCURRENCE_ALREADY_PROCESSED' || error.message === 'RECURRING_RATE_REQUIRED' || error.message === 'RECURRING_ACCOUNT_CURRENCY' ||
+      error.message === 'RECURRING_COUNTER_CURRENCY' || error.message === 'RECURRING_CATEGORY_REQUIRED' ||
+      error.message === 'ACCOUNT_UNAVAILABLE' || error.message === 'TAG_UNAVAILABLE';
+  }
+
+  /** 跨币种模板的入账报价（事务外获取）；失败返回 undefined，确认时提示缺价并保留待处理。 */
+  private async quoteForOccurrence(occurrence: RecurringOccurrenceView): Promise<FxConversion | undefined> {
+    if (occurrence.currencyId === occurrence.bookCurrencyId) { return undefined; }
+    try {
+      const quote = await OfficialExchangeRates.quote(occurrence.currencyId, occurrence.bookCurrencyId,
+        (occurrence.actualLocalDate || occurrence.scheduledLocalDate));
+      return { rate: quote.rate, source: quote.source, date: quote.date };
+    } catch (error) {
+      Diag.error('LedgerWorkspace.quoteForOccurrence', error as Error);
+      return undefined;
+    }
+  }
+
+  private async requireRuleBook(db: relationalStore.RdbStore, ruleId: string, bookId: string): Promise<void> {
+    const rows = await db.querySql('SELECT book_id,deleted_at_ms FROM recurring_rules WHERE id=?', [ruleId]);
+    try {
+      if (!rows.goToFirstRow()) { throw new Error('RECURRING_RULE_NOT_FOUND'); }
+      if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+      if (!rows.isColumnNull(1)) { throw new Error('RECURRING_RULE_DELETED'); }
+    } finally { rows.close(); }
+  }
+
+  private async requireOccurrenceBook(db: relationalStore.RdbStore, occurrenceId: string, bookId: string): Promise<void> {
+    const rows = await db.querySql('SELECT r.book_id,r.deleted_at_ms FROM recurring_rules r ' +
+      'JOIN recurring_occurrences o ON o.rule_id=r.id WHERE o.id=?', [occurrenceId]);
+    try {
+      if (!rows.goToFirstRow()) { throw new Error('OCCURRENCE_NOT_FOUND'); }
+      if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+      if (!rows.isColumnNull(1)) { throw new Error('RECURRING_RULE_DELETED'); }
+    } finally { rows.close(); }
+  }
+
+  /** 新建周期规则。firstOccurrencePosted 且提供来源交易时，锚点期次直接绑定原交易（「本次即首期」）。 */
+  async createRecurringRule(input: RecurringRuleInput, sourceTransactionId: string,
+    firstOccurrencePosted: boolean): Promise<string> {
+    return await this.session.write(async (db: relationalStore.RdbStore): Promise<string> => {
+      const bookId = await this.activeBookFromMeta(db);
+      const now = Date.now();
+      const ruleId = await RdbRecurringRules.insertRule(db, bookId, input, sourceTransactionId, now);
+      if (firstOccurrencePosted && sourceTransactionId.length > 0) {
+        await db.insert('recurring_occurrences', { id: util.generateRandomUUID(), rule_id: ruleId, book_id: bookId,
+          scheduled_local_date: input.anchorLocalDate, status: 'posted', transaction_id: sourceTransactionId,
+          processed_at_ms: now, created_at_ms: now, updated_at_ms: now });
+      }
+      await RdbRecurringRules.materializeDueOccurrences(db, bookId, now);
+      await RdbRecurringRules.seal(db);
+      return ruleId;
+    });
+  }
+
+  /** 编辑规则模板/计划：删除未处理期次后按新计划重建，已处理期次保留。 */
+  async updateRecurringRule(ruleId: string, input: RecurringRuleInput): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireRuleBook(db, ruleId, bookId);
+      await RdbRecurringRules.updateRule(db, ruleId, input, Date.now());
+      await RdbRecurringRules.deletePendingOccurrences(db, ruleId);
+      await RdbRecurringRules.materializeDueOccurrences(db, bookId, Date.now());
+      await RdbRecurringRules.seal(db);
+    });
+  }
+
+  /** 规则生命周期：暂停/恢复/结束。恢复时补齐停用期间积压的到期期次。 */
+  async setRecurringRuleStatus(ruleId: string, status: RecurringRuleStatus): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireRuleBook(db, ruleId, bookId);
+      await RdbRecurringRules.setRuleStatus(db, ruleId, status, Date.now());
+      if (status === 'active') {
+        await RdbRecurringRules.materializeDueOccurrences(db, bookId, Date.now());
+      }
+      await RdbRecurringRules.seal(db);
+    });
+  }
+
+  /** 软删除规则：先清除该规则全部期次（释放账目占用以支持删后重建），未处理期次不再执行。 */
+  async deleteRecurringRule(ruleId: string): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireRuleBook(db, ruleId, bookId);
+      await RdbRecurringRules.clearOccurrencesForRule(db, bookId, ruleId);
+      const changed = await RdbRecurringRules.softDeleteRule(db, ruleId, Date.now());
+      if (changed !== 1) { throw new Error('RECURRING_RULE_NOT_FOUND'); }
+    });
+  }
+
+  /** 确认一期入账（待处理/失败 → 已入账）；跨币种须提供有效报价。返回新交易 ID。 */
+  async confirmRecurringOccurrence(occurrenceId: string, bookFx: FxConversion | undefined,
+    expectedRevision: number, automatic: boolean = false): Promise<string> {
+    return await this.session.write(async (db: relationalStore.RdbStore): Promise<string> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireOccurrenceBook(db, occurrenceId, bookId);
+      const occurrence = await RdbRecurringRules.occurrenceById(db, occurrenceId);
+      if (occurrence === null || (occurrence.status !== 'pending' && occurrence.status !== 'failed')) {
+        throw new Error('OCCURRENCE_ALREADY_PROCESSED');
+      }
+      if (occurrence.occurrenceRevision !== expectedRevision) { throw new Error('RECURRING_OCCURRENCE_CHANGED'); }
+      const now = Date.now();
+      if (automatic && (occurrence.ruleDeleted || occurrence.ruleStatus !== 'active' || !occurrence.autoPost ||
+        !recurringOccurrenceDue(occurrence, now))) {
+        throw new Error('RECURRING_OCCURRENCE_CHANGED');
+      }
+      return await this.recurringPoster.post(db, bookId, occurrence, bookFx, now);
+    });
+  }
+
+  /** UI 手动确认一期：跨币种时自动获取报价；缺价等可修复错误原样抛出，由界面映射提示。 */
+  async confirmOccurrenceForUser(occurrenceId: string): Promise<string> {
+    const occurrence = await this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView | null> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireOccurrenceBook(db, occurrenceId, bookId);
+      return RdbRecurringRules.occurrenceById(db, occurrenceId);
+    });
+    if (occurrence === null || (occurrence.status !== 'pending' && occurrence.status !== 'failed')) {
+      throw new Error('OCCURRENCE_ALREADY_PROCESSED');
+    }
+    const fx = await this.quoteForOccurrence(occurrence);
+    if (fx === undefined && occurrence.currencyId !== occurrence.bookCurrencyId) {
+      throw new Error('RECURRING_RATE_REQUIRED');
+    }
+    return await this.confirmRecurringOccurrence(occurrenceId, fx, occurrence.occurrenceRevision);
+  }
+
+  /** 跳过一期（待处理或失败 → 已跳过）。 */
+  async skipRecurringOccurrence(occurrenceId: string): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireOccurrenceBook(db, occurrenceId, bookId);
+      const changed = await RdbRecurringRules.skipOccurrence(db, occurrenceId, Date.now());
+      if (changed !== 1) { throw new Error('OCCURRENCE_ALREADY_PROCESSED'); }
+    });
+  }
+
+  /** 恢复已跳过的期次为待处理。 */
+  async unskipRecurringOccurrence(occurrenceId: string): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireOccurrenceBook(db, occurrenceId, bookId);
+      const changed = await RdbRecurringRules.unskipOccurrence(db, occurrenceId, Date.now());
+      if (changed !== 1) { throw new Error('OCCURRENCE_NOT_SKIPPED'); }
+    });
+  }
+
+  /** 单期调整（金额/实际入账日/账户）；空串清除该调整。仅未入账期次可改。 */
+  async adjustRecurringOccurrence(occurrenceId: string, amountMinor: string,
+    actualLocalDate: string, accountId: string, expectedRevision: number): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireOccurrenceBook(db, occurrenceId, bookId);
+      const occurrence = await RdbRecurringRules.occurrenceById(db, occurrenceId);
+      if (occurrence === null || occurrence.occurrenceRevision !== expectedRevision) {
+        throw new Error('RECURRING_OCCURRENCE_CHANGED');
+      }
+      if (amountMinor.length > 0 &&
+        Money.fromMinorText(amountMinor, currencyUnit(occurrence.currencyId)).toSafeMinorNumber() <= 0) {
+        throw new Error('RECURRING_AMOUNT_INVALID');
+      }
+      if (actualLocalDate.length > 0 && !isValidLocalDate(actualLocalDate)) { throw new Error('INVALID_RECURRING_RULE'); }
+      if (accountId.length > 0) {
+        if (accountId === occurrence.counterAccountId) { throw new Error('RECURRING_RULE_TRANSFER_ACCOUNTS_REQUIRED'); }
+        const accounts = await db.querySql('SELECT currency_id FROM accounts WHERE id=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL',
+          [accountId]);
+        try {
+          if (!accounts.goToFirstRow()) { throw new Error('ACCOUNT_UNAVAILABLE'); }
+          if (accounts.getString(0) !== occurrence.currencyId) { throw new Error('RECURRING_ACCOUNT_CURRENCY'); }
+        } finally { accounts.close(); }
+      }
+      const changed = await RdbRecurringRules.setOccurrenceAdjustments(db, occurrenceId,
+        amountMinor, actualLocalDate, accountId, expectedRevision, Date.now());
+      if (changed !== 1) { throw new Error('OCCURRENCE_ALREADY_PROCESSED'); }
+    });
+  }
+
+  /** 「我的 → 周期记账」管理页数据（不含已删除规则）。 */
+  async recurringOverview(): Promise<RecurringRuleView[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringRuleView[]> => {
+      const bookId = await this.activeBookFromMeta(db);
+      const rules = await RdbRecurringRules.listOverview(db, bookId);
+      return rules.filter((rule: RecurringRuleView): boolean => !rule.deleted);
+    });
+  }
+
+  /** 待处理与失败期次（「待确认」列表）。 */
+  async openRecurringOccurrences(): Promise<RecurringOccurrenceView[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView[]> => {
+      const bookId = await this.activeBookFromMeta(db);
+      return RdbRecurringRules.listOpenOccurrences(db, bookId);
+    });
+  }
+
+  /** 单条规则的期次历史（最新在后）。 */
+  async recurringRuleOccurrences(ruleId: string): Promise<RecurringOccurrenceView[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView[]> =>
+      RdbRecurringRules.listRuleOccurrences(db, ruleId));
+  }
+
+  /** 规则标签 ID 列表（编辑规则时原样回传，避免更新丢标签）。 */
+  async recurringRuleTags(ruleId: string): Promise<string[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<string[]> =>
+      RdbRecurringRules.listRuleTags(db, ruleId));
+  }
+
+  /** 详情页：按交易查生成它的期次与规则。 */
+  async recurringSourceForTransaction(transactionId: string): Promise<RecurringOccurrenceView | null> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView | null> =>
+      RdbRecurringRules.occurrenceByTransaction(db, transactionId));
+  }
+
+  private async requireInstallmentPlanBook(db: relationalStore.RdbStore, planId: string,
+    bookId: string): Promise<void> {
+    const rows = await db.querySql('SELECT book_id FROM installment_plans WHERE id=?', [planId]);
+    try {
+      if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_PLAN_NOT_FOUND'); }
+      if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+    } finally { rows.close(); }
+  }
+
+  private async requireInstallmentRepaymentBook(db: relationalStore.RdbStore, transactionId: string,
+    bookId: string): Promise<void> {
+    const rows = await db.querySql(
+      "SELECT book_id FROM transactions WHERE id=? AND kind='transfer' AND posting_state='posted' AND deleted_at_ms IS NULL",
+      [transactionId]);
+    try {
+      if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_REPAYMENT_INVALID'); }
+      if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+    } finally { rows.close(); }
+  }
+
+  /** 新建信用卡分期计划：只产生计划数据；来源消费须为已过账、计入余额的信用卡支出（触发器守卫）。 */
+  async createInstallmentPlan(input: InstallmentPlanInput): Promise<string> {
+    return await this.session.write(async (db: relationalStore.RdbStore): Promise<string> => {
+      const bookId = await this.activeBookFromMeta(db);
+      const planId = await RdbInstallmentPlans.insertPlan(db, bookId, input, Date.now());
+      await RdbInstallmentPlans.seal(db);
+      return planId;
+    });
+  }
+
+  /** 银行调整：改本金/期数/首期日/手续费并记录原因；已分配期次保留，未分配期次按剩余本金重建。 */
+  async adjustInstallmentPlan(planId: string, input: InstallmentPlanInput): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireInstallmentPlanBook(db, planId, bookId);
+      await RdbInstallmentPlans.updatePlan(db, planId, input, Date.now());
+      await RdbInstallmentPlans.seal(db);
+    });
+  }
+
+  /** 把一笔实际还款分配到全部未还本金；计划由有效分配自动变为已还清。 */
+  async settleInstallmentPlan(planId: string, repaymentTransactionId: string, expectedMinor: string,
+    operationId: string): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireInstallmentPlanBook(db, planId, bookId);
+      await this.requireInstallmentRepaymentBook(db, repaymentTransactionId, bookId);
+      const plan = await RdbInstallmentPlans.planById(db, planId);
+      if (plan === null || plan.deleted || plan.planState !== 'active' || plan.remainingMinor !== expectedMinor) {
+        throw new Error('INSTALLMENT_PLAN_CHANGED');
+      }
+      const periods = await RdbInstallmentPlans.listPeriods(db, planId);
+      const entries: InstallmentAllocationEntry[] = [];
+      let total = BigInt(0);
+      for (const period of periods) {
+        const remaining = BigInt(period.remainingMinor);
+        if (remaining <= BigInt(0)) { continue; }
+        entries.push({ periodId: period.periodId, amountMinor: period.remainingMinor, note: '' });
+        total += remaining;
+      }
+      if (total <= BigInt(0) || total.toString() !== plan.remainingMinor) {
+        throw new Error('INSTALLMENT_PLAN_CHANGED');
+      }
+      await RdbInstallmentPlans.insertAllocations(db, bookId, repaymentTransactionId, entries, operationId, Date.now());
+      await RdbInstallmentPlans.seal(db);
+    });
+  }
+
+  /** 删除无还款关联的计划（有关联还款时被守卫拒绝，保留历史）。 */
+  async deleteInstallmentPlan(planId: string): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireInstallmentPlanBook(db, planId, bookId);
+      await RdbInstallmentPlans.softDeletePlan(db, planId, Date.now());
+    });
+  }
+
+  /** 把一笔已过账信用卡还款的一部分分配到期次；operationId 稳定识别整批写入，重试幂等。 */
+  async allocateInstallmentRepayment(repaymentTransactionId: string, entries: InstallmentAllocationEntry[],
+    operationId: string): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireInstallmentRepaymentBook(db, repaymentTransactionId, bookId);
+      await RdbInstallmentPlans.insertAllocations(db, bookId, repaymentTransactionId, entries,
+        operationId, Date.now());
+      await RdbInstallmentPlans.seal(db);
+    });
+  }
+
+  /** 撤销一条还款关联：解除计划分配，保留实际还款；计划待还金额即时恢复。 */
+  async unbindInstallmentAllocation(allocationId: string): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      const rows = await db.querySql(
+        'SELECT book_id FROM installment_payment_allocations WHERE id=?', [allocationId]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_ALLOCATION_NOT_FOUND'); }
+        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+      } finally { rows.close(); }
+      const changed = await RdbInstallmentPlans.deleteAllocation(db, allocationId);
+      if (changed !== 1) { throw new Error('INSTALLMENT_ALLOCATION_NOT_FOUND'); }
+    });
+  }
+
+  /** 手填模式改写单期计划手续费（仅预览；空串清零）。 */
+  async setInstallmentPeriodFee(periodId: string, feeMinor: string): Promise<void> {
+    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      const bookId = await this.activeBookFromMeta(db);
+      const rows = await db.querySql('SELECT book_id FROM installment_periods WHERE id=?', [periodId]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_PERIOD_NOT_FOUND'); }
+        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+      } finally { rows.close(); }
+      await RdbInstallmentPlans.setPeriodPlannedFee(db, periodId, feeMinor, Date.now());
+    });
+  }
+
+  /** 「我的 → 分期计划」列表（当前账本，不含已删除）。 */
+  async installmentPlans(): Promise<InstallmentPlanView[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentPlanView[]> => {
+      const bookId = await this.activeBookFromMeta(db);
+      return RdbInstallmentPlans.listPlans(db, bookId);
+    });
+  }
+
+  /** 分期详情：单个计划。 */
+  async installmentPlanById(planId: string): Promise<InstallmentPlanView | null> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentPlanView | null> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireInstallmentPlanBook(db, planId, bookId);
+      return RdbInstallmentPlans.planById(db, planId);
+    });
+  }
+
+  /** 分期详情：期次列表（每期已分配/待还，按期序）。 */
+  async installmentPeriods(planId: string): Promise<InstallmentPeriodView[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentPeriodView[]> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireInstallmentPlanBook(db, planId, bookId);
+      return RdbInstallmentPlans.listPeriods(db, planId);
+    });
+  }
+
+  /** 分期详情：还款分配历史。 */
+  async installmentPlanAllocations(planId: string): Promise<InstallmentAllocationView[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentAllocationView[]> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireInstallmentPlanBook(db, planId, bookId);
+      return RdbInstallmentPlans.listPlanAllocations(db, planId);
+    });
+  }
+
+  /** 还款详情：一笔还款已分到计划的金额。 */
+  async installmentAllocationsForRepayment(transactionId: string): Promise<InstallmentAllocationView[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentAllocationView[]> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireInstallmentRepaymentBook(db, transactionId, bookId);
+      return RdbInstallmentPlans.allocationsByRepayment(db, transactionId);
+    });
+  }
+
+  /** 账目详情页：按来源消费查分期计划。 */
+  async installmentPlansForTransaction(transactionId: string): Promise<InstallmentPlanView[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentPlanView[]> =>
+      RdbInstallmentPlans.plansBySourceTransaction(db, transactionId));
+  }
+
+  /** 「资产 → 信用卡账户」入口：该账户各账本的分期计划（跨账本，附账本标识）。 */
+  async installmentPlansForAccount(accountId: string): Promise<InstallmentAccountPlanView[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentAccountPlanView[]> =>
+      RdbInstallmentPlans.plansByAccount(db, accountId));
+  }
+
+  /** 提前结清预览：待还本金、未还清期次数、未发生计划费用与最近还款日。 */
+  async installmentSettlementPreview(planId: string): Promise<InstallmentSettlementPreview> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentSettlementPreview> => {
+      const bookId = await this.activeBookFromMeta(db);
+      await this.requireInstallmentPlanBook(db, planId, bookId);
+      const plan = await RdbInstallmentPlans.planById(db, planId);
+      if (plan === null) { throw new Error('INSTALLMENT_PLAN_NOT_FOUND'); }
+      const stats = await RdbInstallmentPlans.openPeriodStats(db, planId);
+      return { remainingMinor: plan.remainingMinor, openPeriodCount: stats.openPeriodCount,
+        openPlannedFeeMinor: stats.openPlannedFeeMinor,
+        nextDueLocalDate: stats.nextDueLocalDate.length > 0 ? stats.nextDueLocalDate : plan.nextDueLocalDate };
+    });
+  }
+
+  /** 分期详情「关联还款」候选：当前账本内已过账、转入该信用卡且尚有可分配金额的还款。 */
+  async installmentRepaymentCandidates(accountId: string): Promise<InstallmentRepaymentCandidate[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentRepaymentCandidate[]> => {
+      const bookId = await this.activeBookFromMeta(db);
+      return RdbInstallmentPlans.listRepaymentCandidates(db, bookId, accountId);
     });
   }
 
@@ -1696,6 +2312,52 @@ export class LedgerWorkspace {
     cursor: AccountStatementCursor | undefined = undefined): Promise<AccountStatementPage> {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<AccountStatementPage> => {
       return RdbAccountStatement.page(db, query, cursor);
+    });
+  }
+
+  /** 导出「来源平台/原始交易单号」列取值：sourceId 只取导入行 sourceId，行号回填不算编号证据。 */
+  async importSourcesForExport(bookId: string, start: string, end: string): Promise<Map<string, LedgerImportSourceValue>> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<Map<string, LedgerImportSourceValue>> => {
+      const rows = await db.querySql("SELECT t.id,COALESCE(t.source_provider,''),COALESCE(r.normalized_json,'') " +
+        'FROM transactions t LEFT JOIN import_rows r ON r.id=t.import_row_id ' +
+        'WHERE t.book_id=? AND t.occurred_local_date>=? AND t.occurred_local_date<=? AND t.import_batch_id IS NOT NULL',
+        [bookId, start, end]);
+      const result = new Map<string, LedgerImportSourceValue>();
+      try {
+        while (rows.goToNextRow()) {
+          let sourceId = '';
+          const normalized = rows.getString(2);
+          if (normalized.length > 0) {
+            try {
+              const parsed = JSON.parse(normalized) as CsvPreviewRow;
+              sourceId = (parsed.sourceId || '').trim();
+            } catch (_) { sourceId = ''; }
+          }
+          result.set(rows.getString(0), { provider: rows.getString(1), sourceId: sourceId });
+        }
+      } finally { rows.close(); }
+      return result;
+    });
+  }
+
+  /** 单笔核对 Sheet 的只读上下文：账本、金额、当前对账快照与 revision。 */
+  async reconciliationContext(accountId: string, ref: ReconcileSourceRef): Promise<ReconcileContext> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<ReconcileContext> => {
+      return RdbReconciliationRepository.context(db, accountId, ref);
+    });
+  }
+
+  /** 标记已核对；撤销后重新核对会以新核对时间重新建立记录。 */
+  async markReconciled(command: ReconcileMarkCommand): Promise<ReconcileMarkResult> {
+    return this.session.write(async (db: relationalStore.RdbStore): Promise<ReconcileMarkResult> => {
+      return RdbReconciliationRepository.mark(db, command);
+    });
+  }
+
+  /** 撤销核对：删除记录后流水回到未核对，重新核对再插入。 */
+  async unmarkReconciled(reconciliationId: string, expectedRevision: number): Promise<void> {
+    return this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
+      await RdbReconciliationRepository.unmark(db, reconciliationId, expectedRevision);
     });
   }
 
@@ -1778,7 +2440,7 @@ export class LedgerWorkspace {
       let income: bigint = BigInt(0);
       let expense: bigint = BigInt(0);
       let budgetUsed: bigint = BigInt(0);
-      const rows = await db.querySql("SELECT t.id,t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE c.name END,COALESCE(c.icon_key,'transfer'),COALESCE(a.name,CASE WHEN t.kind='transfer' THEN '' ELSE '不使用账户' END),t.occurred_local_date,t.occurred_at_ms,t.occurred_offset_minutes,t.kind,CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),COALESCE(ai.name,''),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.purpose,'transfer'),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(t.merchant_name_snapshot,mc.name,''),COALESCE(t.address_text,''),COALESCE(m.account_id,d.from_account_id,''),COALESCE(t.merchant_id,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT),COALESCE((SELECT name FROM spending_natures WHERE id=t.spending_nature_id),''),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT),COALESCE((SELECT COALESCE(custom_color,color_token) FROM spending_natures WHERE id=t.spending_nature_id),''),t.currency_id,CAST(t.paid_minor AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT),CAST(t.book_minor AS TEXT),COALESCE(mm.currency_id,t.currency_id),CAST(COALESCE(abs(mm.delta_minor),t.paid_minor) AS TEXT),COALESCE(d.to_currency_id,t.currency_id),CAST(COALESCE(d.in_minor,t.paid_minor) AS TEXT) FROM transactions t LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements mm ON mm.transaction_id=t.id AND mm.leg=t.kind LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id LEFT JOIN merchants mc ON mc.id=t.merchant_id WHERE t.book_id=? AND t.posting_state='posted' AND t.deleted_at_ms IS NULL AND (t.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=t.import_batch_id AND b.status='committed')) AND t.kind IN ('expense','income','transfer') AND t.occurred_local_date>=? AND t.occurred_local_date<? ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC", [targetBookId, period.start, period.endExclusive]);
+      const rows = await db.querySql("SELECT t.id,t.note,CASE WHEN t.kind='transfer' THEN CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE c.name END,COALESCE(c.icon_key,'transfer'),COALESCE(a.name,CASE WHEN t.kind='transfer' THEN '' ELSE '不使用账户' END),t.occurred_local_date,t.occurred_at_ms,t.occurred_offset_minutes,t.kind,CAST(COALESCE(t.book_minor,t.paid_minor) AS TEXT),t.include_in_budget,CAST(t.gross_minor AS TEXT),CAST(t.discount_minor AS TEXT),COALESCE(ai.name,''),CAST(COALESCE(d.out_minor,t.paid_minor) AS TEXT),CAST(COALESCE(d.fee_minor,0) AS TEXT),CAST(COALESCE(d.coupon_minor,0) AS TEXT),COALESCE(d.purpose,'transfer'),COALESCE(d.fee_in_expense,1),COALESCE(d.fee_in_budget,1),COALESCE(t.merchant_name_snapshot,mc.name,''),COALESCE(t.address_text,''),COALESCE(m.account_id,d.from_account_id,''),COALESCE(t.merchant_id,''),t.latitude_e6,t.longitude_e6,t.reimbursement_status,CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT),COALESCE((SELECT name FROM spending_natures WHERE id=t.spending_nature_id),''),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT),CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT),COALESCE((SELECT COALESCE(custom_color,color_token) FROM spending_natures WHERE id=t.spending_nature_id),''),t.currency_id,CAST(t.paid_minor AS TEXT),CAST(COALESCE(d.book_fee_minor,0) AS TEXT),CAST(t.book_minor AS TEXT),COALESCE(mm.currency_id,t.currency_id),CAST(COALESCE(abs(mm.delta_minor),t.paid_minor) AS TEXT),COALESCE(d.to_currency_id,t.currency_id),CAST(COALESCE(d.in_minor,t.paid_minor) AS TEXT),t.expected_reimbursement_minor,COALESCE(t.voucher_type,'unspecified'),COALESCE(t.voucher_number,'') FROM transactions t LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id LEFT JOIN account_movements mm ON mm.transaction_id=t.id AND mm.leg=t.kind LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in' LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN account_movements mi ON mi.transaction_id=t.id AND mi.leg='transfer_in' LEFT JOIN accounts ai ON ai.id=mi.account_id LEFT JOIN merchants mc ON mc.id=t.merchant_id WHERE t.book_id=? AND t.posting_state='posted' AND t.deleted_at_ms IS NULL AND (t.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=t.import_batch_id AND b.status='committed')) AND t.kind IN ('expense','income','transfer') AND t.occurred_local_date>=? AND t.occurred_local_date<? ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC", [targetBookId, period.start, period.endExclusive]);
       try {
         while (rows.goToNextRow()) {
           const isIncome = rows.getString(8) === 'income';
@@ -1805,7 +2467,10 @@ export class LedgerWorkspace {
               accountCurrencyId: rows.getString(36), accountMinor: rows.getString(37),
               receivedCurrencyId: isTransfer ? rows.getString(38) : undefined, receivedMinor: isTransfer ? rows.getString(39) : undefined,
               bookFeeMinor: rows.getString(34), bookFx: fxRoles === undefined ? undefined : fxRoles.get('book'),
-              accountFx: fxRoles === undefined ? undefined : fxRoles.get('settlement') } });
+              accountFx: fxRoles === undefined ? undefined : fxRoles.get('settlement') },
+            expectedReimbursementMinor: !isIncome && !isTransfer && !rows.isColumnNull(40) ? rows.getString(40) : undefined,
+            voucherType: !isIncome && !isTransfer ? rows.getString(41) : undefined,
+            voucherNumber: !isIncome && !isTransfer ? rows.getString(42) : undefined });
         }
       } finally { rows.close(); }
       const receipts = await db.querySql("SELECT r.id,r.transaction_id,r.kind,CAST(r.book_minor AS TEXT),COALESCE(a.name,'不使用账户'),COALESCE(r.account_id,''),r.local_date,r.occurred_at_ms,r.offset_minutes,r.note,c.name,COALESCE(c.icon_key,'other'),COALESCE(r.merchant_name_snapshot,''),COALESCE(r.address_text,''),r.latitude_e6,r.longitude_e6 FROM v_expense_recoveries r LEFT JOIN accounts a ON a.id=r.account_id LEFT JOIN v_historical_categories c ON c.id=r.category_id WHERE r.book_id=? AND r.local_date>=? AND r.local_date<?", [targetBookId, period.start, period.endExclusive]);
@@ -1849,7 +2514,8 @@ export class LedgerWorkspace {
         } } finally { recovery.close(); }
       }
       entries.sort((a: SavedLedgerEntry, b: SavedLedgerEntry) => b.occurredAtMs - a.occurredAtMs || a.id.localeCompare(b.id));
-      const usage = await db.querySql('SELECT CAST(COALESCE(SUM(amount_minor),0) AS TEXT) FROM v_budget_expense_flows WHERE book_id=? AND local_date>=? AND local_date<?', [targetBookId, period.start, period.endExclusive]);
+      const usage = await db.querySql(BUDGET_EXPENSE_FLOWS + "SELECT CAST(COALESCE(SUM(amount_minor),0) AS TEXT) FROM budget_expense_flows",
+        [targetBookId, period.start, period.endExclusive]);
       try { usage.goToFirstRow(); budgetUsed = BigInt(usage.getString(0)); } finally { usage.close(); }
       const tagNames: Map<string, string[]> = new Map();
       const tagIds: Map<string, string[]> = new Map();
@@ -1903,11 +2569,13 @@ export class LedgerWorkspace {
         }
       } finally { budget.close(); }
       const budgetNatureLines: BudgetNatureLine[] = [];
-      const lines = await db.querySql('SELECT n.id,n.name,COALESCE(n.custom_color,n.color_token),CAST(COALESCE(l.amount_minor,0) AS TEXT),' +
-        "CAST(COALESCE((SELECT SUM(t.amount_minor) FROM v_budget_expense_flows t WHERE t.spending_nature_id=n.id AND t.book_id=? AND t.local_date>=? AND t.local_date<?),0) AS TEXT)," +
-        'n.archived_at_ms FROM spending_natures n LEFT JOIN budget_nature_lines l ON l.spending_nature_id=n.id AND l.budget_id=? ' +
-        'WHERE n.book_id=? AND n.deleted_at_ms IS NULL AND (n.archived_at_ms IS NULL OR l.id IS NOT NULL OR EXISTS(SELECT 1 FROM v_budget_expense_flows f WHERE f.spending_nature_id=n.id AND f.book_id=? AND f.local_date>=? AND f.local_date<?)) ORDER BY n.sort_order,n.created_at_ms,n.id',
-        [targetBookId, period.start, period.endExclusive, budgetId, targetBookId, targetBookId, period.start, period.endExclusive]);
+      const lines = await db.querySql(BUDGET_EXPENSE_FLOWS +
+        "SELECT n.id,n.name,COALESCE(n.custom_color,n.color_token),CAST(COALESCE(l.amount_minor,0) AS TEXT)," +
+        "CAST(COALESCE((SELECT SUM(t.amount_minor) FROM budget_expense_flows t WHERE t.spending_nature_id=n.id),0) AS TEXT)," +
+        "n.archived_at_ms FROM spending_natures n LEFT JOIN budget_nature_lines l ON l.spending_nature_id=n.id AND l.budget_id=? " +
+        "WHERE n.book_id=? AND n.deleted_at_ms IS NULL AND (n.archived_at_ms IS NULL OR l.id IS NOT NULL OR EXISTS(" +
+        "SELECT 1 FROM budget_expense_flows f WHERE f.spending_nature_id=n.id)) ORDER BY n.sort_order,n.created_at_ms,n.id",
+        [targetBookId, period.start, period.endExclusive, budgetId, targetBookId]);
       try {
         while (lines.goToNextRow()) {
           budgetNatureLines.push({ natureId: lines.getString(0), name: SeedNames.nature(lines.getString(1)), colorKey: lines.getString(2),

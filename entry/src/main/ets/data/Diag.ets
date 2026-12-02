@@ -5,6 +5,10 @@ const DIAG_TAG: string = 'xiaoqiao';
 
 export class Diag {
   static error(site: string, error: Object): void {
-    hilog.error(DIAG_DOMAIN, DIAG_TAG, '%{public}s: %{public}s', site, error.toString());
+    let detail: string = error.toString();
+    if (error instanceof Error && error.stack !== undefined && error.stack.length > 0) {
+      detail += '\n' + error.stack;
+    }
+    hilog.error(DIAG_DOMAIN, DIAG_TAG, '%{public}s: %{public}s', site, detail);
   }
 }

@@ -67,6 +67,19 @@ export class ExpenseAmountInput {
     return amount;
   }
 
+  /** Plain nonnegative decimal (no expressions) for single-value fields driven by the custom keypad. */
+  static appendDecimal(text: string, key: string, scale: number): string {
+    if (key === '清空') { return ''; }
+    if (key === '⌫') { return text.length <= 1 ? '' : text.substring(0, text.length - 1); }
+    if (!/^[0-9.]$/.test(key)) { return text; }
+    if (key === '.') { return scale === 0 || text.includes('.') ? text : text.length === 0 ? '0.' : text + key; }
+    if (text === '0') { return key; }
+    const next = text + key;
+    const parts = next.split('.');
+    if (parts[0].length > 16 || (parts.length === 2 && parts[1].length > scale)) { return text; }
+    return next;
+  }
+
   static appendNonnegative(expression: string, key: string, currency: CurrencyUnit): string {
     const next = ExpenseAmountInput.append(expression, key, currency.scale);
     if (key !== '⌫') { ExpenseAmountInput.nonnegative(next, currency, true); }

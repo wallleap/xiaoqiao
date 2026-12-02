@@ -1,4 +1,5 @@
 import { CategoryIconBadge } from './CategoryIconBadge';
+import { MascotIllustration } from './MascotIllustration';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { ChipGroup, ChipSize, ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
@@ -336,22 +337,24 @@ export struct CategoryManagementPage {
     } finally { this.busy = false; }
   }
 
-  private remove(item: CategoryProfile): void {
+  private async remove(item: CategoryProfile): Promise<void> {
     if (this.interactionLocked() || this.workspace === undefined) { return; }
     this.busy = true; this.error = ''; this.prepaidReferences = []; this.blockedCategoryName = SeedNames.category(item.name);
-    this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.catmgmt_10'),
-      message: I18nText.get($r('app.string.catmgmt_11')) + SeedNames.category(item.name) + I18nText.get($r('app.string.catmgmt_12')),
-      buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') }, { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
-    }).then(async (result) => {
+    try {
+      const result = await this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.catmgmt_10'),
+        message: I18nText.get($r('app.string.catmgmt_11')) + SeedNames.category(item.name) + I18nText.get($r('app.string.catmgmt_12')),
+        buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') }, { text: $r('app.string.catmgmt_13'), color: $r('app.color.xq_warning') }]
+      });
       if (result.index !== 1 || this.workspace === undefined) { return; }
       await this.workspace.deleteCategory(item.id, item.revision);
       this.values = await this.workspace.categories();
-    }).catch(async (error: Error) => {
-      const code = error.message;
+    } catch (error) {
+      const code = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
       this.error = code.includes('CATEGORY_HAS_CHILDREN') ? I18nText.get($r('app.string.catmgmt_14')) :
         code.includes('CATEGORY_HAS_BUDGET') ? I18nText.get($r('app.string.catmgmt_15')) :
         code.includes('CATEGORY_HAS_PREPAID') ? I18nText.get($r('app.string.catmgmt_16')) :
         code.includes('LAST_ACTIVE_CATEGORY') ? I18nText.get($r('app.string.catmgmt_17')) :
+        code.includes('CATEGORY_HAS_EXPENSE_LINES') ? I18nText.get($r('app.string.catmgmt_43')) :
         code.includes('CATEGORY_CHANGED') ? I18nText.get($r('app.string.catmgmt_18')) : I18nText.get($r('app.string.catmgmt_19'));
       if (code.includes('CATEGORY_HAS_PREPAID') && this.workspace !== undefined) {
         try {
@@ -359,7 +362,8 @@ export struct CategoryManagementPage {
           if (this.prepaidReferences.length === 0) { this.error = I18nText.get($r('app.string.catmgmt_20')); }
         } catch (_) { this.error = I18nText.get($r('app.string.catmgmt_21')); }
       }
-    }).finally(() => { this.busy = false; });
+      setTimeout(() => { this.scroller.scrollEdge(Edge.Bottom); }, 100);
+    } finally { this.busy = false; }
   }
 
   private sheetOptions(): SheetOptions {
@@ -554,8 +558,13 @@ export struct CategoryManagementPage {
           if (this.loading) {
             Text($r('app.string.catmgmt_37')).fontSize('14fp').padding(24)
           } else if (this.visibleRows().length === 0) {
-            Text($r('app.string.catmgmt_38')).fontSize('14fp')
-              .fontColor($r('app.color.xq_font_secondary')).padding(24)
+            if (this.error.length === 0) {
+              Column({ space: 8 }) {
+                MascotIllustration({ artwork: $r('app.media.mascot_categories_empty') })
+                Text($r('app.string.catmgmt_38')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                  .width('100%').textAlign(TextAlign.Center)
+              }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
+            }
           } else {
             Column({ space: this.rowGap }) {
               ForEach(this.visibleRows(), (item: CategoryProfile) => { this.categoryRow(item) }, (item: CategoryProfile) => item.id + ':' + item.revision)

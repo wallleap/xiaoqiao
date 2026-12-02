@@ -1,10 +1,17 @@
 import { relationalStore } from '@kit.ArkData';
-import { AccountStatementCursor, AccountStatementItem, AccountStatementKind, AccountStatementPage,
-  AccountStatementQuery, AccountStatementTotals } from '../../domain/model/AccountStatement';
+import { AccountReconcileStatus, AccountStatementCursor, AccountStatementItem, AccountStatementKind,
+  AccountStatementPage, AccountStatementQuery, AccountStatementTotals } from '../../domain/model/AccountStatement';
 import { Diag } from '../Diag';
 
-// 账户级流水：交易账户腿 + 报销/退款 + 预付款 + 余额调整。
+// 账户级流水：交易账户腿 + 报销/退款 + 预付款 + 余额调整 + 分摊收款/退回。
 // 保留余额的导入记录也会列出并标记为不计余额，但不参与运行余额与区间合计。
+// 对账状态按业务来源 + 资金侧关联 account_reconciliations；余额调整与分摊结算恒为未核对。
+const RECONCILE_TX_JOIN = " LEFT JOIN account_reconciliations rc ON rc.source_kind='transaction'" +
+  " AND rc.transaction_id=m.transaction_id AND rc.side=m.leg AND rc.account_id=m.account_id" +
+  ' AND rc.deleted_at_ms IS NULL';
+const RECONCILE_COLUMNS = " CASE WHEN rc.id IS NULL THEN 'none' ELSE rc.status END AS reconcile_status," +
+  " COALESCE(rc.bank_posted_date,'') AS bank_posted_date,COALESCE(rc.id,'') AS reconciliation_id";
+
 const TRANSACTIONS = `SELECT CAST(m.id AS TEXT) AS id,m.occurred_at_ms AS sort_ms,t.occurred_local_date AS local_date,
  t.occurred_offset_minutes AS offset_minutes,
  CASE m.leg WHEN 'transfer_in' THEN 'transfer_in' WHEN 'income' THEN 'income' WHEN 'transfer_out' THEN 'transfer_out' ELSE 'expense' END AS kind,
@@ -14,11 +21,12 @@ const TRANSACTIONS = `SELECT CAST(m.id AS TEXT) AS id,m.occurred_at_ms AS sort_m
  COALESCE(t.note,'') AS note,
  CASE WHEN m.leg='transfer_in' THEN COALESCE(af.name,'') ELSE COALESCE(at.name,'') END AS counterparty,
   CASE WHEN t.kind='transfer' THEN 'transfer' ELSE COALESCE(c.icon_key,'other') END AS icon_key,
-  '' AS project_id,0 AS balance_preserved
+  '' AS project_id,0 AS balance_preserved,${RECONCILE_COLUMNS}
   FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id
  LEFT JOIN v_historical_categories c ON c.id=t.category_id
  LEFT JOIN v_transfer_details d ON d.transaction_id=t.id
- LEFT JOIN accounts af ON af.id=d.from_account_id LEFT JOIN accounts at ON at.id=d.to_account_id
+ LEFT JOIN accounts af ON af.id=d.from_account_id LEFT JOIN accounts at ON at.id=d.to_account_id` +
+ RECONCILE_TX_JOIN + `
  WHERE m.account_id=? AND t.include_in_assets=1 AND t.balance_mode='apply'
  AND m.leg IN ('expense','income','transfer_out','transfer_in')`;
 
@@ -31,11 +39,12 @@ const PRESERVED_IMPORTS = `SELECT CAST(m.id AS TEXT) AS id,m.occurred_at_ms AS s
  COALESCE(t.note,'') AS note,
  CASE WHEN m.leg='transfer_in' THEN COALESCE(af.name,'') ELSE COALESCE(at.name,'') END AS counterparty,
   CASE WHEN t.kind='transfer' THEN 'transfer' ELSE COALESCE(c.icon_key,'other') END AS icon_key,
-  '' AS project_id,1 AS balance_preserved
+  '' AS project_id,1 AS balance_preserved,${RECONCILE_COLUMNS}
   FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id
  LEFT JOIN v_historical_categories c ON c.id=t.category_id
  LEFT JOIN v_transfer_details d ON d.transaction_id=t.id
- LEFT JOIN accounts af ON af.id=d.from_account_id LEFT JOIN accounts at ON at.id=d.to_account_id
+ LEFT JOIN accounts af ON af.id=d.from_account_id LEFT JOIN accounts at ON at.id=d.to_account_id` +
+ RECONCILE_TX_JOIN + `
  WHERE m.account_id=? AND t.include_in_assets=1 AND t.balance_mode='preserve' AND t.import_batch_id IS NOT NULL
  AND m.leg IN ('expense','income','transfer_out','transfer_in')`;
 
@@ -43,24 +52,37 @@ const RECOVERIES = `SELECT r.id AS id,r.occurred_at_ms AS sort_ms,r.local_date A
  CASE r.kind WHEN 'refund' THEN 'recovery_refund' ELSE 'recovery_reimbursement' END AS kind,
  CAST(r.account_minor AS TEXT) AS delta_minor,COALESCE(r.transaction_id,'') AS transaction_id,
   COALESCE(c.name,'') AS title,COALESCE(r.note,'') AS note,'' AS counterparty,COALESCE(c.icon_key,'other') AS icon_key,
-  '' AS project_id,0 AS balance_preserved
+  '' AS project_id,0 AS balance_preserved,${RECONCILE_COLUMNS}
   FROM v_expense_recoveries r LEFT JOIN v_historical_categories c ON c.id=r.category_id
+ LEFT JOIN account_reconciliations rc ON rc.source_kind='recovery' AND rc.recovery_id=r.id
+  AND rc.deleted_at_ms IS NULL
  WHERE r.account_id=? AND r.balance_mode='apply'`;
 
 const PREPAID = `SELECT e.id AS id,e.occurred_at_ms AS sort_ms,e.local_date AS local_date,e.offset_minutes AS offset_minutes,
  CASE e.kind WHEN 'refund' THEN 'prepaid_refund' ELSE 'prepaid_fund' END AS kind,
  CAST(CASE WHEN e.kind='refund' THEN e.cash_minor ELSE -e.cash_minor END AS TEXT) AS delta_minor,'' AS transaction_id,
   COALESCE(p.name,'') AS title,COALESCE(e.note,'') AS note,'' AS counterparty,'receipt' AS icon_key,
-  e.project_id AS project_id,0 AS balance_preserved
+  e.project_id AS project_id,0 AS balance_preserved,${RECONCILE_COLUMNS}
   FROM v_prepaid_events e JOIN v_prepaid_balances p ON p.id=e.project_id
+ LEFT JOIN account_reconciliations rc ON rc.source_kind='prepaid' AND rc.prepaid_event_id=e.id
+  AND rc.deleted_at_ms IS NULL
  WHERE e.account_id=? AND e.kind IN ('fund','refund')`;
 
 const ADJUSTMENTS = `SELECT a.id AS id,a.occurred_at_ms AS sort_ms,date(a.occurred_at_ms/1000,'unixepoch','localtime') AS local_date,0 AS offset_minutes,
- CASE a.kind WHEN 'opening' THEN 'adjustment_opening' ELSE 'adjustment_calibration' END AS kind,
- CAST(a.delta_minor AS TEXT) AS delta_minor,'' AS transaction_id,
-  COALESCE(a.reason,'') AS title,'' AS note,'' AS counterparty,'sliders' AS icon_key,
-  '' AS project_id,0 AS balance_preserved
-  FROM balance_adjustments a WHERE a.account_id=? AND a.posting_state='posted'`;
+  CASE a.kind WHEN 'opening' THEN 'adjustment_opening' ELSE 'adjustment_calibration' END AS kind,
+  CAST(a.delta_minor AS TEXT) AS delta_minor,'' AS transaction_id,
+   COALESCE(a.reason,'') AS title,'' AS note,'' AS counterparty,'sliders' AS icon_key,
+   '' AS project_id,0 AS balance_preserved,'none' AS reconcile_status,'' AS bank_posted_date,'' AS reconciliation_id
+   FROM balance_adjustments a WHERE a.account_id=? AND a.posting_state='posted'`;
+
+const SETTLEMENTS = `SELECT s.id AS id,s.occurred_at_ms AS sort_ms,s.local_date AS local_date,0 AS offset_minutes,
+  CASE s.direction WHEN 'received' THEN 'share_received' ELSE 'share_returned' END AS kind,
+  CAST(CASE WHEN s.direction='received' THEN s.amount_minor ELSE -s.amount_minor END AS TEXT) AS delta_minor,
+  COALESCE(s.transaction_id,'') AS transaction_id,
+  COALESCE(m.name,'') AS title,COALESCE(s.note,'') AS note,'' AS counterparty,'transfer' AS icon_key,
+   '' AS project_id,0 AS balance_preserved,'none' AS reconcile_status,'' AS bank_posted_date,'' AS reconciliation_id
+   FROM expense_share_settlements s LEFT JOIN expense_share_members m ON m.id=s.member_id
+  WHERE s.account_id=? AND s.deleted_at_ms IS NULL`;
 
 export class RdbAccountStatement {
   static async page(db: relationalStore.RdbStore, query: AccountStatementQuery,
@@ -70,21 +92,39 @@ export class RdbAccountStatement {
         (query.startDate !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(query.startDate)) ||
         (query.endDateExclusive !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(query.endDateExclusive)) ||
         (query.startDate && query.endDateExclusive && query.startDate >= query.endDateExclusive) ||
+        (query.reconcileStatus !== 'all' && query.reconcileStatus !== 'unreconciled' &&
+          query.reconcileStatus !== 'reconciled') ||
+        (query.dateKind !== 'transaction' && query.dateKind !== 'bank') ||
         (cursor !== undefined && (!Number.isSafeInteger(cursor.occurredAtMs) || !cursor.id))) {
         throw new Error('INVALID_ACCOUNT_STATEMENT_QUERY');
       }
       // 运行余额必须在日期过滤之前累计，才能包含区间之外更早的历史变动；
       // 保留余额的导入记录只展示，不计入累计余额。
       const cte = 'WITH entries AS (' + TRANSACTIONS + ' UNION ALL ' + RECOVERIES + ' UNION ALL ' +
-        PREPAID + ' UNION ALL ' + ADJUSTMENTS + ' UNION ALL ' + PRESERVED_IMPORTS + '),running AS (SELECT entries.*,' +
+        PREPAID + ' UNION ALL ' + ADJUSTMENTS + ' UNION ALL ' + PRESERVED_IMPORTS + ' UNION ALL ' +
+        SETTLEMENTS + '),running AS (SELECT entries.*,' +
         'SUM(CASE WHEN balance_preserved=0 THEN CAST(delta_minor AS INTEGER) ELSE 0 END)' +
         ' OVER (ORDER BY sort_ms ASC,id ASC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)' +
         ' AS balance_after FROM entries) ';
       const args: relationalStore.ValueType[] = [query.accountId, query.accountId, query.accountId,
-        query.accountId, query.accountId];
+        query.accountId, query.accountId, query.accountId];
       let where = ' WHERE 1=1';
-      if (query.startDate) { where += ' AND local_date>=?'; args.push(query.startDate); }
-      if (query.endDateExclusive) { where += ' AND local_date<?'; args.push(query.endDateExclusive); }
+      if (query.dateKind === 'bank') {
+        // 银行入账日口径：限定任一边界时只显示已提供入账日的记录；完全不限时保持完整时间线。
+        if (query.startDate || query.endDateExclusive) {
+          where += " AND bank_posted_date<>''";
+          if (query.startDate) { where += ' AND bank_posted_date>=?'; args.push(query.startDate); }
+          if (query.endDateExclusive) { where += ' AND bank_posted_date<?'; args.push(query.endDateExclusive); }
+        }
+      } else {
+        if (query.startDate) { where += ' AND local_date>=?'; args.push(query.startDate); }
+        if (query.endDateExclusive) { where += ' AND local_date<?'; args.push(query.endDateExclusive); }
+      }
+      if (query.reconcileStatus === 'reconciled') {
+        where += " AND reconcile_status='reconciled'";
+      } else if (query.reconcileStatus === 'unreconciled') {
+        where += " AND (reconcile_status IS NULL OR reconcile_status<>'reconciled')";
+      }
 
       const totals: AccountStatementTotals = { inflowMinor: '0', outflowMinor: '0' };
       if (cursor === undefined) {
@@ -108,14 +148,17 @@ export class RdbAccountStatement {
       }
       const items: AccountStatementItem[] = [];
       const rows = await db.querySql(cte + 'SELECT id,sort_ms,local_date,offset_minutes,kind,delta_minor,transaction_id,title,note,counterparty,icon_key,project_id,' +
-        'CAST(balance_after AS TEXT),balance_preserved FROM running' + where + after + ' ORDER BY sort_ms DESC,id DESC LIMIT 51', pageArgs);
+        'CAST(balance_after AS TEXT),balance_preserved,reconcile_status,bank_posted_date,reconciliation_id FROM running' + where + after + ' ORDER BY sort_ms DESC,id DESC LIMIT 51', pageArgs);
       try {
         while (rows.goToNextRow()) {
           items.push({
             id: rows.getString(0), occurredAtMs: rows.getLong(1), date: rows.getString(2), offsetMinutes: rows.getLong(3),
             kind: rows.getString(4) as AccountStatementKind, deltaMinor: rows.getString(5), transactionId: rows.getString(6),
             title: rows.getString(7), note: rows.getString(8), counterparty: rows.getString(9), iconKey: rows.getString(10),
-            projectId: rows.getString(11), balanceAfterMinor: rows.getString(12), balancePreserved: rows.getLong(13) === 1
+            projectId: rows.getString(11), balanceAfterMinor: rows.getString(12), balancePreserved: rows.getLong(13) === 1,
+            reconcileStatus: (rows.getString(14) === null ? 'none' : rows.getString(14) as AccountReconcileStatus),
+            bankPostedDate: rows.getString(15) === null ? '' : rows.getString(15),
+            reconciliationId: rows.getString(16) === null ? '' : rows.getString(16)
           });
         }
       } finally { rows.close(); }

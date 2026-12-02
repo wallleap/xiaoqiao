@@ -7,6 +7,7 @@ import sqlite3
 import unittest
 
 from verify_account_details import statements
+from verify_expense_shares import ExpenseShareTests
 import verify_balance_snapshots
 import verify_book_deletion
 
@@ -144,6 +145,28 @@ class BookScopeTests(unittest.TestCase):
             self.migrate(corrupt_proof=True)
         self.assertEqual(before, {table: self.rows('SELECT * FROM ' + table) for table in before})
         self.assertEqual([], self.rows("SELECT name FROM sqlite_master WHERE name LIKE 'book_scope_%'"))
+
+
+class EntryDetailScopeTests(unittest.TestCase):
+    """Cross-book entry detail: account statement rows span books, entryDetail must not filter by the active book."""
+
+    def setUp(self):
+        fixture = ExpenseShareTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        self.db, self.h = fixture.db, fixture.h
+        text = (Path(__file__).resolve().parents[2] / 'entry/src/main/ets/data/rdb/LedgerWorkspace.ets').read_text()
+        self.detail_sql = re.search(r'const rows = await db\.querySql\("(.*)",\s*\[id\]\)', text).group(1)
+        self.linked_sql = re.search(r"const linked = await db\.querySql\('(.*)', \[id\]\)", text).group(1)
+
+    def test_entry_detail_loads_entries_from_other_books(self):
+        # Fixture active book is b2; the expense lives in b1 (as seen from the cross-book account statement).
+        self.h.expense(id='tx-b1-cross', account='cash', book_id='b1', category_id='b1expense',
+                       gross_minor=18000, paid_minor=18000, book_minor=18000)
+        self.assertEqual([], self.db.execute(self.linked_sql, ('tx-b1-cross',)).fetchall())
+        row = self.db.execute(self.detail_sql, ('tx-b1-cross',)).fetchone()
+        self.assertIsNotNone(row)
+        self.assertEqual(('b1', '18000'), (row[1], row[14]))
 
 
 if __name__ == '__main__':

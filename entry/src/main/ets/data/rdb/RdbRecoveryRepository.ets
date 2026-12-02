@@ -3,6 +3,11 @@ import { currencyUnit } from '../../core/money/Currencies';
 import { validateConversion, FxConversion } from '../../core/money/FxConversion';
 import { relationalStore } from '@kit.ArkData';
 import { ExpenseRecovery, RecoveryCommand } from '../../domain/model/ExpenseRecovery';
+import { ShareRefundAllocationInput } from '../../domain/model/ExpenseShare';
+import { validateRecoveryLineAllocations } from '../../domain/model/ExpenseLine';
+import { RdbExpenseLines } from './RdbExpenseLines';
+import { RdbExpenseShares } from './RdbExpenseShares';
+import { RdbRecoveryAllocation } from './RdbRecoveryAllocation';
 import { SeedNames } from '../../utils/SeedNames';
 import { Diag } from '../Diag';
 
@@ -22,6 +27,22 @@ export class RdbRecoveryRepository {
             accountMinor: rows.getString(13), accountCurrencyId: rows.getString(14), accountFx: rows.getString(15) ? JSON.parse(rows.getString(15)) as FxConversion : undefined });
         }
       } finally { rows.close(); }
+      const allocationMap = await RdbExpenseLines.loadAllocationsByTransaction(db, transactionId);
+      for (let index = 0; index < result.length; index++) {
+        const allocations = allocationMap.get(result[index].id);
+        if (allocations !== undefined) { result[index].lineAllocations = allocations; }
+      }
+      const refundRows = await db.querySql('SELECT a.recovery_id,a.member_id,CAST(a.amount_minor AS TEXT),CAST(a.book_minor AS TEXT) ' +
+        'FROM expense_share_refund_allocations a JOIN expense_recoveries r ON r.id=a.recovery_id WHERE r.transaction_id=? ORDER BY a.member_id',
+        [transactionId]);
+      try {
+        while (refundRows.goToNextRow()) {
+          const target = result.find((item: ExpenseRecovery): boolean => item.id === refundRows.getString(0));
+          if (target === undefined) { continue; }
+          if (target.shareRefunds === undefined) { target.shareRefunds = []; }
+          target.shareRefunds.push({ memberId: refundRows.getString(1), amountMinor: refundRows.getString(2), bookMinor: refundRows.getString(3) });
+        }
+      } finally { refundRows.close(); }
       return result;
     } catch (error) {
       Diag.error('RdbRecoveryRepository.list', error);
@@ -29,6 +50,7 @@ export class RdbRecoveryRepository {
     }
   }
 
+  /** 拆分支出上的回款必须有完整行分配；显式命令优先，缺省按剩余可退比例预填。 */
   static async save(db: relationalStore.RdbStore, command: RecoveryCommand,
     batchId: string = '', sourceId: string = '', applyBalance: boolean = true, importRowId: string = ''): Promise<void> {
     try {
@@ -66,6 +88,30 @@ export class RdbRecoveryRepository {
       const accountAmount = Money.fromMinorText(command.accountMinor || command.amountMinor, currencyUnit(accountCurrency));
       validateConversion(Money.fromMinorText(command.amountMinor, currencyUnit(sourceCurrency)), accountAmount, command.accountFx);
       const now = Date.now();
+      const editing = command.expectedRevision !== undefined;
+      const lineStates = await RdbExpenseLines.loadLineStates(db, command.transactionId, editing ? command.id : '');
+      const splitParent = lineStates.length > 0;
+      const allocationInputs = splitParent ? validateRecoveryLineAllocations(command.lineAllocations) : undefined;
+      const matrixMembers = await RdbExpenseShares.loadMatrixMembers(db, command.transactionId, editing ? command.id : '');
+      const sharedParent = matrixMembers.length > 0;
+      const allocations = splitParent ? allocationInputs ?? RdbExpenseLines.defaultAllocations(lineStates, amount, bookAmount) : undefined;
+      let refunds: ShareRefundAllocationInput[] | undefined = undefined;
+      if (sharedParent) {
+        const explicit = command.shareMemberRefunds === undefined ? undefined
+          : RdbExpenseShares.validateExplicitRefunds(command.shareMemberRefunds, amount, bookAmount);
+        refunds = allocations === undefined
+          ? explicit ?? RdbExpenseShares.defaultRefundAllocations(matrixMembers, amount, bookAmount)
+          : await RdbRecoveryAllocation.prepare(db, command.bookId, command.transactionId, command.id, now,
+            allocations, explicit, matrixMembers);
+      }
+      // 编辑拆分支出的回款：先移除旧分配，金额变更才不被触发器拦截；随后按命令或比例重新分配。
+      if (editing && splitParent) {
+        await RdbExpenseLines.deleteAllocations(db, command.id);
+      }
+      // 编辑多人分摊支出上的回款：同样先移除旧成员映射，随后按命令或比例重新分配。
+      if (editing && sharedParent) {
+        await RdbExpenseShares.deleteRefundAllocations(db, command.id);
+      }
       const values: relationalStore.ValuesBucket = { book_minor: Number(bookAmount), account_minor: accountAmount.toSafeMinorNumber(),
         account_currency_id: accountCurrency, fx_snapshot: command.accountFx === undefined ? '' : JSON.stringify(command.accountFx), kind: command.kind, amount_minor: Number(amount),
         account_id: command.accountId || null, occurred_at_ms: command.occurredAtMs, local_date: command.localDate,
@@ -85,6 +131,14 @@ export class RdbRecoveryRepository {
       const parentChanged = await db.update({ revision: parentRevision + 1, updated_at_ms: now },
         new relationalStore.RdbPredicates('transactions').equalTo('id', command.transactionId).equalTo('revision', parentRevision));
       if (parentChanged !== 1) { throw new Error('TRANSACTION_CHANGED'); }
+      if (allocations !== undefined) {
+        await RdbExpenseLines.insertAllocations(db, command.id, command.bookId, allocations, now);
+        await RdbExpenseLines.seal(db);
+      }
+      if (refunds !== undefined) {
+        await RdbExpenseShares.insertRefundAllocations(db, command.id, command.bookId, refunds, now);
+        await RdbExpenseShares.seal(db);
+      }
     } catch (error) {
       Diag.error('RdbRecoveryRepository.save', error);
       throw error as Error;
@@ -96,6 +150,9 @@ export class RdbRecoveryRepository {
       const row = await db.querySql('SELECT transaction_id FROM v_expense_recoveries WHERE id=? AND book_id=? AND revision=?', [id, bookId, revision]);
       let parent: string;
       try { if (!row.goToFirstRow()) { throw new Error('RECOVERY_CHANGED'); } parent = row.getString(0); } finally { row.close(); }
+      // 软删前先解除行分配与成员映射；分配不可 UPDATE，删除由同一事务整体回滚。
+      await RdbExpenseLines.deleteAllocations(db, id);
+      await RdbExpenseShares.deleteRefundAllocations(db, id);
       const changed = await db.update({ deleted_at_ms: Date.now(), updated_at_ms: Date.now(), revision: revision + 1 },
         new relationalStore.RdbPredicates('expense_recoveries').equalTo('id', id).equalTo('book_id', bookId).equalTo('revision', revision).isNull('deleted_at_ms'));
       if (changed !== 1) { throw new Error('RECOVERY_CHANGED'); }

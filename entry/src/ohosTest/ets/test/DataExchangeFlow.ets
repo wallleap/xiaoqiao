@@ -4,6 +4,7 @@ import { describe, expect, it } from '@ohos/hypium';
 import { Money } from '../../../main/ets/core/money/Money';
 import { DEFAULT_BOOK_ID } from '../../../main/ets/data/rdb/LedgerDatabase';
 import { LedgerWorkspace } from '../../../main/ets/data/rdb/LedgerWorkspace';
+import { PrepaidEventCommand } from '../../../main/ets/domain/model/Prepaid';
 import { ExpenseCommand } from '../../../main/ets/domain/model/ExpenseRecord';
 import { CsvPreviewRow } from '../../../main/ets/data/exchange/LedgerCsvImport';
 
@@ -112,6 +113,44 @@ export default function dataExchangeFlowTest() {
       await driver.waitForComponent(ON.id('settings-ledger-import'), 5000);
       await (await driver.findComponent(ON.id('ledger-tab-0'))).click();
       await driver.waitForComponent(ON.text('CSV 新导入'), 5000);
+    });
+  });
+  describe('MyPrepaidUI', () => {
+    it('opens_current_book_prepaid_forms_from_my_page', 0, async () => {
+      const context = await uiContext();
+      const workspace = await LedgerWorkspace.open(context, AppStorage.get<string>('ledgerDatabaseName') || '');
+      const driver = Driver.create();
+      const amount = Money.parse('20', workspace.currency);
+      await workspace.createAccount({ id: 'my-prepaid-wallet', name: '预付款验收账户', kind: 'asset',
+        styleKey: 'cash', includeInNetAssets: true, opening: amount });
+      const date = new Date();
+      const id = 'my-prepaid-fixture';
+      const payment: PrepaidEventCommand = { id: 'my-prepaid-payment', projectId: id, bookId: workspace.bookId(),
+        expectedRevision: 1, kind: 'fund', amount: amount, cash: amount, cashBook: amount, accountId: 'my-prepaid-wallet',
+        rateSource: 'manual', rateDate: currentDate(), bookRate: '1', cashRate: '1', categoryId: '',
+        incomeCategoryId: '', spendingNatureId: '', includeInBudget: false, occurredAtMs: date.getTime(),
+        localDate: currentDate(), offsetMinutes: -date.getTimezoneOffset(), note: '' };
+      await workspace.createPrepaid({ id: id, bookId: workspace.bookId(), name: '预付款验收项目', merchant: '',
+        currencyId: workspace.currency.id, expiryDate: '', note: '', includeInNetAssets: true }, payment);
+
+      await (await driver.waitForComponent(ON.id('ledger-tab-4'), 10000)).click();
+      for (const action of ['consume', 'refund']) {
+        const scroll = await driver.waitForComponent(ON.id('settings-scroll'), 5000);
+        const shortcut = await scroll.scrollSearch(ON.id('my-prepaid-' + action));
+        expect(shortcut !== null).assertTrue();
+        await shortcut.click();
+        const project = await driver.waitForComponent(ON.id('prepaid-project-' + id), 5000);
+        expect(project !== null).assertTrue();
+        await project.click();
+        expect(await driver.waitForComponent(ON.id('prepaid-form-' + action), 5000) !== null).assertTrue();
+        await driver.pressBack();
+        await driver.delayMs(700);
+        await (await driver.waitForComponent(ON.id('prepaid-close'), 5000)).click();
+        expect(await driver.waitForComponent(ON.id('prepaid-list'), 5000) !== null).assertTrue();
+        await (await driver.waitForComponent(ON.id('prepaid-close'), 5000)).click();
+        expect(await driver.waitForComponent(ON.id('settings-scroll'), 5000) !== null).assertTrue();
+      }
+      expect((await workspace.prepaidDetail(id)).project.remainingMinor).assertEqual('2000');
     });
   });
 }

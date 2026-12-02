@@ -8,7 +8,7 @@ import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { BackupFiles } from '../data/backup/BackupFiles';
 import { exportLedgerCsv, filterLedgerEntries, LEDGER_EXPORT_COLUMNS,
-  LedgerExportColumn } from '../data/exchange/LedgerCsvExport';
+  LedgerExportColumn, LedgerImportSourceValue } from '../data/exchange/LedgerCsvExport';
 import { LedgerXlsxExport } from '../data/exchange/LedgerXlsxExport';
 import { LedgerAttachmentZipExport } from '../data/exchange/LedgerAttachmentZipExport';
 import { LedgerAccount, LedgerSnapshot, SavedLedgerEntry } from '../domain/model/LedgerSnapshot';
@@ -132,13 +132,27 @@ export struct LedgerExportPage {
       }
       const entries: SavedLedgerEntry[] = [];
       const bookNames: string[] = [];
+      // 「来源平台/原始交易单号」导出列：每账本整段区间只查一次导入来源。
+      const importSourcesByBook = new Map<string, Map<string, LedgerImportSourceValue>>();
       let cursor = startMonth;
       while (cursor <= endMonth) {
         for (const bookId of bookIds) {
           const snapshot = await workspace.snapshot(cursor, bookId);
           if (!bookNames.includes(snapshot.bookName)) { bookNames.push(snapshot.bookName); }
+          let importSources = importSourcesByBook.get(bookId);
+          if (importSources === undefined) {
+            importSources = await workspace.importSourcesForExport(bookId, this.exportStartDate, this.exportEndDate);
+            importSourcesByBook.set(bookId, importSources);
+          }
           for (const entry of snapshot.entries) {
-            if (entry.date >= this.exportStartDate && entry.date <= this.exportEndDate) { entries.push(entry); }
+            if (entry.date >= this.exportStartDate && entry.date <= this.exportEndDate) {
+              const source = importSources.get(entry.id);
+              if (source !== undefined) {
+                entry.sourceProvider = source.provider;
+                if (source.sourceId.length > 0) { entry.sourceId = source.sourceId; }
+              }
+              entries.push(entry);
+            }
           }
         }
         const parts = cursor.split('-');
@@ -811,6 +825,11 @@ export struct LedgerExportPage {
       'fee': $r('app.string.exportcol_fee'), 'coupon': $r('app.string.exportcol_coupon'),
       'transferPurpose': $r('app.string.exportcol_transferPurpose'), 'feeBudget': $r('app.string.exportcol_feeBudget'),
       'tags': $r('app.string.exportcol_tags'), 'attachments': $r('app.string.exportcol_attachments'),
+      'sourcePlatform': $r('app.string.exportcol_sourcePlatform'), 'sourceId': $r('app.string.exportcol_sourceId'),
+      'expectedReimbursement': $r('app.string.exportcol_expectedReimbursement'),
+      'pendingReimbursement': $r('app.string.exportcol_pendingReimbursement'),
+      'voucherType': $r('app.string.exportcol_voucherType'), 'voucherNumber': $r('app.string.exportcol_voucherNumber'),
+      'pdfAttachments': $r('app.string.exportcol_pdfCount'),
       'id': $r('app.string.exportcol_id')
     };
     return labels[key] ?? $r('app.string.exportcol_id');

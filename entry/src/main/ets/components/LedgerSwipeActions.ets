@@ -16,6 +16,9 @@ export struct LedgerSwipeActions {
   @Prop viewOnly: boolean = false;
   onView: () => void = () => {};
   onPrepaidAction: (action: string) => void = () => {};
+  /** 账户流水等可对账行：长按菜单追加「核对」入口。 */
+  @Prop reconcileEnabled: boolean = false;
+  onReconcile: () => void = () => {};
   @State private swipeOffset: number = 0;
   @State private contentHeight: number = 0;
   private startOffset: number = 0;
@@ -42,12 +45,20 @@ export struct LedgerSwipeActions {
         MenuItem({ content: $r('app.string.swipe_2') }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('fund'); })
         MenuItem({ content: $r('app.string.swipe_3') }).enabled(this.editable && !this.busy).onClick(() => { this.onPrepaidAction('edit'); })
         MenuItem({ content: $r('app.string.swipe_4') }).enabled(!this.busy).onClick(() => { this.onPrepaidAction('view'); })
+        if (this.reconcileEnabled) {
+          MenuItem({ content: $r('app.string.acctdetail_61') }).enabled(!this.busy)
+            .id('ledger-menu-reconcile-' + this.entryId).onClick(() => { this.onReconcile(); })
+        }
       } else if (this.viewOnly) {
         MenuItem({ content: $r('app.string.adjhist_11') }).enabled(!this.busy)
           .id('ledger-menu-view-' + this.entryId).onClick(() => { this.onView(); })
       } else {
       MenuItem({ content: $r('app.string.catmgmt_33') }).enabled(this.editable && !this.busy).id('ledger-menu-edit-' + this.entryId)
         .onClick(() => { this.onEdit(); })
+      if (this.reconcileEnabled) {
+        MenuItem({ content: $r('app.string.acctdetail_61') }).enabled(!this.busy)
+          .id('ledger-menu-reconcile-' + this.entryId).onClick(() => { this.onReconcile(); })
+      }
       MenuItem({ content: $r('app.string.catmgmt_13') }).contentFontColor($r('app.color.xq_warning')).enabled(!this.busy)
         .id('ledger-menu-delete-' + this.entryId).onClick(() => { this.onDelete(); })
       }

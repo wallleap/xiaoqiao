@@ -1128,7 +1128,7 @@ export struct StatisticsPage {
     }.padding({ top: 12, bottom: 12, left: 4, right: 4 }).width('100%')
       .id('statistics-entry-' + entry.id).onClick(() => {
         this.showSheet = false;
-        this.onOpenEntry(entry.id);
+        this.onOpenEntry(entry.transactionId || entry.id);
       })
   }
 

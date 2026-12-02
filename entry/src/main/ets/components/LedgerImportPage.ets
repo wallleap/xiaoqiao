@@ -1,5 +1,6 @@
 import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { LedgerLoadingIndicator } from './LedgerLoadingSkeleton';
+import { MascotIllustration } from './MascotIllustration';
 import { common } from '@kit.AbilityKit';
 import { fileUri, picker } from '@kit.CoreFileKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
@@ -208,6 +209,7 @@ export struct LedgerImportPage {
   @State private focusedImportProfile: boolean = false;
   @State private activeMappingField: string = '';
   @State private importBatches: ImportBatchSummary[] = [];
+  @State private importHistoryLoaded: boolean = false;
   @State private selectedImportBatchId: string = '';
   @State private selectedBatchRows: ImportBatchRowDetail[] = [];
   private readonly scroller: Scroller = new Scroller();
@@ -317,14 +319,16 @@ export struct LedgerImportPage {
   private async load(): Promise<void> {
     if (this.workspace === undefined) { this.loading = false; return; }
     this.loading = true;
+    this.importHistoryLoaded = false;
     try {
       this.snapshot = await this.workspace.snapshot(this.monthKey);
       this.existingImportIds = await this.workspace.existingImportIds();
       this.importProfiles = await this.workspace.importProfiles();
       this.importBatches = await this.workspace.recentImportBatches(10);
+      this.importHistoryLoaded = true;
       this.refreshImportPreview();
     }
-    catch (_) { /* 历史导入数据读取失败不阻塞新导入，预览会按空快照校验 */ }
+    catch (error) { Diag.error('LedgerImportPage.load', error); }
     finally { this.loading = false; }
   }
 
@@ -764,6 +768,7 @@ export struct LedgerImportPage {
   private async refreshImportHistory(): Promise<void> {
     if (this.workspace === undefined) { return; }
     this.importBatches = await this.workspace.recentImportBatches(10);
+    this.importHistoryLoaded = true;
     if (this.selectedImportBatchId.length > 0) {
       this.selectedBatchRows = await this.workspace.importBatchRows(this.selectedImportBatchId);
     }
@@ -1524,9 +1529,12 @@ export struct LedgerImportPage {
     Column() {
       Text($r('app.string.import_89')).fontSize('16fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ bottom: 8 })
-      if (this.importBatches.length === 0) {
-        Text($r('app.string.import_90')).fontSize('12fp')
-          .fontColor($r('app.color.xq_font_secondary')).width('100%')
+      if (this.importHistoryLoaded && !this.loading && this.importBatches.length === 0) {
+        Column({ space: 6 }) {
+          MascotIllustration({ artwork: $r('app.media.mascot_import_history_empty'), displayWidth: 88 })
+          Text($r('app.string.import_90')).fontSize('12fp')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center)
+        }.width('100%').padding({ bottom: 8 })
       }
       ForEach(this.importBatches, (batch: ImportBatchSummary) => {
         Column() {

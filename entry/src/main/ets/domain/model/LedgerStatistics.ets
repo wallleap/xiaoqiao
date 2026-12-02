@@ -34,6 +34,8 @@ export interface StatisticsTagCategory {
 
 export interface StatisticsEntry {
   id: string;
+  /** 拆分明细行展开后指向原交易用于打开详情；其余场景缺省回落 id。 */
+  transactionId?: string;
   title: string;
   categoryKey: string;
   categoryName: string;

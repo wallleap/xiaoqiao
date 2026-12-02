@@ -70,6 +70,16 @@ export interface SavedLedgerEntry {
   transferPurpose?: string;
   feeInBudget?: boolean;
   attachments?: LedgerAttachmentDraft[];
+  /** 导入来源平台原始标识；仅导入账目有值，导出「来源平台」列使用。 */
+  sourceProvider?: string;
+  /** 可证明的原始交易单号（导入行 sourceId，非行号回填）；字符串保留前导零。 */
+  sourceId?: string;
+  /** 预计报销金额（原币最小单位整数文本）；仅支出设置后存在，导出「预计报销金额/待报销金额」列使用。 */
+  expectedReimbursementMinor?: string;
+  /** 凭证类型：unspecified/receipt/invoice/other；仅支出有值。 */
+  voucherType?: string;
+  /** 凭证编号；空字符串表示未填写，字符串保留前导零。 */
+  voucherNumber?: string;
 }
 
 export interface LedgerSnapshot {

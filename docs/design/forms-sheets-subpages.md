@@ -57,6 +57,12 @@
 - 卡片外标题、日期及说明相对卡片边缘额外内收 8 vp；卡片宽度不缩小。详见 [布局规范](layout-tokens/README.md)。
 - 大字号、窄屏及宽屏根据可用宽度布局；内容列可限宽，不能把整页强制居中成弹窗。
 
+### 账务管理列表
+
+多人分摊、周期记账与分期计划共用 `ManagementListStyle.ets`。列表行左右留 16 vp、上下留 8 vp，最小高度 56 vp，主文字 15 fp、辅助文字 11 fp，行内文字间距 2 vp。多行说明、到期日或操作按钮可以自然撑高列表行。卡片圆角 16 vp，分隔线与行内容对齐，卡片外说明和分组标题额外内收 8 vp，分组标题与卡片相隔 8 vp。
+
+金额统一通过 `ManagementListAmount` 显示，沿用 DIN 字体、币种对齐和窄宽度下的字号适配。各页传入需要强调的金额颜色。空态传入各自的插画与多语言文案，加载失败使用统一的品牌色胶囊重试按钮。
+
 ## Sheet 中的表单
 
 - **标题栏**统一使用 `HdsNavigation`，标题模式设为 `HdsNavigationTitleMode.MODAL`。标题、菜单和关闭入口通过 `titleBar` 配置。关闭使用 `menu` 中的 `sys.symbol.xmark`（`IconStyleMode.SMALL`），`bindSheet` 设置 `showClose: false`。从父页面直接打开时以关闭作为退出入口，Sheet 内部下钻时用 `backIcon` 返回上一级并切换标题。参考 `CurrencyManagerSheet.sheetTitleBarContent`。

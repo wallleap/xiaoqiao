@@ -3,8 +3,15 @@ import { CurrencyUnit } from '../../core/money/CurrencyUnit';
 import { Money } from '../../core/money/Money';
 import { LedgerSnapshot, SavedLedgerEntry } from '../../domain/model/LedgerSnapshot';
 import { TRANSFER_PURPOSES, TransferPurpose, transferPurposeLabel } from '../../domain/model/TransferRecord';
+import { voucherTypeLabel } from '../../domain/model/ExpenseRecord';
 
 export interface LedgerExportColumn { key: string; label: string; }
+
+/** 导出「来源平台/原始交易单号」两列的取值来源；sourceId 仅取导入行真实编号。 */
+export interface LedgerImportSourceValue {
+  provider: string;
+  sourceId: string;
+}
 
 export const LEDGER_EXPORT_COLUMNS: LedgerExportColumn[] = [
   { key: 'date', label: '日期' }, { key: 'time', label: '时间' }, { key: 'kind', label: '类型' },
@@ -19,7 +26,10 @@ export const LEDGER_EXPORT_COLUMNS: LedgerExportColumn[] = [
   { key: 'discount', label: '优惠' }, { key: 'paid', label: '实付金额' }, { key: 'fee', label: '转账手续费' },
   { key: 'coupon', label: '转账优惠' }, { key: 'transferPurpose', label: '转账用途' },
   { key: 'feeBudget', label: '手续费计入预算' }, { key: 'tags', label: '标签' },
-  { key: 'attachments', label: '附件数' }, { key: 'id', label: '账目ID' }
+  { key: 'attachments', label: '附件数' }, { key: 'sourcePlatform', label: '来源平台' },
+  { key: 'sourceId', label: '原始交易单号' }, { key: 'expectedReimbursement', label: '预计报销金额' },
+  { key: 'pendingReimbursement', label: '待报销金额' }, { key: 'voucherType', label: '凭证类型' },
+  { key: 'voucherNumber', label: '凭证号' }, { key: 'pdfAttachments', label: 'PDF 附件数' }, { key: 'id', label: '账目ID' }
 ];
 export const LEDGER_CSV_HEADERS: string[] = LEDGER_EXPORT_COLUMNS.map((column) => column.label);
 
@@ -34,6 +44,22 @@ function decimal(minor: string, code: string = 'CNY'): string {
 function time(entry: SavedLedgerEntry): string {
   const local = new Date(entry.occurredAtMs + entry.offsetMinutes * 60000);
   return String(local.getUTCHours()).padStart(2, '0') + ':' + String(local.getUTCMinutes()).padStart(2, '0');
+}
+
+/** 待报销 = max(0, min(预计 − 已报销, 实付 − 有效退款 − 有效报销))；预计留空借用剩余可回款口径。 */
+export function pendingReimbursementMinor(entry: SavedLedgerEntry): string | undefined {
+  if (entry.income || entry.transfer || entry.recoveryKind || entry.prepaidId || entry.fx === undefined) {
+    return undefined;
+  }
+  const paid = BigInt(entry.fx.paidMinor);
+  const remaining = paid - BigInt(entry.refundedMinor || '0') - BigInt(entry.reimbursedMinor || '0');
+  if (entry.expectedReimbursementMinor === undefined) {
+    return (remaining > BigInt(0) ? remaining : BigInt(0)).toString();
+  }
+  let pending = BigInt(entry.expectedReimbursementMinor) - BigInt(entry.reimbursedMinor || '0');
+  if (pending > remaining) { pending = remaining; }
+  if (pending < BigInt(0)) { pending = BigInt(0); }
+  return pending.toString();
 }
 
 export function ledgerExportValue(entry: SavedLedgerEntry, key: string): string {
@@ -69,6 +95,18 @@ export function ledgerExportValue(entry: SavedLedgerEntry, key: string): string 
     case 'feeBudget': return entry.transfer ? (entry.feeInBudget === false ? '否' : '是') : '';
     case 'tags': return (entry.tagNames || []).join('|');
     case 'attachments': return String((entry.attachments || []).length);
+    case 'sourcePlatform': return entry.sourceProvider || '';
+    case 'sourceId': return entry.sourceId || '';
+    case 'expectedReimbursement': return entry.expectedReimbursementMinor === undefined ? '' :
+      decimal(entry.expectedReimbursementMinor, entry.fx?.currencyId);
+    case 'pendingReimbursement': {
+      const pending = pendingReimbursementMinor(entry);
+      return pending === undefined ? '' : decimal(pending, entry.fx?.currencyId);
+    }
+    case 'voucherType': return entry.voucherType === undefined ? '' : voucherTypeLabel(entry.voucherType);
+    case 'voucherNumber': return entry.voucherNumber || '';
+    case 'pdfAttachments': return String((entry.attachments || [])
+      .filter((attachment) => attachment.mimeType === 'application/pdf').length);
     case 'id': return entry.id;
     default: return '';
   }

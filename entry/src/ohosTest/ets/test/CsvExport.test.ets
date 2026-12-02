@@ -49,8 +49,8 @@ export default function csvExportTest() {
       expect(csv.split('\r\n').length).assertEqual(LEDGER_CSV_HEADERS.length === 0 ? 0 : 5);
       expect(filterLedgerEntries(snapshot.entries, 'income').length).assertEqual(1);
       expect(filterLedgerEntries(snapshot.entries, 'expense').length).assertEqual(1);
-      expect(filterLedgerEntries(snapshot.entries, 'all', '信用卡').length).assertEqual(1);
-      expect(filterLedgerEntries(snapshot.entries, 'all', '微信零钱').length).assertEqual(1);
+      expect(filterLedgerEntries(snapshot.entries, 'all', ['信用卡']).length).assertEqual(1);
+      expect(filterLedgerEntries(snapshot.entries, 'all', ['微信零钱']).length).assertEqual(1);
       const roundTrip = parseCsv(csv);
       const mapping = detectCsvMapping(roundTrip.headers);
       expect(mapping.transferAmount >= 0).assertTrue();

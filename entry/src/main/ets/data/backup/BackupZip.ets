@@ -9,7 +9,9 @@ export interface ZipFile { path: string; data: ArrayBuffer; }
  */
 export class BackupZip {
   static validPath(path: string): boolean {
-    return path === 'manifest.json' || path === 'ledger.db' || /^assets\/(images|icons)\/[a-f0-9]{64}\.(png|jpg|webp|svg)$/.test(path);
+    return path === 'manifest.json' || path === 'ledger.db' ||
+      /^assets\/(images|icons)\/[a-f0-9]{64}\.(png|jpg|webp|svg)$/.test(path) ||
+      /^assets\/documents\/[a-f0-9]{64}\.pdf$/.test(path);
   }
   static validOfficePath(path: string): boolean {
     return path.length > 0 && path.length <= 240 && !path.startsWith('/') && !path.includes('..') &&

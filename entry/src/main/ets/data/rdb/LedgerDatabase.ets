@@ -1,4 +1,11 @@
 import { BookScopeMigration } from './BookScopeMigration';
+import { ReconciliationMigration } from './ReconciliationMigration';
+import { ReimbursementMigration } from './ReimbursementMigration';
+import { ExpenseLineMigration } from './ExpenseLineMigration';
+import { ExpenseShareMigration } from './ExpenseShareMigration';
+import { RecurringMigration } from './RecurringMigration';
+import { InstallmentMigration } from './InstallmentMigration';
+import { RecurringRuleDeletionMigration } from './RecurringRuleDeletionMigration';
 import { BalanceSnapshotImportMigration } from './BalanceSnapshotImportMigration';
 import { AccountCreditMigration } from './AccountCreditMigration';
 import { BalanceSnapshotMigration } from './BalanceSnapshotMigration';
@@ -87,11 +94,17 @@ export class LedgerDatabase {
             await BalanceSnapshotImportMigration.apply(db);
             await AccountCreditMigration.apply(db);
             await BookScopeMigration.apply(db);
-            await LedgerDatabase.ensureIncomeCategories(db);
-          });
-        } else {
-          let version = await session.read(async (db: relationalStore.RdbStore): Promise<number> => BookScopeMigration.status(db));
-          if (version < 19 && !allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
+            await ReconciliationMigration.apply(db);
+            await ReimbursementMigration.apply(db);
+            await ExpenseLineMigration.apply(db);
+            await ExpenseShareMigration.apply(db);
+             await RecurringMigration.apply(db);
+             await InstallmentMigration.apply(db);
+             await RecurringRuleDeletionMigration.apply(db);
+           });
+         } else {
+          let version = await session.read(async (db: relationalStore.RdbStore): Promise<number> => RecurringRuleDeletionMigration.status(db));
+          if (version < 21 && !allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
           if (version === 1) {
             if (!allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
             await TransferMigration.upgrade(store, name);
@@ -119,7 +132,14 @@ export class LedgerDatabase {
           if (version === 15) { await BalanceSnapshotMigration.upgrade(store, name); version = 16; }
           if (version === 16) { await BalanceSnapshotImportMigration.upgrade(store, name); version = 17; }
           if (version === 17) { await AccountCreditMigration.upgrade(store, name); version = 18; }
-          if (version === 18) { await BookScopeMigration.upgrade(store, name); }
+          if (version === 18) { await BookScopeMigration.upgrade(store, name); version = 19; }
+          if (version === 19) { await ReconciliationMigration.upgrade(store, name); version = 20; }
+          if (version === 20) { await ReimbursementMigration.upgrade(store, name); version = 21; }
+          if (version === 21) { await ExpenseLineMigration.upgrade(store, name); version = 22; }
+          if (version === 22) { await ExpenseShareMigration.upgrade(store, name); version = 23; }
+          if (version === 23) { await RecurringMigration.upgrade(store, name); version = 24; }
+          if (version === 24) { await InstallmentMigration.upgrade(store, name); version = 25; }
+          if (version === 25) { await RecurringRuleDeletionMigration.upgrade(store, name); }
           await session.write(async (db: relationalStore.RdbStore): Promise<void> => { await LedgerDatabase.ensureIncomeCategories(db); });
         }
         return store;
@@ -135,10 +155,13 @@ export class LedgerDatabase {
     try {
       const marker = await db.querySql("SELECT value FROM db_meta WHERE key='income_categories_v1'");
       try { if (marker.goToFirstRow()) { return; } } finally { marker.close(); }
+      const book = await db.querySql("SELECT id FROM books WHERE id=? AND deleted_at_ms IS NULL", [DEFAULT_BOOK_ID]);
+      const bookExists = book.rowCount > 0;
+      book.close();
       const existing = await db.querySql("SELECT id FROM categories WHERE book_id=? AND kind='income' LIMIT 1", [DEFAULT_BOOK_ID]);
       const hasIncome = existing.rowCount > 0;
       existing.close();
-      if (!hasIncome) {
+      if (bookExists && !hasIncome) {
         await LedgerDatabase.seedIncomeCategories(db, DEFAULT_BOOK_ID, '', Date.now());
       }
       await db.insert('db_meta', { key: 'income_categories_v1', value: '1' });
@@ -158,6 +181,9 @@ export class LedgerDatabase {
       await db.insert('books', { id: DEFAULT_BOOK_ID, name: '日常账本', base_currency_id: 'CNY',
         timezone: 'Asia/Shanghai', created_at_ms: now, updated_at_ms: now });
       await LedgerDatabase.seedExpenseCategories(db, DEFAULT_BOOK_ID, '', now);
+      // The reader connection cannot see a freshly inserted book before the bootstrap transaction commits.
+      await LedgerDatabase.seedIncomeCategories(db, DEFAULT_BOOK_ID, '', now);
+      await db.insert('db_meta', { key: 'income_categories_v1', value: '1' });
       // No fabricated transactions, budgets, accounts, or opening balances.
     } catch (error) {
       Diag.error('LedgerDatabase.seed', error);

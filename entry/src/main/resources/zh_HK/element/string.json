@@ -1353,6 +1353,10 @@
       "value": "重新整理分類"
     },
     {
+      "name": "catmgmt_43",
+      "value": "該分類仍被支出明細引用，請先編輯相關帳目移除明細"
+    },
+    {
       "name": "curr_1",
       "value": "選擇旗幟"
     },
@@ -1701,6 +1705,34 @@
     {
       "name": "detail_44",
       "value": "返回帳目"
+    },
+    {
+      "name": "detail_45",
+      "value": "交易來源"
+    },
+    {
+      "name": "detail_46",
+      "value": "平台"
+    },
+    {
+      "name": "detail_47",
+      "value": "原始交易單號"
+    },
+    {
+      "name": "detail_48",
+      "value": "來源檔案"
+    },
+    {
+      "name": "detail_49",
+      "value": "檔案行號"
+    },
+    {
+      "name": "detail_50",
+      "value": "複製"
+    },
+    {
+      "name": "detail_51",
+      "value": "已複製"
     },
     {
       "name": "map_1",
@@ -2139,6 +2171,50 @@
       "value": "新增原圖"
     },
     {
+      "name": "attachment_add_pdf",
+      "value": "新增 PDF"
+    },
+    {
+      "name": "attachment_pdf_format",
+      "value": "僅支援 PDF 檔案"
+    },
+    {
+      "name": "attachment_pdf_save_failed",
+      "value": "PDF 讀取或儲存失敗，請檢查檔案是否可用及裝置儲存空間"
+    },
+    {
+      "name": "attachment_pdf_open_failed",
+      "value": "無法開啟 PDF"
+    },
+    {
+      "name": "attachment_pdf_partial",
+      "value": "。已新增的附件會保留，請檢查後重試"
+    },
+    {
+      "name": "editor_pdf_size",
+      "value": "PDF 不可超過 8 MB"
+    },
+    {
+      "name": "detail_switch_book",
+      "value": "切換至帳目所屬帳簿"
+    },
+    {
+      "name": "detail_book_archived",
+      "value": "這個帳簿已封存，可在帳簿管理中還原後編輯"
+    },
+    {
+      "name": "attachment_pdf_title",
+      "value": "PDF 憑證"
+    },
+    {
+      "name": "attachment_pdf_label",
+      "value": "PDF"
+    },
+    {
+      "name": "attachment_pdf_tile",
+      "value": "已新增的 PDF 附件"
+    },
+    {
       "name": "editor_74",
       "value": "點選輸入備註"
     },
@@ -2295,6 +2371,74 @@
       "value": "關閉記一筆"
     },
     {
+      "name": "editor_113",
+      "value": "預計報銷金額"
+    },
+    {
+      "name": "editor_114",
+      "value": "按目前可回款金額跟蹤"
+    },
+    {
+      "name": "editor_115",
+      "value": "預計報銷金額需大於 0 且不超過原金額"
+    },
+    {
+      "name": "editor_116",
+      "value": "已有退款或結算記錄，金額不能修改"
+    },
+    {
+      "name": "editor_117",
+      "value": "儲存被數據規則拒絕，帳目未作修改"
+    },
+    {
+      "name": "voucher_1",
+      "value": "憑證"
+    },
+    {
+      "name": "voucher_2",
+      "value": "憑證類型"
+    },
+    {
+      "name": "voucher_3",
+      "value": "憑證編號"
+    },
+    {
+      "name": "voucher_4",
+      "value": "未指定"
+    },
+    {
+      "name": "voucher_5",
+      "value": "小票"
+    },
+    {
+      "name": "voucher_6",
+      "value": "發票"
+    },
+    {
+      "name": "voucher_7",
+      "value": "其他"
+    },
+    {
+      "name": "voucher_8",
+      "value": "請輸入憑證編號"
+    },
+    {
+      "name": "voucher_9",
+      "value": "移除憑證類型"
+    },
+    {
+      "name": "voucher_10",
+      "value": "是否保留已填寫的憑證編號？"
+    },
+    {
+      "name": "voucher_11",
+      "value": "保留編號"
+    },
+    {
+      "name": "voucher_12",
+      "value": "不保留"
+    },
+    {
       "name": "recovery_1",
       "value": "（已歸檔）"
     },
@@ -2393,6 +2537,34 @@
     {
       "name": "recovery_25",
       "value": "報銷到帳"
+    },
+    {
+      "name": "recovery_26",
+      "value": "預計報銷"
+    },
+    {
+      "name": "recovery_27",
+      "value": "已報銷"
+    },
+    {
+      "name": "recovery_28",
+      "value": "已退款"
+    },
+    {
+      "name": "recovery_29",
+      "value": "待報銷"
+    },
+    {
+      "name": "recovery_30",
+      "value": "剩餘可回款"
+    },
+    {
+      "name": "recovery_31",
+      "value": "報銷與退款"
+    },
+    {
+      "name": "recovery_32",
+      "value": "報銷到賬已高於預計報銷金額"
     },
     {
       "name": "cloud_1",
@@ -3715,6 +3887,18 @@
       "value": "已結清"
     },
     {
+      "name": "prepaid_open_empty",
+      "value": "暫無待核銷的預付款"
+    },
+    {
+      "name": "prepaid_closed_empty",
+      "value": "暫無已結清的預付款"
+    },
+    {
+      "name": "prepaid_all_empty",
+      "value": "暫無預付款項目"
+    },
+    {
       "name": "prepaid_90",
       "value": "暫無"
     },
@@ -3916,7 +4100,7 @@
     },
     {
       "name": "stat_15",
-      "value": "上方為收入，下方為支出；圖表僅展示正向金額，支出總額已扣除報銷與退款。"
+      "value": "上方為收入，下方為支出；圖表只顯示正數金額。分攤支出按本人承擔金額計入，支出總額已扣除報銷及退款。"
     },
     {
       "name": "stat_16",
@@ -4981,6 +5165,10 @@
     {
       "name": "recoverym_7",
       "value": "請填寫有效的正數金額、到帳日期和時間"
+    },
+    {
+      "name": "recovery_allocation_conflict",
+      "value": "退款分類與成員分配不相符，請調整分配金額。"
     },
     {
       "name": "recoverym_8",
@@ -6283,6 +6471,34 @@
       "value": "帳目ID"
     },
     {
+      "name": "exportcol_sourcePlatform",
+      "value": "來源平台"
+    },
+    {
+      "name": "exportcol_sourceId",
+      "value": "原始交易單號"
+    },
+    {
+      "name": "exportcol_expectedReimbursement",
+      "value": "預計報銷金額"
+    },
+    {
+      "name": "exportcol_pendingReimbursement",
+      "value": "待報銷金額"
+    },
+    {
+      "name": "exportcol_voucherType",
+      "value": "憑證類型"
+    },
+    {
+      "name": "exportcol_voucherNumber",
+      "value": "憑證號"
+    },
+    {
+      "name": "exportcol_pdfCount",
+      "value": "PDF 附件數"
+    },
+    {
       "name": "webdav_files_found",
       "value": "連線成功，找到 %1$d 份備份"
     },
@@ -6478,6 +6694,102 @@
     { "name": "acctdetail_35", "value": "10月" },
     { "name": "acctdetail_36", "value": "11月" },
     { "name": "acctdetail_37", "value": "12月" },
+    {
+      "name": "acctdetail_38",
+      "value": "單筆核對"
+    },
+    {
+      "name": "acctdetail_39",
+      "value": "對賬狀態"
+    },
+    {
+      "name": "acctdetail_40",
+      "value": "全部"
+    },
+    {
+      "name": "acctdetail_41",
+      "value": "未核對"
+    },
+    {
+      "name": "acctdetail_42",
+      "value": "已核對"
+    },
+    {
+      "name": "acctdetail_43",
+      "value": "需重新核對"
+    },
+    {
+      "name": "acctdetail_44",
+      "value": "篩選日期"
+    },
+    {
+      "name": "acctdetail_45",
+      "value": "交易日期"
+    },
+    {
+      "name": "acctdetail_46",
+      "value": "銀行入賬日"
+    },
+    {
+      "name": "acctdetail_47",
+      "value": "賬戶"
+    },
+    {
+      "name": "acctdetail_48",
+      "value": "賬本"
+    },
+    {
+      "name": "acctdetail_49",
+      "value": "原流水金額"
+    },
+    {
+      "name": "acctdetail_50",
+      "value": "交易日"
+    },
+    {
+      "name": "acctdetail_51",
+      "value": "當前狀態"
+    },
+    {
+      "name": "acctdetail_52",
+      "value": "標記已核對"
+    },
+    {
+      "name": "acctdetail_53",
+      "value": "撤銷核對"
+    },
+    {
+      "name": "acctdetail_54",
+      "value": "選擇日期"
+    },
+    {
+      "name": "acctdetail_55",
+      "value": "清除"
+    },
+    {
+      "name": "acctdetail_56",
+      "value": "入賬日早於交易日，請核實日期"
+    },
+    {
+      "name": "acctdetail_57",
+      "value": "入賬日在未來，實際入賬後再標記核對"
+    },
+    {
+      "name": "acctdetail_58",
+      "value": "該流水剛被修改，請關閉後重試"
+    },
+    {
+      "name": "acctdetail_59",
+      "value": "流水來源已變化，請重新整理後重試"
+    },
+    {
+      "name": "acctdetail_60",
+      "value": "操作失敗，請重試"
+    },
+    {
+      "name": "acctdetail_61",
+      "value": "核對"
+    },
     { "name": "settings_section_period", "value": "週期設定" },
     { "name": "settings_week_start", "value": "週起始日" },
     { "name": "settings_week_monday", "value": "週一" },
@@ -6501,6 +6813,1154 @@
     { "name": "export_clear_all", "value": "取消全選" },
     { "name": "export_invert_selection", "value": "反選" },
     { "name": "export_accounts_count", "value": "已選 %1$d 個帳戶" },
-    { "name": "editor_currency_rate", "value": "匯率 %1$s" }
+    { "name": "editor_currency_rate", "value": "匯率 %1$s" },
+    {
+      "name": "split_title",
+      "value": "拆分類"
+    },
+    {
+      "name": "split_paid_label",
+      "value": "支出實付"
+    },
+    {
+      "name": "split_add_line",
+      "value": "新增一行"
+    },
+    {
+      "name": "split_allocated_label",
+      "value": "已分配"
+    },
+    {
+      "name": "split_unallocated_label",
+      "value": "未分配"
+    },
+    {
+      "name": "split_over_label",
+      "value": "已超出"
+    },
+    {
+      "name": "split_done",
+      "value": "完成"
+    },
+    {
+      "name": "split_remove_line",
+      "value": "移除"
+    },
+    {
+      "name": "split_fill_remaining",
+      "value": "填入剩餘"
+    },
+    {
+      "name": "split_line_note_label",
+      "value": "說明（選填）"
+    },
+    {
+      "name": "split_needs_reallocation",
+      "value": "金額已變化，請重新分配分類明細"
+    },
+    {
+      "name": "split_summary_et_al",
+      "value": "等"
+    },
+    {
+      "name": "split_detail_title",
+      "value": "分類明細"
+    },
+    {
+      "name": "split_line_refunded",
+      "value": "已退款"
+    },
+    {
+      "name": "split_line_net",
+      "value": "淨額"
+    },
+    {
+      "name": "refund_line_sources",
+      "value": "退款來自哪些分類"
+    },
+    {
+      "name": "recovery_line_remaining",
+      "value": "此分類剩餘可退 %1$s"
+    },
+    {
+      "name": "split_err_sum",
+      "value": "分類明細合計需與實付金額一致"
+    },
+    {
+      "name": "split_err_exceeds",
+      "value": "分類明細合計不能超過實付金額"
+    },
+    {
+      "name": "split_err_recovery_conflict",
+      "value": "已有回款記錄，暫不能修改分類明細"
+    },
+    {
+      "name": "split_err_category_deleted",
+      "value": "分類已刪除"
+    },
+    {
+      "name": "split_err_category_mismatch",
+      "value": "主分類需包含在分類明細中"
+    },
+    {
+      "name": "split_err_invalid",
+      "value": "分類明細無效"
+    },
+    {
+      "name": "split_err_allocation_incomplete",
+      "value": "回款的分類分配合計需與回款金額一致"
+    },
+    {
+      "name": "split_err_allocation_exceeds",
+      "value": "分配金額超過該分類明細的可退金額"
+    },
+    {
+      "name": "split_err_recovery_pending",
+      "value": "請先調整該回款的分類分配"
+    },
+    {
+      "name": "share_err_sum",
+      "value": "分攤合計需與實付金額一致"
+    },
+    {
+      "name": "share_err_self_missing",
+      "value": "分攤需包含本人"
+    },
+    {
+      "name": "share_err_exceeds",
+      "value": "分攤合計不能超過實付金額"
+    },
+    {
+      "name": "share_err_member_locked",
+      "value": "已有結算或退款，暫不能修改分攤"
+    },
+    {
+      "name": "share_err_recovery_conflict",
+      "value": "已有回款記錄，暫不能修改分攤"
+    },
+    {
+      "name": "share_err_settlement_exceeds",
+      "value": "收款不能超過該成員的待收金額"
+    },
+    {
+      "name": "share_err_return_exceeds",
+      "value": "退回不能超過該成員已收金額"
+    },
+    {
+      "name": "share_err_currency",
+      "value": "收款賬戶幣種需與交易幣種一致"
+    },
+    {
+      "name": "share_err_immutable",
+      "value": "金額不可修改，請撤銷後重新記錄"
+    },
+    {
+      "name": "share_err_incomplete",
+      "value": "分配金額需與對應金額一致"
+    },
+    {
+      "name": "share_err_allocation_exceeds",
+      "value": "分配金額超過可分配上限"
+    },
+    {
+      "name": "share_err_expense_settled",
+      "value": "已有分攤結算，不能刪除該支出"
+    },
+    {
+      "name": "share_err_invalid",
+      "value": "分攤資料無效"
+    },
+    {
+      "name": "share_err_need_two",
+      "value": "至少需要本人和 1 位其他成員"
+    },
+    {
+      "name": "share_err_member_name",
+      "value": "成員名稱不能為空、過長或重複"
+    },
+    {
+      "name": "share_err_member_amount",
+      "value": "第 %1$d 位成員的金額需大於 0"
+    },
+    {
+      "name": "share_err_changed",
+      "value": "記錄已變更，請重新整理後再試"
+    },
+    {
+      "name": "share_err_account",
+      "value": "帳戶不可用或已刪除"
+    },
+    {
+      "name": "share_title",
+      "value": "多人分攤"
+    },
+    {
+      "name": "share_self_name",
+      "value": "我"
+    },
+    {
+      "name": "share_mode_even",
+      "value": "均攤"
+    },
+    {
+      "name": "share_mode_custom",
+      "value": "自訂"
+    },
+    {
+      "name": "share_add_member",
+      "value": "新增成員"
+    },
+    {
+      "name": "share_member_name_placeholder",
+      "value": "成員名稱"
+    },
+    {
+      "name": "share_add_entry",
+      "value": "新增成員分攤"
+    },
+    {
+      "name": "share_clear",
+      "value": "清除"
+    },
+    {
+      "name": "share_card_summary_prefix",
+      "value": "共 "
+    },
+    {
+      "name": "share_card_summary_suffix",
+      "value": " 人分攤"
+    },
+    {
+      "name": "share_member_share_label",
+      "value": "份額"
+    },
+    {
+      "name": "share_member_pending_label",
+      "value": "待收"
+    },
+    {
+      "name": "share_member_overpaid_label",
+      "value": "超收"
+    },
+    {
+      "name": "share_member_settled_label",
+      "value": "已結清"
+    },
+    {
+      "name": "share_member_refunded_label",
+      "value": "已退"
+    },
+    {
+      "name": "share_settle_received",
+      "value": "收到歸還"
+    },
+    {
+      "name": "share_settle_returned",
+      "value": "退回超收"
+    },
+    {
+      "name": "share_settle_button",
+      "value": "記收款"
+    },
+    {
+      "name": "share_settle_max_hint",
+      "value": "最高"
+    },
+    {
+      "name": "share_settlements_title",
+      "value": "結算記錄"
+    },
+    {
+      "name": "share_settlement_undo",
+      "value": "撤銷結算"
+    },
+    {
+      "name": "share_settlement_undo_confirm",
+      "value": "撤銷後該成員的待收與已收金額將恢復，確定撤銷這筆結算？"
+    },
+    {
+      "name": "share_refund_members_title",
+      "value": "回款成員映射"
+    },
+    {
+      "name": "share_refund_member_remaining",
+      "value": "此成員剩餘可退 %1$s"
+    },
+    {
+      "name": "share_manage_history",
+      "value": "歷史"
+    },
+    {
+      "name": "share_manage_progress",
+      "value": "已結清 %1$d/%2$d"
+    },
+    {
+      "name": "share_manage_pending_empty",
+      "value": "暫無待收的分攤"
+    },
+    {
+      "name": "share_manage_settled_empty",
+      "value": "暫無已結清的分攤"
+    },
+    {
+      "name": "share_manage_history_empty",
+      "value": "暫無結算記錄"
+    },
+    {
+      "name": "share_manage_empty_hint",
+      "value": "記支出時使用「多人分攤」即可開始"
+    },
+    {
+      "name": "share_manage_load_error",
+      "value": "分攤數據讀取失敗"
+    },
+    {
+      "name": "recurring_title",
+      "value": "週期記帳"
+    },
+    {
+      "name": "recurring_menu_set",
+      "value": "設為週期"
+    },
+    {
+      "name": "recurring_source_text",
+      "value": "來自週期「%1$s」· 計劃日 %2$s"
+    },
+    {
+      "name": "recurring_create_title",
+      "value": "設為週期"
+    },
+    {
+      "name": "recurring_edit_title",
+      "value": "編輯週期"
+    },
+    {
+      "name": "recurring_loading",
+      "value": "正在載入…"
+    },
+    {
+      "name": "recurring_load_failed",
+      "value": "週期規則讀取失敗"
+    },
+    {
+      "name": "recurring_manage_load_error",
+      "value": "週期資料讀取失敗"
+    },
+    {
+      "name": "recurring_name_label",
+      "value": "規則名稱"
+    },
+    {
+      "name": "recurring_name_placeholder",
+      "value": "如：每月房租"
+    },
+    {
+      "name": "recurring_error_name_required",
+      "value": "請填寫規則名稱"
+    },
+    {
+      "name": "recurring_freq_label",
+      "value": "重複頻率"
+    },
+    {
+      "name": "recurring_option_weekly",
+      "value": "每週"
+    },
+    {
+      "name": "recurring_option_monthly",
+      "value": "每月"
+    },
+    {
+      "name": "recurring_option_yearly",
+      "value": "每年"
+    },
+    {
+      "name": "recurring_freq_weekly",
+      "value": "每週"
+    },
+    {
+      "name": "recurring_freq_monthly",
+      "value": "每月 %1$s 日"
+    },
+    {
+      "name": "recurring_freq_yearly",
+      "value": "每年 %1$s 月 %2$s 日"
+    },
+    {
+      "name": "recurring_first_date_label",
+      "value": "首次計劃日"
+    },
+    {
+      "name": "recurring_first_posted",
+      "value": "本次作為第一期"
+    },
+    {
+      "name": "recurring_first_posted_hint",
+      "value": "以當前帳目作為首期，從下一期開始繼續"
+    },
+    {
+      "name": "recurring_preview_label",
+      "value": "接下來幾期"
+    },
+    {
+      "name": "recurring_preview_empty",
+      "value": "請先完善頻率與首次計劃日"
+    },
+    {
+      "name": "recurring_mode_label",
+      "value": "執行方式"
+    },
+    {
+      "name": "recurring_mode_confirm",
+      "value": "到期後待我確認"
+    },
+    {
+      "name": "recurring_mode_auto",
+      "value": "到期後自動補記"
+    },
+    {
+      "name": "recurring_mode_auto_hint",
+      "value": "開啟應用時自動補記到期期次"
+    },
+    {
+      "name": "recurring_end_label",
+      "value": "結束方式"
+    },
+    {
+      "name": "recurring_end_never",
+      "value": "長期有效"
+    },
+    {
+      "name": "recurring_end_until_date",
+      "value": "截止日期"
+    },
+    {
+      "name": "recurring_end_count",
+      "value": "按次數"
+    },
+    {
+      "name": "recurring_end_date_label",
+      "value": "截止日期"
+    },
+    {
+      "name": "recurring_end_count_label",
+      "value": "次數"
+    },
+    {
+      "name": "recurring_error_end_count",
+      "value": "次數需為 1~1000 的整數"
+    },
+    {
+      "name": "recurring_error_end_before_anchor",
+      "value": "截止日期不能早於首次計劃日"
+    },
+    {
+      "name": "recurring_adjust_occurrence",
+      "value": "調整本期"
+    },
+    {
+      "name": "recurring_adjust_date",
+      "value": "實際記帳日期"
+    },
+    {
+      "name": "recurring_adjust_template_account",
+      "value": "沿用規則帳戶"
+    },
+    {
+      "name": "recurring_adjust_save",
+      "value": "儲存本期"
+    },
+    {
+      "name": "recurring_error_occurrence_changed",
+      "value": "本期已變更，請關閉後重新整理"
+    },
+    {
+      "name": "installment_settle_existing_hint",
+      "value": "選擇一筆可分配本金足以支付待還本金的已入帳還款。已入帳的手續費保留在原還款記錄。"
+    },
+    {
+      "name": "installment_settle_no_repayment",
+      "value": "暫無足額還款。請先記錄一筆信用卡還款，再回來連結。"
+    },
+    {
+      "name": "recurring_save",
+      "value": "儲存規則"
+    },
+    {
+      "name": "recurring_toast_saved",
+      "value": "週期規則已儲存"
+    },
+    {
+      "name": "recurring_toast_confirmed",
+      "value": "已確認記帳"
+    },
+    {
+      "name": "recurring_toast_skipped",
+      "value": "已跳過該期"
+    },
+    {
+      "name": "recurring_template_title",
+      "value": "記帳範本"
+    },
+    {
+      "name": "recurring_template_amount",
+      "value": "金額"
+    },
+    {
+      "name": "recurring_template_account",
+      "value": "帳戶"
+    },
+    {
+      "name": "recurring_kind_label",
+      "value": "類型"
+    },
+    {
+      "name": "recurring_kind_expense",
+      "value": "支出"
+    },
+    {
+      "name": "recurring_kind_income",
+      "value": "收入"
+    },
+    {
+      "name": "recurring_kind_transfer",
+      "value": "轉帳"
+    },
+    {
+      "name": "recurring_create_scope_hint",
+      "value": "分類、標籤、備註與圖片等不複製，生成時沿用當前範本"
+    },
+    {
+      "name": "recurring_edit_plan_hint",
+      "value": "調整頻率或日期只影響之後的期次"
+    },
+    {
+      "name": "recurring_status_label",
+      "value": "狀態"
+    },
+    {
+      "name": "recurring_status_active",
+      "value": "啟用中"
+    },
+    {
+      "name": "recurring_status_paused",
+      "value": "已暫停"
+    },
+    {
+      "name": "recurring_status_ended",
+      "value": "已結束"
+    },
+    {
+      "name": "recurring_lifecycle_title",
+      "value": "生命週期"
+    },
+    {
+      "name": "recurring_action_pause",
+      "value": "暫停"
+    },
+    {
+      "name": "recurring_action_resume",
+      "value": "恢復"
+    },
+    {
+      "name": "recurring_action_end",
+      "value": "結束"
+    },
+    {
+      "name": "recurring_action_delete",
+      "value": "刪除"
+    },
+    {
+      "name": "recurring_delete_title",
+      "value": "刪除週期規則"
+    },
+    {
+      "name": "recurring_delete_message",
+      "value": "已入帳的帳目會保留，未處理的期次將被清除"
+    },
+    {
+      "name": "recurring_section_pending",
+      "value": "待確認"
+    },
+    {
+      "name": "recurring_section_active",
+      "value": "啟用中"
+    },
+    {
+      "name": "recurring_section_paused",
+      "value": "已暫停"
+    },
+    {
+      "name": "recurring_section_ended",
+      "value": "已結束"
+    },
+    {
+      "name": "recurring_pending_confirm",
+      "value": "確認記帳"
+    },
+    {
+      "name": "recurring_pending_skip",
+      "value": "跳過"
+    },
+    {
+      "name": "recurring_next_prefix",
+      "value": "下次 %1$s"
+    },
+    {
+      "name": "recurring_posted_until",
+      "value": "已入帳至 %1$s"
+    },
+    {
+      "name": "recurring_pending_count",
+      "value": "待確認 %1$d 期"
+    },
+    {
+      "name": "recurring_failed_count",
+      "value": "失敗 %1$d 期"
+    },
+    {
+      "name": "recurring_posted_count",
+      "value": "已入帳 %1$d 期"
+    },
+    {
+      "name": "recurring_empty",
+      "value": "暫無週期記帳"
+    },
+    {
+      "name": "recurring_empty_hint",
+      "value": "在帳目詳情頁使用「設為週期」即可開始"
+    },
+    {
+      "name": "recurring_error_rate_required",
+      "value": "缺少匯率，無法自動補記"
+    },
+    {
+      "name": "recurring_error_account_currency",
+      "value": "帳戶幣種與範本不一致"
+    },
+    {
+      "name": "recurring_error_counter_currency",
+      "value": "對方帳戶幣種與範本不一致"
+    },
+    {
+      "name": "recurring_error_category_required",
+      "value": "範本分類已不可用"
+    },
+    {
+      "name": "recurring_error_transfer_accounts",
+      "value": "轉帳帳戶與範本不一致"
+    },
+    {
+      "name": "recurring_error_account_unavailable",
+      "value": "帳戶已不可用"
+    },
+    {
+      "name": "recurring_error_tag_unavailable",
+      "value": "標籤已不可用"
+    },
+    {
+      "name": "recurring_error_processed",
+      "value": "該期已處理"
+    },
+    {
+      "name": "recurring_error_not_skipped",
+      "value": "該期目前不可跳過"
+    },
+    {
+      "name": "recurring_error_occurrence_missing",
+      "value": "期次不存在"
+    },
+    {
+      "name": "recurring_error_rule_missing",
+      "value": "週期規則不存在"
+    },
+    {
+      "name": "recurring_error_rule_deleted",
+      "value": "週期規則已刪除"
+    },
+    {
+      "name": "recurring_error_book_mismatch",
+      "value": "規則不屬於目前帳本"
+    },
+    {
+      "name": "recurring_error_name_too_long",
+      "value": "規則名稱不能超過 40 個字元"
+    },
+    {
+      "name": "recurring_error_kind_invalid",
+      "value": "帳目類型無效，請重新選擇範本"
+    },
+    {
+      "name": "recurring_error_freq_invalid",
+      "value": "請選擇重複頻率"
+    },
+    {
+      "name": "recurring_error_balance_invalid",
+      "value": "計入方式無效，請重新選擇範本"
+    },
+    {
+      "name": "recurring_error_currency_required",
+      "value": "缺少幣別，請重新選擇範本"
+    },
+    {
+      "name": "recurring_error_amount_invalid",
+      "value": "金額無效，請重新選擇範本"
+    },
+    {
+      "name": "recurring_error_book_amount_invalid",
+      "value": "帳本金額無效，請重新選擇範本"
+    },
+    {
+      "name": "recurring_error_anchor_invalid",
+      "value": "請選擇有效的首次計劃日"
+    },
+    {
+      "name": "recurring_error_timezone_required",
+      "value": "缺少時區，請重新選擇範本"
+    },
+    {
+      "name": "recurring_error_end_date_invalid",
+      "value": "請選擇有效的截止日期"
+    },
+    {
+      "name": "recurring_error_end_date_unexpected",
+      "value": "結束日期設定無效"
+    },
+    {
+      "name": "recurring_error_counter_unexpected",
+      "value": "對方帳戶設定無效"
+    },
+    {
+      "name": "recurring_error_note_too_long",
+      "value": "備註不能超過 500 個字元"
+    },
+    {
+      "name": "recurring_error_tag_invalid",
+      "value": "標籤無效，請重新選擇"
+    },
+    {
+      "name": "recurring_error_invalid",
+      "value": "規則配置無效"
+    },
+    {
+      "name": "recurring_error_book_changed",
+      "value": "帳本已切換，請重新整理後重試"
+    },
+    {
+      "name": "recurring_error_save_failed",
+      "value": "儲存失敗，請稍後重試"
+    },
+    {
+      "name": "installment_title",
+      "value": "分期計劃"
+    },
+    {
+      "name": "installment_create_title",
+      "value": "新增分期"
+    },
+    {
+      "name": "installment_loading",
+      "value": "載入中…"
+    },
+    {
+      "name": "installment_load_error",
+      "value": "分期計劃載入失敗"
+    },
+    {
+      "name": "installment_retry",
+      "value": "重試"
+    },
+    {
+      "name": "installment_empty",
+      "value": "暫無分期計劃"
+    },
+    {
+      "name": "installment_empty_hint",
+      "value": "可從信用卡支出的詳情頁新增分期"
+    },
+    {
+      "name": "installment_section_active",
+      "value": "還款中"
+    },
+    {
+      "name": "installment_section_settled",
+      "value": "已還清"
+    },
+    {
+      "name": "installment_section_closed",
+      "value": "已結清"
+    },
+    {
+      "name": "installment_menu_add",
+      "value": "新增分期"
+    },
+    {
+      "name": "installment_create_scope_hint",
+      "value": "分期只產生還款計劃，不會改變這筆支出和信用卡負債"
+    },
+    {
+      "name": "installment_source_label",
+      "value": "原消費"
+    },
+    {
+      "name": "installment_account_label",
+      "value": "信用卡"
+    },
+    {
+      "name": "installment_principal_label",
+      "value": "分期本金"
+    },
+    {
+      "name": "installment_principal_hint",
+      "value": "不可超過原消費金額"
+    },
+    {
+      "name": "installment_principal_error",
+      "value": "本金須為正數且不超過原消費金額"
+    },
+    {
+      "name": "installment_periods_label",
+      "value": "分期期數"
+    },
+    {
+      "name": "installment_periods_unit",
+      "value": "期"
+    },
+    {
+      "name": "installment_periods_error",
+      "value": "期數須在 1 至 120 之間"
+    },
+    {
+      "name": "installment_first_due_label",
+      "value": "首期還款日"
+    },
+    {
+      "name": "installment_fee_label",
+      "value": "手續費"
+    },
+    {
+      "name": "installment_fee_mode_none",
+      "value": "免息"
+    },
+    {
+      "name": "installment_fee_mode_per_period",
+      "value": "每期固定"
+    },
+    {
+      "name": "installment_fee_mode_one_time",
+      "value": "一次性"
+    },
+    {
+      "name": "installment_fee_mode_manual",
+      "value": "按期手填"
+    },
+    {
+      "name": "installment_fee_amount_label",
+      "value": "手續費金額"
+    },
+    {
+      "name": "installment_fee_error",
+      "value": "手續費金額無效"
+    },
+    {
+      "name": "installment_preview_title",
+      "value": "還款計劃預覽"
+    },
+    {
+      "name": "installment_preview_summary",
+      "value": "共 %1$d 期，每期本金 %2$s"
+    },
+    {
+      "name": "installment_preview_remainder",
+      "value": "最前 %1$d 期本金 %2$s（含尾差）"
+    },
+    {
+      "name": "installment_view_periods",
+      "value": "查看全部期次"
+    },
+    {
+      "name": "installment_hide_periods",
+      "value": "收起期次"
+    },
+    {
+      "name": "installment_period_due",
+      "value": "第 %1$d 期 · %2$s"
+    },
+    {
+      "name": "installment_save",
+      "value": "完成"
+    },
+    {
+      "name": "installment_toast_created",
+      "value": "分期計劃已建立"
+    },
+    {
+      "name": "installment_error_invalid",
+      "value": "分期設定無效"
+    },
+    {
+      "name": "installment_error_adjustment_invalid",
+      "value": "調整與已還本金衝突"
+    },
+    {
+      "name": "installment_error_allocation_invalid",
+      "value": "還款分配無效"
+    },
+    {
+      "name": "installment_error_plan_missing",
+      "value": "分期計劃不存在"
+    },
+    {
+      "name": "installment_error_plan_closed",
+      "value": "分期計劃已關閉"
+    },
+    {
+      "name": "installment_error_plan_changed",
+      "value": "計劃已變更，請重新整理後重試"
+    },
+    {
+      "name": "installment_error_plan_has_payments",
+      "value": "計劃已有還款關聯，不能刪除"
+    },
+    {
+      "name": "installment_error_period_missing",
+      "value": "期次不存在"
+    },
+    {
+      "name": "installment_error_period_locked",
+      "value": "期次已鎖定，不能修改"
+    },
+    {
+      "name": "installment_error_allocation_missing",
+      "value": "分配記錄不存在"
+    },
+    {
+      "name": "installment_error_repayment_invalid",
+      "value": "該還款不可用於分期關聯"
+    },
+    {
+      "name": "installment_error_source_invalid",
+      "value": "該消費不支援分期"
+    },
+    {
+      "name": "installment_error_principal_exceeds",
+      "value": "分期本金超過原消費金額"
+    },
+    {
+      "name": "installment_error_account_invalid",
+      "value": "信用卡帳戶無效"
+    },
+    {
+      "name": "installment_error_source_account_mismatch",
+      "value": "消費與信用卡帳戶不匹配"
+    },
+    {
+      "name": "installment_error_plan_locked",
+      "value": "計劃來源已鎖定"
+    },
+    {
+      "name": "installment_error_plan_unavailable",
+      "value": "計劃不可用或已關閉"
+    },
+    {
+      "name": "installment_error_period_mismatch",
+      "value": "期次與計劃不匹配"
+    },
+    {
+      "name": "installment_error_repayment_account_mismatch",
+      "value": "該還款未轉入此信用卡"
+    },
+    {
+      "name": "installment_error_period_exceeded",
+      "value": "分配超過該期待還本金"
+    },
+    {
+      "name": "installment_error_repayment_exceeded",
+      "value": "分配超過該筆還款可分配金額"
+    },
+    {
+      "name": "installment_error_allocation_immutable",
+      "value": "分配記錄不可修改"
+    },
+    {
+      "name": "installment_error_source_locked",
+      "value": "該消費已有生效分期，暫不能刪除或撤銷"
+    },
+    {
+      "name": "installment_error_repayment_locked",
+      "value": "該還款已關聯分期，暫不能刪除或撤銷"
+    },
+    {
+      "name": "installment_error_book_changed",
+      "value": "帳本已切換，請重新整理後重試"
+    },
+    {
+      "name": "installment_paid_label",
+      "value": "已還本金"
+    },
+    {
+      "name": "installment_remaining_label",
+      "value": "剩餘本金"
+    },
+    {
+      "name": "installment_fee_total_label",
+      "value": "計劃手續費（僅預覽）"
+    },
+    {
+      "name": "installment_progress_fmt",
+      "value": "%1$d / %2$d 期"
+    },
+    {
+      "name": "installment_next_due_fmt",
+      "value": "下次還款日 %1$s"
+    },
+    {
+      "name": "installment_periods_title",
+      "value": "期次"
+    },
+    {
+      "name": "installment_period_principal_label",
+      "value": "本金"
+    },
+    {
+      "name": "installment_period_fee_label",
+      "value": "手續費"
+    },
+    {
+      "name": "installment_period_allocated_label",
+      "value": "已還"
+    },
+    {
+      "name": "installment_period_remaining_label",
+      "value": "待還"
+    },
+    {
+      "name": "installment_link_repayment",
+      "value": "關聯還款"
+    },
+    {
+      "name": "installment_settle_early",
+      "value": "提前結清"
+    },
+    {
+      "name": "installment_settle_remaining",
+      "value": "待還本金"
+    },
+    {
+      "name": "installment_settle_open_periods",
+      "value": "未還清期次"
+    },
+    {
+      "name": "installment_settle_open_fee",
+      "value": "未發生計劃費用"
+    },
+    {
+      "name": "installment_settle_hint",
+      "value": "結清後未分配期次將被移除，已還款項與記錄保留"
+    },
+    {
+      "name": "installment_settle_confirm",
+      "value": "確認結清"
+    },
+    {
+      "name": "installment_toast_settled",
+      "value": "已提前結清"
+    },
+    {
+      "name": "installment_allocations_title",
+      "value": "分配記錄"
+    },
+    {
+      "name": "installment_unbind",
+      "value": "撤銷關聯"
+    },
+    {
+      "name": "installment_unbind_message",
+      "value": "解除該期與這筆還款的綁定？實際還款保留，計劃待還恢復"
+    },
+    {
+      "name": "installment_toast_unbound",
+      "value": "已撤銷關聯"
+    },
+    {
+      "name": "installment_delete_plan",
+      "value": "刪除計劃"
+    },
+    {
+      "name": "installment_delete_message",
+      "value": "刪除後還款計劃不再顯示，原消費與還款記錄保留"
+    },
+    {
+      "name": "installment_toast_deleted",
+      "value": "分期計劃已刪除"
+    },
+    {
+      "name": "installment_open_source",
+      "value": "查看原消費"
+    },
+    {
+      "name": "installment_repayment_title",
+      "value": "關聯還款"
+    },
+    {
+      "name": "installment_repayment_empty",
+      "value": "暫無可關聯的還款"
+    },
+    {
+      "name": "installment_repayment_hint",
+      "value": "從已入帳、轉入該信用卡且尚有可分配金額的還款中選擇"
+    },
+    {
+      "name": "installment_repayment_actual",
+      "value": "實際入卡 %1$s"
+    },
+    {
+      "name": "installment_repayment_allocated",
+      "value": "已分配 %1$s"
+    },
+    {
+      "name": "installment_repayment_available",
+      "value": "可分配 %1$s"
+    },
+    {
+      "name": "installment_link_amount_label",
+      "value": "本次分配"
+    },
+    {
+      "name": "installment_link_amount_error",
+      "value": "分配金額須為正數且不超過可分配金額"
+    },
+    {
+      "name": "installment_link_cap_fmt",
+      "value": "本期最多可分配 %1$s"
+    },
+    {
+      "name": "installment_link_cap_error",
+      "value": "分配金額須為正數，且不超過本期上限 %1$s"
+    },
+    {
+      "name": "installment_link_confirm",
+      "value": "關聯"
+    },
+    {
+      "name": "installment_toast_linked",
+      "value": "已關聯還款"
+    },
+    {
+      "name": "installment_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "installment_entry_section",
+      "value": "分期計劃"
+    },
+    {
+      "name": "installment_entry_summary_fmt",
+      "value": "剩餘 %1$s · %2$d/%3$d 期"
+    },
+    {
+      "name": "installment_switch_book_hint",
+      "value": "請切換至該計劃所屬帳本查看"
+    }
   ]
 }

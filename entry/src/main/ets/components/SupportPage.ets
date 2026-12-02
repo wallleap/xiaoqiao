@@ -5,6 +5,7 @@ import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { SupportPageKind, HelpQuestion, FeedbackDraft, FEEDBACK_EMAIL, supportTitle, searchHelp, feedbackText, feedbackMailUri } from '../presentation/support/SupportContent';
 import { I18nText } from '../utils/I18nText';
 import { InlineFieldLabel, SearchField } from './FormFieldContainer';
+import { MascotIllustration } from './MascotIllustration';
 
 /** Three local-information subpages share navigation and return handling, without requiring a ledger or login. */
 @Component
@@ -130,7 +131,11 @@ export struct SupportPage {
       }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
     }, (item: HelpQuestion) => item.id)
     if (searchHelp(this.query).length === 0) {
-      Text($r('app.string.support_18')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding(16)
+      Column({ space: 8 }) {
+        MascotIllustration({ artwork: $r('app.media.mascot_help_search_empty'), displayWidth: 120 })
+        Text($r('app.string.support_18')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+          .width('100%').textAlign(TextAlign.Center)
+      }.width('100%').padding({ top: 16, bottom: 20, left: 8, right: 8 })
     }
   }
   @Builder

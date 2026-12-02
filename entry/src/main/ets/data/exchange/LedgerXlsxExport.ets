@@ -22,9 +22,20 @@ function time(entry: SavedLedgerEntry): string {
 }
 
 function cell(value: string, column: number, row: number, numeric: boolean): string {
-  const reference = String.fromCharCode(65 + column) + row;
+  const reference = columnRef(column) + row;
   if (numeric) { return `<c r="${reference}"><v>${xml(value)}</v></c>`; }
   return `<c r="${reference}" t="inlineStr"><is><t>${xml(value)}</t></is></c>`;
+}
+
+/** 31 个导出列会越过 Z，需生成 AA、AB 等多字母列引用。 */
+function columnRef(column: number): string {
+  let index = column;
+  let name = '';
+  do {
+    name = String.fromCharCode(65 + index % 26) + name;
+    index = Math.floor(index / 26) - 1;
+  } while (index >= 0);
+  return name;
 }
 
 export function ledgerWorksheetXml(snapshot: LedgerSnapshot,
@@ -32,7 +43,7 @@ export function ledgerWorksheetXml(snapshot: LedgerSnapshot,
   const columns = LEDGER_EXPORT_COLUMNS.filter((column) => selectedKeys.includes(column.key));
   const rows: string[] = [];
   rows.push('<row r="1">' + columns.map((column, index: number) =>
-    `<c r="${String.fromCharCode(65 + index)}1" t="inlineStr" s="1"><is><t>${xml(column.label)}</t></is></c>`).join('') + '</row>');
+    `<c r="${columnRef(index)}1" t="inlineStr" s="1"><is><t>${xml(column.label)}</t></is></c>`).join('') + '</row>');
   snapshot.entries.forEach((entry: SavedLedgerEntry, rowIndex: number) => {
     rows.push(`<row r="${rowIndex + 2}">` + columns.map((column, index: number) =>
       cell(ledgerExportValue(entry, column.key), index, rowIndex + 2,
@@ -40,7 +51,7 @@ export function ledgerWorksheetXml(snapshot: LedgerSnapshot,
   });
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    `<dimension ref="A1:${String.fromCharCode(64 + columns.length)}${snapshot.entries.length + 1}"/>` +
+    `<dimension ref="A1:${columnRef(columns.length - 1)}${snapshot.entries.length + 1}"/>` +
     '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
     '<cols><col min="1" max="15" width="18" customWidth="1"/><col min="7" max="7" width="32" customWidth="1"/></cols>' +
     '<sheetData>' + rows.join('') + '</sheetData></worksheet>';

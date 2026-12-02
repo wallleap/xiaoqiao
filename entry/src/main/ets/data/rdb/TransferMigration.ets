@@ -18,6 +18,13 @@ import { MULTICURRENCY_SCHEMA_SHA256 } from './MulticurrencySchema';
 import { PREPAID_SCHEMA_SHA256 } from './PrepaidSchema';
 import { BOOK_COVER_SCHEMA_SHA256 } from './BookCoverSchema';
 import { ACCOUNT_DETAILS_SCHEMA_SHA256 } from './AccountDetailsSchema';
+import { RECONCILIATION_SCHEMA_SHA256 } from './ReconciliationSchema';
+import { REIMBURSEMENT_SCHEMA_SHA256 } from './ReimbursementSchema';
+import { EXPENSE_LINE_SCHEMA_SHA256 } from './ExpenseLineSchema';
+import { EXPENSE_SHARE_SCHEMA_SHA256 } from './ExpenseShareSchema';
+import { RECURRING_SCHEMA_SHA256 } from './RecurringSchema';
+import { INSTALLMENT_SCHEMA_SHA256 } from './InstallmentSchema';
+import { RECURRING_RULE_DELETION_SCHEMA_SHA256 } from './RecurringRuleDeletionSchema';
 import { RdbSession } from './RdbSession';
 import { Diag } from '../Diag';
 
@@ -33,7 +40,7 @@ export class TransferMigration {
       const rows = await db.querySql('SELECT version,checksum FROM schema_migrations ORDER BY version');
       let version: number = 1;
       try {
-        if ((rows.rowCount < 1 || rows.rowCount > 19) || !rows.goToFirstRow() || rows.getLong(0) !== 1 || rows.getString(1) !== REVIEW_SCHEMA_SHA256) {
+        if (rows.rowCount < 1 || rows.rowCount > 26 || !rows.goToFirstRow() || rows.getLong(0) !== 1 || rows.getString(1) !== REVIEW_SCHEMA_SHA256) {
           throw new Error('UNSUPPORTED_LEDGER_SCHEMA');
         }
         if (rows.rowCount >= 2) {
@@ -110,11 +117,48 @@ export class TransferMigration {
             rows.getString(1) !== ACCOUNT_CREDIT_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
           version = 18;
         }
-        if (rows.rowCount === 19) {
+        if (rows.rowCount >= 19) {
           if (!rows.goToNextRow() || rows.getLong(0) !== 19 || rows.getString(1) !== BOOK_SCOPE_SCHEMA_SHA256) {
             throw new Error('UNSUPPORTED_LEDGER_SCHEMA');
           }
           version = 19;
+        }
+        if (rows.rowCount >= 20) {
+          if (!rows.goToNextRow() || rows.getLong(0) !== 20 ||
+            rows.getString(1) !== RECONCILIATION_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
+          version = 20;
+        }
+        if (rows.rowCount >= 21) {
+          if (!rows.goToNextRow() || rows.getLong(0) !== 21 ||
+            rows.getString(1) !== REIMBURSEMENT_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
+          version = 21;
+        }
+        if (rows.rowCount >= 22) {
+          if (!rows.goToNextRow() || rows.getLong(0) !== 22 ||
+            rows.getString(1) !== EXPENSE_LINE_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
+          version = 22;
+        }
+        if (rows.rowCount === 23) {
+          if (!rows.goToNextRow() || rows.getLong(0) !== 23 ||
+            rows.getString(1) !== EXPENSE_SHARE_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
+          version = 23;
+        }
+        if (rows.rowCount >= 24) {
+          if (!rows.goToNextRow() || rows.getLong(0) !== 23 ||
+            rows.getString(1) !== EXPENSE_SHARE_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
+          if (!rows.goToNextRow() || rows.getLong(0) !== 24 ||
+            rows.getString(1) !== RECURRING_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
+          version = 24;
+        }
+        if (rows.rowCount >= 25) {
+          if (!rows.goToNextRow() || rows.getLong(0) !== 25 ||
+            rows.getString(1) !== INSTALLMENT_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
+          version = 25;
+        }
+        if (rows.rowCount >= 26) {
+          if (!rows.goToNextRow() || rows.getLong(0) !== 26 ||
+            rows.getString(1) !== RECURRING_RULE_DELETION_SCHEMA_SHA256) { throw new Error('UNSUPPORTED_LEDGER_SCHEMA'); }
+          version = 26;
         }
       } finally { rows.close(); }
       const marker = await db.querySql("SELECT value FROM db_meta WHERE key='transfer_schema_checksum'");

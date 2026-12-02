@@ -1,13 +1,18 @@
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { MoneyAmountField } from './MoneyAmountField';
+import { AmountKeyboard } from './AmountKeyboard';
 import { currencyUnit } from '../core/money/Currencies';
+import { validManualRate } from '../core/money/CurrencySettings';
 import { ExchangeRate } from '../core/money/ExchangeRate';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { util } from '@kit.ArkTS';
 import { EntryDetail } from '../domain/model/EntryDetail';
 import { LedgerAccount } from '../domain/model/LedgerSnapshot';
 import { ExpenseRecovery, RecoveryCommand, RecoveryKind, recoveryError } from '../domain/model/ExpenseRecovery';
+import { ExpenseShareMemberView, ShareRefundAllocationInput, ShareRefundAllocationView } from '../domain/model/ExpenseShare';
+import { allocateRecoveryBookParts, recoveryAllocationRange } from '../domain/model/RecoveryAllocation';
+import { ExpenseLineView, RecoveryLineAllocationInput, RecoveryLineAllocationView } from '../domain/model/ExpenseLine';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
@@ -53,10 +58,19 @@ export struct ExpenseRecoveryPanel {
   @State private accountId: string = '';
   @State private formError: string = '';
   @State private amountError: string = '';
+  @State private lineAmountTexts: string[] = [];
+  @State private lineError: string = '';
+  @State private memberRefundTexts: string[] = [];
+  @State private memberRefundError: string = '';
+  private lineAllocationsEdited: boolean = false;
+  private memberRefundsEdited: boolean = false;
   private active: boolean = false;
   private readonly formScroller: Scroller = new Scroller();
   private readonly amountController: TextInputController = new TextInputController();
   private readonly noteController: TextInputController = new TextInputController();
+  private readonly accountRateController: TextInputController = new TextInputController();
+  private lineInputControllers: TextInputController[] = [];
+  private memberInputControllers: TextInputController[] = [];
   private editing: ExpenseRecovery | undefined = undefined;
   private draftId: string = '';
 
@@ -72,7 +86,71 @@ export struct ExpenseRecoveryPanel {
   }
   private workingChanged(): void { this.onBusyChange(this.working); }
 
-  private stopInputs(): void { this.amountController.stopEditing(); this.noteController.stopEditing(); }
+  private stopInputs(): void {
+    this.amountController.stopEditing(); this.noteController.stopEditing(); this.accountRateController.stopEditing();
+    for (const controller of this.lineInputControllers) { controller.stopEditing(); }
+    for (const controller of this.memberInputControllers) { controller.stopEditing(); }
+  }
+
+  private lineControllerAt(index: number): TextInputController {
+    while (this.lineInputControllers.length <= index) { this.lineInputControllers.push(new TextInputController()); }
+    return this.lineInputControllers[index];
+  }
+
+  private memberControllerAt(index: number): TextInputController {
+    while (this.memberInputControllers.length <= index) { this.memberInputControllers.push(new TextInputController()); }
+    return this.memberInputControllers[index];
+  }
+
+  private decimalReady(text: string, unit: CurrencyUnit): boolean {
+    try { ExpenseAmountInput.nonnegative(text.length > 0 ? text : '0', unit); return true; } catch (_) { return false; }
+  }
+
+  private pressAccountRate(key: string): void {
+    if (key === '保存') { this.accountRateController.stopEditing(); return; }
+    const next = ExpenseAmountInput.appendDecimal(this.accountRate, key, 12);
+    if (next !== this.accountRate) { this.accountRate = next; this.rateSource = 'manual'; this.rateDate = this.dateText; }
+  }
+
+  private pressLineAmount(index: number, key: string): void {
+    if (key === '保存') { this.lineControllerAt(index).stopEditing(); return; }
+    const next = ExpenseAmountInput.appendDecimal(this.lineAmountTexts[index], key, currencyUnit(this.entry.currencyId).scale);
+    if (next !== this.lineAmountTexts[index]) {
+      this.lineAmountTexts[index] = next; this.lineAllocationsEdited = true; this.lineError = '';
+    }
+  }
+
+  private pressMemberRefund(index: number, key: string): void {
+    if (key === '保存') { this.memberControllerAt(index).stopEditing(); return; }
+    const next = ExpenseAmountInput.appendDecimal(this.memberRefundTexts[index], key, currencyUnit(this.entry.currencyId).scale);
+    if (next !== this.memberRefundTexts[index]) {
+      this.memberRefundTexts[index] = next; this.memberRefundsEdited = true; this.memberRefundError = '';
+    }
+  }
+
+  @Builder
+  private accountRateKeypad() {
+    AmountKeyboard({ prefix: 'recovery-account-rate', disabled: this.working,
+      canSubmit: this.accountRate.length === 0 || validManualRate(this.accountRate),
+      onDismiss: () => { this.accountRateController.stopEditing(); },
+      onKey: (key: string) => { this.pressAccountRate(key); } })
+  }
+
+  @Builder
+  private lineAmountKeypad(index: number) {
+    AmountKeyboard({ prefix: 'recovery-line-allocation-' + index, disabled: this.working,
+      canSubmit: this.decimalReady(this.lineAmountTexts[index], currencyUnit(this.entry.currencyId)),
+      onDismiss: () => { this.lineControllerAt(index).stopEditing(); },
+      onKey: (key: string) => { this.pressLineAmount(index, key); } })
+  }
+
+  @Builder
+  private memberRefundKeypad(index: number) {
+    AmountKeyboard({ prefix: 'recovery-member-refund-' + index, disabled: this.working,
+      canSubmit: this.decimalReady(this.memberRefundTexts[index], currencyUnit(this.entry.currencyId)),
+      onDismiss: () => { this.memberControllerAt(index).stopEditing(); },
+      onKey: (key: string) => { this.pressMemberRefund(index, key); } })
+  }
 
   private decimal(minor: string): string {
     return Money.fromMinorText(minor, currencyUnit(this.entry.currencyId)).toDecimalString();
@@ -88,6 +166,182 @@ export struct ExpenseRecoveryPanel {
 
   private remaining(): bigint { return BigInt(this.entry.paidMinor) - this.total(); }
   private available(): bigint { return this.remaining() + BigInt(this.editing?.amountMinor || '0'); }
+
+  private explicitLines(): ExpenseLineView[] {
+    return (this.entry.expenseLines || []).filter((line: ExpenseLineView) => line.id.length > 0);
+  }
+
+  /** 该明细行当前可退的原币金额：总额扣除存活分配；编辑时排除本回款自身的旧分配。 */
+  private lineRemaining(index: number): bigint {
+    const lines = this.explicitLines();
+    const line = lines[index];
+    let refunded = BigInt(line.refundedMinor);
+    if (this.editing !== undefined) {
+      const own = (this.editing.lineAllocations || []).find((item: RecoveryLineAllocationView) => item.lineId === line.id);
+      if (own !== undefined) { refunded -= BigInt(own.amountMinor); }
+    }
+    return BigInt(line.amountMinor) - refunded;
+  }
+
+  /** 按可退上限取整并从末尾向前补足尾差，已退完的行不会分到金额。 */
+  private refundDraftParts(amountMinor: bigint, capacities: bigint[]): bigint[] {
+    const zero = BigInt(0);
+    let remainingTotal = BigInt(0);
+    for (const capacity of capacities) { remainingTotal += capacity > zero ? capacity : zero; }
+    const target = amountMinor < remainingTotal ? amountMinor : remainingTotal;
+    let remainder = target;
+    const parts: bigint[] = [];
+    for (const capacity of capacities) {
+      const part = target > zero && capacity > zero ? target * capacity / remainingTotal : zero;
+      parts.push(part);
+      remainder -= part;
+    }
+    for (let i = parts.length - 1; i >= 0 && remainder > zero; i--) {
+      const available = capacities[i] - parts[i];
+      if (available <= zero) { continue; }
+      const extra = available < remainder ? available : remainder;
+      parts[i] += extra;
+      remainder -= extra;
+    }
+    return parts;
+  }
+
+  /** 金额草稿变化时按剩余可退比例预填各行分配；用户手动改过任一行后停止联动。 */
+  private reflowLineAllocations(amountMinor: bigint): void {
+    if (this.lineAllocationsEdited) { return; }
+    const lines = this.explicitLines();
+    if (lines.length <= 1) { return; }
+    const parts = this.refundDraftParts(amountMinor, lines.map(
+      (_: ExpenseLineView, index: number): bigint => this.lineRemaining(index)));
+    this.lineAmountTexts = parts.map((part: bigint): string =>
+      Money.fromMinorText(part.toString(), currencyUnit(this.entry.currencyId)).toDecimalString());
+  }
+
+  private onAmountDraftChanged(): void {
+    this.amountError = '';
+    this.formError = '';
+    try {
+      const amount = ExpenseAmountInput.nonnegative(this.amountText, currencyUnit(this.entry.currencyId));
+      this.reflowLineAllocations(amount.minor);
+      this.reflowMemberRefunds(amount.minor);
+    } catch (_) { // 无效草稿保留上一次预填
+    }
+  }
+
+  private shareMembers(): ExpenseShareMemberView[] {
+    return this.entry.shareMembers || [];
+  }
+
+  /** 该成员当前可被退款映射冲减的原币金额：份额扣除已冲减；编辑时排除本回款自身的旧映射。 */
+  private memberRefundRemaining(member: ExpenseShareMemberView): bigint {
+    let refunded = BigInt(member.refundedMinor);
+    if (this.editing !== undefined) {
+      const own = (this.editing.shareRefunds || []).find((item: ShareRefundAllocationView) => item.memberId === member.id);
+      if (own !== undefined) { refunded -= BigInt(own.amountMinor); }
+    }
+    return BigInt(member.shareMinor) - refunded;
+  }
+
+  /** 金额草稿变化时按剩余可退比例预填各成员映射；用户手动改过任一行后停止联动。 */
+  private reflowMemberRefunds(amountMinor: bigint): void {
+    if (this.memberRefundsEdited) { return; }
+    const members = this.shareMembers();
+    if (members.length === 0) { return; }
+    const parts = this.refundDraftParts(amountMinor, members.map(
+      (member: ExpenseShareMemberView): bigint => this.memberRefundRemaining(member)));
+    this.memberRefundTexts = parts.map((part: bigint): string =>
+      Money.fromMinorText(part.toString(), currencyUnit(this.entry.currencyId)).toDecimalString());
+  }
+
+  /** 编辑回款时，旧分配随本次保存替换，不占用本次可退余额。 */
+  private refundedBookByItem(byMember: boolean): Map<string, bigint> {
+    const totals: Map<string, bigint> = new Map();
+    for (const recovery of this.entry.recoveries || []) {
+      if (recovery.id === this.editing?.id) { continue; }
+      if (byMember) {
+        for (const item of recovery.shareRefunds || []) {
+          totals.set(item.memberId, (totals.get(item.memberId) || BigInt(0)) + BigInt(item.bookMinor));
+        }
+      } else {
+        for (const item of recovery.lineAllocations || []) {
+          totals.set(item.lineId, (totals.get(item.lineId) || BigInt(0)) + BigInt(item.bookMinor));
+        }
+      }
+    }
+    return totals;
+  }
+
+  /** 与仓库同式的本位币占比公式；显式分配时锚定回款本位币，保证 seal 合计精确。 */
+  private recoveryBookAmount(amountMinor: bigint): bigint {
+    const paid = BigInt(this.entry.paidMinor);
+    const bookPaid = BigInt(this.entry.bookMinor);
+    let otherOriginal = BigInt(0);
+    let otherBook = BigInt(0);
+    for (const item of this.entry.recoveries || []) {
+      if (this.editing !== undefined && item.id === this.editing.id) { continue; }
+      otherOriginal += BigInt(item.amountMinor);
+      otherBook += BigInt(item.bookMinor || item.amountMinor);
+    }
+    const numerator = bookPaid * (otherOriginal + amountMinor);
+    const cumulative = numerator / paid + (numerator % paid * BigInt(2) >= paid ? BigInt(1) : BigInt(0));
+    return cumulative - otherBook;
+  }
+
+  /** 待报销 = max(0, min(预计 − 已报销, 剩余可回款))；预计留空借用剩余可回款口径。 */
+  private pendingReimbursement(): bigint {
+    const remaining = this.remaining();
+    const expected = this.entry.expectedReimbursementMinor;
+    if (expected === undefined) { return remaining > BigInt(0) ? remaining : BigInt(0); }
+    let pending = BigInt(expected) - this.total('reimbursement');
+    if (pending > remaining) { pending = remaining; }
+    if (pending < BigInt(0)) { pending = BigInt(0); }
+    return pending;
+  }
+
+  /** 报销与退款摘要：有待报销标记、预计金额或任何回款记录时展示。 */
+  private summaryVisible(): boolean {
+    return this.entry.reimbursementPending === true || this.entry.expectedReimbursementMinor !== undefined ||
+      (this.entry.recoveries || []).length > 0;
+  }
+
+  @Builder
+  private summaryRow(label: Resource, value: string, emphasize: boolean = false) {
+    Row({ space: 10 }) {
+      Text(label).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
+      Blank()
+      Row({ space: 4 }) {
+        Text(this.entry.currencySymbol).fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).margin({ bottom: 1 })
+        Text(value).fontFamily('XiaoQiaoDINMedium').fontSize('15fp').maxLines(1).minFontSize('11fp').maxFontSize('15fp')
+          .fontColor(emphasize ? this.transactionColor('income') : $r('app.color.xq_font_primary'))
+      }.alignItems(VerticalAlign.Bottom)
+    }.width('100%').padding({ top: 7, bottom: 7 }).alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  private summaryCard() {
+    if (this.summaryVisible()) {
+      Column({ space: 0 }) {
+        Row({ space: 6 }) {
+          Image($r('app.media.lucide_hand_coins1')).width(14).height(14).draggable(false)
+            .fillColor($r('app.color.xq_icon_secondary'))
+          Text($r('app.string.recovery_31')).fontSize('13fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_secondary'))
+        }.width('100%').padding({ top: 9, bottom: 3 })
+        if (this.entry.expectedReimbursementMinor !== undefined) {
+          this.summaryRow($r('app.string.recovery_26'), this.decimal(this.entry.expectedReimbursementMinor))
+        }
+        if (this.total('reimbursement') > BigInt(0)) {
+          this.summaryRow($r('app.string.recovery_27'), this.decimal(this.total('reimbursement').toString()))
+        }
+        if (this.total('refund') > BigInt(0)) {
+          this.summaryRow($r('app.string.recovery_28'), this.decimal(this.total('refund').toString()))
+        }
+        this.summaryRow($r('app.string.recovery_29'), this.decimal(this.pendingReimbursement().toString()), true)
+        this.summaryRow($r('app.string.recovery_30'), this.decimal(this.remaining() > BigInt(0) ? this.remaining().toString() : '0'))
+      }.width('100%').padding(14).borderRadius(14).backgroundColor($r('app.color.xq_app_surface_page'))
+        .id('expense-recovery-summary')
+    }
+  }
 
   private options(): SelectOption[] {
     const values: SelectOption[] = [{ value: I18nText.get($r('app.string.detail_8')) }];
@@ -121,7 +375,35 @@ export struct ExpenseRecoveryPanel {
     if (!this.accountIds().includes(this.accountId)) { this.accountId = ''; }
     this.accountRate = item?.accountFx?.rate || ''; this.rateDate = item?.accountFx?.date || ''; this.rateSource = item?.accountFx?.source || 'manual';
     this.actualAccount = item?.accountMinor !== undefined && item.accountCurrencyId !== undefined && item.accountCurrencyId !== this.entry.currencyId ? Money.fromMinorText(item.accountMinor, currencyUnit(item.accountCurrencyId)).toDecimalString() : '';
-    this.noteText = item?.note || ''; this.formError = ''; this.amountError = ''; this.showForm = true;
+    this.noteText = item?.note || ''; this.formError = ''; this.amountError = ''; this.lineError = '';
+    const lines = this.explicitLines();
+    if (lines.length > 1 && item !== undefined && (item.lineAllocations || []).length > 0) {
+      this.lineAmountTexts = lines.map((line: ExpenseLineView) => {
+        const own = (item.lineAllocations || []).find((alloc: RecoveryLineAllocationView) => alloc.lineId === line.id);
+        return own === undefined ? '0' : this.decimal(own.amountMinor);
+      });
+      this.lineAllocationsEdited = true;
+    } else {
+      this.lineAmountTexts = lines.map((_line: ExpenseLineView) => '0');
+      this.lineAllocationsEdited = false;
+      if (item !== undefined) { this.reflowLineAllocations(BigInt(item.amountMinor)); }
+    }
+    const members = this.shareMembers();
+    if (members.length > 0) {
+      if (item !== undefined && (item.shareRefunds || []).length > 0) {
+        this.memberRefundTexts = members.map((member: ExpenseShareMemberView) => {
+          const own = (item.shareRefunds || []).find((alloc: ShareRefundAllocationView) => alloc.memberId === member.id);
+          return own === undefined ? '0' : this.decimal(own.amountMinor);
+        });
+        this.memberRefundsEdited = true;
+      } else {
+        this.memberRefundTexts = members.map((_member: ExpenseShareMemberView) => '0');
+        this.memberRefundsEdited = false;
+        if (item !== undefined) { this.reflowMemberRefunds(BigInt(item.amountMinor)); }
+      }
+    }
+    this.memberRefundError = '';
+    this.showForm = true;
   }
 
   private toast(message: string): void {
@@ -228,9 +510,87 @@ export struct ExpenseRecoveryPanel {
         throw new Error('INVALID_RECOVERY');
       }
       const date = new Date(this.dateText + 'T' + this.timeText + ':00');
+      const lines = this.explicitLines();
+      const members = this.shareMembers();
+      const lineParts: bigint[] = [];
+      const memberParts: bigint[] = [];
+      const lineOriginal = lines.map((_: ExpenseLineView, index: number): bigint => this.lineRemaining(index));
+      const memberOriginal = members.map((member: ExpenseShareMemberView): bigint => this.memberRefundRemaining(member));
+      if (lines.length > 0) {
+        let allocated = BigInt(0);
+        for (let i = 0; i < lines.length; i++) {
+          let part = amount.minor;
+          if (lines.length > 1) {
+            try { part = ExpenseAmountInput.nonnegative(this.lineAmountTexts[i] || '0', currencyUnit(this.entry.currencyId)).minor; }
+            catch (_) { part = BigInt(-1); }
+          }
+          if (part < BigInt(0)) { this.lineError = I18nText.get($r('app.string.recovery_7')); return; }
+          if (part > lineOriginal[i]) { this.lineError = I18nText.get($r('app.string.split_err_allocation_exceeds')); return; }
+          lineParts.push(part);
+          allocated += part;
+        }
+        if (allocated !== amount.minor) { this.lineError = I18nText.get($r('app.string.split_err_allocation_incomplete')); return; }
+      }
+      if (members.length > 0) {
+        let allocated = BigInt(0);
+        for (let i = 0; i < members.length; i++) {
+          let part = BigInt(0);
+          try { part = ExpenseAmountInput.nonnegative(this.memberRefundTexts[i] || '0', currencyUnit(this.entry.currencyId)).minor; }
+          catch (_) { part = BigInt(-1); }
+          if (part < BigInt(0)) { this.memberRefundError = I18nText.get($r('app.string.recovery_7')); return; }
+          if (part > memberOriginal[i]) { this.memberRefundError = I18nText.get($r('app.string.share_err_allocation_exceeds')); return; }
+          memberParts.push(part);
+          allocated += part;
+        }
+        if (allocated !== amount.minor) { this.memberRefundError = I18nText.get($r('app.string.split_err_allocation_incomplete')); return; }
+      }
+
+      let lineAllocations: RecoveryLineAllocationInput[] | undefined = undefined;
+      let memberRefunds: ShareRefundAllocationInput[] | undefined = undefined;
+      let bookMinorPin: string | undefined = undefined;
+      if (lineParts.length > 0 || memberParts.length > 0) {
+        const lineRefunded = this.refundedBookByItem(false);
+        const memberRefunded = this.refundedBookByItem(true);
+        const lineBook = lines.map((line: ExpenseLineView): bigint =>
+          BigInt(line.bookMinor) - (lineRefunded.get(line.id) || BigInt(0)));
+        const memberBook = members.map((member: ExpenseShareMemberView): bigint =>
+          BigInt(member.bookShareMinor) - (memberRefunded.get(member.id) || BigInt(0)));
+        const lineRange = recoveryAllocationRange(lineParts, lineOriginal, lineBook);
+        const memberRange = recoveryAllocationRange(memberParts, memberOriginal, memberBook);
+        let bookAmount = this.recoveryBookAmount(amount.minor);
+        if (this.entry.currencyId !== this.entry.bookCurrencyId) {
+          const minimum = lineRange.minimum > memberRange.minimum ? lineRange.minimum : memberRange.minimum;
+          let maximum = lineParts.length > 0 ? lineRange.maximum : memberRange.maximum;
+          if (memberParts.length > 0 && memberRange.maximum < maximum) { maximum = memberRange.maximum; }
+          if (minimum > maximum) { throw new Error('RECOVERY_ALLOCATION_CONFLICT'); }
+          bookAmount = bookAmount < minimum ? minimum : bookAmount > maximum ? maximum : bookAmount;
+        }
+        if (lineParts.length > 0) {
+          const bookParts = allocateRecoveryBookParts(lineParts, lineOriginal, lineBook, amount.minor, bookAmount);
+          if (bookParts === undefined) { this.lineError = I18nText.get($r('app.string.split_err_allocation_exceeds')); return; }
+          lineAllocations = [];
+          for (let i = 0; i < lines.length; i++) {
+            if (lineParts[i] > BigInt(0)) {
+              lineAllocations.push({ lineId: lines[i].id, amountMinor: lineParts[i].toString(), bookMinor: bookParts[i].toString() });
+            }
+          }
+        }
+        if (memberParts.length > 0) {
+          const bookParts = allocateRecoveryBookParts(memberParts, memberOriginal, memberBook, amount.minor, bookAmount);
+          if (bookParts === undefined) { this.memberRefundError = I18nText.get($r('app.string.share_err_allocation_exceeds')); return; }
+          memberRefunds = [];
+          for (let i = 0; i < members.length; i++) {
+            if (memberParts[i] > BigInt(0)) {
+              memberRefunds.push({ memberId: members[i].id, amountMinor: memberParts[i].toString(), bookMinor: bookParts[i].toString() });
+            }
+          }
+        }
+        bookMinorPin = bookAmount.toString();
+      }
       const command: RecoveryCommand = { id: this.draftId, transactionId: this.entry.id, bookId: this.entry.bookId,
         kind: this.kind, amountMinor: amount.minor.toString(), accountId: this.accountId,
         occurredAtMs: date.getTime(), localDate: this.dateText, offsetMinutes: -date.getTimezoneOffset(), note: this.noteText,
+        bookMinor: bookMinorPin, lineAllocations: lineAllocations, shareMemberRefunds: memberRefunds,
         expectedRevision: this.editing?.revision };
       const target = this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.currencyId || this.editing?.accountCurrencyId || this.entry.currencyId;
       if (target !== this.entry.currencyId) {
@@ -239,6 +599,11 @@ export struct ExpenseRecoveryPanel {
         command.accountFx = { rate: this.accountRate, source: this.rateSource, date: this.rateDate || this.dateText, actual: this.actualAccount.length > 0 };
       }
       await workspace.saveRecovery(command);
+      // 实际报销超过预计但仍在可回款上限内：允许记录，仅提示「高于预计」。
+      if (this.kind === 'reimbursement' && this.entry.expectedReimbursementMinor !== undefined &&
+        this.total('reimbursement') + amount.minor > BigInt(this.entry.expectedReimbursementMinor)) {
+        this.toast(I18nText.get($r('app.string.recovery_32')));
+      }
       this.showForm = false;
       await this.refresh();
     } catch (error) {
@@ -315,10 +680,10 @@ export struct ExpenseRecoveryPanel {
             Text(I18nText.get($r('app.string.recovery_12')) + this.entry.currencyCode).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
             Row({ space: 8 }) {
               Text(this.entry.currencySymbol).fontSize('22fp').fontColor($r('app.color.xq_font_primary')).padding({ bottom: 8 })
-              MoneyAmountField({ value: $amountText, fieldId: 'recovery-amount', currency: currencyUnit(this.entry.currencyId),
+              MoneyAmountField({ value: this.amountText, fieldId: 'recovery-amount', currency: currencyUnit(this.entry.currencyId),
                 controller: this.amountController, fontSize: '36fp', fontFamily: 'XiaoQiaoDINBold', fieldHeight: 60,
                 placeholder: '0.00', disabled: this.working,
-                onChange: () => { this.amountError = ''; this.formError = ''; } }).layoutWeight(1)
+                onChange: () => { this.onAmountDraftChanged(); } }).layoutWeight(1)
             }.width('100%').alignItems(VerticalAlign.Bottom)
             Row({ space: 8 }) {
               Text(this.kind === 'refund' ? $r('app.string.recovery_hint_refund', this.entry.currencyCode, this.decimal(this.available().toString())) :
@@ -326,15 +691,21 @@ export struct ExpenseRecoveryPanel {
                 .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
               Button($r('app.string.recovery_13'), { type: ButtonType.Capsule }).height(32).padding({ left: 10, right: 10 }).fontSize('12fp')
                 .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
-                .onClick(() => { this.amountText = this.decimal(this.available().toString()); this.amountError = ''; this.formError = ''; })
+                .onClick(() => { this.amountText = this.decimal(this.available().toString()); this.onAmountDraftChanged(); })
             }.width('100%')
             if (this.accountId && (this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.currencyId || this.editing?.accountCurrencyId) !== this.entry.currencyId) {
-              TextInput({ text: this.accountRate, placeholder: $r('app.string.recovery_14') }).fontSize('14fp').type(InputType.NUMBER_DECIMAL)
-                .height(48).padding({ left: 14, right: 14 }).caretColor($r('app.color.xq_brand'))
+              TextInput({ text: this.accountRate, placeholder: $r('app.string.recovery_14'), controller: this.accountRateController })
+                .fontSize('14fp').height(48).padding({ left: 14, right: 14 }).caretColor($r('app.color.xq_brand'))
                 .backgroundColor($r('app.color.xq_exchange_form_field_background'))
                 .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-                .enabled(!this.working).onChange((value: string) => { this.accountRate = value; this.rateSource = 'manual'; this.rateDate = this.dateText; })
-              MoneyAmountField({ value: $actualAccount, fieldId: 'recovery-actual-account',
+                .enabled(!this.working).copyOption(CopyOptions.None).selectionMenuHidden(true)
+                .customKeyboard(this.accountRateKeypad(), { supportAvoidance: true })
+                .onWillInsert((value: InsertValue): boolean => {
+                  for (const character of value.insertValue) { this.pressAccountRate(character); }
+                  return false;
+                })
+                .onWillDelete((): boolean => { this.pressAccountRate('⌫'); return false; })
+              MoneyAmountField({ value: this.actualAccount, fieldId: 'recovery-actual-account',
                 currency: currencyUnit(this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.currencyId || this.editing?.accountCurrencyId || this.entry.currencyId),
                 fontSize: '14fp', allowEmpty: true, placeholder: I18nText.get($r('app.string.recovery_15')), disabled: this.working })
               Button($r('app.string.recovery_16')).fontSize('13fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize'))
@@ -344,6 +715,78 @@ export struct ExpenseRecoveryPanel {
               Text(this.amountError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').id('recovery-amount-error')
             }
           }.width('100%').padding({ top: 4, bottom: 4 })
+          if (this.explicitLines().length > 1) {
+            Column({ space: 10 }) {
+              Text($r('app.string.refund_line_sources')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              ForEach(this.explicitLines(), (line: ExpenseLineView, index: number) => {
+                Column({ space: 4 }) {
+                  Row({ space: 10 }) {
+                    Text(line.categoryName).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                      .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                    TextInput({ text: this.lineAmountTexts[index], controller: this.lineControllerAt(index) }).fontSize('14fp')
+                      .height(44).width(124).padding({ left: 12, right: 12 }).textAlign(TextAlign.End)
+                      .caretColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_primary'))
+                      .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+                      .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
+                      .enabled(!this.working).copyOption(CopyOptions.None).selectionMenuHidden(true)
+                      .customKeyboard(this.lineAmountKeypad(index), { supportAvoidance: true })
+                      .onWillInsert((value: InsertValue): boolean => {
+                        for (const character of value.insertValue) { this.pressLineAmount(index, character); }
+                        return false;
+                      })
+                      .onWillDelete((): boolean => { this.pressLineAmount(index, '⌫'); return false; })
+                      .id('recovery-line-allocation-' + index)
+                  }.width('100%').alignItems(VerticalAlign.Center)
+                  Text(I18nText.format($r('app.string.recovery_line_remaining'),
+                    this.decimal(this.lineRemaining(index).toString())))
+                    .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+                }.width('100%')
+              }, (line: ExpenseLineView) => line.id)
+              if (this.lineError.length > 0) {
+                Text(this.lineError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+                  .id('recovery-line-allocation-error')
+              }
+            }.width('100%').padding(12).borderRadius(14)
+              .backgroundColor($r('app.color.xq_app_surface_card'))
+              .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
+              .id('recovery-line-allocations')
+          }
+          if (this.shareMembers().length > 0) {
+            Column({ space: 10 }) {
+              Text($r('app.string.share_refund_members_title')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              ForEach(this.shareMembers(), (member: ExpenseShareMemberView, index: number) => {
+                Column({ space: 4 }) {
+                  Row({ space: 10 }) {
+                    Text(member.name + (member.isSelf ? '（' + I18nText.get($r('app.string.share_self_name')) + '）' : '')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                      .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                    TextInput({ text: this.memberRefundTexts[index], controller: this.memberControllerAt(index) }).fontSize('14fp')
+                      .height(44).width(124).padding({ left: 12, right: 12 }).textAlign(TextAlign.End)
+                      .caretColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_primary'))
+                      .backgroundColor($r('app.color.xq_exchange_form_field_background'))
+                      .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
+                      .enabled(!this.working).copyOption(CopyOptions.None).selectionMenuHidden(true)
+                      .customKeyboard(this.memberRefundKeypad(index), { supportAvoidance: true })
+                      .onWillInsert((value: InsertValue): boolean => {
+                        for (const character of value.insertValue) { this.pressMemberRefund(index, character); }
+                        return false;
+                      })
+                      .onWillDelete((): boolean => { this.pressMemberRefund(index, '⌫'); return false; })
+                      .id('recovery-member-refund-' + index)
+                  }.width('100%').alignItems(VerticalAlign.Center)
+                  Text(I18nText.format($r('app.string.share_refund_member_remaining'),
+                    this.decimal(this.memberRefundRemaining(member).toString())))
+                    .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+                }.width('100%')
+              }, (member: ExpenseShareMemberView) => member.id)
+              if (this.memberRefundError.length > 0) {
+                Text(this.memberRefundError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+                  .id('recovery-member-refund-error')
+              }
+            }.width('100%').padding(12).borderRadius(14)
+              .backgroundColor($r('app.color.xq_app_surface_card'))
+              .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
+              .id('recovery-member-refunds')
+          }
           Column({ space: 0 }) {
             Row({ space: 10 }) {
               Image($r('app.media.lucide_wallet_cards1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
@@ -423,6 +866,7 @@ export struct ExpenseRecoveryPanel {
 
   build() {
     Column({ space: 10 }) {
+      this.summaryCard()
       ForEach(this.entry.recoveries || [], (item: ExpenseRecovery) => {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
@@ -449,7 +893,7 @@ export struct ExpenseRecoveryPanel {
             $r('app.string.recovery_edit_reimburse', this.decimal(item.amountMinor), this.receiptTime(item), item.accountName))
           .onClick(() => { this.open(item.kind, item); }).id('recovery-item-' + item.id)
       }, (item: ExpenseRecovery) => item.id + ':' + item.revision)
-    }.width('100%').padding({ top: (this.entry.recoveries || []).length > 0 ? 16 : 0,
+    }.width('100%').padding({ top: this.summaryVisible() || (this.entry.recoveries || []).length > 0 ? 16 : 0,
       bottom: (this.entry.recoveries || []).length > 0 ? 12 : 0 }).enabled(!this.working && this.workspace !== undefined)
       .id('expense-recovery-panel')
       .bindSheet($$this.showForm, this.form(), { height: '85%', showClose: false,

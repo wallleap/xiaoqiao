@@ -3,6 +3,7 @@ import { relationalStore } from '@kit.ArkData';
 import { Diag } from '../Diag';
 import { SeedNames } from '../../utils/SeedNames';
 import { I18nText } from '../../utils/I18nText';
+import { RdbRecoveryAllocation } from './RdbRecoveryAllocation';
 import { LedgerStatistics, StatisticsBucket, StatisticsBucketUnit, StatisticsBudgetCategory,
   StatisticsCategory, StatisticsEntry, StatisticsKind, StatisticsTagCategory } from '../../domain/model/LedgerStatistics';
 
@@ -24,6 +25,8 @@ interface NatureMeta {
 
 interface StatisticsRawEntry {
   id: string;
+  /** 导航目标交易 id；拆分明细行展开后 id 带行 ID 后缀，导航仍指向原交易。 */
+  navigationId: string;
   kind: string;
   tagSourceId?: string;
   note: string;
@@ -184,30 +187,80 @@ export class RdbStatisticsRepository {
     try {
       const values: StatisticsRawEntry[] = [];
       const rows = await this.store.querySql(
-        "SELECT t.id,t.kind,COALESCE(t.note,''),COALESCE(t.category_id,''),COALESCE(raw.spending_nature_id,'')," +
-        "t.include_in_budget,CAST(COALESCE(t.book_minor,0) AS TEXT),CAST(COALESCE(t.paid_minor,0) AS TEXT)," +
+        "SELECT t.id,t.kind,COALESCE(t.note,''),COALESCE(p.category_id,t.category_id,''),COALESCE(raw.spending_nature_id,'')," +
+        "t.include_in_budget," +
+        "CAST(CASE WHEN p.line_id IS NOT NULL AND m.id IS NOT NULL THEN COALESCE(a.book_minor,0) ELSE COALESCE(p.book_minor,t.book_minor,0) END AS TEXT)," +
+        "CAST(CASE WHEN p.line_id IS NOT NULL AND m.id IS NOT NULL THEN COALESCE(a.amount_minor,0) ELSE COALESCE(p.amount_minor,t.paid_minor,0) END AS TEXT)," +
         "t.occurred_local_date,CAST(COALESCE(d.book_fee_minor,0) AS TEXT),COALESCE(d.fee_in_expense,1)," +
-        "COALESCE(d.fee_in_budget,1),t.occurred_at_ms " +
+        "COALESCE(d.fee_in_budget,1),t.occurred_at_ms,COALESCE(p.line_id,'') " +
         "FROM v_posted_transactions t JOIN transactions raw ON raw.id=t.id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id " +
+        "LEFT JOIN v_expense_personal_lines p ON p.transaction_id=t.id AND p.book_id=t.book_id AND t.kind='expense' " +
+        "LEFT JOIN expense_share_members m ON m.transaction_id=t.id AND m.book_id=t.book_id AND m.is_self=1 AND p.line_id IS NOT NULL " +
+        "LEFT JOIN expense_share_allocations a ON a.line_id=p.line_id AND a.book_id=t.book_id AND a.member_id=m.id " +
         "WHERE t.book_id=? AND t.occurred_local_date>=? AND t.occurred_local_date<? " +
         "ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC",
         [bookId, startDate, endDateExclusive]);
       try {
         while (rows.goToNextRow()) {
-          values.push({ id: rows.getString(0), kind: rows.getString(1), note: rows.getString(2),
-            categoryId: rows.getString(3), natureId: rows.getString(4), includeInBudget: rows.getLong(5) === 1,
-            bookMinor: rows.getString(6), paidMinor: rows.getString(7), date: rows.getString(8),
-            feeMinor: rows.getString(9), feeInExpense: rows.getLong(10) === 1, feeInBudget: rows.getLong(11) === 1,
-            occurredAtMs: rows.getLong(12) });
+          const id = rows.getString(0);
+          const kind = rows.getString(1);
+          const note = rows.getString(2);
+          const natureId = rows.getString(4);
+          const includeInBudget = rows.getLong(5) === 1;
+          const date = rows.getString(8);
+          const feeMinor = rows.getString(9);
+          const feeInExpense = rows.getLong(10) === 1;
+          const feeInBudget = rows.getLong(11) === 1;
+          const occurredAtMs = rows.getLong(12);
+          const lineId = rows.getString(13);
+          values.push({ id: lineId.length > 0 ? id + '#' + lineId : id, navigationId: id, tagSourceId: id, kind: kind, note: note,
+            categoryId: rows.getString(3), natureId: natureId, includeInBudget: includeInBudget,
+            bookMinor: rows.getString(6), paidMinor: rows.getString(7), date: date,
+            feeMinor: feeMinor, feeInExpense: feeInExpense, feeInBudget: feeInBudget, occurredAtMs: occurredAtMs });
         }
       } finally { rows.close(); }
-      const receipts = await this.store.querySql("SELECT id,transaction_id,kind,note,category_id,COALESCE(spending_nature_id,''),include_in_budget,CAST(book_minor AS TEXT),local_date,occurred_at_ms FROM v_expense_recoveries WHERE book_id=? AND local_date>=? AND local_date<?", [bookId, startDate, endDateExclusive]);
+      const personalRefundLines = await RdbRecoveryAllocation.personalLines(this.store, bookId, startDate, endDateExclusive);
+      const receipts = await this.store.querySql(
+        "SELECT r.id,r.transaction_id,r.kind,r.note,COALESCE(l.category_id,r.category_id),COALESCE(r.spending_nature_id,'')," +
+        "r.include_in_budget,CAST(CASE WHEN m.id IS NULL THEN r.book_minor ELSE COALESCE(f.book_minor,0) END AS TEXT)," +
+        "r.local_date,r.occurred_at_ms,COALESCE(l.id,''),CAST(COALESCE(a.book_minor,r.book_minor) AS TEXT)," +
+        "CAST(r.book_minor AS TEXT),COALESCE(m.id,'') FROM v_expense_recoveries r " +
+        "LEFT JOIN expense_share_members m ON m.transaction_id=r.transaction_id AND m.book_id=r.book_id AND m.is_self=1 " +
+        "LEFT JOIN expense_share_refund_allocations f ON f.recovery_id=r.id AND f.book_id=r.book_id AND f.member_id=m.id " +
+        "LEFT JOIN v_recovery_line_flows a ON a.recovery_id=r.id AND a.book_id=r.book_id " +
+        "LEFT JOIN v_expense_lines l ON l.id=a.line_id AND l.book_id=a.book_id " +
+        "WHERE r.book_id=? AND r.local_date>=? AND r.local_date<? ORDER BY r.id,l.sort_order,l.id",
+        [bookId, startDate, endDateExclusive]);
       try {
+        let previousId = '';
         while (receipts.goToNextRow()) {
-          const minor = '-' + receipts.getString(7);
-          values.push({ id: receipts.getString(0), tagSourceId: receipts.getString(1), kind: 'expense',
-            note: (receipts.getString(2) === 'refund' ? '退款' : '报销到账') + (receipts.getString(3) ? ' · ' + receipts.getString(3) : ''),
-            categoryId: receipts.getString(4), natureId: receipts.getString(5), includeInBudget: receipts.getLong(6) === 1,
+          const id = receipts.getString(0);
+          const firstLine = id !== previousId;
+          previousId = id;
+          const selfBookMinor = BigInt(receipts.getString(7));
+          let lineId = receipts.getString(10);
+          let categoryId = receipts.getString(4);
+          let amount = selfBookMinor;
+          if (lineId.length > 0) {
+            if (receipts.getString(13).length === 0) {
+              amount = BigInt(receipts.getString(11));
+            } else {
+              const attribution = personalRefundLines.get(id);
+              if (attribution === undefined) {
+                // 无法匹配原分摊的历史回款只冲总额与消费性质，避免冲减错误分类。
+                if (!firstLine) { continue; }
+                lineId = '';
+                categoryId = '';
+              } else {
+                amount = attribution.get(lineId) ?? BigInt(0);
+              }
+            }
+          }
+          const minor = (-amount).toString();
+          values.push({ id: lineId.length > 0 ? id + '#' + lineId : id, navigationId: id, tagSourceId: receipts.getString(1),
+            kind: 'expense', note: I18nText.get(receipts.getString(2) === 'refund' ? $r('app.string.recovery_4') : $r('app.string.recovery_25')) +
+              (receipts.getString(3) ? ' · ' + receipts.getString(3) : ''),
+            categoryId: categoryId, natureId: receipts.getString(5), includeInBudget: receipts.getLong(6) === 1,
             bookMinor: minor, paidMinor: minor, date: receipts.getString(8), occurredAtMs: receipts.getLong(9),
             feeMinor: '0', feeInExpense: false, feeInBudget: false });
         }
@@ -363,7 +416,7 @@ export class RdbStatisticsRepository {
       if (tagId.length > 0 && !(tagsByTransaction.get(entry.tagSourceId || entry.id) || []).some((tag: TagMeta) => tag.id === tagId)) {
         continue;
       }
-      values.push({ id: entry.id, title: entry.note.length > 0 ? entry.note : entryName, categoryKey: entryKey,
+      values.push({ id: entry.id, transactionId: entry.navigationId, title: entry.note.length > 0 ? entry.note : entryName, categoryKey: entryKey,
         categoryName: entryName, iconKey: iconKey, date: entry.date, amountMinor: amount.toString() });
     }
     return values;

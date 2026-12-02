@@ -1,6 +1,9 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { Driver, ON, On, Component, abilityDelegatorRegistry } from '@kit.TestKit';
-import { ConfigurationConstant } from '@kit.AbilityKit';
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import { LedgerWorkspace } from '../../../main/ets/data/rdb/LedgerWorkspace';
+import { Money } from '../../../main/ets/core/money/Money';
+import { I18nText } from '../../../main/ets/utils/I18nText';
 
 async function waitForAbsence(driver: Driver, selector: On): Promise<void> {
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -12,22 +15,51 @@ async function waitForAbsence(driver: Driver, selector: On): Promise<void> {
   throw new Error('EXPECTED_UI_ELEMENT_TO_DISAPPEAR');
 }
 
+async function checkSearch(driver: Driver, context: common.UIAbilityContext): Promise<void> {
+  const name = AppStorage.get<string>('ledgerDatabaseName');
+  if (name === undefined) { throw new Error('MISSING_TEST_LEDGER'); }
+  const workspace = await LedgerWorkspace.open(context, name);
+  const date = new Date();
+  const localDate = String(date.getFullYear()) + '-' + String(date.getMonth() + 1).padStart(2, '0') +
+    '-' + String(date.getDate()).padStart(2, '0');
+  const amount = Money.parse('4', workspace.currency);
+  const zero = Money.parse('0', workspace.currency);
+  await workspace.saveExpense({ id: 'home-search-metro', bookId: workspace.bookId(), categoryId: 'expense-transport',
+    gross: amount, discount: zero, bookPaid: amount, includeInAssets: false, includeInBudget: false,
+    note: '地铁验收', occurredAtMs: date.getTime(), localDate: localDate,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, offsetMinutes: -date.getTimezoneOffset() });
+
+  await (await driver.waitForComponent(ON.id('ledger-search-action'), 5000)).click();
+  const input = await driver.waitForComponent(ON.id('ledger-search-input'), 5000);
+  await input.inputText('地铁');
+  expect(await driver.waitForComponent(ON.text('地铁验收'), 5000) !== null).assertTrue();
+  await input.inputText('不存在的账目');
+  expect(await driver.waitForComponent(ON.text('没有找到相关账单'), 5000) !== null).assertTrue();
+  expect(await driver.findComponent(ON.text('地铁验收'))).assertNull();
+  await driver.pressBack();
+  if (await driver.findComponent(ON.id('ledger-search-input')) !== null) { await driver.pressBack(); }
+  await waitForAbsence(driver, ON.id('ledger-search-input'));
+}
+
 export default function ledgerHomeTest() {
   describe('LedgerHomeUI', () => {
-    it('empty_preview_search_and_filter', 0, async () => {
+    it('empty_preview_and_filter', 0, async () => {
       const delegator = abilityDelegatorRegistry.getAbilityDelegator();
       await delegator.startAbility({ bundleName: 'cn.oicode.xiaoqiao', abilityName: 'EntryAbility' });
       const driver = Driver.create();
       await driver.waitForComponent(ON.text('日常账本'), 10000);
       const ability = await delegator.getCurrentTopAbility();
+      I18nText.initialize(ability.context);
       AppStorage.setOrCreate('ledgerPreview', false);
       try {
         await driver.waitForComponent(ON.text('开始记第一笔账'), 5000);
         const illustration = await driver.waitForComponent(ON.id('ledger-empty-illustration'), 5000);
         const illustrationBounds = await illustration.getBounds();
-        expect(illustrationBounds.right - illustrationBounds.left > 300).assertTrue();
-        expect(Math.abs((illustrationBounds.right - illustrationBounds.left) -
-          (illustrationBounds.bottom - illustrationBounds.top)) <= 2).assertTrue();
+        const illustrationWidth = illustrationBounds.right - illustrationBounds.left;
+        const illustrationHeight = illustrationBounds.bottom - illustrationBounds.top;
+        expect(illustrationWidth > 300).assertTrue();
+        // The empty-state mascot uses a 6:5 canvas (160 × 133⅓ vp).
+        expect(Math.abs(illustrationWidth * 5 / 6 - illustrationHeight) <= 2).assertTrue();
         expect(await driver.screenCap(ability.context.filesDir + '/xiaoqiao-home-empty.png')).assertTrue();
         // Short content accepts a drag and springs back without moving the fixed navigation.
         const emptyScroll = await driver.findComponent(ON.id('ledger-scroll'));
@@ -36,13 +68,14 @@ export default function ledgerHomeTest() {
         const emptyTab = await driver.findComponent(ON.id('ledger-tab-0'));
         const emptyNavBefore = await emptyNav.getBounds();
         const emptyTabBefore = await emptyTab.getBounds();
-        // Native HDS title safe area must keep the period out of the title frame.
+        // The month selector lives in the HDS title, with the summary below it.
         const titleFrame = await (await driver.findComponent(ON.id('ledger-navigation-title'))).getBounds();
         const initialSummary = await (await driver.findComponent(ON.id('ledger-summary'))).getBounds();
         const initialFilters = await (await driver.findComponent(ON.id('ledger-filter-placeholder'))).getBounds();
         expect(Math.abs(initialFilters.top - initialSummary.bottom - 24 * (titleFrame.bottom - titleFrame.top) / 56) <= 2).assertTrue();
-        const period = await (await driver.findComponent(ON.id('ledger-period'))).getBounds();
-        expect(period.top >= titleFrame.bottom).assertTrue();
+        const month = await (await driver.findComponent(ON.id('ledger-month-selector'))).getBounds();
+        expect(month.top >= titleFrame.top && month.bottom <= titleFrame.bottom).assertTrue();
+        expect(initialSummary.top >= titleFrame.bottom).assertTrue();
         const firstEntryAction = await driver.findComponent(ON.text('开始记第一笔账'));
         expect((await firstEntryAction.getBounds()).bottom < emptyTabBefore.top).assertTrue();
         const emptyCenter = Math.round((emptyViewport.left + emptyViewport.right) / 2);
@@ -59,9 +92,10 @@ export default function ledgerHomeTest() {
         await driver.waitForComponent(ON.text('日常账本'), 5000);
         AppStorage.setOrCreate('ledgerPreview', true);
         const lunchCard = await driver.waitForComponent(ON.id('preview-lunch'), 5000);
-        await driver.waitForComponent(ON.text('午餐'), 5000);
-        await driver.waitForComponent(ON.text('地铁'), 5000);
-        await driver.waitForComponent(ON.text('12:30 · 微信零钱'), 5000);
+        expect(await driver.waitForComponent(ON.text('餐饮').within(ON.id('preview-lunch')), 5000) !== null).assertTrue();
+        expect(await driver.waitForComponent(ON.text('交通').within(ON.id('preview-metro')), 5000) !== null).assertTrue();
+        const lunchSubtitle = await driver.waitForComponent(ON.id('ledger-entry-subtitle-preview-lunch'), 5000);
+        expect(await lunchSubtitle.getText()).assertEqual('12:30');
         expect(await (await driver.waitForComponent(ON.id('ledger-original-preview-lunch'), 5000)).getText()).assertEqual('¥30.00');
         expect(await (await driver.findComponent(ON.id('ledger-discount-value-preview-lunch'))).getText()).assertEqual('优惠 2.00');
         expect(await driver.findComponent(ON.id('ledger-discount-preview-metro'))).assertNull();
@@ -76,7 +110,7 @@ export default function ledgerHomeTest() {
         expect(Math.abs((categoryGlyph.top + categoryGlyph.bottom) - (categoryDisc.top + categoryDisc.bottom)) <= 2).assertTrue();
         const cardBounds = await lunchCard.getBounds();
         expect(cardBounds.right - cardBounds.left > 400).assertTrue();
-        const lunchTitle = await driver.findComponent(ON.text('午餐'));
+        const lunchTitle = await driver.waitForComponent(ON.text('餐饮').within(ON.id('preview-lunch')), 5000);
         const titleBounds = await lunchTitle.getBounds();
         const images = await driver.findComponents(ON.type('Image'));
         let categoryImageFound = false;
@@ -117,7 +151,7 @@ export default function ledgerHomeTest() {
         expect(Math.abs(pinned.top - navigationBefore.top) <= 2).assertTrue();
         expect(Math.abs(pinned.bottom - navigationBefore.bottom) <= 2).assertTrue();
         expect(await driver.findComponent(ON.id('ledger-book-selector'))).assertNull();
-        expect(await driver.findComponent(ON.id('搜索账目'))).assertNull();
+        expect(await driver.findComponent(ON.id('ledger-search-action'))).assertNull();
         expect((await driver.findComponents(ON.id('ledger-filters'))).length).assertEqual(1);
         expect(Math.abs((await (await driver.findComponent(ON.id('ledger-filter-action'))).getBounds()).right -
           filterButtonBefore.right) <= 2).assertTrue();
@@ -201,7 +235,7 @@ export default function ledgerHomeTest() {
         expect((await restoredSummary.getBounds()).top >= summaryBefore.top - 2).assertTrue();
         await waitForAbsence(driver, ON.id('ledger-navigation-filters'));
         await driver.waitForComponent(ON.id('ledger-book-selector'), 5000);
-        await driver.waitForComponent(ON.id('搜索账目'), 5000);
+        await driver.waitForComponent(ON.id('ledger-search-action'), 5000);
         expect((await driver.findComponents(ON.id('ledger-filters'))).length).assertEqual(1);
         AppStorage.setOrCreate('ledgerScrollPreview', false);
         await driver.waitForComponent(ON.text('本月预算剩余'), 5000);
@@ -231,18 +265,6 @@ export default function ledgerHomeTest() {
         expect(await driver.findComponent(ON.id('ledger-record-page-2'))).assertNull();
         await driver.waitForComponent(ON.id('preview-lunch'), 5000);
         await driver.waitForComponent(ON.id('preview-salary'), 5000);
-        const search = await driver.findComponent(ON.id('搜索账目'));
-        await search.click();
-        const input = await driver.waitForComponent(ON.id('ledger-search'), 5000);
-        await input.inputText('地铁');
-        await driver.waitForComponent(ON.id('preview-metro'), 5000);
-        await waitForAbsence(driver, ON.id('preview-salary'));
-        expect(await driver.findComponent(ON.id('preview-salary'))).assertNull();
-        await input.inputText('不存在的账目');
-        await driver.waitForComponent(ON.text('没有符合条件的账目'), 5000);
-        const closeSearch = await driver.findComponent(ON.id('搜索账目'));
-        await closeSearch.click();
-        await driver.waitForComponent(ON.id('preview-lunch'), 5000);
         const filter = await driver.findComponent(ON.id('ledger-filter-action'));
         await filter.click();
         await driver.waitForComponent(ON.text('资金账户'), 5000);
@@ -278,6 +300,15 @@ export default function ledgerHomeTest() {
         AppStorage.setOrCreate('ledgerScrollPreview', false);
         AppStorage.setOrCreate('ledgerPreview', false);
       }
+    });
+    it('searches_posted_entries_and_displays_empty_state', 0, async () => {
+      const delegator = abilityDelegatorRegistry.getAbilityDelegator();
+      await delegator.startAbility({ bundleName: 'cn.oicode.xiaoqiao', abilityName: 'EntryAbility' });
+      const driver = Driver.create();
+      await driver.waitForComponent(ON.text('日常账本'), 10000);
+      const ability = await delegator.getCurrentTopAbility();
+      I18nText.initialize(ability.context);
+      await checkSearch(driver, ability.context);
     });
   });
 }

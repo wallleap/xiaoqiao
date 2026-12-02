@@ -1353,6 +1353,10 @@
       "value": "カテゴリを更新"
     },
     {
+      "name": "catmgmt_43",
+      "value": "このカテゴリは支出明細から参照されています。先に関連の記帳を編集して明細を削除してください"
+    },
+    {
       "name": "curr_1",
       "value": "旗を選択"
     },
@@ -1701,6 +1705,34 @@
     {
       "name": "detail_44",
       "value": "取引へ戻る"
+    },
+    {
+      "name": "detail_45",
+      "value": "取引ソース"
+    },
+    {
+      "name": "detail_46",
+      "value": "プラットフォーム"
+    },
+    {
+      "name": "detail_47",
+      "value": "取引ID"
+    },
+    {
+      "name": "detail_48",
+      "value": "取込ファイル"
+    },
+    {
+      "name": "detail_49",
+      "value": "ファイル行番号"
+    },
+    {
+      "name": "detail_50",
+      "value": "コピー"
+    },
+    {
+      "name": "detail_51",
+      "value": "コピーしました"
     },
     {
       "name": "map_1",
@@ -2139,6 +2171,50 @@
       "value": "元画像を追加"
     },
     {
+      "name": "attachment_add_pdf",
+      "value": "PDFを追加"
+    },
+    {
+      "name": "attachment_pdf_format",
+      "value": "PDFファイルのみ対応"
+    },
+    {
+      "name": "attachment_pdf_save_failed",
+      "value": "PDFの読み取りまたは保存に失敗しました。ファイルとストレージ容量を確認してください"
+    },
+    {
+      "name": "attachment_pdf_open_failed",
+      "value": "PDFを開けません"
+    },
+    {
+      "name": "attachment_pdf_partial",
+      "value": "。追加済みの添付ファイルは保持されるため、確認してもう一度お試しください"
+    },
+    {
+      "name": "editor_pdf_size",
+      "value": "PDFは8MB以下にしてください"
+    },
+    {
+      "name": "detail_switch_book",
+      "value": "この取引の帳簿に切り替える"
+    },
+    {
+      "name": "detail_book_archived",
+      "value": "この帳簿はアーカイブ済みです。帳簿管理で復元すると編集できます。"
+    },
+    {
+      "name": "attachment_pdf_title",
+      "value": "PDF 証憑"
+    },
+    {
+      "name": "attachment_pdf_label",
+      "value": "PDF"
+    },
+    {
+      "name": "attachment_pdf_tile",
+      "value": "追加済みのPDF添付ファイル"
+    },
+    {
       "name": "editor_74",
       "value": "タップしてメモを入力"
     },
@@ -2295,6 +2371,74 @@
       "value": "記帳を閉じる"
     },
     {
+      "name": "editor_113",
+      "value": "受給予定額"
+    },
+    {
+      "name": "editor_114",
+      "value": "回収可能額で追跡"
+    },
+    {
+      "name": "editor_115",
+      "value": "受給予定額は0より大きく元の金額以内にしてください"
+    },
+    {
+      "name": "editor_116",
+      "value": "返金または精算の記録があるため、金額は変更できません"
+    },
+    {
+      "name": "editor_117",
+      "value": "保存はデータルールにより拒否されました。記録は変更されていません"
+    },
+    {
+      "name": "voucher_1",
+      "value": "憑証"
+    },
+    {
+      "name": "voucher_2",
+      "value": "憑証タイプ"
+    },
+    {
+      "name": "voucher_3",
+      "value": "憑証番号"
+    },
+    {
+      "name": "voucher_4",
+      "value": "未指定"
+    },
+    {
+      "name": "voucher_5",
+      "value": "レシート"
+    },
+    {
+      "name": "voucher_6",
+      "value": "領収書"
+    },
+    {
+      "name": "voucher_7",
+      "value": "その他"
+    },
+    {
+      "name": "voucher_8",
+      "value": "憑証番号を入力"
+    },
+    {
+      "name": "voucher_9",
+      "value": "憑証タイプを削除"
+    },
+    {
+      "name": "voucher_10",
+      "value": "入力した憑証番号を保持しますか？"
+    },
+    {
+      "name": "voucher_11",
+      "value": "番号を保持"
+    },
+    {
+      "name": "voucher_12",
+      "value": "保持しない"
+    },
+    {
       "name": "recovery_1",
       "value": "（アーカイブ済み）"
     },
@@ -2393,6 +2537,34 @@
     {
       "name": "recovery_25",
       "value": "精算入金"
+    },
+    {
+      "name": "recovery_26",
+      "value": "受給予定"
+    },
+    {
+      "name": "recovery_27",
+      "value": "給付済み"
+    },
+    {
+      "name": "recovery_28",
+      "value": "返金済み"
+    },
+    {
+      "name": "recovery_29",
+      "value": "未給付"
+    },
+    {
+      "name": "recovery_30",
+      "value": "回収可能"
+    },
+    {
+      "name": "recovery_31",
+      "value": "給付と返金"
+    },
+    {
+      "name": "recovery_32",
+      "value": "給付額が受給予定額を超えています"
     },
     {
       "name": "cloud_1",
@@ -3715,6 +3887,18 @@
       "value": "精算済み"
     },
     {
+      "name": "prepaid_open_empty",
+      "value": "未精算の前払いはありません"
+    },
+    {
+      "name": "prepaid_closed_empty",
+      "value": "精算済みの前払いはありません"
+    },
+    {
+      "name": "prepaid_all_empty",
+      "value": "前払いの項目はありません"
+    },
+    {
       "name": "prepaid_90",
       "value": "なし"
     },
@@ -3916,7 +4100,7 @@
     },
     {
       "name": "stat_15",
-      "value": "上が収入、下が支出です。グラフは正の金額のみ表示し、支出合計からは精算と返金を差し引いています。"
+      "value": "上が収入、下が支出です。グラフには正の金額のみ表示されます。割り勘は自分の負担分を集計し、支出合計から立替精算と返金を差し引きます。"
     },
     {
       "name": "stat_16",
@@ -4981,6 +5165,10 @@
     {
       "name": "recoverym_7",
       "value": "有効な正の金額と入金日時を入力してください"
+    },
+    {
+      "name": "recovery_allocation_conflict",
+      "value": "返金のカテゴリとメンバーの割り当てが一致しません。配分額を調整してください。"
     },
     {
       "name": "recoverym_8",
@@ -6283,6 +6471,34 @@
       "value": "記録ID"
     },
     {
+      "name": "exportcol_sourcePlatform",
+      "value": "取込元プラットフォーム"
+    },
+    {
+      "name": "exportcol_sourceId",
+      "value": "取引ID"
+    },
+    {
+      "name": "exportcol_expectedReimbursement",
+      "value": "受給予定額"
+    },
+    {
+      "name": "exportcol_pendingReimbursement",
+      "value": "未給付額"
+    },
+    {
+      "name": "exportcol_voucherType",
+      "value": "憑証タイプ"
+    },
+    {
+      "name": "exportcol_voucherNumber",
+      "value": "憑証番号"
+    },
+    {
+      "name": "exportcol_pdfCount",
+      "value": "PDF添付数"
+    },
+    {
       "name": "webdav_files_found",
       "value": "接続に成功し、%1$d 件のバックアップが見つかりました"
     },
@@ -6478,6 +6694,102 @@
     { "name": "acctdetail_35", "value": "10月" },
     { "name": "acctdetail_36", "value": "11月" },
     { "name": "acctdetail_37", "value": "12月" },
+    {
+      "name": "acctdetail_38",
+      "value": "個別照合"
+    },
+    {
+      "name": "acctdetail_39",
+      "value": "照合状態"
+    },
+    {
+      "name": "acctdetail_40",
+      "value": "すべて"
+    },
+    {
+      "name": "acctdetail_41",
+      "value": "未照合"
+    },
+    {
+      "name": "acctdetail_42",
+      "value": "照合済み"
+    },
+    {
+      "name": "acctdetail_43",
+      "value": "再照合が必要"
+    },
+    {
+      "name": "acctdetail_44",
+      "value": "絞り込み日付"
+    },
+    {
+      "name": "acctdetail_45",
+      "value": "取引日付"
+    },
+    {
+      "name": "acctdetail_46",
+      "value": "銀行入金日"
+    },
+    {
+      "name": "acctdetail_47",
+      "value": "口座"
+    },
+    {
+      "name": "acctdetail_48",
+      "value": "帳簿"
+    },
+    {
+      "name": "acctdetail_49",
+      "value": "元の取引金額"
+    },
+    {
+      "name": "acctdetail_50",
+      "value": "取引日"
+    },
+    {
+      "name": "acctdetail_51",
+      "value": "現在の状態"
+    },
+    {
+      "name": "acctdetail_52",
+      "value": "照合済みにする"
+    },
+    {
+      "name": "acctdetail_53",
+      "value": "照合を取り消す"
+    },
+    {
+      "name": "acctdetail_54",
+      "value": "日付を選択"
+    },
+    {
+      "name": "acctdetail_55",
+      "value": "クリア"
+    },
+    {
+      "name": "acctdetail_56",
+      "value": "入金日が取引日より前です。日付をご確認ください。"
+    },
+    {
+      "name": "acctdetail_57",
+      "value": "入金日が未来です。実際の入金後に照合済みにしてください。"
+    },
+    {
+      "name": "acctdetail_58",
+      "value": "この明細は変更されたばかりです。閉じてからもう一度お試しください。"
+    },
+    {
+      "name": "acctdetail_59",
+      "value": "明細の取得元が変わりました。更新してもう一度お試しください。"
+    },
+    {
+      "name": "acctdetail_60",
+      "value": "操作に失敗しました。もう一度お試しください。"
+    },
+    {
+      "name": "acctdetail_61",
+      "value": "照合"
+    },
     { "name": "settings_section_period", "value": "期間設定" },
     { "name": "settings_week_start", "value": "週の開始日" },
     { "name": "settings_week_monday", "value": "月曜日" },
@@ -6501,6 +6813,1154 @@
     { "name": "export_clear_all", "value": "すべて解除" },
     { "name": "export_invert_selection", "value": "反転" },
     { "name": "export_accounts_count", "value": "%1$d 件の口座を選択中" },
-    { "name": "editor_currency_rate", "value": "レート %1$s" }
+    { "name": "editor_currency_rate", "value": "レート %1$s" },
+    {
+      "name": "split_title",
+      "value": "カテゴリを分ける"
+    },
+    {
+      "name": "split_paid_label",
+      "value": "支出実費"
+    },
+    {
+      "name": "split_add_line",
+      "value": "行を追加"
+    },
+    {
+      "name": "split_allocated_label",
+      "value": "割当済み"
+    },
+    {
+      "name": "split_unallocated_label",
+      "value": "未割当"
+    },
+    {
+      "name": "split_over_label",
+      "value": "超過"
+    },
+    {
+      "name": "split_done",
+      "value": "完了"
+    },
+    {
+      "name": "split_remove_line",
+      "value": "削除"
+    },
+    {
+      "name": "split_fill_remaining",
+      "value": "残りを入力"
+    },
+    {
+      "name": "split_line_note_label",
+      "value": "メモ（任意）"
+    },
+    {
+      "name": "split_needs_reallocation",
+      "value": "金額が変わりました。分類明細を再割り当てしてください"
+    },
+    {
+      "name": "split_summary_et_al",
+      "value": "など"
+    },
+    {
+      "name": "split_detail_title",
+      "value": "分類明細"
+    },
+    {
+      "name": "split_line_refunded",
+      "value": "返金済み"
+    },
+    {
+      "name": "split_line_net",
+      "value": "正味"
+    },
+    {
+      "name": "refund_line_sources",
+      "value": "どの分類から返金するか"
+    },
+    {
+      "name": "recovery_line_remaining",
+      "value": "この分類の残り返金可能額 %1$s"
+    },
+    {
+      "name": "split_err_sum",
+      "value": "分類明細の合計が実費と一致しません"
+    },
+    {
+      "name": "split_err_exceeds",
+      "value": "分類明細の合計が実費を超えています"
+    },
+    {
+      "name": "split_err_recovery_conflict",
+      "value": "回収記録があるため分類明細を変更できません"
+    },
+    {
+      "name": "split_err_category_deleted",
+      "value": "分類が削除されました"
+    },
+    {
+      "name": "split_err_category_mismatch",
+      "value": "メイン分類は明細に含めてください"
+    },
+    {
+      "name": "split_err_invalid",
+      "value": "分類明細が正しくありません"
+    },
+    {
+      "name": "split_err_allocation_incomplete",
+      "value": "回収の分類割当合計が回収金額と一致しません"
+    },
+    {
+      "name": "split_err_allocation_exceeds",
+      "value": "割当金額が返金可能額を超えています"
+    },
+    {
+      "name": "split_err_recovery_pending",
+      "value": "先に回収の分類割当を調整してください"
+    },
+    {
+      "name": "share_err_sum",
+      "value": "割り勘の合計は支払額と一致する必要があります"
+    },
+    {
+      "name": "share_err_self_missing",
+      "value": "割り勘に自分を含めてください"
+    },
+    {
+      "name": "share_err_exceeds",
+      "value": "割り勘の合計は支払額を超えられません"
+    },
+    {
+      "name": "share_err_member_locked",
+      "value": "決済または返金があるため、割り勘を変更できません"
+    },
+    {
+      "name": "share_err_recovery_conflict",
+      "value": "返金記録があるため、割り勘を変更できません"
+    },
+    {
+      "name": "share_err_settlement_exceeds",
+      "value": "受取額はこのメンバーの未収額を超えられません"
+    },
+    {
+      "name": "share_err_return_exceeds",
+      "value": "返却額はこのメンバーから受け取った額を超えられません"
+    },
+    {
+      "name": "share_err_currency",
+      "value": "口座の通貨は取引通貨と一致する必要があります"
+    },
+    {
+      "name": "share_err_immutable",
+      "value": "金額は変更できません。取り消してから入力し直してください"
+    },
+    {
+      "name": "share_err_incomplete",
+      "value": "割り当て額は合計と一致する必要があります"
+    },
+    {
+      "name": "share_err_allocation_exceeds",
+      "value": "割り当て額が上限を超えています"
+    },
+    {
+      "name": "share_err_expense_settled",
+      "value": "割り勘の決済があるため、この支出は削除できません"
+    },
+    {
+      "name": "share_err_invalid",
+      "value": "割り勘情報が無効です"
+    },
+    {
+      "name": "share_err_need_two",
+      "value": "本人ともう 1 名以上のメンバーが必要です"
+    },
+    {
+      "name": "share_err_member_name",
+      "value": "メンバー名は空・長すぎる・重複のいずれも使用できません"
+    },
+    {
+      "name": "share_err_member_amount",
+      "value": "%1$d 番目のメンバーの金額は 0 より大きくしてください"
+    },
+    {
+      "name": "share_err_changed",
+      "value": "記録が変更されました。更新してからやり直してください"
+    },
+    {
+      "name": "share_err_account",
+      "value": "口座が利用できないか、削除されています"
+    },
+    {
+      "name": "share_title",
+      "value": "割り勘"
+    },
+    {
+      "name": "share_self_name",
+      "value": "自分"
+    },
+    {
+      "name": "share_mode_even",
+      "value": "均等割り"
+    },
+    {
+      "name": "share_mode_custom",
+      "value": "カスタム"
+    },
+    {
+      "name": "share_add_member",
+      "value": "メンバーを追加"
+    },
+    {
+      "name": "share_member_name_placeholder",
+      "value": "メンバー名"
+    },
+    {
+      "name": "share_add_entry",
+      "value": "割り勘を追加"
+    },
+    {
+      "name": "share_clear",
+      "value": "クリア"
+    },
+    {
+      "name": "share_card_summary_prefix",
+      "value": "合計 "
+    },
+    {
+      "name": "share_card_summary_suffix",
+      "value": " 人で割り勘"
+    },
+    {
+      "name": "share_member_share_label",
+      "value": "負担額"
+    },
+    {
+      "name": "share_member_pending_label",
+      "value": "未収"
+    },
+    {
+      "name": "share_member_overpaid_label",
+      "value": "過収"
+    },
+    {
+      "name": "share_member_settled_label",
+      "value": "精算済み"
+    },
+    {
+      "name": "share_member_refunded_label",
+      "value": "返金済み"
+    },
+    {
+      "name": "share_settle_received",
+      "value": "受取"
+    },
+    {
+      "name": "share_settle_returned",
+      "value": "過収分の返却"
+    },
+    {
+      "name": "share_settle_button",
+      "value": "入金を記録"
+    },
+    {
+      "name": "share_settle_max_hint",
+      "value": "上限"
+    },
+    {
+      "name": "share_settlements_title",
+      "value": "精算履歴"
+    },
+    {
+      "name": "share_settlement_undo",
+      "value": "精算を取り消す"
+    },
+    {
+      "name": "share_settlement_undo_confirm",
+      "value": "取り消すとこのメンバーの未収・受取額が元に戻ります。この精算を取り消しますか？"
+    },
+    {
+      "name": "share_refund_members_title",
+      "value": "返金メンバーの割り当て"
+    },
+    {
+      "name": "share_refund_member_remaining",
+      "value": "このメンバーの返金可能残額 %1$s"
+    },
+    {
+      "name": "share_manage_history",
+      "value": "履歴"
+    },
+    {
+      "name": "share_manage_progress",
+      "value": "精算済み %1$d/%2$d"
+    },
+    {
+      "name": "share_manage_pending_empty",
+      "value": "未収の割り勘はありません"
+    },
+    {
+      "name": "share_manage_settled_empty",
+      "value": "精算済みの割り勘はありません"
+    },
+    {
+      "name": "share_manage_history_empty",
+      "value": "精算履歴はありません"
+    },
+    {
+      "name": "share_manage_empty_hint",
+      "value": "支出の「割り勘」から始められます"
+    },
+    {
+      "name": "share_manage_load_error",
+      "value": "割り勘データの読み込みに失敗しました"
+    },
+    {
+      "name": "recurring_title",
+      "value": "定期記録"
+    },
+    {
+      "name": "recurring_menu_set",
+      "value": "定期に設定"
+    },
+    {
+      "name": "recurring_source_text",
+      "value": "定期「%1$s」より・予定日 %2$s"
+    },
+    {
+      "name": "recurring_create_title",
+      "value": "定期に設定"
+    },
+    {
+      "name": "recurring_edit_title",
+      "value": "定期を編集"
+    },
+    {
+      "name": "recurring_loading",
+      "value": "読み込み中…"
+    },
+    {
+      "name": "recurring_load_failed",
+      "value": "定期ルールの読み込みに失敗しました"
+    },
+    {
+      "name": "recurring_manage_load_error",
+      "value": "定期データの読み込みに失敗しました"
+    },
+    {
+      "name": "recurring_name_label",
+      "value": "ルール名"
+    },
+    {
+      "name": "recurring_name_placeholder",
+      "value": "例：毎月の家賃"
+    },
+    {
+      "name": "recurring_error_name_required",
+      "value": "ルール名を入力してください"
+    },
+    {
+      "name": "recurring_freq_label",
+      "value": "頻度"
+    },
+    {
+      "name": "recurring_option_weekly",
+      "value": "毎週"
+    },
+    {
+      "name": "recurring_option_monthly",
+      "value": "毎月"
+    },
+    {
+      "name": "recurring_option_yearly",
+      "value": "毎年"
+    },
+    {
+      "name": "recurring_freq_weekly",
+      "value": "毎週"
+    },
+    {
+      "name": "recurring_freq_monthly",
+      "value": "毎月 %1$s 日"
+    },
+    {
+      "name": "recurring_freq_yearly",
+      "value": "毎年 %1$s 月 %2$s 日"
+    },
+    {
+      "name": "recurring_first_date_label",
+      "value": "初回予定日"
+    },
+    {
+      "name": "recurring_first_posted",
+      "value": "この記録を初回にする"
+    },
+    {
+      "name": "recurring_first_posted_hint",
+      "value": "この記録を初回とし、翌回から継続します"
+    },
+    {
+      "name": "recurring_preview_label",
+      "value": "今後の予定"
+    },
+    {
+      "name": "recurring_preview_empty",
+      "value": "先に頻度と初回予定日を設定してください"
+    },
+    {
+      "name": "recurring_mode_label",
+      "value": "記録方法"
+    },
+    {
+      "name": "recurring_mode_confirm",
+      "value": "期日に自分で確認"
+    },
+    {
+      "name": "recurring_mode_auto",
+      "value": "期日に自動で記録"
+    },
+    {
+      "name": "recurring_mode_auto_hint",
+      "value": "アプリを開くと期日の回を自動記録します"
+    },
+    {
+      "name": "recurring_end_label",
+      "value": "終了条件"
+    },
+    {
+      "name": "recurring_end_never",
+      "value": "終了しない"
+    },
+    {
+      "name": "recurring_end_until_date",
+      "value": "日付で終了"
+    },
+    {
+      "name": "recurring_end_count",
+      "value": "回数で終了"
+    },
+    {
+      "name": "recurring_end_date_label",
+      "value": "終了日"
+    },
+    {
+      "name": "recurring_end_count_label",
+      "value": "回数"
+    },
+    {
+      "name": "recurring_error_end_count",
+      "value": "回数は1〜1000の整数にしてください"
+    },
+    {
+      "name": "recurring_error_end_before_anchor",
+      "value": "終了日は初回予定日以降にしてください"
+    },
+    {
+      "name": "recurring_adjust_occurrence",
+      "value": "今回分を調整"
+    },
+    {
+      "name": "recurring_adjust_date",
+      "value": "記帳日"
+    },
+    {
+      "name": "recurring_adjust_template_account",
+      "value": "ルールの口座を使用"
+    },
+    {
+      "name": "recurring_adjust_save",
+      "value": "今回分を保存"
+    },
+    {
+      "name": "recurring_error_occurrence_changed",
+      "value": "今回分が変更されました。閉じて更新してください。"
+    },
+    {
+      "name": "installment_settle_existing_hint",
+      "value": "残りの元金全額に充当できる記帳済みの返済を選択してください。記帳済みの手数料は元の返済記録に残ります。"
+    },
+    {
+      "name": "installment_settle_no_repayment",
+      "value": "充当できる返済がありません。クレジットカードの返済を記帳してから関連付けてください。"
+    },
+    {
+      "name": "recurring_save",
+      "value": "ルールを保存"
+    },
+    {
+      "name": "recurring_toast_saved",
+      "value": "定期ルールを保存しました"
+    },
+    {
+      "name": "recurring_toast_confirmed",
+      "value": "記録しました"
+    },
+    {
+      "name": "recurring_toast_skipped",
+      "value": "この回をスキップしました"
+    },
+    {
+      "name": "recurring_template_title",
+      "value": "記録テンプレート"
+    },
+    {
+      "name": "recurring_template_amount",
+      "value": "金額"
+    },
+    {
+      "name": "recurring_template_account",
+      "value": "口座"
+    },
+    {
+      "name": "recurring_kind_label",
+      "value": "種類"
+    },
+    {
+      "name": "recurring_kind_expense",
+      "value": "支出"
+    },
+    {
+      "name": "recurring_kind_income",
+      "value": "収入"
+    },
+    {
+      "name": "recurring_kind_transfer",
+      "value": "振替"
+    },
+    {
+      "name": "recurring_create_scope_hint",
+      "value": "カテゴリ・タグ・メモ・画像はコピーされず、生成時にこのテンプレートに従います"
+    },
+    {
+      "name": "recurring_edit_plan_hint",
+      "value": "頻度や日付の変更は以降の回にのみ適用されます"
+    },
+    {
+      "name": "recurring_status_label",
+      "value": "状態"
+    },
+    {
+      "name": "recurring_status_active",
+      "value": "有効"
+    },
+    {
+      "name": "recurring_status_paused",
+      "value": "一時停止"
+    },
+    {
+      "name": "recurring_status_ended",
+      "value": "終了"
+    },
+    {
+      "name": "recurring_lifecycle_title",
+      "value": "ライフサイクル"
+    },
+    {
+      "name": "recurring_action_pause",
+      "value": "一時停止"
+    },
+    {
+      "name": "recurring_action_resume",
+      "value": "再開"
+    },
+    {
+      "name": "recurring_action_end",
+      "value": "終了"
+    },
+    {
+      "name": "recurring_action_delete",
+      "value": "削除"
+    },
+    {
+      "name": "recurring_delete_title",
+      "value": "定期ルールを削除"
+    },
+    {
+      "name": "recurring_delete_message",
+      "value": "記録済みの取引は残り、未処理の回は削除されます"
+    },
+    {
+      "name": "recurring_section_pending",
+      "value": "確認待ち"
+    },
+    {
+      "name": "recurring_section_active",
+      "value": "有効"
+    },
+    {
+      "name": "recurring_section_paused",
+      "value": "一時停止"
+    },
+    {
+      "name": "recurring_section_ended",
+      "value": "終了"
+    },
+    {
+      "name": "recurring_pending_confirm",
+      "value": "記録する"
+    },
+    {
+      "name": "recurring_pending_skip",
+      "value": "スキップ"
+    },
+    {
+      "name": "recurring_next_prefix",
+      "value": "次：%1$s"
+    },
+    {
+      "name": "recurring_posted_until",
+      "value": "%1$s まで記録済み"
+    },
+    {
+      "name": "recurring_pending_count",
+      "value": "確認待ち %1$d 回"
+    },
+    {
+      "name": "recurring_failed_count",
+      "value": "失敗 %1$d 回"
+    },
+    {
+      "name": "recurring_posted_count",
+      "value": "記録済み %1$d 回"
+    },
+    {
+      "name": "recurring_empty",
+      "value": "定期記録はまだありません"
+    },
+    {
+      "name": "recurring_empty_hint",
+      "value": "詳細ページで「定期に設定」から始められます"
+    },
+    {
+      "name": "recurring_error_rate_required",
+      "value": "為替レートが不足しているため自動記録できません"
+    },
+    {
+      "name": "recurring_error_account_currency",
+      "value": "口座通貨がテンプレートと一致しません"
+    },
+    {
+      "name": "recurring_error_counter_currency",
+      "value": "相手口座通貨がテンプレートと一致しません"
+    },
+    {
+      "name": "recurring_error_category_required",
+      "value": "テンプレートのカテゴリが利用できません"
+    },
+    {
+      "name": "recurring_error_transfer_accounts",
+      "value": "振替口座がテンプレートと一致しません"
+    },
+    {
+      "name": "recurring_error_account_unavailable",
+      "value": "口座が利用できません"
+    },
+    {
+      "name": "recurring_error_tag_unavailable",
+      "value": "タグが利用できません"
+    },
+    {
+      "name": "recurring_error_processed",
+      "value": "この回は処理済みです"
+    },
+    {
+      "name": "recurring_error_not_skipped",
+      "value": "この回は現在スキップできません"
+    },
+    {
+      "name": "recurring_error_occurrence_missing",
+      "value": "回が見つかりません"
+    },
+    {
+      "name": "recurring_error_rule_missing",
+      "value": "定期ルールが見つかりません"
+    },
+    {
+      "name": "recurring_error_rule_deleted",
+      "value": "定期ルールは削除されました"
+    },
+    {
+      "name": "recurring_error_book_mismatch",
+      "value": "ルールは現在の帳簿に属していません"
+    },
+    {
+      "name": "recurring_error_name_too_long",
+      "value": "ルール名は40文字以内で入力してください"
+    },
+    {
+      "name": "recurring_error_kind_invalid",
+      "value": "科目タイプが無効です。テンプレートを選び直してください"
+    },
+    {
+      "name": "recurring_error_freq_invalid",
+      "value": "繰り返し頻度を選択してください"
+    },
+    {
+      "name": "recurring_error_balance_invalid",
+      "value": "計上方式が無効です。テンプレートを選び直してください"
+    },
+    {
+      "name": "recurring_error_currency_required",
+      "value": "通貨が不足しています。テンプレートを選び直してください"
+    },
+    {
+      "name": "recurring_error_amount_invalid",
+      "value": "金額が無効です。テンプレートを選び直してください"
+    },
+    {
+      "name": "recurring_error_book_amount_invalid",
+      "value": "帳簿金額が無効です。テンプレートを選び直してください"
+    },
+    {
+      "name": "recurring_error_anchor_invalid",
+      "value": "有効な初回予定日を選択してください"
+    },
+    {
+      "name": "recurring_error_timezone_required",
+      "value": "タイムゾーンが不足しています。テンプレートを選び直してください"
+    },
+    {
+      "name": "recurring_error_end_date_invalid",
+      "value": "有効な終了日を選択してください"
+    },
+    {
+      "name": "recurring_error_end_date_unexpected",
+      "value": "終了日の設定が無効です"
+    },
+    {
+      "name": "recurring_error_counter_unexpected",
+      "value": "相手方口座の設定が無効です"
+    },
+    {
+      "name": "recurring_error_note_too_long",
+      "value": "備考は500文字以内で入力してください"
+    },
+    {
+      "name": "recurring_error_tag_invalid",
+      "value": "タグが無効です。選び直してください"
+    },
+    {
+      "name": "recurring_error_invalid",
+      "value": "ルール設定が無効です"
+    },
+    {
+      "name": "recurring_error_book_changed",
+      "value": "帳簿が切り替わりました。再読み込みして再試行してください"
+    },
+    {
+      "name": "recurring_error_save_failed",
+      "value": "保存に失敗しました。しばらくしてから再試行してください"
+    },
+    {
+      "name": "installment_title",
+      "value": "分割払いプラン"
+    },
+    {
+      "name": "installment_create_title",
+      "value": "分割払いを追加"
+    },
+    {
+      "name": "installment_loading",
+      "value": "読み込み中…"
+    },
+    {
+      "name": "installment_load_error",
+      "value": "分割払いプランの読み込みに失敗しました"
+    },
+    {
+      "name": "installment_retry",
+      "value": "再試行"
+    },
+    {
+      "name": "installment_empty",
+      "value": "分割払いプランはありません"
+    },
+    {
+      "name": "installment_empty_hint",
+      "value": "クレジットカード支出の詳細画面から追加できます"
+    },
+    {
+      "name": "installment_section_active",
+      "value": "返済中"
+    },
+    {
+      "name": "installment_section_settled",
+      "value": "返済済み"
+    },
+    {
+      "name": "installment_section_closed",
+      "value": "完済済み"
+    },
+    {
+      "name": "installment_menu_add",
+      "value": "分割払いを追加"
+    },
+    {
+      "name": "installment_create_scope_hint",
+      "value": "分割払いは返済計画を作成するだけで、この支出とカード残高は変わりません"
+    },
+    {
+      "name": "installment_source_label",
+      "value": "元の支出"
+    },
+    {
+      "name": "installment_account_label",
+      "value": "クレジットカード"
+    },
+    {
+      "name": "installment_principal_label",
+      "value": "分割元金"
+    },
+    {
+      "name": "installment_principal_hint",
+      "value": "元の支出額を超えられません"
+    },
+    {
+      "name": "installment_principal_error",
+      "value": "元金は正の数で、元の支出額以内にしてください"
+    },
+    {
+      "name": "installment_periods_label",
+      "value": "分割回数"
+    },
+    {
+      "name": "installment_periods_unit",
+      "value": "回"
+    },
+    {
+      "name": "installment_periods_error",
+      "value": "回数は 1～120 の範囲で指定してください"
+    },
+    {
+      "name": "installment_first_due_label",
+      "value": "初回返済日"
+    },
+    {
+      "name": "installment_fee_label",
+      "value": "手数料"
+    },
+    {
+      "name": "installment_fee_mode_none",
+      "value": "無利息"
+    },
+    {
+      "name": "installment_fee_mode_per_period",
+      "value": "毎回固定"
+    },
+    {
+      "name": "installment_fee_mode_one_time",
+      "value": "一括"
+    },
+    {
+      "name": "installment_fee_mode_manual",
+      "value": "回ごとに手入力"
+    },
+    {
+      "name": "installment_fee_amount_label",
+      "value": "手数料金額"
+    },
+    {
+      "name": "installment_fee_error",
+      "value": "手数料の金額が無効です"
+    },
+    {
+      "name": "installment_preview_title",
+      "value": "返済計画プレビュー"
+    },
+    {
+      "name": "installment_preview_summary",
+      "value": "全 %1$d 回、毎回の元金 %2$s"
+    },
+    {
+      "name": "installment_preview_remainder",
+      "value": "最初の %1$d 回は元金 %2$s（端数込み）"
+    },
+    {
+      "name": "installment_view_periods",
+      "value": "全回数を表示"
+    },
+    {
+      "name": "installment_hide_periods",
+      "value": "回数を折りたたむ"
+    },
+    {
+      "name": "installment_period_due",
+      "value": "第 %1$d 回 · %2$s"
+    },
+    {
+      "name": "installment_save",
+      "value": "完了"
+    },
+    {
+      "name": "installment_toast_created",
+      "value": "分割払いプランを作成しました"
+    },
+    {
+      "name": "installment_error_invalid",
+      "value": "分割払いの設定が無効です"
+    },
+    {
+      "name": "installment_error_adjustment_invalid",
+      "value": "調整が返済済み元金と競合しています"
+    },
+    {
+      "name": "installment_error_allocation_invalid",
+      "value": "返済割当が無効です"
+    },
+    {
+      "name": "installment_error_plan_missing",
+      "value": "分割払いプランが見つかりません"
+    },
+    {
+      "name": "installment_error_plan_closed",
+      "value": "分割払いプランは終了しています"
+    },
+    {
+      "name": "installment_error_plan_changed",
+      "value": "プランが変更されました。再読み込みして再試行してください"
+    },
+    {
+      "name": "installment_error_plan_has_payments",
+      "value": "プランに返済の関連付けがあるため削除できません"
+    },
+    {
+      "name": "installment_error_period_missing",
+      "value": "回次が見つかりません"
+    },
+    {
+      "name": "installment_error_period_locked",
+      "value": "回次はロックされています"
+    },
+    {
+      "name": "installment_error_allocation_missing",
+      "value": "割当が見つかりません"
+    },
+    {
+      "name": "installment_error_repayment_invalid",
+      "value": "この返済は関連付けに使用できません"
+    },
+    {
+      "name": "installment_error_source_invalid",
+      "value": "この支出は分割払いに対応していません"
+    },
+    {
+      "name": "installment_error_principal_exceeds",
+      "value": "分割元金が元の支出額を超えています"
+    },
+    {
+      "name": "installment_error_account_invalid",
+      "value": "クレジットカード口座が無効です"
+    },
+    {
+      "name": "installment_error_source_account_mismatch",
+      "value": "支出とカード口座が一致しません"
+    },
+    {
+      "name": "installment_error_plan_locked",
+      "value": "プランの元取引はロックされています"
+    },
+    {
+      "name": "installment_error_plan_unavailable",
+      "value": "プランは利用できないか終了しています"
+    },
+    {
+      "name": "installment_error_period_mismatch",
+      "value": "回次がプランと一致しません"
+    },
+    {
+      "name": "installment_error_repayment_account_mismatch",
+      "value": "この返済はこのカードに入金されていません"
+    },
+    {
+      "name": "installment_error_period_exceeded",
+      "value": "割当がこの回次の残り元金を超えています"
+    },
+    {
+      "name": "installment_error_repayment_exceeded",
+      "value": "割当がこの返済の割当可能額を超えています"
+    },
+    {
+      "name": "installment_error_allocation_immutable",
+      "value": "割当は変更できません"
+    },
+    {
+      "name": "installment_error_source_locked",
+      "value": "この支出には有効な分割払いがあるため、削除や取り消しはできません"
+    },
+    {
+      "name": "installment_error_repayment_locked",
+      "value": "この返済は分割払いに関連付けられているため、削除や取り消しはできません"
+    },
+    {
+      "name": "installment_error_book_changed",
+      "value": "帳簿が切り替わりました。再読み込みして再試行してください"
+    },
+    {
+      "name": "installment_paid_label",
+      "value": "返済済み元金"
+    },
+    {
+      "name": "installment_remaining_label",
+      "value": "残り元金"
+    },
+    {
+      "name": "installment_fee_total_label",
+      "value": "計画手数料（プレビューのみ）"
+    },
+    {
+      "name": "installment_progress_fmt",
+      "value": "%1$d / %2$d 回"
+    },
+    {
+      "name": "installment_next_due_fmt",
+      "value": "次回返済日 %1$s"
+    },
+    {
+      "name": "installment_periods_title",
+      "value": "回次"
+    },
+    {
+      "name": "installment_period_principal_label",
+      "value": "元金"
+    },
+    {
+      "name": "installment_period_fee_label",
+      "value": "手数料"
+    },
+    {
+      "name": "installment_period_allocated_label",
+      "value": "返済済み"
+    },
+    {
+      "name": "installment_period_remaining_label",
+      "value": "残り"
+    },
+    {
+      "name": "installment_link_repayment",
+      "value": "返済を関連付ける"
+    },
+    {
+      "name": "installment_settle_early",
+      "value": "繰上げ完済"
+    },
+    {
+      "name": "installment_settle_remaining",
+      "value": "残り元金"
+    },
+    {
+      "name": "installment_settle_open_periods",
+      "value": "未返済の回次"
+    },
+    {
+      "name": "installment_settle_open_fee",
+      "value": "今後の計画手数料"
+    },
+    {
+      "name": "installment_settle_hint",
+      "value": "完済すると未割当の回次は削除され、返済履歴は保持されます"
+    },
+    {
+      "name": "installment_settle_confirm",
+      "value": "完済する"
+    },
+    {
+      "name": "installment_toast_settled",
+      "value": "繰上げ完済しました"
+    },
+    {
+      "name": "installment_allocations_title",
+      "value": "割当履歴"
+    },
+    {
+      "name": "installment_unbind",
+      "value": "関連を解除"
+    },
+    {
+      "name": "installment_unbind_message",
+      "value": "この回次と返済の関連付けを解除しますか？返済は保持され、プランの残り元金が戻ります"
+    },
+    {
+      "name": "installment_toast_unbound",
+      "value": "関連を解除しました"
+    },
+    {
+      "name": "installment_delete_plan",
+      "value": "プランを削除"
+    },
+    {
+      "name": "installment_delete_message",
+      "value": "削除すると返済計画は表示されなくなります。元の支出と返済記録は保持されます"
+    },
+    {
+      "name": "installment_toast_deleted",
+      "value": "分割払いプランを削除しました"
+    },
+    {
+      "name": "installment_open_source",
+      "value": "元の支出を表示"
+    },
+    {
+      "name": "installment_repayment_title",
+      "value": "返済を関連付ける"
+    },
+    {
+      "name": "installment_repayment_empty",
+      "value": "関連付けできる返済がありません"
+    },
+    {
+      "name": "installment_repayment_hint",
+      "value": "入金済みでこのカードに入金され、割当可能額が残っている返済から選択してください"
+    },
+    {
+      "name": "installment_repayment_actual",
+      "value": "入金額 %1$s"
+    },
+    {
+      "name": "installment_repayment_allocated",
+      "value": "割当済み %1$s"
+    },
+    {
+      "name": "installment_repayment_available",
+      "value": "割当可能 %1$s"
+    },
+    {
+      "name": "installment_link_amount_label",
+      "value": "今回の割当額"
+    },
+    {
+      "name": "installment_link_amount_error",
+      "value": "割当額は正の数で、割当可能額以内にしてください"
+    },
+    {
+      "name": "installment_link_cap_fmt",
+      "value": "今期は最大 %1$s まで"
+    },
+    {
+      "name": "installment_link_cap_error",
+      "value": "割当額は正の数で、今期の上限 %1$s 以内にしてください"
+    },
+    {
+      "name": "installment_link_confirm",
+      "value": "関連付ける"
+    },
+    {
+      "name": "installment_toast_linked",
+      "value": "返済を関連付けました"
+    },
+    {
+      "name": "installment_cancel",
+      "value": "キャンセル"
+    },
+    {
+      "name": "installment_entry_section",
+      "value": "分割払いプラン"
+    },
+    {
+      "name": "installment_entry_summary_fmt",
+      "value": "残り %1$s · %2$d/%3$d 回"
+    },
+    {
+      "name": "installment_switch_book_hint",
+      "value": "プランの所属する帳簿に切り替えて表示してください"
+    }
   ]
 }

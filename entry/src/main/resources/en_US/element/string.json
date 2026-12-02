@@ -1353,6 +1353,10 @@
       "value": "Refresh categories"
     },
     {
+      "name": "catmgmt_43",
+      "value": "This category is still referenced by expense line details. Edit the related entry to remove them first"
+    },
+    {
       "name": "curr_1",
       "value": "Choose flag"
     },
@@ -1701,6 +1705,34 @@
     {
       "name": "detail_44",
       "value": "Back to entry"
+    },
+    {
+      "name": "detail_45",
+      "value": "Transaction source"
+    },
+    {
+      "name": "detail_46",
+      "value": "Platform"
+    },
+    {
+      "name": "detail_47",
+      "value": "Original transaction ID"
+    },
+    {
+      "name": "detail_48",
+      "value": "Source file"
+    },
+    {
+      "name": "detail_49",
+      "value": "File row"
+    },
+    {
+      "name": "detail_50",
+      "value": "Copy"
+    },
+    {
+      "name": "detail_51",
+      "value": "Copied"
     },
     {
       "name": "map_1",
@@ -2139,6 +2171,50 @@
       "value": "Add original image"
     },
     {
+      "name": "attachment_add_pdf",
+      "value": "Add PDF"
+    },
+    {
+      "name": "attachment_pdf_format",
+      "value": "PDF files only"
+    },
+    {
+      "name": "attachment_pdf_save_failed",
+      "value": "Failed to read or save the PDF. Check the file and device storage"
+    },
+    {
+      "name": "attachment_pdf_open_failed",
+      "value": "Unable to open PDF"
+    },
+    {
+      "name": "attachment_pdf_partial",
+      "value": ". Added attachments are kept; please check and retry"
+    },
+    {
+      "name": "editor_pdf_size",
+      "value": "PDF must be 8 MB or smaller"
+    },
+    {
+      "name": "detail_switch_book",
+      "value": "Switch to this entry’s book"
+    },
+    {
+      "name": "detail_book_archived",
+      "value": "This book is archived. Restore it in Book Management to make changes."
+    },
+    {
+      "name": "attachment_pdf_title",
+      "value": "PDF receipt"
+    },
+    {
+      "name": "attachment_pdf_label",
+      "value": "PDF"
+    },
+    {
+      "name": "attachment_pdf_tile",
+      "value": "Added PDF attachment"
+    },
+    {
       "name": "editor_74",
       "value": "Tap to enter a note"
     },
@@ -2295,6 +2371,74 @@
       "value": "Close new entry"
     },
     {
+      "name": "editor_113",
+      "value": "Expected reimbursement"
+    },
+    {
+      "name": "editor_114",
+      "value": "Tracked by recoverable amount"
+    },
+    {
+      "name": "editor_115",
+      "value": "Expected reimbursement must be over 0 and within the original amount"
+    },
+    {
+      "name": "editor_116",
+      "value": "Refund or settlement records exist; the amount can't be changed"
+    },
+    {
+      "name": "editor_117",
+      "value": "Save rejected by data rules; the entry was not changed"
+    },
+    {
+      "name": "voucher_1",
+      "value": "Voucher"
+    },
+    {
+      "name": "voucher_2",
+      "value": "Voucher type"
+    },
+    {
+      "name": "voucher_3",
+      "value": "Voucher number"
+    },
+    {
+      "name": "voucher_4",
+      "value": "Unspecified"
+    },
+    {
+      "name": "voucher_5",
+      "value": "Receipt"
+    },
+    {
+      "name": "voucher_6",
+      "value": "Invoice"
+    },
+    {
+      "name": "voucher_7",
+      "value": "Other"
+    },
+    {
+      "name": "voucher_8",
+      "value": "Enter voucher number"
+    },
+    {
+      "name": "voucher_9",
+      "value": "Remove voucher type"
+    },
+    {
+      "name": "voucher_10",
+      "value": "Keep the entered voucher number?"
+    },
+    {
+      "name": "voucher_11",
+      "value": "Keep number"
+    },
+    {
+      "name": "voucher_12",
+      "value": "Remove"
+    },
+    {
       "name": "recovery_1",
       "value": "(Archived)"
     },
@@ -2393,6 +2537,34 @@
     {
       "name": "recovery_25",
       "value": "Reimbursement received"
+    },
+    {
+      "name": "recovery_26",
+      "value": "Expected"
+    },
+    {
+      "name": "recovery_27",
+      "value": "Reimbursed"
+    },
+    {
+      "name": "recovery_28",
+      "value": "Refunded"
+    },
+    {
+      "name": "recovery_29",
+      "value": "Pending reimbursement"
+    },
+    {
+      "name": "recovery_30",
+      "value": "Recoverable"
+    },
+    {
+      "name": "recovery_31",
+      "value": "Reimbursements & refunds"
+    },
+    {
+      "name": "recovery_32",
+      "value": "Received reimbursement exceeds the expected amount"
     },
     {
       "name": "cloud_1",
@@ -3715,6 +3887,18 @@
       "value": "Settled"
     },
     {
+      "name": "prepaid_open_empty",
+      "value": "No prepaid projects to redeem"
+    },
+    {
+      "name": "prepaid_closed_empty",
+      "value": "No settled prepaid projects"
+    },
+    {
+      "name": "prepaid_all_empty",
+      "value": "No prepaid projects"
+    },
+    {
       "name": "prepaid_90",
       "value": "None"
     },
@@ -3916,7 +4100,7 @@
     },
     {
       "name": "stat_15",
-      "value": "Income is above and expenses below; the chart shows positive amounts only, and the expense total is net of reimbursements and refunds."
+      "value": "Income is above and expenses below. The chart shows positive amounts only. Shared expenses count your portion, and the total is net of reimbursements and refunds."
     },
     {
       "name": "stat_16",
@@ -4981,6 +5165,10 @@
     {
       "name": "recoverym_7",
       "value": "Enter a valid positive amount, receiving date and time"
+    },
+    {
+      "name": "recovery_allocation_conflict",
+      "value": "The refund categories and member amounts do not match. Adjust the allocations and try again."
     },
     {
       "name": "recoverym_8",
@@ -6283,6 +6471,34 @@
       "value": "Entry ID"
     },
     {
+      "name": "exportcol_sourcePlatform",
+      "value": "Source platform"
+    },
+    {
+      "name": "exportcol_sourceId",
+      "value": "Original transaction ID"
+    },
+    {
+      "name": "exportcol_expectedReimbursement",
+      "value": "Expected reimbursement"
+    },
+    {
+      "name": "exportcol_pendingReimbursement",
+      "value": "Pending reimbursement"
+    },
+    {
+      "name": "exportcol_voucherType",
+      "value": "Voucher type"
+    },
+    {
+      "name": "exportcol_voucherNumber",
+      "value": "Voucher number"
+    },
+    {
+      "name": "exportcol_pdfCount",
+      "value": "PDF attachments"
+    },
+    {
       "name": "webdav_files_found",
       "value": "Connected. Found %1$d backups"
     },
@@ -6478,6 +6694,102 @@
     { "name": "acctdetail_35", "value": "Oct" },
     { "name": "acctdetail_36", "value": "Nov" },
     { "name": "acctdetail_37", "value": "Dec" },
+    {
+      "name": "acctdetail_38",
+      "value": "Single reconciliation"
+    },
+    {
+      "name": "acctdetail_39",
+      "value": "Reconcile status"
+    },
+    {
+      "name": "acctdetail_40",
+      "value": "All"
+    },
+    {
+      "name": "acctdetail_41",
+      "value": "Unreconciled"
+    },
+    {
+      "name": "acctdetail_42",
+      "value": "Reconciled"
+    },
+    {
+      "name": "acctdetail_43",
+      "value": "Needs recheck"
+    },
+    {
+      "name": "acctdetail_44",
+      "value": "Filter date"
+    },
+    {
+      "name": "acctdetail_45",
+      "value": "Transaction date"
+    },
+    {
+      "name": "acctdetail_46",
+      "value": "Bank posted date"
+    },
+    {
+      "name": "acctdetail_47",
+      "value": "Account"
+    },
+    {
+      "name": "acctdetail_48",
+      "value": "Book"
+    },
+    {
+      "name": "acctdetail_49",
+      "value": "Original amount"
+    },
+    {
+      "name": "acctdetail_50",
+      "value": "Transaction day"
+    },
+    {
+      "name": "acctdetail_51",
+      "value": "Current status"
+    },
+    {
+      "name": "acctdetail_52",
+      "value": "Mark reconciled"
+    },
+    {
+      "name": "acctdetail_53",
+      "value": "Undo reconciliation"
+    },
+    {
+      "name": "acctdetail_54",
+      "value": "Choose date"
+    },
+    {
+      "name": "acctdetail_55",
+      "value": "Clear"
+    },
+    {
+      "name": "acctdetail_56",
+      "value": "The posted date is earlier than the transaction date. Please verify."
+    },
+    {
+      "name": "acctdetail_57",
+      "value": "The posted date is in the future. Mark it reconciled after the bank posts it."
+    },
+    {
+      "name": "acctdetail_58",
+      "value": "This entry was just modified. Close and try again."
+    },
+    {
+      "name": "acctdetail_59",
+      "value": "The entry source has changed. Refresh and try again."
+    },
+    {
+      "name": "acctdetail_60",
+      "value": "Action failed. Please try again."
+    },
+    {
+      "name": "acctdetail_61",
+      "value": "Reconcile"
+    },
     { "name": "settings_section_period", "value": "Period" },
     { "name": "settings_week_start", "value": "Week start day" },
     { "name": "settings_week_monday", "value": "Monday" },
@@ -6501,6 +6813,1154 @@
     { "name": "export_clear_all", "value": "Clear all" },
     { "name": "export_invert_selection", "value": "Invert" },
     { "name": "export_accounts_count", "value": "%1$d accounts selected" },
-    { "name": "editor_currency_rate", "value": "Rate %1$s" }
+    { "name": "editor_currency_rate", "value": "Rate %1$s" },
+    {
+      "name": "split_title",
+      "value": "Split categories"
+    },
+    {
+      "name": "split_paid_label",
+      "value": "Expense paid"
+    },
+    {
+      "name": "split_add_line",
+      "value": "Add a line"
+    },
+    {
+      "name": "split_allocated_label",
+      "value": "Allocated"
+    },
+    {
+      "name": "split_unallocated_label",
+      "value": "Unallocated"
+    },
+    {
+      "name": "split_over_label",
+      "value": "Over by"
+    },
+    {
+      "name": "split_done",
+      "value": "Done"
+    },
+    {
+      "name": "split_remove_line",
+      "value": "Remove"
+    },
+    {
+      "name": "split_fill_remaining",
+      "value": "Fill remaining"
+    },
+    {
+      "name": "split_line_note_label",
+      "value": "Note (optional)"
+    },
+    {
+      "name": "split_needs_reallocation",
+      "value": "Amount changed, reallocate the lines"
+    },
+    {
+      "name": "split_summary_et_al",
+      "value": "etc."
+    },
+    {
+      "name": "split_detail_title",
+      "value": "Category lines"
+    },
+    {
+      "name": "split_line_refunded",
+      "value": "Refunded"
+    },
+    {
+      "name": "split_line_net",
+      "value": "Net"
+    },
+    {
+      "name": "refund_line_sources",
+      "value": "Which categories the refund returns"
+    },
+    {
+      "name": "recovery_line_remaining",
+      "value": "%1$s refundable left in this category"
+    },
+    {
+      "name": "split_err_sum",
+      "value": "Category lines must sum to the paid amount"
+    },
+    {
+      "name": "split_err_exceeds",
+      "value": "Category lines cannot exceed the paid amount"
+    },
+    {
+      "name": "split_err_recovery_conflict",
+      "value": "Recoveries exist; category lines are locked"
+    },
+    {
+      "name": "split_err_category_deleted",
+      "value": "Category deleted"
+    },
+    {
+      "name": "split_err_category_mismatch",
+      "value": "The main category must be one of the lines"
+    },
+    {
+      "name": "split_err_invalid",
+      "value": "Invalid category lines"
+    },
+    {
+      "name": "split_err_allocation_incomplete",
+      "value": "Recovery allocations must match the recovery amount"
+    },
+    {
+      "name": "split_err_allocation_exceeds",
+      "value": "Allocation exceeds the refundable amount"
+    },
+    {
+      "name": "split_err_recovery_pending",
+      "value": "Adjust the recovery allocations first"
+    },
+    {
+      "name": "share_err_sum",
+      "value": "Shared amounts must add up to the amount paid"
+    },
+    {
+      "name": "share_err_self_missing",
+      "value": "You must be included in the split"
+    },
+    {
+      "name": "share_err_exceeds",
+      "value": "Shared amounts cannot exceed the amount paid"
+    },
+    {
+      "name": "share_err_member_locked",
+      "value": "This split has settlements or refunds and cannot be changed"
+    },
+    {
+      "name": "share_err_recovery_conflict",
+      "value": "This expense has a refund recorded; the split cannot be changed"
+    },
+    {
+      "name": "share_err_settlement_exceeds",
+      "value": "The amount received cannot exceed what this member still owes"
+    },
+    {
+      "name": "share_err_return_exceeds",
+      "value": "The return cannot exceed what this member has paid you"
+    },
+    {
+      "name": "share_err_currency",
+      "value": "The account currency must match the transaction currency"
+    },
+    {
+      "name": "share_err_immutable",
+      "value": "Amounts cannot be edited; undo the record and enter it again"
+    },
+    {
+      "name": "share_err_incomplete",
+      "value": "Allocated amounts must match their total"
+    },
+    {
+      "name": "share_err_allocation_exceeds",
+      "value": "The allocated amount exceeds the available limit"
+    },
+    {
+      "name": "share_err_expense_settled",
+      "value": "This expense has share settlements and cannot be deleted"
+    },
+    {
+      "name": "share_err_invalid",
+      "value": "Invalid split information"
+    },
+    {
+      "name": "share_err_need_two",
+      "value": "Add yourself and at least one other member"
+    },
+    {
+      "name": "share_err_member_name",
+      "value": "Member name can't be empty, too long, or duplicated"
+    },
+    {
+      "name": "share_err_member_amount",
+      "value": "Member %1$d's amount must be greater than 0"
+    },
+    {
+      "name": "share_err_changed",
+      "value": "The record has changed, refresh and try again"
+    },
+    {
+      "name": "share_err_account",
+      "value": "Account unavailable or deleted"
+    },
+    {
+      "name": "share_title",
+      "value": "Split with others"
+    },
+    {
+      "name": "share_self_name",
+      "value": "Me"
+    },
+    {
+      "name": "share_mode_even",
+      "value": "Even split"
+    },
+    {
+      "name": "share_mode_custom",
+      "value": "Custom"
+    },
+    {
+      "name": "share_add_member",
+      "value": "Add member"
+    },
+    {
+      "name": "share_member_name_placeholder",
+      "value": "Member name"
+    },
+    {
+      "name": "share_add_entry",
+      "value": "Add members to split"
+    },
+    {
+      "name": "share_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "share_card_summary_prefix",
+      "value": "Split among "
+    },
+    {
+      "name": "share_card_summary_suffix",
+      "value": " people"
+    },
+    {
+      "name": "share_member_share_label",
+      "value": "Share"
+    },
+    {
+      "name": "share_member_pending_label",
+      "value": "Pending"
+    },
+    {
+      "name": "share_member_overpaid_label",
+      "value": "Overpaid"
+    },
+    {
+      "name": "share_member_settled_label",
+      "value": "Settled"
+    },
+    {
+      "name": "share_member_refunded_label",
+      "value": "Refunded"
+    },
+    {
+      "name": "share_settle_received",
+      "value": "Payment received"
+    },
+    {
+      "name": "share_settle_returned",
+      "value": "Return overpayment"
+    },
+    {
+      "name": "share_settle_button",
+      "value": "Record payment"
+    },
+    {
+      "name": "share_settle_max_hint",
+      "value": "Up to"
+    },
+    {
+      "name": "share_settlements_title",
+      "value": "Settlement history"
+    },
+    {
+      "name": "share_settlement_undo",
+      "value": "Undo settlement"
+    },
+    {
+      "name": "share_settlement_undo_confirm",
+      "value": "Pending and received amounts for this member will be restored. Undo this settlement?"
+    },
+    {
+      "name": "share_refund_members_title",
+      "value": "Refund by member"
+    },
+    {
+      "name": "share_refund_member_remaining",
+      "value": "Refundable for this member: %1$s"
+    },
+    {
+      "name": "share_manage_history",
+      "value": "History"
+    },
+    {
+      "name": "share_manage_progress",
+      "value": "Settled %1$d/%2$d"
+    },
+    {
+      "name": "share_manage_pending_empty",
+      "value": "No pending shares"
+    },
+    {
+      "name": "share_manage_settled_empty",
+      "value": "No settled shares"
+    },
+    {
+      "name": "share_manage_history_empty",
+      "value": "No settlement history"
+    },
+    {
+      "name": "share_manage_empty_hint",
+      "value": "Use \"Split with others\" on an expense to get started"
+    },
+    {
+      "name": "share_manage_load_error",
+      "value": "Failed to load shares"
+    },
+    {
+      "name": "recurring_title",
+      "value": "Recurring entries"
+    },
+    {
+      "name": "recurring_menu_set",
+      "value": "Set as recurring"
+    },
+    {
+      "name": "recurring_source_text",
+      "value": "From recurring “%1$s” · due %2$s"
+    },
+    {
+      "name": "recurring_create_title",
+      "value": "Set as recurring"
+    },
+    {
+      "name": "recurring_edit_title",
+      "value": "Edit recurring"
+    },
+    {
+      "name": "recurring_loading",
+      "value": "Loading…"
+    },
+    {
+      "name": "recurring_load_failed",
+      "value": "Failed to load recurring rules"
+    },
+    {
+      "name": "recurring_manage_load_error",
+      "value": "Failed to load recurring data"
+    },
+    {
+      "name": "recurring_name_label",
+      "value": "Rule name"
+    },
+    {
+      "name": "recurring_name_placeholder",
+      "value": "e.g. Monthly rent"
+    },
+    {
+      "name": "recurring_error_name_required",
+      "value": "Enter a rule name"
+    },
+    {
+      "name": "recurring_freq_label",
+      "value": "Frequency"
+    },
+    {
+      "name": "recurring_option_weekly",
+      "value": "Weekly"
+    },
+    {
+      "name": "recurring_option_monthly",
+      "value": "Monthly"
+    },
+    {
+      "name": "recurring_option_yearly",
+      "value": "Yearly"
+    },
+    {
+      "name": "recurring_freq_weekly",
+      "value": "Weekly"
+    },
+    {
+      "name": "recurring_freq_monthly",
+      "value": "Monthly on the %1$s"
+    },
+    {
+      "name": "recurring_freq_yearly",
+      "value": "Yearly on %1$s/%2$s"
+    },
+    {
+      "name": "recurring_first_date_label",
+      "value": "First occurrence date"
+    },
+    {
+      "name": "recurring_first_posted",
+      "value": "Use this entry as the first occurrence"
+    },
+    {
+      "name": "recurring_first_posted_hint",
+      "value": "This entry becomes the first occurrence; the schedule continues from the next one"
+    },
+    {
+      "name": "recurring_preview_label",
+      "value": "Upcoming occurrences"
+    },
+    {
+      "name": "recurring_preview_empty",
+      "value": "Set the frequency and first date first"
+    },
+    {
+      "name": "recurring_mode_label",
+      "value": "How to record"
+    },
+    {
+      "name": "recurring_mode_confirm",
+      "value": "Ask me when due"
+    },
+    {
+      "name": "recurring_mode_auto",
+      "value": "Post automatically when due"
+    },
+    {
+      "name": "recurring_mode_auto_hint",
+      "value": "Due occurrences are posted when you open the app"
+    },
+    {
+      "name": "recurring_end_label",
+      "value": "Ends"
+    },
+    {
+      "name": "recurring_end_never",
+      "value": "Never ends"
+    },
+    {
+      "name": "recurring_end_until_date",
+      "value": "On a date"
+    },
+    {
+      "name": "recurring_end_count",
+      "value": "After a number of times"
+    },
+    {
+      "name": "recurring_end_date_label",
+      "value": "End date"
+    },
+    {
+      "name": "recurring_end_count_label",
+      "value": "Count"
+    },
+    {
+      "name": "recurring_error_end_count",
+      "value": "Count must be a whole number from 1 to 1000"
+    },
+    {
+      "name": "recurring_error_end_before_anchor",
+      "value": "End date must be on or after the first date"
+    },
+    {
+      "name": "recurring_adjust_occurrence",
+      "value": "Adjust this occurrence"
+    },
+    {
+      "name": "recurring_adjust_date",
+      "value": "Entry date"
+    },
+    {
+      "name": "recurring_adjust_template_account",
+      "value": "Use rule account"
+    },
+    {
+      "name": "recurring_adjust_save",
+      "value": "Save this occurrence"
+    },
+    {
+      "name": "recurring_error_occurrence_changed",
+      "value": "This occurrence changed. Close and refresh."
+    },
+    {
+      "name": "installment_settle_existing_hint",
+      "value": "Choose a posted credit card repayment that covers the remaining principal. Any recorded fees stay on the original repayment."
+    },
+    {
+      "name": "installment_settle_no_repayment",
+      "value": "No eligible repayment. Record a credit card repayment first, then return to link it."
+    },
+    {
+      "name": "recurring_save",
+      "value": "Save rule"
+    },
+    {
+      "name": "recurring_toast_saved",
+      "value": "Recurring rule saved"
+    },
+    {
+      "name": "recurring_toast_confirmed",
+      "value": "Entry recorded"
+    },
+    {
+      "name": "recurring_toast_skipped",
+      "value": "Occurrence skipped"
+    },
+    {
+      "name": "recurring_template_title",
+      "value": "Entry template"
+    },
+    {
+      "name": "recurring_template_amount",
+      "value": "Amount"
+    },
+    {
+      "name": "recurring_template_account",
+      "value": "Account"
+    },
+    {
+      "name": "recurring_kind_label",
+      "value": "Type"
+    },
+    {
+      "name": "recurring_kind_expense",
+      "value": "Expense"
+    },
+    {
+      "name": "recurring_kind_income",
+      "value": "Income"
+    },
+    {
+      "name": "recurring_kind_transfer",
+      "value": "Transfer"
+    },
+    {
+      "name": "recurring_create_scope_hint",
+      "value": "Category, tags, note and images are not copied; generated entries follow this template"
+    },
+    {
+      "name": "recurring_edit_plan_hint",
+      "value": "Changing frequency or dates only affects future occurrences"
+    },
+    {
+      "name": "recurring_status_label",
+      "value": "Status"
+    },
+    {
+      "name": "recurring_status_active",
+      "value": "Active"
+    },
+    {
+      "name": "recurring_status_paused",
+      "value": "Paused"
+    },
+    {
+      "name": "recurring_status_ended",
+      "value": "Ended"
+    },
+    {
+      "name": "recurring_lifecycle_title",
+      "value": "Lifecycle"
+    },
+    {
+      "name": "recurring_action_pause",
+      "value": "Pause"
+    },
+    {
+      "name": "recurring_action_resume",
+      "value": "Resume"
+    },
+    {
+      "name": "recurring_action_end",
+      "value": "End"
+    },
+    {
+      "name": "recurring_action_delete",
+      "value": "Delete"
+    },
+    {
+      "name": "recurring_delete_title",
+      "value": "Delete recurring rule"
+    },
+    {
+      "name": "recurring_delete_message",
+      "value": "Recorded entries are kept; unprocessed occurrences will be removed"
+    },
+    {
+      "name": "recurring_section_pending",
+      "value": "To confirm"
+    },
+    {
+      "name": "recurring_section_active",
+      "value": "Active"
+    },
+    {
+      "name": "recurring_section_paused",
+      "value": "Paused"
+    },
+    {
+      "name": "recurring_section_ended",
+      "value": "Ended"
+    },
+    {
+      "name": "recurring_pending_confirm",
+      "value": "Record"
+    },
+    {
+      "name": "recurring_pending_skip",
+      "value": "Skip"
+    },
+    {
+      "name": "recurring_next_prefix",
+      "value": "Next: %1$s"
+    },
+    {
+      "name": "recurring_posted_until",
+      "value": "Recorded through %1$s"
+    },
+    {
+      "name": "recurring_pending_count",
+      "value": "%1$d to confirm"
+    },
+    {
+      "name": "recurring_failed_count",
+      "value": "%1$d failed"
+    },
+    {
+      "name": "recurring_posted_count",
+      "value": "%1$d recorded"
+    },
+    {
+      "name": "recurring_empty",
+      "value": "No recurring entries yet"
+    },
+    {
+      "name": "recurring_empty_hint",
+      "value": "Open an entry and choose “Set as recurring” to start"
+    },
+    {
+      "name": "recurring_error_rate_required",
+      "value": "Missing exchange rate for auto-post"
+    },
+    {
+      "name": "recurring_error_account_currency",
+      "value": "Account currency differs from the template"
+    },
+    {
+      "name": "recurring_error_counter_currency",
+      "value": "Counter account currency differs from the template"
+    },
+    {
+      "name": "recurring_error_category_required",
+      "value": "Template category is no longer available"
+    },
+    {
+      "name": "recurring_error_transfer_accounts",
+      "value": "Transfer accounts differ from the template"
+    },
+    {
+      "name": "recurring_error_account_unavailable",
+      "value": "Account is no longer available"
+    },
+    {
+      "name": "recurring_error_tag_unavailable",
+      "value": "Tag is no longer available"
+    },
+    {
+      "name": "recurring_error_processed",
+      "value": "This occurrence is already processed"
+    },
+    {
+      "name": "recurring_error_not_skipped",
+      "value": "This occurrence cannot be skipped right now"
+    },
+    {
+      "name": "recurring_error_occurrence_missing",
+      "value": "Occurrence not found"
+    },
+    {
+      "name": "recurring_error_rule_missing",
+      "value": "Recurring rule not found"
+    },
+    {
+      "name": "recurring_error_rule_deleted",
+      "value": "Recurring rule was deleted"
+    },
+    {
+      "name": "recurring_error_book_mismatch",
+      "value": "Rule does not belong to the current book"
+    },
+    {
+      "name": "recurring_error_name_too_long",
+      "value": "Rule name cannot exceed 40 characters"
+    },
+    {
+      "name": "recurring_error_kind_invalid",
+      "value": "Invalid entry type, please reselect the template"
+    },
+    {
+      "name": "recurring_error_freq_invalid",
+      "value": "Please select a repeat frequency"
+    },
+    {
+      "name": "recurring_error_balance_invalid",
+      "value": "Invalid balance mode, please reselect the template"
+    },
+    {
+      "name": "recurring_error_currency_required",
+      "value": "Missing currency, please reselect the template"
+    },
+    {
+      "name": "recurring_error_amount_invalid",
+      "value": "Invalid amount, please reselect the template"
+    },
+    {
+      "name": "recurring_error_book_amount_invalid",
+      "value": "Invalid book amount, please reselect the template"
+    },
+    {
+      "name": "recurring_error_anchor_invalid",
+      "value": "Please select a valid first occurrence date"
+    },
+    {
+      "name": "recurring_error_timezone_required",
+      "value": "Missing time zone, please reselect the template"
+    },
+    {
+      "name": "recurring_error_end_date_invalid",
+      "value": "Please select a valid end date"
+    },
+    {
+      "name": "recurring_error_end_date_unexpected",
+      "value": "Invalid end date configuration"
+    },
+    {
+      "name": "recurring_error_counter_unexpected",
+      "value": "Invalid counter account configuration"
+    },
+    {
+      "name": "recurring_error_note_too_long",
+      "value": "Note cannot exceed 500 characters"
+    },
+    {
+      "name": "recurring_error_tag_invalid",
+      "value": "Invalid tag, please reselect"
+    },
+    {
+      "name": "recurring_error_invalid",
+      "value": "Invalid rule configuration"
+    },
+    {
+      "name": "recurring_error_book_changed",
+      "value": "The book has changed, refresh and try again"
+    },
+    {
+      "name": "recurring_error_save_failed",
+      "value": "Save failed, please try again later"
+    },
+    {
+      "name": "installment_title",
+      "value": "Installment plans"
+    },
+    {
+      "name": "installment_create_title",
+      "value": "Add installment"
+    },
+    {
+      "name": "installment_loading",
+      "value": "Loading…"
+    },
+    {
+      "name": "installment_load_error",
+      "value": "Failed to load installment plans"
+    },
+    {
+      "name": "installment_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "installment_empty",
+      "value": "No installment plans yet"
+    },
+    {
+      "name": "installment_empty_hint",
+      "value": "Add one from a credit card expense's detail page"
+    },
+    {
+      "name": "installment_section_active",
+      "value": "Repaying"
+    },
+    {
+      "name": "installment_section_settled",
+      "value": "Repaid"
+    },
+    {
+      "name": "installment_section_closed",
+      "value": "Settled"
+    },
+    {
+      "name": "installment_menu_add",
+      "value": "Add installment"
+    },
+    {
+      "name": "installment_create_scope_hint",
+      "value": "An installment plan only schedules repayments; the expense and card balance stay unchanged"
+    },
+    {
+      "name": "installment_source_label",
+      "value": "Original expense"
+    },
+    {
+      "name": "installment_account_label",
+      "value": "Credit card"
+    },
+    {
+      "name": "installment_principal_label",
+      "value": "Installment principal"
+    },
+    {
+      "name": "installment_principal_hint",
+      "value": "Cannot exceed the original expense"
+    },
+    {
+      "name": "installment_principal_error",
+      "value": "Principal must be positive and no more than the original expense"
+    },
+    {
+      "name": "installment_periods_label",
+      "value": "Number of periods"
+    },
+    {
+      "name": "installment_periods_unit",
+      "value": "periods"
+    },
+    {
+      "name": "installment_periods_error",
+      "value": "Periods must be between 1 and 120"
+    },
+    {
+      "name": "installment_first_due_label",
+      "value": "First due date"
+    },
+    {
+      "name": "installment_fee_label",
+      "value": "Fee"
+    },
+    {
+      "name": "installment_fee_mode_none",
+      "value": "Interest-free"
+    },
+    {
+      "name": "installment_fee_mode_per_period",
+      "value": "Fixed per period"
+    },
+    {
+      "name": "installment_fee_mode_one_time",
+      "value": "One-time"
+    },
+    {
+      "name": "installment_fee_mode_manual",
+      "value": "Manual per period"
+    },
+    {
+      "name": "installment_fee_amount_label",
+      "value": "Fee amount"
+    },
+    {
+      "name": "installment_fee_error",
+      "value": "Invalid fee amount"
+    },
+    {
+      "name": "installment_preview_title",
+      "value": "Repayment preview"
+    },
+    {
+      "name": "installment_preview_summary",
+      "value": "%1$d periods, %2$s principal each"
+    },
+    {
+      "name": "installment_preview_remainder",
+      "value": "First %1$d periods: %2$s principal each (includes rounding)"
+    },
+    {
+      "name": "installment_view_periods",
+      "value": "View all periods"
+    },
+    {
+      "name": "installment_hide_periods",
+      "value": "Hide periods"
+    },
+    {
+      "name": "installment_period_due",
+      "value": "Period %1$d · %2$s"
+    },
+    {
+      "name": "installment_save",
+      "value": "Done"
+    },
+    {
+      "name": "installment_toast_created",
+      "value": "Installment plan created"
+    },
+    {
+      "name": "installment_error_invalid",
+      "value": "Invalid installment setup"
+    },
+    {
+      "name": "installment_error_adjustment_invalid",
+      "value": "The adjustment conflicts with repaid principal"
+    },
+    {
+      "name": "installment_error_allocation_invalid",
+      "value": "Invalid repayment allocation"
+    },
+    {
+      "name": "installment_error_plan_missing",
+      "value": "Installment plan not found"
+    },
+    {
+      "name": "installment_error_plan_closed",
+      "value": "Installment plan closed"
+    },
+    {
+      "name": "installment_error_plan_changed",
+      "value": "Plan changed, refresh and try again"
+    },
+    {
+      "name": "installment_error_plan_has_payments",
+      "value": "Plan has linked repayments and cannot be deleted"
+    },
+    {
+      "name": "installment_error_period_missing",
+      "value": "Period not found"
+    },
+    {
+      "name": "installment_error_period_locked",
+      "value": "Period is locked"
+    },
+    {
+      "name": "installment_error_allocation_missing",
+      "value": "Allocation not found"
+    },
+    {
+      "name": "installment_error_repayment_invalid",
+      "value": "This repayment cannot be linked"
+    },
+    {
+      "name": "installment_error_source_invalid",
+      "value": "This expense does not support installments"
+    },
+    {
+      "name": "installment_error_principal_exceeds",
+      "value": "Principal exceeds the original expense"
+    },
+    {
+      "name": "installment_error_account_invalid",
+      "value": "Invalid credit card account"
+    },
+    {
+      "name": "installment_error_source_account_mismatch",
+      "value": "Expense and card account mismatch"
+    },
+    {
+      "name": "installment_error_plan_locked",
+      "value": "Plan source is locked"
+    },
+    {
+      "name": "installment_error_plan_unavailable",
+      "value": "Plan unavailable or closed"
+    },
+    {
+      "name": "installment_error_period_mismatch",
+      "value": "Period does not match the plan"
+    },
+    {
+      "name": "installment_error_repayment_account_mismatch",
+      "value": "This repayment was not transferred into this card"
+    },
+    {
+      "name": "installment_error_period_exceeded",
+      "value": "Allocation exceeds the period's remaining principal"
+    },
+    {
+      "name": "installment_error_repayment_exceeded",
+      "value": "Allocation exceeds the repayment's available amount"
+    },
+    {
+      "name": "installment_error_allocation_immutable",
+      "value": "Allocations cannot be modified"
+    },
+    {
+      "name": "installment_error_source_locked",
+      "value": "This expense has an active installment and cannot be deleted or reverted"
+    },
+    {
+      "name": "installment_error_repayment_locked",
+      "value": "This repayment is linked to an installment and cannot be deleted or reverted"
+    },
+    {
+      "name": "installment_error_book_changed",
+      "value": "The book has changed, refresh and try again"
+    },
+    {
+      "name": "installment_paid_label",
+      "value": "Principal repaid"
+    },
+    {
+      "name": "installment_remaining_label",
+      "value": "Remaining principal"
+    },
+    {
+      "name": "installment_fee_total_label",
+      "value": "Planned fees (preview only)"
+    },
+    {
+      "name": "installment_progress_fmt",
+      "value": "%1$d / %2$d periods"
+    },
+    {
+      "name": "installment_next_due_fmt",
+      "value": "Next due date %1$s"
+    },
+    {
+      "name": "installment_periods_title",
+      "value": "Periods"
+    },
+    {
+      "name": "installment_period_principal_label",
+      "value": "Principal"
+    },
+    {
+      "name": "installment_period_fee_label",
+      "value": "Fee"
+    },
+    {
+      "name": "installment_period_allocated_label",
+      "value": "Repaid"
+    },
+    {
+      "name": "installment_period_remaining_label",
+      "value": "Remaining"
+    },
+    {
+      "name": "installment_link_repayment",
+      "value": "Link repayment"
+    },
+    {
+      "name": "installment_settle_early",
+      "value": "Settle early"
+    },
+    {
+      "name": "installment_settle_remaining",
+      "value": "Remaining principal"
+    },
+    {
+      "name": "installment_settle_open_periods",
+      "value": "Open periods"
+    },
+    {
+      "name": "installment_settle_open_fee",
+      "value": "Upcoming planned fees"
+    },
+    {
+      "name": "installment_settle_hint",
+      "value": "Settling removes unallocated periods; payments and records are kept"
+    },
+    {
+      "name": "installment_settle_confirm",
+      "value": "Confirm settlement"
+    },
+    {
+      "name": "installment_toast_settled",
+      "value": "Settled early"
+    },
+    {
+      "name": "installment_allocations_title",
+      "value": "Allocation history"
+    },
+    {
+      "name": "installment_unbind",
+      "value": "Unlink"
+    },
+    {
+      "name": "installment_unbind_message",
+      "value": "Unlink this period from the repayment? The repayment stays and the plan's remaining principal is restored"
+    },
+    {
+      "name": "installment_toast_unbound",
+      "value": "Unlinked"
+    },
+    {
+      "name": "installment_delete_plan",
+      "value": "Delete plan"
+    },
+    {
+      "name": "installment_delete_message",
+      "value": "The repayment schedule will no longer appear; the expense and repayments stay"
+    },
+    {
+      "name": "installment_toast_deleted",
+      "value": "Installment plan deleted"
+    },
+    {
+      "name": "installment_open_source",
+      "value": "View expense"
+    },
+    {
+      "name": "installment_repayment_title",
+      "value": "Link repayment"
+    },
+    {
+      "name": "installment_repayment_empty",
+      "value": "No repayments available to link"
+    },
+    {
+      "name": "installment_repayment_hint",
+      "value": "Choose a posted repayment transferred into this card with amount still available"
+    },
+    {
+      "name": "installment_repayment_actual",
+      "value": "Paid in %1$s"
+    },
+    {
+      "name": "installment_repayment_allocated",
+      "value": "Allocated %1$s"
+    },
+    {
+      "name": "installment_repayment_available",
+      "value": "Available %1$s"
+    },
+    {
+      "name": "installment_link_amount_label",
+      "value": "Amount to allocate"
+    },
+    {
+      "name": "installment_link_amount_error",
+      "value": "Amount must be positive and no more than available"
+    },
+    {
+      "name": "installment_link_cap_fmt",
+      "value": "Up to %1$s for this period"
+    },
+    {
+      "name": "installment_link_cap_error",
+      "value": "Amount must be positive and no more than this period's limit of %1$s"
+    },
+    {
+      "name": "installment_link_confirm",
+      "value": "Link"
+    },
+    {
+      "name": "installment_toast_linked",
+      "value": "Repayment linked"
+    },
+    {
+      "name": "installment_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "installment_entry_section",
+      "value": "Installment plan"
+    },
+    {
+      "name": "installment_entry_summary_fmt",
+      "value": "%1$s remaining · %2$d/%3$d periods"
+    },
+    {
+      "name": "installment_switch_book_hint",
+      "value": "Switch to the plan's book to view it"
+    }
   ]
 }

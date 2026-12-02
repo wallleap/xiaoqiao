@@ -29,7 +29,7 @@ import { AccountDetailPage } from '../components/AccountDetailPage';
 import { AccountAdjustmentHistoryPage } from '../components/AccountAdjustmentHistoryPage';
 import { AccountStatementItem } from '../domain/model/AccountStatement';
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
-import { LocalBackupPage } from '../components/LocalBackupPage';
+import { LocalBackupPage, MyOperationCounts } from '../components/LocalBackupPage';
 import { BackupRestorePage } from '../components/BackupRestorePage';
 import { HuaweiCloudPage } from '../components/HuaweiCloudPage';
 import { SettingsPage } from '../components/SettingsPage';
@@ -38,6 +38,12 @@ import { BudgetPage } from '../components/BudgetPage';
 import { CategoryManagementPage } from '../components/CategoryManagementPage';
 import { StatisticsPage } from '../components/StatisticsPage';
 import { TagManagementPage } from '../components/TagManagementPage';
+import { ShareManagePage } from '../components/ShareManagePage';
+import { RecurrenceManagePage } from '../components/RecurrenceManagePage';
+import { RecurrenceEditPage } from '../components/RecurrenceEditPage';
+import { InstallmentManagePage } from '../components/InstallmentManagePage';
+import { InstallmentDetailPage } from '../components/InstallmentDetailPage';
+import { InstallmentEditPage } from '../components/InstallmentEditPage';
 import { LedgerImportPage } from '../components/LedgerImportPage';
 import { LedgerExportPage } from '../components/LedgerExportPage';
 import { MoneyAmountField } from '../components/MoneyAmountField';
@@ -140,6 +146,23 @@ struct Index {
   @State private showCategories: boolean = false;
   private categoryBackHandler: () => boolean = () => false;
   @State private showTags: boolean = false;
+  @State private showShareManage: boolean = false;
+  @State private showRecurrenceManage: boolean = false;
+  @State private showRecurrenceEdit: boolean = false;
+  @State private recurrenceEditMode: string = 'create';
+  @State private recurrenceEditRuleId: string = '';
+  private recurrenceManageBackHandler: () => boolean = () => false;
+  private recurrenceEditBackHandler: () => boolean = () => false;
+  @State private showInstallmentManage: boolean = false;
+  @State private installmentManageMode: string = 'book';
+  @State private installmentManageAccountId: string = '';
+  @State private installmentManageAccountName: string = '';
+  @State private showInstallmentDetail: boolean = false;
+  @State private installmentDetailPlanId: string = '';
+  @State private installmentEntryDetailOpen: boolean = false;
+  @State private showInstallmentEdit: boolean = false;
+  private installmentEditBackHandler: () => boolean = () => false;
+  private installmentDetailBackHandler: () => boolean = () => false;
   @State private showLedgerImport: boolean = false;
   private ledgerImportBackHandler: () => boolean = () => false;
   @State private showLedgerExport: boolean = false;
@@ -152,6 +175,8 @@ struct Index {
   @State private showSearchPage: boolean = false;
   @State private prepaidCount: number = 0;
   @State private pendingPrepaidCount: number = 0;
+  @State private myOperationCounts: MyOperationCounts | undefined = undefined;
+  private myOperationRequest: number = 0;
   @State private expenseFromPrepaid: boolean = false;
   @State private prepaidBusy: boolean = false;
   private prepaidBackHandler: () => boolean = () => false;
@@ -230,6 +255,7 @@ struct Index {
   @State private upgradeRequired: boolean = false;
   @State private loading: boolean = true;
   private ledgerLoadRequest: number = 0;
+  private syncingRecurring: boolean = false;
   @State private initializingEmptyLedger: boolean = false;
   @State private showExpense: boolean = false;
   @State private expenseCreatedOption: string = '';
@@ -398,8 +424,28 @@ struct Index {
       familySrc: $rawfile('fonts/D-DIN-PRO-700-Bold.ttf') });
     const now = new Date();
     this.selectedMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    this.loadLedger();
+    this.loadLedger().then(() => { this.refreshRecurringOnShow(); });
     this.loadFilterMaterials();
+  }
+
+  onPageShow(): void { this.refreshRecurringOnShow(); }
+
+  private async refreshRecurringOnShow(): Promise<void> {
+    const workspace = this.workspace;
+    if (workspace === undefined || this.preview || this.syncingRecurring || this.loading || this.backupBusy ||
+      this.loadError.length > 0) { return; }
+    const bookId = workspace.bookId();
+    this.syncingRecurring = true;
+    try {
+      const changed = await workspace.syncRecurringOccurrences();
+      if (changed > 0 && this.workspace === workspace && workspace.bookId() === bookId && !this.backupBusy) {
+        await this.loadLedger();
+      }
+    } catch (error) {
+      Diag.error('Index.refreshRecurringOnShow', error as Error);
+    } finally {
+      this.syncingRecurring = false;
+    }
   }
 
   private async loadFilterMaterials(): Promise<void> {
@@ -430,6 +476,7 @@ struct Index {
     const request = ++this.ledgerLoadRequest;
     this.loading = true;
     this.prepaidCount = 0; this.pendingPrepaidCount = 0;
+    this.myOperationRequest++; this.myOperationCounts = undefined;
     this.loadError = ''; this.upgradeRequired = false;
     try {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -471,6 +518,7 @@ struct Index {
       let pending = 0;
       for (const project of projects) { if (BigInt(project.remainingMinor) > BigInt(0)) { pending++; } }
       this.pendingPrepaidCount = pending;
+      if (this.selectedTab === 4) { this.refreshMyOperationCounts(workspace); }
     } catch (error) {
       if (request !== this.ledgerLoadRequest) { return; }
       Diag.error('Index.loadLedger', error as Error);
@@ -695,6 +743,27 @@ struct Index {
     this.accountError = this.loadError;
   }
 
+  private async refreshMyOperationCounts(workspace: LedgerWorkspace): Promise<void> {
+    const bookId = this.ledger?.bookId;
+    if (this.preview || bookId === undefined || workspace.bookId() !== bookId) { return; }
+    const request = ++this.myOperationRequest;
+    try {
+      const shares = await workspace.shareOverview();
+      const rules = await workspace.recurringOverview();
+      const plans = await workspace.installmentPlans();
+      if (request !== this.myOperationRequest || this.ledger?.bookId !== bookId || workspace.bookId() !== bookId) { return; }
+      this.myOperationCounts = {
+        pendingShares: shares[0].filter((entry) => BigInt(entry.pendingMinor) > BigInt(0)).length,
+        ongoingRules: rules.filter((rule) => rule.status === 'active' ||
+          rule.pendingCount > 0 || rule.failedCount > 0).length,
+        ongoingInstallments: plans.filter((plan) => plan.planState === 'active').length
+      };
+    } catch (error) {
+      Diag.error('Index.refreshMyOperationCounts', error);
+      if (request === this.myOperationRequest) { this.myOperationCounts = undefined; }
+    }
+  }
+
   private async refreshUsage(workspace: LedgerWorkspace): Promise<void> {
     if (this.usageLoading) { return; }
     this.usageLoading = true; this.usageError = '';
@@ -730,6 +799,7 @@ struct Index {
       this.ledgerVersion++;
       this.loadError = '';
       await this.refreshUsage(workspace);
+      if (this.selectedTab === 4) { this.refreshMyOperationCounts(workspace); }
     } catch (error) {
       Diag.error('Index.refreshAfterDeletion', error as Error);
       if (request === this.ledgerLoadRequest) { this.loadError = I18nText.get($r('app.string.idx_42')); }
@@ -908,8 +978,123 @@ struct Index {
   }
 
   @Builder
+  private shareManagePage() {
+    ShareManagePage({
+      workspace: this.workspace,
+      refreshToken: this.ledgerVersion,
+      bookName: this.ledger?.bookName || '',
+      onClose: () => { this.showShareManage = false; },
+      onOpenEntry: (id: string) => { this.openDetail(id); }
+    })
+  }
+
+  private openRecurrenceEdit(mode: string, ruleId: string): void {
+    this.recurrenceEditMode = mode;
+    this.recurrenceEditRuleId = ruleId;
+    this.showRecurrenceEdit = true;
+  }
+
+  @Builder
+  private recurrenceManagePage() {
+    RecurrenceManagePage({
+      workspace: this.workspace,
+      refreshToken: this.ledgerVersion,
+      bookName: this.ledger?.bookName || '',
+      accounts: this.ledger?.accounts || [],
+      sheetMaterial: this.filterMaterials?.menu,
+      onRegisterBack: (handler: () => boolean) => { this.recurrenceManageBackHandler = handler; },
+      onClose: () => { if (!this.recurrenceManageBackHandler()) { this.showRecurrenceManage = false; } },
+      onOpenRule: (ruleId: string) => { this.openRecurrenceEdit('edit', ruleId); },
+      onOpenEntry: (id: string) => { this.openDetail(id); }
+    })
+  }
+
+  @Builder
+  private recurrenceEditPage() {
+    RecurrenceEditPage({
+      workspace: this.workspace,
+      mode: this.recurrenceEditMode,
+      ruleId: this.recurrenceEditRuleId,
+      sourceEntry: this.detail,
+      onRegisterBack: (handler: () => boolean) => { this.recurrenceEditBackHandler = handler; },
+      onClose: () => { this.showRecurrenceEdit = false; },
+      onSaved: () => {
+        this.showRecurrenceEdit = false;
+        this.loadLedger();
+        this.notify(I18nText.get($r('app.string.recurring_toast_saved')));
+      }
+    })
+  }
+
+  private openInstallmentManage(): void {
+    this.installmentManageMode = 'book';
+    this.showInstallmentManage = true;
+  }
+
+  private openInstallmentManageForAccount(accountId: string, accountName: string): void {
+    this.installmentManageMode = 'account';
+    this.installmentManageAccountId = accountId;
+    this.installmentManageAccountName = accountName;
+    this.showInstallmentManage = true;
+  }
+
+  private openInstallmentDetail(planId: string): void {
+    this.installmentDetailPlanId = planId;
+    this.installmentEntryDetailOpen = false;
+    this.showInstallmentDetail = true;
+  }
+
+  @Builder
+  private installmentManagePage() {
+    InstallmentManagePage({
+      workspace: this.workspace,
+      refreshToken: this.ledgerVersion,
+      mode: this.installmentManageMode,
+      accountId: this.installmentManageAccountId,
+      accountName: this.installmentManageAccountName,
+      bookName: this.ledger?.bookName || '',
+      onClose: () => { this.showInstallmentManage = false; },
+      onOpenPlan: (planId: string) => { this.openInstallmentDetail(planId); }
+    })
+  }
+
+  @Builder
+  private installmentDetailPage() {
+    InstallmentDetailPage({
+      workspace: this.workspace,
+      planId: this.installmentDetailPlanId,
+      sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+      onRegisterBack: (handler: () => boolean) => { this.installmentDetailBackHandler = handler; },
+      onClose: () => { this.showInstallmentDetail = false; this.installmentEntryDetailOpen = false; },
+      onOpenEntry: (id: string) => { this.installmentEntryDetailOpen = true; this.openDetail(id); }
+    })
+  }
+
+  @Builder
+  private installmentEditPage() {
+    InstallmentEditPage({
+      workspace: this.workspace,
+      sourceEntry: this.detail,
+      onRegisterBack: (handler: () => boolean) => { this.installmentEditBackHandler = handler; },
+      onClose: () => { this.showInstallmentEdit = false; },
+      onSaved: () => {
+        this.showInstallmentEdit = false;
+        this.loadLedger();
+        this.notify(I18nText.get($r('app.string.installment_toast_created')));
+        if (this.showDetail) { this.openDetail(this.detailId); }
+      }
+    })
+  }
+
+  private openPrepaidFromMyPage(mode: 'consume' | 'refund' | 'all' | 'pending'): void {
+    this.prepaidProjectId = '';
+    this.prepaidInitialAction = mode;
+    this.showPrepaid = true;
+  }
+
+  @Builder
   private prepaidPage() {
-    PrepaidPage({returnToCaller:this.showCategories,onInitialActionHandled:()=>{this.prepaidInitialAction='';},initialAction:this.prepaidInitialAction,initialProjectId:this.prepaidProjectId,workspace:this.workspace,accounts:this.ledger?.accounts || [],categories:this.ledger?.categories || [],incomeCategories:this.ledger?.incomeCategories || [],spendingNatures:this.ledger?.spendingNatures || [],
+    PrepaidPage({returnToCaller:this.showCategories,onInitialActionHandled:()=>{if(this.prepaidInitialAction!=='all'){this.prepaidInitialAction='';}},initialAction:this.prepaidInitialAction,initialProjectId:this.prepaidProjectId,workspace:this.workspace,accounts:this.ledger?.accounts || [],categories:this.ledger?.categories || [],incomeCategories:this.ledger?.incomeCategories || [],spendingNatures:this.ledger?.spendingNatures || [],
       sheetMaterial:this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRegisterBack:(handler:()=>boolean)=>{this.prepaidBackHandler=handler;},
       onBusy:(value:boolean)=>{this.prepaidBusy=value;},
@@ -999,6 +1184,7 @@ struct Index {
         onDeleteEntry: (item: AccountStatementItem, label: string) => { this.deleteStatementEntry(item, label); },
         onOpenPrepaid: (projectId: string, action: string) => { this.openDetailPrepaid(projectId, action); },
         onOpenAdjustments: () => { this.showDetailAdjustments = true; },
+        onOpenInstallments: () => { this.openInstallmentManageForAccount(account.id, account.name); },
         editable: !this.preview, busy: this.deleting,
         menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
     }
@@ -1080,8 +1266,22 @@ struct Index {
     } finally { if (request === this.detailRequest) { this.detailLoading = false; } }
   }
 
+  private async switchToDetailBook(): Promise<void> {
+    const entry = this.detail;
+    const book = this.books.find((item: LedgerBook) => item.id === entry?.bookId);
+    if (entry === undefined || book === undefined || book.archived || this.bookBusy) { return; }
+    await this.switchBook(book);
+    if (!this.showDetail || this.detail?.id !== entry.id) { return; }
+    if (this.ledger?.bookId === book.id && this.workspace?.bookId() === book.id) {
+      await this.openDetail(entry.id);
+    } else {
+      this.notify(I18nText.get($r('app.string.idx_14')));
+    }
+  }
+
   private editDetail(): void {
-    if (this.detail === undefined || !this.detail.canEdit || this.deleting || this.detailAttachmentBusy) { return; }
+    if (this.detail === undefined || this.detail.bookId !== this.ledger?.bookId || !this.detail.canEdit ||
+      this.deleting || this.detailAttachmentBusy || this.bookBusy) { return; }
     this.editingEntry = this.detail; this.showExpense = true;
   }
 
@@ -1187,16 +1387,24 @@ struct Index {
 
   @Builder
   private detailPage() {
-    EntryDetailPage({ workspace: this.workspace, accounts: this.editAccounts(),
+    EntryDetailPage({ workspace: this.workspace, refreshToken: this.ledgerVersion, accounts: this.editAccounts(),
       accountProfiles: this.accountError.length === 0 ? this.accountOverview?.accounts || [] : [],
       menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRecoveryChanged: async (): Promise<void> => { await this.loadLedger(); if (this.workspace !== undefined) { await this.refreshAccountOverview(this.workspace); } if (this.showDetail) { await this.openDetail(this.detailId); } },
-      entry: this.detail, loading: this.detailLoading, error: this.detailError, busy: this.deleting || this.detailAttachmentBusy,
+      entry: this.detail, loading: this.detailLoading, error: this.detailError,
+      busy: this.deleting || this.detailAttachmentBusy || this.bookBusy,
+      crossBook: this.detail !== undefined && this.detail.bookId !== this.ledger?.bookId,
+      canSwitchBook: this.books.some((book: LedgerBook) => book.id === this.detail?.bookId && !book.archived),
+      onSwitchBook: () => { this.switchToDetailBook(); },
+      onSetRecurring: () => { this.openRecurrenceEdit('create', ''); },
+      onOpenRecurringRule: (ruleId: string) => { this.openRecurrenceEdit('edit', ruleId); },
+      onAddInstallment: () => { this.showInstallmentEdit = true; },
+      onOpenInstallmentPlan: (planId: string) => { this.openInstallmentDetail(planId); },
       attachmentBusy: this.detailAttachmentBusy, attachmentError: this.detailAttachmentError,
       onAddImages: () => { this.addDetailImages(); },
       onClose: () => { this.closeDetail(); }, onEdit: () => { this.editDetail(); },
       onRetry: () => { this.openDetail(this.detailId); }, onDelete: () => {
-        if (this.detail !== undefined) {
+        if (this.detail !== undefined && this.detail.bookId === this.ledger?.bookId && !this.bookBusy) {
           this.confirmDelete({ id: this.detail.id, category: this.detail.kind === 'transfer' ? transferPurposeLabel(this.detail.transferPurpose || 'transfer') : this.detail.categoryPath, minor: this.detail.kind === 'transfer' ? (this.detail.transferOutMinor || this.detail.bookMinor) : this.detail.bookMinor });
         }
       } })
@@ -1208,11 +1416,22 @@ struct Index {
       minor: entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.minor });
   }
 
-  private deleteStatementEntry(item: AccountStatementItem, label: string): void {
-    if (item.transactionId.length === 0) { return; }
-    const delta = BigInt(item.deltaMinor);
-    this.confirmDelete({ id: item.transactionId, category: label,
-      minor: (delta < BigInt(0) ? -delta : delta).toString() });
+  private async deleteStatementEntry(item: AccountStatementItem, label: string): Promise<void> {
+    const workspace = this.workspace;
+    if (workspace === undefined || item.transactionId.length === 0 || this.bookBusy) { return; }
+    try {
+      const detail = await workspace.entryDetail(item.transactionId);
+      if (detail.bookId !== this.ledger?.bookId) {
+        await this.openDetail(item.transactionId);
+        return;
+      }
+      const delta = BigInt(item.deltaMinor);
+      await this.confirmDelete({ id: item.transactionId, category: label,
+        minor: (delta < BigInt(0) ? -delta : delta).toString() });
+    } catch (error) {
+      Diag.error('Index.deleteStatementEntry', error as Error);
+      this.notify(I18nText.get($r('app.string.idx_62')));
+    }
   }
 
   private async confirmDelete(entry: EntryDeleteTarget): Promise<void> {
@@ -1386,9 +1605,19 @@ struct Index {
     if (this.showSpendingNatures) { this.showSpendingNatures = false; this.loadLedger(); return true; }
     if (this.showAccountEditor) { if (!this.accountSaving) { this.showAccountEditor = false; this.editingAccount = undefined; } return true; }
     if (this.showExpense) { if (!this.savingExpense) { this.closeEditor(); } return true; }
+    // 周期规则编辑最深；管理页之下打开的账目详情由下方 showDetail 分支先关闭。
+    if (this.showRecurrenceEdit) { if (!this.recurrenceEditBackHandler()) { this.showRecurrenceEdit = false; } return true; }
+    if (this.showInstallmentEdit) { if (!this.installmentEditBackHandler()) { this.showInstallmentEdit = false; } return true; }
+    if (this.showInstallmentDetail && !this.installmentEntryDetailOpen) {
+      if (!this.installmentDetailBackHandler()) { this.showInstallmentDetail = false; this.installmentEntryDetailOpen = false; }
+      return true;
+    }
     if (this.showDetail) { if (!this.deleting && !this.detailAttachmentBusy) { this.closeDetail(); } return true; }
     if (this.showDetailPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
     if (this.showDetailAdjustments) { this.showDetailAdjustments = false; return true; }
+    if (this.showShareManage) { this.showShareManage = false; return true; }
+    if (this.showRecurrenceManage) { if (!this.recurrenceManageBackHandler()) { this.showRecurrenceManage = false; } return true; }
+    if (this.showInstallmentManage) { this.showInstallmentManage = false; return true; }
     if (this.showAccountDetail) { this.closeAccountDetail(); return true; }
     if (this.showSearchPage) {
       this.getUIContext().getFocusController().clearFocus(); this.showSearchPage = false; return true;
@@ -1519,7 +1748,8 @@ struct Index {
   }
 
   private searchCovered(): boolean {
-    return this.showExpense || this.showPrepaid || this.showAccountEditor;
+    return this.showExpense || this.showPrepaid || this.showAccountEditor ||
+      this.showInstallmentManage || this.showInstallmentDetail || this.showInstallmentEdit;
   }
 
   @Builder
@@ -1991,6 +2221,7 @@ struct Index {
           Text(this.entryCategoryTitle(entry)).fontSize('16fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             .constraintSize({ maxWidth: '100%' }).margin({ right: (entry.recoveryBadges || []).length > 0 ? 6 : 0 })
+            .id('ledger-entry-title-' + entry.id)
           ForEach(entry.recoveryBadges || [], (label: string) => {
             Text(label).fontSize('10fp').fontWeight(FontWeight.Medium)
               .fontColor(label === '待报销' ? $r('app.color.xq_font_emphasize') :
@@ -2020,7 +2251,13 @@ struct Index {
         Row({ space: 6 }) {
           ForEach(this.entryImages(entry), (attachment: LedgerAttachmentDraft) => {
             Stack() {
-              if (this.failedThumbnailPaths.includes(attachment.relativePath)) {
+              if (attachment.mimeType === 'application/pdf') {
+                Column({ space: 2 }) {
+                  Image($r('app.media.lucide_file_text1')).width(18).height(18).draggable(false)
+                    .fillColor($r('app.color.xq_icon_secondary'))
+                  Text($r('app.string.attachment_pdf_label')).fontSize('10fp').fontColor($r('app.color.xq_font_secondary'))
+                }.justifyContent(FlexAlign.Center)
+              } else if (this.failedThumbnailPaths.includes(attachment.relativePath)) {
                 Image($r('app.media.lucide_image_off1')).width(20).height(20).draggable(false)
                   .fillColor($r('app.color.xq_icon_tertiary'))
               } else {
@@ -2034,7 +2271,9 @@ struct Index {
               }
             }.width(52).height(52).borderRadius(8).clip(true)
               .backgroundColor($r('app.color.xq_ledger_account_capsule_background'))
-              .accessibilityText($r('app.string.idx_93')).id('ledger-thumbnail-' + entry.id + '-' + attachment.sha256)
+              .accessibilityText(attachment.mimeType === 'application/pdf' ?
+                $r('app.string.attachment_pdf_tile') : $r('app.string.idx_93'))
+              .id('ledger-thumbnail-' + entry.id + '-' + attachment.sha256)
           }, (attachment: LedgerAttachmentDraft) => attachment.sha256)
         }
       }.align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
@@ -2284,7 +2523,7 @@ struct Index {
         }.height(8).width('100%').padding({ left: 72, right: 12 })
           .id('ledger-entry-divider-' + row.entry.id)
       }
-      LedgerSwipeActions({ entryId: row.entry.id, activeId: $activeSwipeId, busy: this.deleting,
+      LedgerSwipeActions({ entryId: row.entry.id, activeId: this.activeSwipeId, busy: this.deleting,
         editable: !this.preview, prepaid: !!row.entry.prepaidId,
         onPrepaidAction: (action: string) => { this.openPrepaidAction(row.entry, action); },
         onEdit: () => { this.openDetail(row.entry.id, true); },
@@ -2979,6 +3218,8 @@ struct Index {
       TabContent() {
         LocalBackupPage({
           busy: this.backupBusy, active: this.selectedTab === 4, refreshToken: this.ledgerVersion,
+          operationCounts: !this.loading && this.loadError.length === 0 ? this.myOperationCounts : undefined,
+          pendingPrepaidCount: !this.loading && !this.preview && this.loadError.length === 0 && this.ledger !== undefined ? this.pendingPrepaidCount : -1,
           netMinor: this.personalNetMinor, netLoading: this.loading || this.accountOverviewLoading,
           netError: this.personalNetError || this.accountError || this.loadError,
           usage: this.usage, usageLoading: this.loading || this.usageLoading, usageError: this.usageError || this.loadError,
@@ -2988,6 +3229,10 @@ struct Index {
           onOpenSpendingNatures: () => { this.showSpendingNatures = true; },
           onOpenCategories: () => { this.showCategories = true; },
           onOpenTags: () => { this.showTags = true; },
+          onOpenShareManage: () => { this.showShareManage = true; },
+          onOpenRecurrenceManage: () => { this.showRecurrenceManage = true; },
+          onOpenInstallmentManage: () => { this.openInstallmentManage(); },
+          onOpenPrepaid: (mode) => { this.openPrepaidFromMyPage(mode); },
           onOpenImport: () => { this.showLedgerImport = true; },
           onOpenExport: () => { this.showLedgerExport = true; },
           onOpenBackupRestore: () => { this.showBackupRestore = true; },
@@ -3020,7 +3265,7 @@ struct Index {
         if (next === 0 || next === 1 || next === 3 || next === 4) {
           this.selectedTab = next;
           if (next === 4 && this.workspace !== undefined && !this.loading) {
-            this.refreshUsage(this.workspace); this.refreshAccountOverview(this.workspace);
+            this.refreshUsage(this.workspace); this.refreshAccountOverview(this.workspace); this.refreshMyOperationCounts(this.workspace);
           }
           return true;
         }
@@ -3034,10 +3279,11 @@ struct Index {
   /** 有整页子页面打开；此时隐藏首页但保留其组件，返回时无需重建列表。 */
   private subpageOpen(): boolean {
     return this.showAccountSort || this.supportPage !== '' || this.showExpense || this.showBookManagement ||
-      this.showBudgetPage || this.showCategories || this.showTags || this.showLedgerImport || this.showLedgerExport ||
+      this.showBudgetPage || this.showCategories || this.showTags || this.showShareManage || this.showLedgerImport || this.showLedgerExport ||
       this.showHuaweiCloud || this.showPrepaid || this.showExchangeRates || this.showBackupRestore || this.showSettings ||
       this.showSpendingNatures || (this.showAccountEditor && !this.showAccountDetail) || this.showAccountDetail ||
-      this.showBillDetails;
+      this.showBillDetails || this.showRecurrenceManage || this.showRecurrenceEdit ||
+      this.showInstallmentManage || this.showInstallmentDetail || this.showInstallmentEdit;
   }
 
   @Builder
@@ -3071,6 +3317,55 @@ struct Index {
       else if (this.showBudgetPage) { this.budgetPage() }
       else if (this.showCategories) { this.categoryManagementPage() }
       else if (this.showTags) { this.tagManagementPage() }
+      else if (this.showShareManage) {
+        Stack() {
+          Column() { this.shareManagePage() }.width('100%').height('100%')
+            .visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
+          if (this.showDetail && !this.showSearchPage) { this.detailPage() }
+        }.width('100%').height('100%')
+      }
+      else if (this.showRecurrenceManage) {
+        Stack() {
+          Stack() {
+            Column() { this.recurrenceManagePage() }.width('100%').height('100%')
+              .visibility((this.showDetail && !this.showSearchPage) || this.showRecurrenceEdit ? Visibility.Hidden : Visibility.Visible)
+            if (this.showDetail && !this.showSearchPage) { this.detailPage() }
+          }.width('100%').height('100%')
+            .visibility(this.showRecurrenceEdit ? Visibility.Hidden : Visibility.Visible)
+          if (this.showRecurrenceEdit) { this.recurrenceEditPage() }
+        }.width('100%').height('100%')
+      }
+      else if (this.showRecurrenceEdit) { this.recurrenceEditPage() }
+      else if (this.showInstallmentManage) {
+        Stack() {
+          Stack() {
+            Column() { this.installmentManagePage() }.width('100%').height('100%')
+              .visibility(this.showInstallmentDetail || this.showInstallmentEdit ||
+                (this.showDetail && this.installmentEntryDetailOpen) ? Visibility.Hidden : Visibility.Visible)
+            if (this.showInstallmentDetail) {
+              Stack() {
+                Column() { this.installmentDetailPage() }.width('100%').height('100%')
+                  .visibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit ? Visibility.Hidden : Visibility.Visible)
+                if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) { this.detailPage() }
+              }.width('100%').height('100%')
+            }
+          }.width('100%').height('100%')
+            .visibility(this.showInstallmentEdit ? Visibility.Hidden : Visibility.Visible)
+          if (this.showInstallmentEdit) { this.installmentEditPage() }
+        }.width('100%').height('100%')
+      }
+      else if (this.showInstallmentDetail) {
+        Stack() {
+          Stack() {
+            Column() { this.installmentDetailPage() }.width('100%').height('100%')
+              .visibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit ? Visibility.Hidden : Visibility.Visible)
+            if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) { this.detailPage() }
+          }.width('100%').height('100%')
+            .visibility(this.showInstallmentEdit ? Visibility.Hidden : Visibility.Visible)
+          if (this.showInstallmentEdit) { this.installmentEditPage() }
+        }.width('100%').height('100%')
+      }
+      else if (this.showInstallmentEdit) { this.installmentEditPage() }
       else if (this.showLedgerImport) { this.ledgerImportPage() }
       else if (this.showLedgerExport) { this.ledgerExportPage() }
       else if (this.showHuaweiCloud) { this.huaweiCloudPage() }

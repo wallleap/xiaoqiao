@@ -169,7 +169,7 @@ export struct LedgerSearchPage {
         .contentFontColor(!this.accountId ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         .onClick(() => { this.selectAccount(''); })
       ForEach(this.accounts, (account: AccountProfile) => {
-        MenuItem({ content: (this.accountId === account.id ? '✓ ' : '') + account.name + ' · ' + account.currencyId + (account.archived ? $r('app.string.recovery_1') : '') })
+        MenuItem({ content: (this.accountId === account.id ? '✓ ' : '') + account.name + ' · ' + account.currencyId + (account.archived ? I18nText.get($r('app.string.recovery_1')) : '') })
           .contentFontColor(this.accountId === account.id ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
           .onClick(() => { this.selectAccount(account.id); })
       }, (account: AccountProfile) => account.id)
@@ -225,7 +225,7 @@ export struct LedgerSearchPage {
         } else {
           ForEach(this.entries, (entry: LedgerEntry) => {
             ListItem() {
-              LedgerSwipeActions({ entryId: entry.id, activeId: $activeSwipeId, busy: this.busy,
+              LedgerSwipeActions({ entryId: entry.id, activeId: this.activeSwipeId, busy: this.busy,
                 editable: this.editable, prepaid: !!entry.prepaidId,
                 onPrepaidAction: (action: string) => { this.onPrepaidAction(entry, action); },
                 onEdit: () => { this.onEditEntry(entry); },

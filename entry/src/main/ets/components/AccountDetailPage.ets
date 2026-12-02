@@ -6,7 +6,9 @@ import { ApiInfo } from '../utils/ApiInfo';
 import { AccountProfile } from '../domain/model/AccountProfile';
 import { accountTypeName } from '../domain/model/AccountTypes';
 import { MascotIllustration } from './MascotIllustration';
-import { AccountStatementCursor, AccountStatementItem, AccountStatementPage, AccountStatementTotals } from '../domain/model/AccountStatement';
+import { AccountReconcileFilter, AccountReconcileStatus, AccountStatementCursor, AccountStatementDateKind,
+  AccountStatementItem, AccountStatementPage, AccountStatementTotals } from '../domain/model/AccountStatement';
+import { ReconcileContext, ReconcileSourceRef } from '../data/rdb/RdbReconciliationRepository';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { Money } from '../core/money/Money';
@@ -16,7 +18,7 @@ import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { AccountAvatar } from './AccountAvatar';
 import { LedgerSwipeActions } from './LedgerSwipeActions';
-import { DateRangeFields } from './FormFieldContainer';
+import { DateRangeFields, FormFieldContainer, InlineFieldLabel } from './FormFieldContainer';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
@@ -38,6 +40,7 @@ export struct AccountDetailPage {
   onDeleteEntry: (item: AccountStatementItem, label: string) => void = () => {};
   onOpenPrepaid: (projectId: string, action: string) => void = () => {};
   onOpenAdjustments: () => void = () => {};
+  onOpenInstallments: () => void = () => {};
   editable: boolean = true;
   @Prop busy: boolean = false;
   menuMaterial: SystemUiMaterial | undefined = undefined;
@@ -49,6 +52,30 @@ export struct AccountDetailPage {
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   @State private rangeMode: StatisticsRange = 'month';
   @State private range: StatisticsDateRange = currentRange('month');
+  @State private reconcileFilter: AccountReconcileFilter = 'all';
+  @State private dateKind: AccountStatementDateKind = 'transaction';
+  @State private reconcileFilterSelection: number[] = [0];
+  @State private dateKindSelection: number[] = [0];
+  @State private reconcileFilterOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
+    buttons: [{ text: $r('app.string.acctdetail_40') }, { text: $r('app.string.acctdetail_41') },
+      { text: $r('app.string.acctdetail_42') }] as ItemRestriction<SegmentButtonTextItem>,
+    fontSize: '13fp', selectedFontSize: '13fp',
+    fontColor: $r('app.color.xq_font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
+    backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
+  });
+  @State private dateKindOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
+    buttons: [{ text: $r('app.string.acctdetail_45') }, { text: $r('app.string.acctdetail_46') }] as ItemRestriction<SegmentButtonTextItem>,
+    fontSize: '13fp', selectedFontSize: '13fp',
+    fontColor: $r('app.color.xq_font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
+    backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
+  });
+  @State private showReconcileSheet: boolean = false;
+  @State private reconcileBusy: boolean = false;
+  @State private reconcileError: string = '';
+  @State private draftBankDate: string = '';
+  @State private reconcileContext: ReconcileContext | undefined = undefined;
+  private reconcileTarget: AccountStatementItem | undefined = undefined;
+  private reconcileLoaded: boolean = false;
   @State private items: AccountStatementItem[] = [];
   @State private totals: AccountStatementTotals = { inflowMinor: '0', outflowMinor: '0' };
   @State private loading: boolean = true;
@@ -75,6 +102,7 @@ export struct AccountDetailPage {
   private active: boolean = false;
   private readonly scroller: Scroller = new Scroller();
   private readonly periodSheetScroller: Scroller = new Scroller();
+  private readonly reconcileSheetScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     this.active = true;
@@ -89,6 +117,27 @@ export struct AccountDetailPage {
       options.backgroundSystemMaterial = this.segmentMaterial;
     }
     this.pickerOptions = options;
+    const reconcileOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
+      buttons: [{ text: $r('app.string.acctdetail_40') }, { text: $r('app.string.acctdetail_41') },
+        { text: $r('app.string.acctdetail_42') }] as ItemRestriction<SegmentButtonTextItem>,
+      fontSize: '13fp', selectedFontSize: '13fp',
+      fontColor: $r('app.color.xq_font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
+      backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
+    });
+    if (ApiInfo.isLightSenseApiAvailable() && this.segmentMaterial !== undefined) {
+      reconcileOptions.backgroundSystemMaterial = this.segmentMaterial;
+    }
+    this.reconcileFilterOptions = reconcileOptions;
+    const dateKindOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
+      buttons: [{ text: $r('app.string.acctdetail_45') }, { text: $r('app.string.acctdetail_46') }] as ItemRestriction<SegmentButtonTextItem>,
+      fontSize: '13fp', selectedFontSize: '13fp',
+      fontColor: $r('app.color.xq_font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
+      backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
+    });
+    if (ApiInfo.isLightSenseApiAvailable() && this.segmentMaterial !== undefined) {
+      dateKindOptions.backgroundSystemMaterial = this.segmentMaterial;
+    }
+    this.dateKindOptions = dateKindOptions;
     this.reload();
   }
 
@@ -124,7 +173,9 @@ export struct AccountDetailPage {
       const page: AccountStatementPage = await workspace.accountStatement({
         accountId: this.account.id,
         startDate: this.range.startDate,
-        endDateExclusive: this.range.endDateExclusive
+        endDateExclusive: this.range.endDateExclusive,
+        reconcileStatus: this.reconcileFilter,
+        dateKind: this.dateKind
       }, append ? this.cursor : undefined);
       if (!this.active || request !== this.request) { return; }
       if (append) { this.items = this.items.concat(page.items); }
@@ -150,7 +201,32 @@ export struct AccountDetailPage {
     this.yearPageStart = this.yearPageStartFor(this.pickerYear);
     this.draftStart = this.range.startDate;
     this.draftEnd = localDate(end);
+    this.reconcileFilterSelection = [this.reconcileFilter === 'unreconciled' ? 1 :
+      this.reconcileFilter === 'reconciled' ? 2 : 0];
+    this.dateKindSelection = [this.dateKind === 'bank' ? 1 : 0];
     this.showRangeSheet = true;
+  }
+
+  /** 对账状态筛选变化：立即生效并回到列表首条。 */
+  private applyReconcileFilter(index: number): void {
+    this.reconcileFilter = index === 1 ? 'unreconciled' : index === 2 ? 'reconciled' : 'all';
+    this.showRangeSheet = false;
+    this.load(false);
+  }
+
+  /** 筛选日期口径切换：银行入账日口径下缺少入账日的记录仅在不限入账日时显示。 */
+  private applyDateKind(index: number): void {
+    this.dateKind = index === 1 ? 'bank' : 'transaction';
+    this.showRangeSheet = false;
+    this.load(false);
+  }
+
+  private reconcileFilterChipLabel(): string {
+    switch (this.reconcileFilter) {
+      case 'unreconciled': return I18nText.get($r('app.string.acctdetail_41'));
+      case 'reconciled': return I18nText.get($r('app.string.acctdetail_42'));
+      default: return I18nText.get($r('app.string.acctdetail_40'));
+    }
   }
 
   private modeIndex(mode: StatisticsRange): number {
@@ -187,8 +263,8 @@ export struct AccountDetailPage {
     this.yearPageStart = this.yearPageStartFor(this.pickerYear);
   }
 
-  private sheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: 420, showClose: false };
+  private sheetOptions(height: number = 420): SheetOptions {
+    const options: SheetOptions = { height: height, showClose: false };
     if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
       options.systemMaterial = this.sheetMaterial;
     } else {
@@ -405,6 +481,136 @@ export struct AccountDetailPage {
     });
   }
 
+  /** 余额校准、期初余额与分摊结算只读，其余资金流均可核对。 */
+  private reconcilable(item: AccountStatementItem): boolean {
+    return !item.kind.startsWith('adjustment_') && !item.kind.startsWith('share_');
+  }
+
+  /** 业务来源 + 资金侧稳定键；编辑替换资金腿后核对记录仍关联原账户。 */
+  private sourceRefOf(item: AccountStatementItem): ReconcileSourceRef {
+    switch (item.kind) {
+      case 'recovery_refund':
+      case 'recovery_reimbursement':
+        return { sourceKind: 'recovery', sourceId: item.id, side: 'income' };
+      case 'prepaid_fund':
+        return { sourceKind: 'prepaid', sourceId: item.id, side: 'expense' };
+      case 'prepaid_refund':
+        return { sourceKind: 'prepaid', sourceId: item.id, side: 'income' };
+      default:
+        return { sourceKind: 'transaction', sourceId: item.transactionId, side: item.kind };
+    }
+  }
+
+  private async openReconcileSheet(item: AccountStatementItem): Promise<void> {
+    const workspace = this.workspace;
+    if (workspace === undefined || !this.reconcilable(item) || this.reconcileBusy) { return; }
+    this.reconcileTarget = item;
+    this.reconcileContext = undefined;
+    this.reconcileError = '';
+    this.reconcileLoaded = false;
+    this.draftBankDate = item.bankPostedDate;
+    this.showReconcileSheet = true;
+    try {
+      const context = await workspace.reconciliationContext(this.account.id, this.sourceRefOf(item));
+      if (this.reconcileTarget !== item) { return; }
+      this.reconcileContext = context;
+      this.draftBankDate = context.bankPostedDate;
+    } catch (_) {
+      if (this.reconcileTarget === item) {
+        this.reconcileError = I18nText.get($r('app.string.acctdetail_60'));
+      }
+    } finally {
+      if (this.reconcileTarget === item) { this.reconcileLoaded = true; }
+    }
+  }
+
+  private pickBankDate(): void {
+    const today = new Date();
+    this.getUIContext().showDatePickerDialog({
+      selected: this.draftBankDate === '' ? today : parseLocalDate(this.draftBankDate),
+      selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
+      acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
+      cancelButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
+      onDateAccept: (date: Date) => {
+        if (!this.showReconcileSheet) { return; }
+        this.draftBankDate = localDate(date);
+      }
+    });
+  }
+
+  /** 入账日早于交易日：非阻断提示，由用户核实。 */
+  private bankDateEarly(): boolean {
+    const context = this.reconcileContext;
+    return this.draftBankDate !== '' && context !== undefined && context.available && this.draftBankDate < context.localDate;
+  }
+
+  /** 未来入账日：实际入账后再标记核对，保存按钮不可用。 */
+  private bankDateFuture(): boolean {
+    return this.draftBankDate !== '' && this.draftBankDate > localDate(new Date());
+  }
+
+  private reconcileStatusText(status: AccountReconcileStatus): string {
+    switch (status) {
+      case 'reconciled': return I18nText.get($r('app.string.acctdetail_42'));
+      case 'needs_recheck': return I18nText.get($r('app.string.acctdetail_43'));
+      default: return I18nText.get($r('app.string.acctdetail_41'));
+    }
+  }
+
+  private reconcileErrorText(message: string): string {
+    if (message === 'RECONCILIATION_CONFLICT') { return I18nText.get($r('app.string.acctdetail_58')); }
+    if (message === 'RECONCILIATION_SOURCE_NOT_FOUND' || message === 'RECONCILIATION_SOURCE_MISMATCH') {
+      return I18nText.get($r('app.string.acctdetail_59'));
+    }
+    return I18nText.get($r('app.string.acctdetail_60'));
+  }
+
+  private async saveReconcile(): Promise<void> {
+    const workspace = this.workspace;
+    const target = this.reconcileTarget;
+    const context = this.reconcileContext;
+    if (workspace === undefined || target === undefined || context === undefined || !context.available) { return; }
+    if (this.reconcileBusy || this.bankDateFuture()) { return; }
+    if (this.draftBankDate !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(this.draftBankDate)) {
+      this.reconcileError = I18nText.get($r('app.string.acctdetail_60'));
+      return;
+    }
+    this.reconcileBusy = true;
+    this.reconcileError = '';
+    try {
+      const ref = this.sourceRefOf(target);
+      await workspace.markReconciled({
+        accountId: this.account.id, sourceKind: ref.sourceKind, sourceId: ref.sourceId, side: ref.side,
+        bankPostedDate: this.draftBankDate, expectedRevision: context.revision
+      });
+      this.showReconcileSheet = false;
+      this.load(false);
+    } catch (error) {
+      this.reconcileError = this.reconcileErrorText(error instanceof Error ? error.message : '');
+    } finally {
+      this.reconcileBusy = false;
+    }
+  }
+
+  /** 撤销核对：删除记录后流水回到未核对，重新核对再插入。 */
+  private async unmarkCurrent(): Promise<void> {
+    const workspace = this.workspace;
+    const context = this.reconcileContext;
+    if (workspace === undefined || context === undefined || !context.available) { return; }
+    if (this.reconcileBusy || context.reconciliationId === '') { return; }
+    this.reconcileBusy = true;
+    this.reconcileError = '';
+    try {
+      await workspace.unmarkReconciled(context.reconciliationId, context.revision);
+      this.showReconcileSheet = false;
+      this.load(false);
+    } catch (error) {
+      this.reconcileError = this.reconcileErrorText(error instanceof Error ? error.message : '');
+    } finally {
+      this.reconcileBusy = false;
+    }
+  }
+
   private periodLabel(): string {
     if (this.rangeMode === 'custom') {
       const end = parseLocalDate(this.range.endDateExclusive);
@@ -445,10 +651,11 @@ export struct AccountDetailPage {
   }
 
   private itemColor(item: AccountStatementItem): TransactionColorKind {
-    if (item.kind === 'income' || item.kind === 'recovery_refund' || item.kind === 'recovery_reimbursement' || item.kind === 'prepaid_refund') {
+    if (item.kind === 'income' || item.kind === 'recovery_refund' || item.kind === 'recovery_reimbursement' ||
+      item.kind === 'prepaid_refund' || item.kind === 'share_received') {
       return 'income';
     }
-    if (item.kind === 'expense' || item.kind === 'prepaid_fund') { return 'expense'; }
+    if (item.kind === 'expense' || item.kind === 'prepaid_fund' || item.kind === 'share_returned') { return 'expense'; }
     return 'transfer';
   }
 
@@ -466,6 +673,10 @@ export struct AccountDetailPage {
         return item.title === '设置期初余额' ? I18nText.get($r('app.string.acctdetail_13')) : (item.title || I18nText.get($r('app.string.acctdetail_13')));
       case 'adjustment_calibration':
         return item.title === '手动校准余额' ? I18nText.get($r('app.string.acctdetail_14')) : (item.title || I18nText.get($r('app.string.acctdetail_14')));
+      case 'share_received':
+        return I18nText.get($r('app.string.share_settle_received')) + (item.title ? ' · ' + item.title : '');
+      case 'share_returned':
+        return I18nText.get($r('app.string.share_settle_returned')) + (item.title ? ' · ' + item.title : '');
       default: return category || item.note || I18nText.get($r('app.string.seed_cat_other'));
     }
   }
@@ -474,11 +685,13 @@ export struct AccountDetailPage {
     if (item.kind === 'transfer_out' || item.kind === 'transfer_in') { return $r('app.media.colorful_icon00372'); }
     if (item.kind === 'prepaid_fund' || item.kind === 'prepaid_refund') { return $r('app.media.colorful_icon00350'); }
     if (item.kind === 'adjustment_opening' || item.kind === 'adjustment_calibration') { return categoryIcon('other'); }
+    if (item.kind === 'share_received' || item.kind === 'share_returned') { return $r('app.media.colorful_icon00372'); }
     return categoryIcon(item.iconKey, item.kind === 'income' || item.kind === 'recovery_refund' || item.kind === 'recovery_reimbursement');
   }
 
   private timeText(item: AccountStatementItem): string {
-    const offset = item.kind.startsWith('adjustment_') ? -new Date(item.occurredAtMs).getTimezoneOffset() : item.offsetMinutes;
+    const local = item.kind.startsWith('adjustment_') || item.kind.startsWith('share_');
+    const offset = local ? -new Date(item.occurredAtMs).getTimezoneOffset() : item.offsetMinutes;
     const date = new Date(item.occurredAtMs + offset * 60000);
     return String(date.getUTCHours()).padStart(2, '0') + ':' + String(date.getUTCMinutes()).padStart(2, '0');
   }
@@ -580,11 +793,38 @@ export struct AccountDetailPage {
         this.symbol() + this.amountText(this.account.balanceMinor))
   }
 
+  /** 信用账户的分期计划入口：跨账本列出该账户的全部计划。 */
   @Builder
-  private statementHeader() {
+  private installmentEntry() {
     Row({ space: 12 }) {
+      Image($r('app.media.lucide_credit_card1')).width(18).height(18).draggable(false)
+        .fillColor($r('app.color.xq_icon_secondary'))
+      Text($r('app.string.installment_title')).fontSize('15fp').fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+      Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
+        .fillColor($r('app.color.xq_icon_tertiary'))
+    }.width('100%').padding({ left: 16, right: 16, top: 14, bottom: 14 }).borderRadius(16)
+      .backgroundColor($r('app.color.xq_app_surface_card')).margin({ bottom: 16 })
+      .accessibilityText(I18nText.get($r('app.string.installment_title')))
+      .onClick(() => { this.onOpenInstallments(); })
+  }
+
+  @Builder
+  private statementHeader() {    Row({ space: 12 }) {
       Text($r('app.string.acctdetail_7')).fontSize('18fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1)
+      if (this.reconcileFilter !== 'all') {
+        Button({ type: ButtonType.Normal }) {
+          Row({ space: 6 }) {
+            Image($r('app.media.lucide_badge_check1')).width(14).height(14).draggable(false)
+              .fillColor($r('app.color.xq_brand'))
+            Text(this.reconcileFilterChipLabel()).fontSize('13fp').fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.xq_font_primary')).maxLines(1)
+          }.height(32).padding({ left: 10, right: 10 })
+        }.padding(0).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+          .accessibilityText(I18nText.get($r('app.string.acctdetail_39')) + ' ' + this.reconcileFilterChipLabel())
+          .onClick(() => { this.openRangeSheet(); })
+      }
       Button({ type: ButtonType.Normal }) {
         Row({ space: 6 }) {
           Image($r('app.media.lucide_calendar1')).width(14).height(14).draggable(false)
@@ -595,7 +835,7 @@ export struct AccountDetailPage {
             .fillColor($r('app.color.xq_icon_secondary'))
         }.height(32).padding({ left: 10, right: 8 })
       }.padding(0).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
-        .constraintSize({ maxWidth: '64%' })
+        .constraintSize({ maxWidth: '56%' })
         .accessibilityText(I18nText.get($r('app.string.acctdetail_22')) + ' ' + this.periodLabel())
         .onClick(() => { this.openRangeSheet(); })
     }.width('100%').padding({ left: 8, top: 4, bottom: 4 })
@@ -737,6 +977,25 @@ export struct AccountDetailPage {
         Text(item.balancePreserved ? I18nText.get($r('app.string.acctdetail_23')) :
           I18nText.get($r('app.string.acctdetail_21')) + ' ' + this.balanceText(item.balanceAfterMinor))
           .fontSize('11fp').fontColor(item.balancePreserved ? $r('app.color.xq_font_tertiary') : $r('app.color.xq_font_secondary')).maxLines(1)
+          .onClick(() => { if (this.reconcilable(item)) { this.openReconcileSheet(item); } })
+        if (this.reconcilable(item) && item.reconcileStatus === 'reconciled') {
+          Row({ space: 4 }) {
+            Image($r('app.media.lucide_badge_check1')).width(14).height(14).draggable(false)
+              .fillColor($r('app.color.xq_confirm'))
+            if (item.bankPostedDate !== '') {
+              Text(item.bankPostedDate).fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).maxLines(1)
+            }
+          }
+          .accessibilityText(I18nText.get($r('app.string.acctdetail_42')) +
+            (item.bankPostedDate !== '' ? ' ' + item.bankPostedDate : ''))
+          .onClick(() => { this.openReconcileSheet(item); })
+        } else if (this.reconcilable(item) && item.reconcileStatus === 'needs_recheck') {
+          Row({ space: 4 }) {
+            Image($r('app.media.lucide_triangle_alert1')).width(13).height(13).draggable(false)
+              .fillColor($r('app.color.xq_warning'))
+            Text($r('app.string.acctdetail_43')).fontSize('11fp').fontColor($r('app.color.xq_warning')).maxLines(1)
+          }.onClick(() => { this.openReconcileSheet(item); })
+        }
       }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '46%' })
     }.width('100%').padding(16).borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
@@ -767,6 +1026,21 @@ export struct AccountDetailPage {
     HdsNavigation() {
       Scroll(this.periodSheetScroller) {
         Column({ space: 12 }) {
+          Row({ space: 8 }) {
+            Text($r('app.string.acctdetail_39')).fontSize('13fp')
+              .fontColor($r('app.color.xq_font_secondary')).width(72)
+            SegmentButton({ options: this.reconcileFilterOptions, selectedIndexes: $reconcileFilterSelection,
+              onItemClicked: (index: number) => { this.applyReconcileFilter(index); } })
+              .layoutWeight(1).id('account-detail-reconcile-filter')
+          }.width('100%')
+          Row({ space: 8 }) {
+            Text($r('app.string.acctdetail_44')).fontSize('13fp')
+              .fontColor($r('app.color.xq_font_secondary')).width(72)
+            SegmentButton({ options: this.dateKindOptions, selectedIndexes: $dateKindSelection,
+              onItemClicked: (index: number) => { this.applyDateKind(index); } })
+              .layoutWeight(1).id('account-detail-date-kind')
+          }.width('100%')
+          Divider().color($r('app.color.xq_app_divider_subtle'))
           Row({ space: 8 }) {
             SegmentButton({ options: this.pickerOptions, selectedIndexes: $pickerSelection })
               .layoutWeight(1)
@@ -824,10 +1098,133 @@ export struct AccountDetailPage {
       .bindToScrollable([this.periodSheetScroller])
   }
 
+  @Builder
+  private reconcileInfoRow(label: Resource, value: string) {
+    FormFieldContainer({ variant: 'sheet', mode: 'readonly', fieldHeight: 44 }) {
+      Row() {
+        InlineFieldLabel({ label: I18nText.get(label), labelWidth: 84 })
+        Blank()
+        Text(value).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis }).constraintSize({ maxWidth: '62%' })
+      }.width('100%')
+    }
+  }
+
+  @Builder
+  private reconcileHintRow(text: Resource) {
+    Row({ space: 6 }) {
+      Image($r('app.media.lucide_triangle_alert1')).width(13).height(13).draggable(false)
+        .fillColor($r('app.color.xq_warning'))
+      Text(text).fontSize('12fp').fontColor($r('app.color.xq_warning')).layoutWeight(1)
+    }.width('100%')
+  }
+
+  @Builder
+  private reconcileSheet() {
+    HdsNavigation() {
+      Scroll(this.reconcileSheetScroller) {
+        Column({ space: 12 }) {
+          if (this.reconcileContext === undefined) {
+            if (this.reconcileError !== '') {
+              Text(this.reconcileError).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                .width('100%').textAlign(TextAlign.Center).padding({ top: 24, bottom: 16 })
+            } else {
+              LedgerLoadingSkeleton({ variant: 'totals' })
+            }
+          } else if (!this.reconcileContext.available) {
+            Text($r('app.string.acctdetail_59')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+              .width('100%').textAlign(TextAlign.Center).padding({ top: 24, bottom: 16 })
+          } else {
+            Column({ space: 8 }) {
+              this.reconcileInfoRow($r('app.string.acctdetail_47'), this.account.name)
+              this.reconcileInfoRow($r('app.string.acctdetail_48'), this.reconcileContext.bookName)
+              this.reconcileInfoRow($r('app.string.acctdetail_49'),
+                this.symbol() + this.amountText(this.reconcileContext.amountMinor))
+              this.reconcileInfoRow($r('app.string.acctdetail_50'),
+                this.reconcileContext.localDate.replace(/-/g, '/'))
+              this.reconcileInfoRow($r('app.string.acctdetail_51'),
+                this.reconcileStatusText(this.reconcileContext.status))
+            }.width('100%')
+            Button({ type: ButtonType.Normal, stateEffect: false }) {
+              FormFieldContainer({ variant: 'sheet', mode: 'edit', fieldHeight: 48 }) {
+                Row({ space: 8 }) {
+                  InlineFieldLabel({ label: I18nText.get($r('app.string.acctdetail_46')), labelWidth: 84 })
+                  Blank()
+                  Text(this.draftBankDate === '' ? I18nText.get($r('app.string.acctdetail_54')) :
+                    this.draftBankDate.replace(/-/g, '/'))
+                    .fontSize('14fp')
+                    .fontColor(this.draftBankDate === '' ? $r('app.color.xq_font_tertiary') : $r('app.color.xq_font_emphasize'))
+                    .maxLines(1)
+                  if (this.draftBankDate !== '') {
+                    Text($r('app.string.acctdetail_55')).fontSize('13fp')
+                      .fontColor($r('app.color.xq_font_emphasize'))
+                      .padding({ left: 8, top: 4, bottom: 4 })
+                      .onClick(() => { this.draftBankDate = ''; })
+                  } else {
+                    Image($r('app.media.lucide_calendar_days1')).width(16).height(16).draggable(false)
+                      .fillColor($r('app.color.xq_icon_secondary'))
+                  }
+                }.width('100%')
+              }
+            }
+            .width('100%').padding(0).borderRadius(0)
+            .backgroundColor(Color.Transparent).border({ width: 0 })
+            .onClick(() => { this.pickBankDate(); })
+            if (this.bankDateEarly()) {
+              this.reconcileHintRow($r('app.string.acctdetail_56'))
+            }
+            if (this.bankDateFuture()) {
+              this.reconcileHintRow($r('app.string.acctdetail_57'))
+            }
+            if (this.reconcileError !== '') {
+              Text(this.reconcileError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+            }
+            Button($r('app.string.acctdetail_52'), { type: ButtonType.Capsule }).width('100%').height(48)
+              .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
+              .enabled(!this.reconcileBusy && !this.bankDateFuture())
+              .opacity(!this.reconcileBusy && !this.bankDateFuture() ? 1 : 0.5)
+              .onClick(() => { this.saveReconcile(); })
+            if (this.reconcileContext.status !== 'none') {
+              Button($r('app.string.acctdetail_53'), { type: ButtonType.Capsule }).width('100%').height(44)
+                .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_warning'))
+                .border({ width: 1, color: $r('app.color.xq_warning') })
+                .enabled(!this.reconcileBusy)
+                .onClick(() => { this.unmarkCurrent(); })
+            }
+          }
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.acctdetail_38') },
+          menu: {
+            value: [{
+              content: { icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showReconcileSheet = false; } }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.reconcileSheetScroller])
+  }
+
   build() {
     HdsNavigation() {
       List({ scroller: this.scroller }) {
         ListItem() { this.bankCard() }
+        if (this.account.kind === 'liability') {
+          ListItem() { this.installmentEntry() }
+        }
         ListItem() {
           Column({ space: 12 }) {
             this.statementHeader()
@@ -854,7 +1251,7 @@ export struct AccountDetailPage {
         } else if (this.items.length === 0) {
           ListItem() {
             Column({ space: 8 }) {
-              MascotIllustration({ artwork: $r('app.media.mascot_ledger_empty'), displayWidth: 128 })
+              MascotIllustration({ artwork: $r('app.media.mascot_account_statement_empty'), displayWidth: 128 })
               Text($r('app.string.acctdetail_8')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
                 .width('100%').textAlign(TextAlign.Center)
             }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
@@ -864,19 +1261,28 @@ export struct AccountDetailPage {
             ListItemGroup({ header: this.dayHeader(date) }) {
               ListItem() {
                 Column({ space: 8 }) {
-                  ForEach(this.itemsFor(date), (item: AccountStatementItem) => {
-                    if (item.kind === 'prepaid_fund' || item.kind === 'prepaid_refund') {
-                      LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
-                        editable: this.editable, prepaid: true, menuMaterial: this.menuMaterial,
-                        onPrepaidAction: (action: string) => { this.onOpenPrepaid(item.projectId, action); },
-                        content: () => { this.entryRow(item); } }).width('100%')
-                    } else if (item.transactionId.length > 0) {
-                      LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
-                        editable: this.editable, menuMaterial: this.menuMaterial,
-                        onEdit: () => { this.onEditEntry(item.transactionId); },
-                        onDelete: () => { this.onDeleteEntry(item, this.displayTitle(item)); },
-                        content: () => { this.entryRow(item); } }).width('100%')
-                    } else {
+                   ForEach(this.itemsFor(date), (item: AccountStatementItem) => {
+                     if (item.kind === 'prepaid_fund' || item.kind === 'prepaid_refund') {
+                       LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
+                         editable: this.editable, prepaid: true, menuMaterial: this.menuMaterial,
+                         onPrepaidAction: (action: string) => { this.onOpenPrepaid(item.projectId, action); },
+                         reconcileEnabled: true,
+                         onReconcile: () => { this.openReconcileSheet(item); },
+                         content: () => { this.entryRow(item); } }).width('100%')
+                     } else if (item.kind === 'share_received' || item.kind === 'share_returned') {
+                       LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
+                         viewOnly: true, menuMaterial: this.menuMaterial,
+                         onView: () => { this.onOpenEntry(item.transactionId); },
+                         content: () => { this.entryRow(item); } }).width('100%')
+                     } else if (item.transactionId.length > 0) {
+                       LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
+                         editable: this.editable, menuMaterial: this.menuMaterial,
+                         onEdit: () => { this.onEditEntry(item.transactionId); },
+                         onDelete: () => { this.onDeleteEntry(item, this.displayTitle(item)); },
+                         reconcileEnabled: this.reconcilable(item),
+                         onReconcile: () => { this.openReconcileSheet(item); },
+                         content: () => { this.entryRow(item); } }).width('100%')
+                     } else {
                       LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
                         viewOnly: true, menuMaterial: this.menuMaterial,
                         onView: () => { this.onOpenAdjustments(); },
@@ -907,6 +1313,8 @@ export struct AccountDetailPage {
       }.width('100%').height('100%').padding({ left: 16, right: 16, top: 8 }).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).contentEndOffset(24).sticky(StickyStyle.Header)
         .onReachEnd(() => { if (this.hasMore && !this.loading && !this.loadingMore) { this.load(true); } })
+      Column().width(0).height(0).hitTestBehavior(HitTestMode.None)
+        .bindSheet($$this.showReconcileSheet, this.reconcileSheet(), this.sheetOptions(520))
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true,

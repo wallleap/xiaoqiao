@@ -8,6 +8,8 @@ import { ImageCompressionPreset, imageCompressionPreset } from '../../domain/mod
 import { Diag } from '../Diag';
 
 export interface StoredLedgerResource { relativePath: string; sha256: string; bytes: number; mimeType: string; }
+/** 单个 PDF 附件上限；完整备份包仍受 PACKAGE_MAX_BYTES 与条目数限制。 */
+export const MAX_PDF_ATTACHMENT_BYTES: number = 8 * 1024 * 1024;
 export class LedgerResources {
   readonly root: string;
   private readonly context: common.Context;
@@ -21,6 +23,7 @@ export class LedgerResources {
     if (data.length >= 3 && data[0] === 255 && data[1] === 216 && data[2] === 255) { return 'jpg'; }
     if (data.length >= 12 && String.fromCharCode(...Array.from(data.slice(0, 4))) === 'RIFF' &&
       String.fromCharCode(...Array.from(data.slice(8, 12))) === 'WEBP') { return 'webp'; }
+    if (data.length >= 5 && [37,80,68,70,45].every((value: number, index: number) => data[index] === value)) { return 'pdf'; }
     if (data.length <= 1024 * 1024) {
       const text = util.TextDecoder.create('utf-8', { fatal: true }).decodeToString(data);
       if (/<svg\b/i.test(text) && !/<!DOCTYPE|<!ENTITY|<\s*(script|foreignObject)\b|\bon\w+\s*=|@import|url\s*\(/i.test(text) &&
@@ -40,7 +43,7 @@ export class LedgerResources {
   }
   async remove(kind: string, relativePath: string): Promise<void> {
     try {
-      if ((kind !== 'images' && kind !== 'icons') || !relativePath.startsWith(kind + '/') ||
+      if ((kind !== 'images' && kind !== 'icons' && kind !== 'documents') || !relativePath.startsWith(kind + '/') ||
         !LedgerResources.safe(relativePath)) { throw new Error('RESOURCE_PATH'); }
       const path = this.root + '/' + relativePath;
       if (await fs.access(path)) { await fs.unlink(path); }
@@ -51,10 +54,18 @@ export class LedgerResources {
   }
   async put(kind: string, source: string): Promise<StoredLedgerResource> {
     try {
-      if (kind !== 'images' && kind !== 'icons') { throw new Error('RESOURCE_KIND'); }
-      const data = await BackupFiles.read(source);
+      if (kind !== 'images' && kind !== 'icons' && kind !== 'documents') { throw new Error('RESOURCE_KIND'); }
+      let data: ArrayBuffer;
+      if (kind === 'documents') {
+        try { data = await BackupFiles.read(source, MAX_PDF_ATTACHMENT_BYTES); }
+        catch (error) {
+          if ((error as Error).message === 'PACKAGE_SIZE') { throw new Error('PDF_SIZE'); }
+          throw error as Error;
+        }
+      } else { data = await BackupFiles.read(source); }
       const extension = LedgerResources.format(new Uint8Array(data));
       if (kind === 'images' && extension === 'svg') { throw new Error('RESOURCE_FORMAT'); }
+      if (kind === 'documents' && extension !== 'pdf') { throw new Error('RESOURCE_FORMAT'); }
       const temporary = this.context.cacheDir + '/xiaoqiao-resource-' + util.generateRandomUUID();
       try {
         await BackupFiles.write(temporary, data);
@@ -68,7 +79,8 @@ export class LedgerResources {
           if ((await BackupFiles.info(destination, relative)).sha256 !== info.sha256) { throw new Error('RESOURCE_HASH'); }
         }
         return { relativePath: relative, sha256: info.sha256, bytes: info.bytes,
-          mimeType: extension === 'svg' ? 'image/svg+xml' : extension === 'jpg' ? 'image/jpeg' : 'image/' + extension };
+          mimeType: extension === 'svg' ? 'image/svg+xml' : extension === 'jpg' ? 'image/jpeg' :
+            extension === 'pdf' ? 'application/pdf' : 'image/' + extension };
       } finally { await BackupFiles.remove(temporary); }
     } catch (error) {
       Diag.error('LedgerResources.put', error);
@@ -120,7 +132,7 @@ export class LedgerResources {
       if ((await fs.lstat(root)).isSymbolicLink()) { throw new Error('RESOURCE_PATH'); }
       const kinds = await fs.listFile(root);
       for (const kind of kinds) {
-        if ((kind !== 'images' && kind !== 'icons') || !(await fs.lstat(root + '/' + kind)).isDirectory() ||
+        if ((kind !== 'images' && kind !== 'icons' && kind !== 'documents') || !(await fs.lstat(root + '/' + kind)).isDirectory() ||
           (await fs.lstat(root + '/' + kind)).isSymbolicLink()) { throw new Error('RESOURCE_PATH'); }
         for (const name of await fs.listFile(root + '/' + kind)) {
           const relative = kind + '/' + name;

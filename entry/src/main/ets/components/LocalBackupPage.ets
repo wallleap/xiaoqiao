@@ -1,3 +1,4 @@
+import { BookCoverColors, bookCoverColors } from '../presentation/books/BookCoverResources';
 import { SupportPageKind } from '../presentation/support/SupportContent';
 import { adaptiveColumns } from '../presentation/layout/AdaptiveGrid';
 import { summaryValue, summaryStatus } from '../presentation/profile/PersonalSummaryState';
@@ -11,6 +12,12 @@ import { HuaweiAccountConnection } from '../data/cloud/HuaweiCloudBackup';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { Diag } from '../data/Diag';
+
+export interface MyOperationCounts {
+  pendingShares: number;
+  ongoingRules: number;
+  ongoingInstallments: number;
+}
 
 @Component
 export struct LocalBackupPage {
@@ -36,6 +43,8 @@ export struct LocalBackupPage {
   private personalRequest: number = 0;
 
   @Prop busy: boolean = false;
+  @Prop operationCounts: MyOperationCounts | undefined = undefined;
+  @Prop pendingPrepaidCount: number = -1;
   onOpenBackupRestore: () => void = () => {};
   onOpenSpendingNatures: () => void = () => {};
   onOpenCategories: () => void = () => {};
@@ -54,8 +63,13 @@ export struct LocalBackupPage {
   onOpenStatistics: () => void = () => {};
   onOpenRecords: () => void = () => {};
   onOpenExchangeRates: () => void = () => {};
+  onOpenShareManage: () => void = () => {};
+  onOpenRecurrenceManage: () => void = () => {};
+  onOpenInstallmentManage: () => void = () => {};
+  onOpenPrepaid: (mode: 'consume' | 'refund' | 'all' | 'pending') => void = () => {};
 
   @State private shortcutColumns: number = 4;
+  @State private operationColumns: number = 2;
   @State private shortcutFontScale: number = 1;
   @State private headerOffset: number = 0;
   @State private headerCollapsed: boolean = false;
@@ -375,11 +389,13 @@ export struct LocalBackupPage {
         this.shortcutFontScale = Math.max(1, ui.fp2px(12) / ui.vp2px(12));
         // Flex's measured width includes its 12 vp padding on both sides.
         this.shortcutColumns = adaptiveColumns(Number(area.width) - 24, 72, 0, 7, this.shortcutFontScale);
+        this.operationColumns = adaptiveColumns(Number(area.width) - 24, 132, 0, 2, this.shortcutFontScale);
       })
   }
 
   @Builder
-  private navigationCell(icon: Resource, label: Resource, componentId: string, action: () => void, requiresLedger: boolean = true) {
+  private navigationCell(icon: Resource, label: Resource, componentId: string, action: () => void,
+    requiresLedger: boolean = true) {
     Button({ type: ButtonType.Normal }) {
       Stack() {
         // Mask the outer edge of the native feedback with the enclosing card color.
@@ -401,14 +417,78 @@ export struct LocalBackupPage {
   }
 
   @Builder
-  private navigationCells() {
+  private navigationDivider() {
+    Divider().color($r('app.color.xq_app_divider_subtle')).margin({ left: 48, right: 16 })
+  }
+
+  @Builder
+  private dataNavigationCard() {
     Column() {
       this.navigationCell($r('app.media.lucide_file_input1'), $r('app.string.my_nav_import'), 'settings-ledger-import', this.onOpenImport)
-      Divider().color($r('app.color.xq_app_divider_subtle')).margin({ left: 48, right: 16 })
+      this.navigationDivider()
       this.navigationCell($r('app.media.lucide_file_output1'), $r('app.string.my_nav_export'), 'settings-ledger-export', this.onOpenExport)
-      Divider().color($r('app.color.xq_app_divider_subtle')).margin({ left: 48, right: 16 })
+      this.navigationDivider()
       this.navigationCell($r('app.media.lucide_database_backup1'), $r('app.string.my_nav_backup_restore'), 'my-backup-restore', this.onOpenBackupRestore)
     }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
+      .id('my-data-card')
+  }
+
+  private operationBadgeCount(componentId: string): number {
+    if (componentId === 'my-share-manage') { return this.operationCounts?.pendingShares ?? 0; }
+    if (componentId === 'my-recurring-manage') { return this.operationCounts?.ongoingRules ?? 0; }
+    if (componentId === 'my-installment-manage') { return this.operationCounts?.ongoingInstallments ?? 0; }
+    return this.pendingPrepaidCount;
+  }
+
+  @Builder
+  private operationShortcut(icon: Resource, label: Resource, componentId: string, action: () => void,
+    palette: BookCoverColors) {
+    Button({ type: ButtonType.Normal }) {
+      Row({ space: 8 }) {
+        Stack() {
+          Image(icon).width(16).height(16).fillColor(palette.ink).draggable(false)
+        }.width(26).height(26).borderRadius(8).backgroundColor(palette.cover).flexShrink(0)
+          .accessibilityLevel('no-hide-descendants')
+        Text(label).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+          .textAlign(TextAlign.Start).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.operationBadgeCount(componentId) > 0) {
+          Text(this.operationBadgeCount(componentId) > 99 ? '99+' : this.operationBadgeCount(componentId).toString()).fontSize('11fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_primary')).backgroundColor(palette.cover)
+            .constraintSize({ minWidth: 18, minHeight: 18 }).padding({ left: 4, right: 4 })
+            .borderRadius(4).textAlign(TextAlign.Center).flexShrink(0)
+            .accessibilityLevel('no').id(componentId + '-badge')
+        }
+      }.width('100%').alignItems(VerticalAlign.Center)
+    }.width((100 / this.operationColumns).toString() + '%')
+      .constraintSize({ minHeight: 44 }).padding({ left: 8, right: 8, top: 6, bottom: 6 })
+      .borderRadius(8).fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent).enabled(this.ready && !this.busy)
+      .accessibilityText(label).accessibilityDescription(this.operationBadgeCount(componentId) > 0 ? this.operationBadgeCount(componentId).toString() : '').id(componentId).onClick(() => { if (this.ready && !this.busy) { action(); } })
+  }
+
+  @Builder
+  private operationsCard() {
+    Flex({ wrap: FlexWrap.Wrap }) {
+      this.operationShortcut($r('app.media.lucide_users1'), $r('app.string.share_title'), 'my-share-manage', this.onOpenShareManage, bookCoverColors('lilac'))
+      this.operationShortcut($r('app.media.lucide_calendar_sync1'), $r('app.string.recurring_title'), 'my-recurring-manage', this.onOpenRecurrenceManage, bookCoverColors('mist'))
+      this.operationShortcut($r('app.media.lucide_credit_card1'), $r('app.string.installment_title'), 'my-installment-manage', this.onOpenInstallmentManage, bookCoverColors('iris'))
+      this.operationShortcut($r('app.media.lucide_circle_check1'), $r('app.string.swipe_1'), 'my-prepaid-consume',
+        () => { this.onOpenPrepaid('consume'); }, bookCoverColors('mint'))
+      this.operationShortcut($r('app.media.lucide_undo1'), $r('app.string.recovery_4'), 'my-prepaid-refund',
+        () => { this.onOpenPrepaid('refund'); }, bookCoverColors('coral'))
+      this.operationShortcut($r('app.media.lucide_wallet1'), $r('app.string.seed_prepaid'), 'my-prepaid-all',
+        () => { this.onOpenPrepaid('all'); }, bookCoverColors('lagoon'))
+      this.operationShortcut($r('app.media.lucide_timer1'), $r('app.string.prepaid_88'), 'my-prepaid-pending',
+        () => { this.onOpenPrepaid('pending'); }, bookCoverColors('apricot'))
+    }.width('100%').padding(12).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
+      .id('my-operations-card')
+  }
+
+  @Builder
+  private navigationCells() {
+    Column({ space: 12 }) {
+      this.operationsCard()
+      this.dataNavigationCard()
+    }.width('100%')
   }
 
   @Builder
