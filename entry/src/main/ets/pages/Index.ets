@@ -2252,11 +2252,7 @@ struct Index {
           ForEach(this.entryImages(entry), (attachment: LedgerAttachmentDraft) => {
             Stack() {
               if (attachment.mimeType === 'application/pdf') {
-                Column({ space: 2 }) {
-                  Image($r('app.media.lucide_file_text1')).width(18).height(18).draggable(false)
-                    .fillColor($r('app.color.xq_icon_secondary'))
-                  Text($r('app.string.attachment_pdf_label')).fontSize('10fp').fontColor($r('app.color.xq_font_secondary'))
-                }.justifyContent(FlexAlign.Center)
+                Image($r('app.media.attachment_pdf_icon')).width(36).height(36).draggable(false)
               } else if (this.failedThumbnailPaths.includes(attachment.relativePath)) {
                 Image($r('app.media.lucide_image_off1')).width(20).height(20).draggable(false)
                   .fillColor($r('app.color.xq_icon_tertiary'))

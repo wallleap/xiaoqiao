@@ -2102,8 +2102,7 @@ export struct ExpenseEditor {
           Stack({ alignContent: Alignment.TopEnd }) {
             if (attachment.mimeType === 'application/pdf') {
               Column({ space: 4 }) {
-                Image($r('app.media.lucide_file_text1')).width(26).height(26).draggable(false)
-                  .fillColor($r('app.color.xq_icon_secondary'))
+                Image($r('app.media.attachment_pdf_icon')).width(42).height(42).draggable(false)
                 Text(attachmentSizeLabel(attachment.bytes)).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary'))
               }.width('100%').height('100%').justifyContent(FlexAlign.Center)
                 .accessibilityText($r('app.string.attachment_pdf_tile'))
@@ -2403,8 +2402,7 @@ export struct ExpenseEditor {
               ForEach(this.pdfAttachments(), (attachment: ExpenseImageAttachment) => {
                 Stack({ alignContent: Alignment.TopEnd }) {
                   Column({ space: 4 }) {
-                    Image($r('app.media.lucide_file_text1')).width(26).height(26).draggable(false)
-                      .fillColor($r('app.color.xq_icon_secondary'))
+                    Image($r('app.media.attachment_pdf_icon')).width(42).height(42).draggable(false)
                     Text(attachmentSizeLabel(attachment.bytes)).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary'))
                   }.width('100%').height('100%').justifyContent(FlexAlign.Center)
                     .accessibilityText($r('app.string.attachment_pdf_tile'))

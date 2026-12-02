@@ -298,10 +298,10 @@ export struct EntryDetailPage {
           Stack() {
             if (attachment.mimeType === 'application/pdf') {
               Column({ space: 4 }) {
-                Image($r('app.media.lucide_file_text1')).width(26).height(26).draggable(false)
-                  .fillColor($r('app.color.xq_icon_secondary'))
+                Image($r('app.media.attachment_pdf_icon')).width(42).height(42).draggable(false)
                 Text(attachmentSizeLabel(attachment.bytes)).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary'))
               }.width('100%').height('100%').justifyContent(FlexAlign.Center)
+                .accessibilityText($r('app.string.attachment_pdf_tile'))
             } else if (this.failedAttachmentPaths.includes(attachment.filePath)) {
               Text($r('app.string.detail_12')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
             } else {

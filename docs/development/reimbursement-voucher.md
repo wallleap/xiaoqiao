@@ -20,7 +20,7 @@
 
 - 入口：编辑器附件区与详情页各一个「添加 PDF」按钮；系统 `DocumentViewPicker`（`fileSuffixFilters: ['pdf']`），与图片共用每笔 9 个附件上限、内容寻址去重与孤儿清理。
 - 存储：`documents/<sha256>.pdf`（相对路径），MIME `application/pdf`；单文件上限 8 MiB（`MAX_PDF_ATTACHMENT_BYTES`），超限报错并保留输入。PDF 魔数（`%PDF-`）校验由资源层统一执行，坏文件报格式错误。
-- 展示：附件区 PDF 磁贴显示文件图标与大小（B/KB/MB），X 删除；详情页 PDF 磁贴点击经 Preview Kit 打开系统预览（`canPreview` 预检 + `openPreview`），失败显示可恢复提示。
+- 展示：首页、编辑器和详情复用带红色 PDF 字标的折角文件图标。编辑器和详情同时显示文件大小（B/KB/MB），编辑器可点击 X 删除。详情页点击 PDF 磁贴经 Preview Kit 打开系统预览（`canPreview` 预检 + `openPreview`），失败显示可恢复提示。
 - 备份：`.xqbackup` 资源目录新增 `assets/documents`，打包／解包 staging 预建目录；`BackupZip.validPath` 白名单接受 `assets/documents/<sha256>.pdf`。同一 PDF 链接两笔账目共享一份文件，删除一笔不影响另一笔。
 
 ## 导出
