@@ -368,7 +368,7 @@ struct Index {
         }
         rows.push({
           id: entry.id + ':' + entry.date + ':' + entry.minor + ':' + entry.category + ':' +
-            (entry.recoveryBadges || []).join(','),
+            (entry.recoveryBadges || []).join(',') + ':' + (entry.featureBadges || []).join(','),
           entry: entry,
           date: dates[g],
           views: views
@@ -994,6 +994,13 @@ struct Index {
     this.showRecurrenceEdit = true;
   }
 
+  private closeRecurrenceManage(): void {
+    if (!this.recurrenceManageBackHandler()) {
+      this.showRecurrenceManage = false;
+      this.loadLedger();
+    }
+  }
+
   @Builder
   private recurrenceManagePage() {
     RecurrenceManagePage({
@@ -1003,7 +1010,7 @@ struct Index {
       accounts: this.ledger?.accounts || [],
       sheetMaterial: this.filterMaterials?.menu,
       onRegisterBack: (handler: () => boolean) => { this.recurrenceManageBackHandler = handler; },
-      onClose: () => { if (!this.recurrenceManageBackHandler()) { this.showRecurrenceManage = false; } },
+      onClose: () => { this.closeRecurrenceManage(); },
       onOpenRule: (ruleId: string) => { this.openRecurrenceEdit('edit', ruleId); },
       onOpenEntry: (id: string) => { this.openDetail(id); }
     })
@@ -1048,6 +1055,12 @@ struct Index {
     this.showInstallmentDetail = true;
   }
 
+  private closeInstallmentDetail(): void {
+    this.showInstallmentDetail = false;
+    this.installmentEntryDetailOpen = false;
+    this.loadLedger();
+  }
+
   @Builder
   private installmentManagePage() {
     InstallmentManagePage({
@@ -1069,7 +1082,7 @@ struct Index {
       planId: this.installmentDetailPlanId,
       sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRegisterBack: (handler: () => boolean) => { this.installmentDetailBackHandler = handler; },
-      onClose: () => { this.showInstallmentDetail = false; this.installmentEntryDetailOpen = false; },
+      onClose: () => { this.closeInstallmentDetail(); },
       onOpenEntry: (id: string) => { this.installmentEntryDetailOpen = true; this.openDetail(id); }
     })
   }
@@ -1613,14 +1626,14 @@ struct Index {
     if (this.showRecurrenceEdit) { if (!this.recurrenceEditBackHandler()) { this.showRecurrenceEdit = false; } return true; }
     if (this.showInstallmentEdit) { if (!this.installmentEditBackHandler()) { this.showInstallmentEdit = false; } return true; }
     if (this.showInstallmentDetail && !this.installmentEntryDetailOpen) {
-      if (!this.installmentDetailBackHandler()) { this.showInstallmentDetail = false; this.installmentEntryDetailOpen = false; }
+      if (!this.installmentDetailBackHandler()) { this.closeInstallmentDetail(); }
       return true;
     }
     if (this.showDetail) { if (!this.deleting && !this.detailAttachmentBusy) { this.closeDetail(); } return true; }
     if (this.showDetailPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
     if (this.showDetailAdjustments) { this.showDetailAdjustments = false; return true; }
     if (this.showShareManage) { this.showShareManage = false; return true; }
-    if (this.showRecurrenceManage) { if (!this.recurrenceManageBackHandler()) { this.showRecurrenceManage = false; } return true; }
+    if (this.showRecurrenceManage) { this.closeRecurrenceManage(); return true; }
     if (this.showInstallmentManage) { this.showInstallmentManage = false; return true; }
     if (this.showAccountDetail) { this.closeAccountDetail(); return true; }
     if (this.showSearchPage) {
@@ -2224,7 +2237,8 @@ struct Index {
         Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
           Text(this.entryCategoryTitle(entry)).fontSize('16fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-            .constraintSize({ maxWidth: '100%' }).margin({ right: (entry.recoveryBadges || []).length > 0 ? 6 : 0 })
+            .constraintSize({ maxWidth: '100%' })
+            .margin({ right: (entry.recoveryBadges?.length || entry.featureBadges?.length) ? 6 : 0 })
             .id('ledger-entry-title-' + entry.id)
           ForEach(entry.recoveryBadges || [], (label: string) => {
             Text(label).fontSize('10fp').fontWeight(FontWeight.Medium)
@@ -2233,6 +2247,12 @@ struct Index {
               .backgroundColor($r('app.color.xq_ledger_status_badge_background')).borderRadius(4)
               .padding({ left: 6, right: 6, top: 2, bottom: 2 }).margin({ right: 4, top: 2, bottom: 2 })
               .maxLines(1).accessibilityText(label).id('ledger-recovery-badge-' + entry.id + '-' + label)
+          }, (label: string) => label)
+          ForEach(entry.featureBadges || [], (label: string) => {
+            Text(label).fontSize('10fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_secondary'))
+              .border({ width: 1, color: $r('app.color.xq_comp_divider') }).borderRadius(4)
+              .padding({ left: 4, right: 4, top: 1, bottom: 1 }).margin({ right: 4, top: 2, bottom: 2 })
+              .maxLines(1).accessibilityText(label).id('ledger-feature-badge-' + entry.id + '-' + label)
           }, (label: string) => label)
         }.width('100%')
         Text(this.entrySubtitle(entry, preview)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))

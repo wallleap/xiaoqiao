@@ -39,6 +39,7 @@ export interface LedgerEntry {
   recoveryKind?: string;
   reimbursementPending?: boolean;
   recoveryBadges?: string[];
+  featureBadges?: string[];
   toAccount?: string;
   expenseMinor?: string;
   transferFeeMinor?: string;
@@ -72,6 +73,14 @@ function expenseRecoveryBadges(entry: SavedLedgerEntry): string[] {
   return badges;
 }
 
+function entryFeatureBadges(entry: SavedLedgerEntry): string[] {
+  const badges: string[] = [];
+  if (entry.hasShare) { badges.push(I18nText.get($r('app.string.ledger_badge_share'))); }
+  if (entry.hasInstallment) { badges.push(I18nText.get($r('app.string.ledger_badge_installment'))); }
+  if (entry.hasRecurring) { badges.push(I18nText.get($r('app.string.ledger_badge_recurring'))); }
+  return badges;
+}
+
 export function presentEntry(entry: SavedLedgerEntry): LedgerEntry {
   const local = new Date(entry.occurredAtMs + entry.offsetMinutes * 60000);
   const label = entry.recoveryKind ? (entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25'))) : entry.category.trim();
@@ -82,7 +91,7 @@ export function presentEntry(entry: SavedLedgerEntry): LedgerEntry {
       String(local.getUTCMinutes()).padStart(2, '0'), income: entry.income, recoveryKind: entry.recoveryKind, reimbursementPending: entry.reimbursementPending === true && BigInt(entry.recoveredMinor || '0') < BigInt(entry.fx?.paidMinor || entry.minor), transfer: entry.transfer, toAccount: entry.toAccount, minor: entry.minor,
     expenseMinor: entry.expenseMinor, transferFeeMinor: entry.transferFeeMinor, transferCouponMinor: entry.transferCouponMinor,
     grossMinor: entry.grossMinor, discountMinor: entry.discountMinor, tags: entry.tagNames || [],
-    tagIds: entry.tagIds || [], recoveryBadges: expenseRecoveryBadges(entry),
+    tagIds: entry.tagIds || [], recoveryBadges: expenseRecoveryBadges(entry), featureBadges: entryFeatureBadges(entry),
     icon: entry.prepaidId ? $r('app.media.colorful_icon00350') : entry.transfer ? $r('app.media.colorful_icon00372') : categoryIcon(entry.iconKey, entry.income) };
 }
 

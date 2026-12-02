@@ -7993,6 +7993,18 @@
     {
       "name": "installment_switch_book_hint",
       "value": "プランの所属する帳簿に切り替えて表示してください"
+    },
+    {
+      "name": "ledger_badge_share",
+      "value": "分担"
+    },
+    {
+      "name": "ledger_badge_installment",
+      "value": "分割"
+    },
+    {
+      "name": "ledger_badge_recurring",
+      "value": "定期"
     }
   ]
 }

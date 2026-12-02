@@ -64,6 +64,9 @@ export interface SavedLedgerEntry {
   recoveredMinor?: string;
   reimbursedMinor?: string;
   refundedMinor?: string;
+  hasShare?: boolean;
+  hasInstallment?: boolean;
+  hasRecurring?: boolean;
   includeInBudget?: boolean;
   spendingNatureName?: string;
   spendingNatureColor?: string;

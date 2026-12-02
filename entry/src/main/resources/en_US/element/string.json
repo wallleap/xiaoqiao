@@ -7993,6 +7993,18 @@
     {
       "name": "installment_switch_book_hint",
       "value": "Switch to the plan's book to view it"
+    },
+    {
+      "name": "ledger_badge_share",
+      "value": "Split"
+    },
+    {
+      "name": "ledger_badge_installment",
+      "value": "Installment"
+    },
+    {
+      "name": "ledger_badge_recurring",
+      "value": "Recurring"
     }
   ]
 }

@@ -7993,6 +7993,18 @@
     {
       "name": "installment_switch_book_hint",
       "value": "계획이 속한 장부로 전환하여 확인하세요"
+    },
+    {
+      "name": "ledger_badge_share",
+      "value": "분담"
+    },
+    {
+      "name": "ledger_badge_installment",
+      "value": "할부"
+    },
+    {
+      "name": "ledger_badge_recurring",
+      "value": "반복"
     }
   ]
 }

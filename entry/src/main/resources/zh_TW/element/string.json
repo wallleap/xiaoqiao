@@ -7993,6 +7993,18 @@
     {
       "name": "installment_switch_book_hint",
       "value": "請切換至該計畫所屬帳本查看"
+    },
+    {
+      "name": "ledger_badge_share",
+      "value": "分攤"
+    },
+    {
+      "name": "ledger_badge_installment",
+      "value": "分期"
+    },
+    {
+      "name": "ledger_badge_recurring",
+      "value": "週期"
     }
   ]
 }
