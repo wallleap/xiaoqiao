@@ -412,7 +412,7 @@ export struct PrepaidPage {
             this.choice(I18nText.get($r('app.string.prepaid_48')),this.expiryText || I18nText.get($r('app.string.prepaid_25')),()=>{this.chooseDate(true);})
             if (this.expiryText) { Button($r('app.string.prepaid_49')).fontSize('12fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_secondary')).enabled(!this.working).onClick(()=>{this.expiryText='';}) }
             Row() { Text($r('app.string.prepaid_50')).fontSize('14fp').layoutWeight(1); Toggle({type:ToggleType.Switch,isOn:this.includeNet}).selectedColor($r('app.color.xq_brand')).enabled(!this.working).onChange((value:boolean)=>{this.includeNet=value;}) }.width('100%')
-            TextArea({text:this.projectNote,placeholder:$r('app.string.prepaid_51')}).fontSize('14fp').height(88).padding(14).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).enabled(!this.working).maxLength(2000).onChange((value:string)=>{this.projectNote=value;})
+            TextArea({text:this.projectNote,placeholder:$r('app.string.prepaid_51')}).fontSize('14fp').placeholderFont({ size: '14fp' }).height(88).padding(14).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).enabled(!this.working).maxLength(2000).onChange((value:string)=>{this.projectNote=value;})
             }.padding(16).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
           }
           if (this.action!=='edit') {
@@ -460,7 +460,7 @@ export struct PrepaidPage {
             }
             }.padding({left:16,right:16,top:8,bottom:12}).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             Column({space:14}) {
-            TextArea({text:this.noteText,placeholder:$r('app.string.prepaid_68')}).fontSize('14fp').height(88).padding(14).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).maxLength(2000).enabled(!this.working).onChange((value:string)=>{this.noteText=value;})
+            TextArea({text:this.noteText,placeholder:$r('app.string.prepaid_68')}).fontSize('14fp').placeholderFont({ size: '14fp' }).height(88).padding(14).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).maxLength(2000).enabled(!this.working).onChange((value:string)=>{this.noteText=value;})
             this.imageDrafts()
             }.padding(16).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
           }

@@ -239,10 +239,9 @@ export struct BudgetPage {
                   Text(this.monthLabel).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
                 }
               }.width('100%').alignItems(VerticalAlign.Center)
-              Row({ space: 6 }) {
-                Text(this.symbol()).fontSize('20fp').fontFamily('XiaoQiaoDINMedium')
-                  .fontColor($r('app.color.xq_font_secondary'))
+              Row() {
                 MoneyAmountField({ value: $totalInput, fieldId: 'ledger-budget-input', currency: this.amountCurrency(),
+                  currencySymbol: this.symbol(), symbolSize: 20, symbolColor: $r('app.color.xq_font_secondary'),
                   controller: this.totalController, disabled: this.busy,
                   canSubmit: this.validTotal() && !this.exceedsAllocated() && !this.busy,
                   submitLabel: I18nText.get($r('app.string.budget_6')), onSubmit: () => { this.saveTotal(); },

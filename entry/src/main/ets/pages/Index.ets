@@ -2782,7 +2782,7 @@ struct Index {
     Column({ space: 20 }) {
       Column({ space: 8 }) {
         Text($r('app.string.idx_113')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-        TextInput({ text: this.bookName, placeholder: $r('app.string.idx_114') }).height(48).fontSize('14fp')
+        TextInput({ text: this.bookName, placeholder: $r('app.string.idx_114') }).height(48).fontSize('14fp').placeholderFont({ size: '14fp' })
           .maxLength(40).fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
           .caretColor($r('app.color.xq_brand')).backgroundColor($r('app.color.xq_app_surface_card'))
           .padding({ left: 14, right: 14 })

@@ -155,7 +155,7 @@ export struct SupportPage {
       if (this.titleError) { Text(this.titleError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
       Column({ space: 8 }) {
         Text($r('app.string.support_22')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-        TextArea({ text: this.detailText, placeholder: $r('app.string.support_23') }).height(160).fontSize('14fp').padding(14)
+        TextArea({ text: this.detailText, placeholder: $r('app.string.support_23') }).height(160).fontSize('14fp').placeholderFont({ size: '14fp' }).padding(14)
           .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary')).caretColor($r('app.color.xq_brand'))
           .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
           .border({ width: 1, color: this.focusedField === 'detail' ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') })

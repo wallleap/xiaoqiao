@@ -360,13 +360,11 @@ export struct ExpenseSharePanel {
             Column({ space: 16 }) {
               Column({ space: 8 }) {
                 Text(this.editingMember?.name || '').fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-                Row({ space: 8 }) {
-                  Text(this.entry.currencySymbol).fontSize('22fp').fontColor($r('app.color.xq_font_primary')).padding({ bottom: 8 })
-                  MoneyAmountField({ value: this.amountText, fieldId: 'share-settlement-amount', currency: currencyUnit(this.entry.currencyId),
-                    fontSize: '36fp', fontFamily: 'XiaoQiaoDINBold', fieldHeight: 60,
-                    placeholder: '0.00', disabled: this.working,
-                    onChange: () => { this.amountError = ''; this.formError = ''; } }).layoutWeight(1)
-                }.width('100%').alignItems(VerticalAlign.Bottom)
+                MoneyAmountField({ value: this.amountText, fieldId: 'share-settlement-amount', currency: currencyUnit(this.entry.currencyId),
+                  currencySymbol: this.entry.currencySymbol, symbolSize: 22,
+                  fontSize: '36fp', fontFamily: 'XiaoQiaoDINBold', fieldHeight: 60,
+                  placeholder: '0.00', disabled: this.working,
+                  onChange: () => { this.amountError = ''; this.formError = ''; } })
                 Row({ space: 8 }) {
                   Text(I18nText.get($r('app.string.share_settle_max_hint')) + ' ' + this.entry.currencySymbol +
                     this.decimal(this.capacity().toString()))
@@ -407,7 +405,7 @@ export struct ExpenseSharePanel {
                 .accessibilityText($r('app.string.recovery_19')).id('share-settlement-date')
               Row({ space: 12 }) {
                 TextInput({ text: this.noteText, placeholder: $r('app.string.recovery_20'), controller: this.noteController })
-                  .layoutWeight(1).height(48).fontSize('14fp').maxLength(100).fontColor($r('app.color.xq_font_primary'))
+                  .layoutWeight(1).height(48).fontSize('14fp').placeholderFont({ size: '14fp' }).maxLength(100).fontColor($r('app.color.xq_font_primary'))
                   .padding({ left: 14, right: 14 }).caretColor($r('app.color.xq_brand'))
                   .backgroundColor($r('app.color.xq_exchange_form_field_background'))
                   .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)

@@ -678,13 +678,11 @@ export struct ExpenseRecoveryPanel {
           }.padding(4).width('100%').borderRadius(24).backgroundColor($r('app.color.xq_app_surface_page'))
           Column({ space: 8 }) {
             Text(I18nText.get($r('app.string.recovery_12')) + this.entry.currencyCode).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            Row({ space: 8 }) {
-              Text(this.entry.currencySymbol).fontSize('22fp').fontColor($r('app.color.xq_font_primary')).padding({ bottom: 8 })
-              MoneyAmountField({ value: this.amountText, fieldId: 'recovery-amount', currency: currencyUnit(this.entry.currencyId),
-                controller: this.amountController, fontSize: '36fp', fontFamily: 'XiaoQiaoDINBold', fieldHeight: 60,
-                placeholder: '0.00', disabled: this.working,
-                onChange: () => { this.onAmountDraftChanged(); } }).layoutWeight(1)
-            }.width('100%').alignItems(VerticalAlign.Bottom)
+            MoneyAmountField({ value: this.amountText, fieldId: 'recovery-amount', currency: currencyUnit(this.entry.currencyId),
+              currencySymbol: this.entry.currencySymbol, symbolSize: 22,
+              controller: this.amountController, fontSize: '36fp', fontFamily: 'XiaoQiaoDINBold', fieldHeight: 60,
+              placeholder: '0.00', disabled: this.working,
+              onChange: () => { this.onAmountDraftChanged(); } })
             Row({ space: 8 }) {
               Text(this.kind === 'refund' ? $r('app.string.recovery_hint_refund', this.entry.currencyCode, this.decimal(this.available().toString())) :
                 $r('app.string.recovery_hint_reimburse', this.entry.currencyCode, this.decimal(this.available().toString())))
@@ -695,7 +693,7 @@ export struct ExpenseRecoveryPanel {
             }.width('100%')
             if (this.accountId && (this.accounts.find((item: LedgerAccount) => item.id === this.accountId)?.currencyId || this.editing?.accountCurrencyId) !== this.entry.currencyId) {
               TextInput({ text: this.accountRate, placeholder: $r('app.string.recovery_14'), controller: this.accountRateController })
-                .fontSize('14fp').height(48).padding({ left: 14, right: 14 }).caretColor($r('app.color.xq_brand'))
+                .fontSize('14fp').placeholderFont({ size: '14fp' }).height(48).padding({ left: 14, right: 14 }).caretColor($r('app.color.xq_brand'))
                 .backgroundColor($r('app.color.xq_exchange_form_field_background'))
                 .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
                 .enabled(!this.working).copyOption(CopyOptions.None).selectionMenuHidden(true)
@@ -811,7 +809,7 @@ export struct ExpenseRecoveryPanel {
           Row({ space: 12 }) {
             InlineFieldLabel({ label: I18nText.get($r('app.string.detail_39')) })
             TextInput({ text: this.noteText, placeholder: $r('app.string.recovery_20'), controller: this.noteController })
-              .layoutWeight(1).height(48).fontSize('14fp').maxLength(500).fontColor($r('app.color.xq_font_primary'))
+              .layoutWeight(1).height(48).fontSize('14fp').placeholderFont({ size: '14fp' }).maxLength(500).fontColor($r('app.color.xq_font_primary'))
               .padding({ left: 14, right: 14 }).caretColor($r('app.color.xq_brand'))
               .backgroundColor($r('app.color.xq_exchange_form_field_background'))
               .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)

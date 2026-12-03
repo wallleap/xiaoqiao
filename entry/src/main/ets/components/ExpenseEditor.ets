@@ -34,6 +34,7 @@ import { Money } from '../core/money/Money';
 import { ExpenseCategory, LedgerAccount, SpendingNatureChoice, TagChoice } from '../domain/model/LedgerSnapshot';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
+import { AmountInputSymbol } from './AmountInputSymbol';
 import { AmountKeyboard } from './AmountKeyboard';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
@@ -1158,7 +1159,8 @@ export struct ExpenseEditor {
               Text($r('app.string.editor_34')).fontSize('14fp').fontWeight(FontWeight.Regular)
                 .fontColor($r('app.color.xq_font_secondary')).width('100%')
               TextInput({ text: this.prepaidName, placeholder: $r('app.string.editor_35') }).height(48)
-                .fontSize('14fp').fontWeight(FontWeight.Regular).fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
+                .fontSize('14fp').fontWeight(FontWeight.Regular).placeholderFont({ size: '14fp', weight: FontWeight.Regular })
+                .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
                 .maxLength(40).caretColor($r('app.color.xq_brand')).enabled(!this.saving && !this.saved && !this.conflicted)
                 .padding({ left: 14, right: 14 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
                 .border({ width: 1, color: this.focusedFormField === 'prepaidName' ? $r('app.color.xq_brand') : $r('app.color.xq_app_divider_subtle') })
@@ -2294,7 +2296,7 @@ export struct ExpenseEditor {
               Text($r('app.string.editor_113')).fontSize('14fp').fontWeight(FontWeight.Regular)
                 .fontColor($r('app.color.xq_font_secondary')).width('100%')
               TextInput({ text: this.expectedReimbursementText, placeholder: $r('app.string.editor_114'), controller: this.reimbursementController })
-                .height(48).fontSize('14fp').fontWeight(FontWeight.Regular)
+                .height(48).fontSize('14fp').fontWeight(FontWeight.Regular).placeholderFont({ size: '14fp', weight: FontWeight.Regular })
                 .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
                 .maxLength(24).caretColor($r('app.color.xq_brand'))
                 .enabled(!this.saving && !this.saved && !this.conflicted)
@@ -2570,7 +2572,7 @@ export struct ExpenseEditor {
           .onClick(() => { this.removeSplitLine(index); }).id('expense-split-line-remove-' + index)
       }.width('100%').alignItems(VerticalAlign.Center)
       TextInput({ text: this.splitNoteTexts[index], placeholder: $r('app.string.split_line_note_label') })
-        .fontSize('13fp').height(40).padding({ left: 12, right: 12 })
+        .fontSize('13fp').placeholderFont({ size: '13fp' }).height(40).padding({ left: 12, right: 12 })
         .caretColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_primary'))
         .placeholderColor($r('app.color.xq_font_secondary'))
         .backgroundColor($r('app.color.xq_exchange_form_field_background'))
@@ -2761,7 +2763,7 @@ export struct ExpenseEditor {
     Row({ space: 8 }) {
       TextInput({ text: index === 0 ? this.shareSelfName() : this.shareNames[index],
         placeholder: $r('app.string.share_member_name_placeholder') })
-        .fontSize('14fp').height(44).layoutWeight(1).padding({ left: 12, right: 12 })
+        .fontSize('14fp').placeholderFont({ size: '14fp' }).height(44).layoutWeight(1).padding({ left: 12, right: 12 })
         .caretColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_primary'))
         .placeholderColor($r('app.color.xq_font_secondary'))
         .backgroundColor($r('app.color.xq_exchange_form_field_background'))
@@ -3170,7 +3172,7 @@ export struct ExpenseEditor {
         Row({ space: 8 }) {
           Column() {
             Row({ space: 8 }) {
-              Text(currencyDefinition(this.currencyCode).symbol).fontSize('14fp').fontColor($r('app.color.xq_font_tertiary'))
+              AmountInputSymbol({ symbol: currencyDefinition(this.currencyCode).symbol, amountFontSize: '38fp' })
               TextInput({ text: this.expression, controller: this.amountController })
                 .fontFamily('XiaoQiaoDINBold').fontWeight(FontWeight.Bold).fontSize('38fp').minFontSize('20fp').maxFontSize('38fp')
                 .fontColor(this.transactionColor(this.isTransfer ? 'transfer' : this.isIncome ? 'income' : 'expense')).caretColor($r('app.color.xq_brand'))
@@ -3187,7 +3189,7 @@ export struct ExpenseEditor {
                   return false;
                 })
                 .onWillDelete((): boolean => { this.press('⌫'); return false; })
-            }.height(48).width('100%')
+            }.height(48).width('100%').alignItems(VerticalAlign.Center)
             Row({ space: 6 }) {
               Text(this.amountSummaryText()).fontSize('12fp').fontFamily('XiaoQiaoDINRegular')
                 .fontColor($r('app.color.xq_font_secondary')).id('expense-paid')

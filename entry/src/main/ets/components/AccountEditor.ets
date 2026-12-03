@@ -468,7 +468,7 @@ export struct AccountEditor {
                 iconVariant: this.style()?.variant || this.original?.iconVariant || 'monochrome', diameter: 64 })
               Column({ space: 8 }) {
                 Text($r('app.string.acctedit_44')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-                TextInput({ text: this.name, placeholder: $r('app.string.acctedit_17') }).fontSize('14fp').height(48)
+                TextInput({ text: this.name, placeholder: $r('app.string.acctedit_17') }).fontSize('14fp').placeholderFont({ size: '14fp' }).height(48)
                   .backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12).maxLength(40)
                   .id('account-name').onChange((value: string) => { this.name = value; })
               }.width('100%').alignItems(HorizontalAlign.Start)
@@ -507,7 +507,7 @@ export struct AccountEditor {
                 Column({ space: 8 }) {
                   Text($r('app.string.acctedit_47')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
                   TextInput({ text: this.cardTail, placeholder: $r('app.string.acctedit_23') }).type(InputType.Number).maxLength(4)
-                    .height(48).fontSize('14fp').backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12)
+                    .height(48).fontSize('14fp').placeholderFont({ size: '14fp' }).backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12)
                     .onChange((value: string) => { this.changeTail(value); })
                 }.width('100%').alignItems(HorizontalAlign.Start)
               }
@@ -612,7 +612,7 @@ export struct AccountEditor {
             }
             Column({ space: 8 }) {
               Text($r('app.string.acctedit_48')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-              TextArea({ text: this.note, placeholder: $r('app.string.acctedit_24') }).fontSize('14fp').height(88).maxLength(500)
+              TextArea({ text: this.note, placeholder: $r('app.string.acctedit_24') }).fontSize('14fp').placeholderFont({ size: '14fp' }).height(88).maxLength(500)
                 .backgroundColor($r('app.color.xq_app_surface_keyboard')).borderRadius(12)
                 .onChange((value: string) => { this.note = value; })
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).alignItems(HorizontalAlign.Start)

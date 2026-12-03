@@ -424,7 +424,7 @@ export struct InstallmentEditPage {
       Row({ space: 8 }) {
         ForEach(PERIOD_CHOICES, (choice: number) => { this.periodChip(choice); },
           (choice: number) => 'choice' + choice)
-        TextInput({ text: this.periodsText, placeholder: '·' }).width(64).height(40).fontSize('14fp')
+        TextInput({ text: this.periodsText, placeholder: '·' }).width(64).height(40).fontSize('14fp').placeholderFont({ size: '14fp' })
           .fontColor($r('app.color.xq_font_primary')).caretColor($r('app.color.xq_brand'))
           .padding({ left: 10, right: 10 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
           .border({ width: 1, color: this.periodsError.length > 0 ? $r('app.color.xq_warning') :
@@ -555,7 +555,7 @@ export struct InstallmentEditPage {
         Text($r('app.string.installment_fee_label')).fontSize('10fp')
           .fontColor($r('app.color.xq_font_tertiary')).width('100%').textAlign(TextAlign.End)
         TextInput({ text: this.manualFeeAt(index), placeholder: '0', controller: this.manualFeeControllerAt(index) }).width(96).height(36).fontSize('13fp')
-          .fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
+          .fontFamily('XiaoQiaoDINMedium').placeholderFont({ size: '13fp', family: 'XiaoQiaoDINMedium' }).fontColor($r('app.color.xq_font_primary'))
           .caretColor($r('app.color.xq_brand'))
           .padding({ left: 10, right: 10 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(10)
           .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') })

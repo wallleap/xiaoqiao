@@ -26,7 +26,8 @@ export struct ExchangeRateField {
   }
   build() {
     TextInput({ text: this.value, placeholder: $r('app.string.fxfield_2'), controller: this.controller })
-      .height(56).fontSize('24fp').fontFamily('XiaoQiaoDINMedium').padding({ left: 14, right: 14 })
+      .height(56).fontSize('24fp').fontFamily('XiaoQiaoDINMedium')
+      .placeholderFont({ size: '24fp', family: 'XiaoQiaoDINMedium' }).padding({ left: 14, right: 14 })
       .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary')).caretColor($r('app.color.xq_brand'))
       .backgroundColor($r('app.color.xq_exchange_form_field_background'))
       .border({ width: 1, color: this.fieldFocused ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') }).borderRadius(12)

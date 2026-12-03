@@ -288,7 +288,7 @@ export struct CurrencyManagerSheet {
                 .backgroundColor($r('app.color.xq_exchange_form_readonly_background'))
                 .border({ width: 1, color: $r('app.color.xq_exchange_form_readonly_border') }).borderRadius(12)
             } else {
-              TextInput({ text: this.code, placeholder: $r('app.string.curr_23') }).maxLength(3).fontSize('14fp').height(48)
+              TextInput({ text: this.code, placeholder: $r('app.string.curr_23') }).maxLength(3).fontSize('14fp').placeholderFont({ size: '14fp' }).height(48)
                 .layoutWeight(1)
                 .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
                 .backgroundColor($r('app.color.xq_exchange_form_field_background')).caretColor($r('app.color.xq_brand'))
@@ -299,7 +299,7 @@ export struct CurrencyManagerSheet {
           }.width('100%').alignItems(VerticalAlign.Center)
           Row({ space: 12 }) {
             this.inlineLabel(I18nText.get($r('app.string.curr_24')))
-            TextInput({ text: this.name, placeholder: $r('app.string.curr_25') }).maxLength(40).fontSize('14fp').height(48)
+            TextInput({ text: this.name, placeholder: $r('app.string.curr_25') }).maxLength(40).fontSize('14fp').placeholderFont({ size: '14fp' }).height(48)
               .layoutWeight(1)
               .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
               .backgroundColor($r('app.color.xq_exchange_form_field_background')).caretColor($r('app.color.xq_brand'))
@@ -309,7 +309,7 @@ export struct CurrencyManagerSheet {
           }.width('100%').alignItems(VerticalAlign.Center)
           Row({ space: 12 }) {
             this.inlineLabel(I18nText.get($r('app.string.curr_26')))
-            TextInput({ text: this.symbol, placeholder: $r('app.string.curr_27') }).maxLength(12).fontSize('14fp').height(48)
+            TextInput({ text: this.symbol, placeholder: $r('app.string.curr_27') }).maxLength(12).fontSize('14fp').placeholderFont({ size: '14fp' }).height(48)
               .layoutWeight(1)
               .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
               .backgroundColor($r('app.color.xq_exchange_form_field_background')).caretColor($r('app.color.xq_brand'))
