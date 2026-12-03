@@ -462,13 +462,13 @@ export struct ExpenseSharePanel {
             .fillColor($r('app.color.xq_icon_secondary'))
           Text($r('app.string.share_title')).fontSize('13fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_secondary'))
-        }.width('100%')
+        }.width('100%').padding({ left: 8, right: 8 })
         ForEach(this.shareMembers(), (member: ExpenseShareMemberView) => {
           this.memberRow(member)
         }, (member: ExpenseShareMemberView) => member.id)
         if (this.settlements().length > 0) {
           Text($r('app.string.share_settlements_title')).fontSize('13fp').fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ top: 4 })
+            .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8, top: 4 })
           ForEach(this.settlements(), (item: ExpenseShareSettlementView) => {
             this.settlementRow(item)
           }, (item: ExpenseShareSettlementView) => item.id + ':' + item.version)

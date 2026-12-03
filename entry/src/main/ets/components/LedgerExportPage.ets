@@ -583,7 +583,7 @@ export struct LedgerExportPage {
       Scroll(this.fieldSheetScroller) {
         Column({ space: 12 }) {
           Text($r('app.string.export_15')).fontSize('13fp').lineHeight('20fp')
-            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(LEDGER_EXPORT_COLUMNS, (column: LedgerExportColumn) => {
               Button(this.exportColumnLabel(column.key), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
@@ -943,7 +943,7 @@ export struct LedgerExportPage {
           }.width('100%')
             .bindSheet($$this.showBookSheet, this.bookSheet(), this.bookSheetOptions())
           if (this.message.length > 0) {
-            Text(this.message).fontSize('13fp').width('100%')
+            Text(this.message).fontSize('13fp').width('100%').padding({ left: 8, right: 8 })
               .fontColor(this.error ? $r('app.color.xq_warning') : $r('app.color.xq_confirm'))
               .id('data-export-message')
           }

@@ -988,12 +988,12 @@ export struct ExpenseEditor {
       List({ space: 8, scroller: this.currencyPickerScroller }) {
         if (this.currencyError) {
           ListItem() {
-            Text(this.currencyError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').id('expense-currency-error')
+            Text(this.currencyError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 }).id('expense-currency-error')
           }
         }
         if (this.currencyChoices().length === 0) {
           ListItem() {
-            Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
           }
         }
         ForEach(this.currencyChoices(), (currency: CurrencyDefinition) => {

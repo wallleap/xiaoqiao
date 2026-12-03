@@ -1528,7 +1528,7 @@ export struct LedgerImportPage {
   private importHistorySection() {
     Column() {
       Text($r('app.string.import_89')).fontSize('16fp').fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ bottom: 8 })
+        .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ left: 8, right: 8, bottom: 8 })
       if (this.importHistoryLoaded && !this.loading && this.importBatches.length === 0) {
         Column({ space: 6 }) {
           MascotIllustration({ artwork: $r('app.media.mascot_import_history_empty'), displayWidth: 88 })
@@ -1697,7 +1697,7 @@ export struct LedgerImportPage {
       Scroll(this.genericSheetScroller) {
         Column({ space: 12 }) {
           Text($r('app.string.import_generic_instruction')).fontSize('14fp')
-            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
           Row({ space: 8 }) {
             Image($r('app.media.import_source_generic')).width(36).height(36).draggable(false)
             Column({ space: 2 }) {
@@ -1711,7 +1711,7 @@ export struct LedgerImportPage {
               .onClick(() => { this.downloadImportTemplate(); })
           }.width('100%').padding(12).borderRadius(12).backgroundColor($r('app.color.xq_exchange_form_panel_background'))
           if (this.genericImportMessage.length > 0) {
-            Text(this.genericImportMessage).fontSize('12fp').width('100%')
+            Text(this.genericImportMessage).fontSize('12fp').width('100%').padding({ left: 8, right: 8 })
               .fontColor(this.genericImportError ? $r('app.color.xq_warning') : $r('app.color.xq_confirm'))
               .id('data-import-generic-feedback')
           }
@@ -1747,7 +1747,7 @@ export struct LedgerImportPage {
 
   @Builder
   private importMessageText() {
-    Text(this.importMessage).fontSize('13fp').width('100%')
+    Text(this.importMessage).fontSize('13fp').width('100%').padding({ left: 8, right: 8 })
       .fontColor(this.importError ? $r('app.color.xq_warning') : $r('app.color.xq_confirm'))
       .id('data-import-message')
   }
@@ -1791,7 +1791,7 @@ export struct LedgerImportPage {
               if (line.startsDay) {
                 Text(I18nText.ledgerDayTitle(line.row.date))
                   .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-                  .padding({ left: 12, right: 12, top: 8 })
+                  .padding({ left: 8, right: 8, top: 8 })
               }
               this.previewLine(line.row)
             }.width('100%')

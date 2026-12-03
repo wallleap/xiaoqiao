@@ -376,7 +376,7 @@ export struct InstallmentDetailPage {
   @Builder
   private sectionHeader(label: Resource, headerId: string) {
     Text(label).fontSize('13fp').fontWeight(FontWeight.Medium)
-      .fontColor($r('app.color.xq_font_secondary')).width('100%').id(headerId)
+      .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 }).id(headerId)
   }
 
   @Builder
@@ -635,15 +635,15 @@ export struct InstallmentDetailPage {
           Column({ space: 12 }) {
             Text(this.settling ? $r('app.string.installment_settle_existing_hint') :
               $r('app.string.installment_repayment_hint')).fontSize('12fp')
-              .fontColor($r('app.color.xq_font_secondary')).width('100%')
+              .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
             if (this.candidatesLoading) {
               Text($r('app.string.installment_loading')).fontSize('13fp')
-                .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ top: 12, bottom: 12 })
+                .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8, top: 12, bottom: 12 })
                 .id('installment-link-loading')
             } else if (this.candidates.length === 0) {
               Text(this.settling ? $r('app.string.installment_settle_no_repayment') :
                 $r('app.string.installment_repayment_empty')).fontSize('13fp')
-                .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ top: 12, bottom: 12 })
+                .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8, top: 12, bottom: 12 })
                 .id('installment-link-empty')
             } else {
               Column({ space: 8 }) {
@@ -655,20 +655,20 @@ export struct InstallmentDetailPage {
             if (this.settling) {
               Text(I18nText.get($r('app.string.installment_settle_remaining')) + ' ' +
                 this.amountText(this.linkRemainingMinor)).fontSize('14fp')
-                .fontColor($r('app.color.xq_font_primary')).width('100%')
+                .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ left: 8, right: 8 })
               if (this.settlementPreview !== undefined) {
                 Text(I18nText.get($r('app.string.installment_settle_open_periods')) + ' ' +
                   String(this.settlementPreview.openPeriodCount)).fontSize('12fp')
-                  .fontColor($r('app.color.xq_font_secondary')).width('100%')
+                  .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
                 Text(I18nText.get($r('app.string.installment_settle_open_fee')) + ' ' +
                   this.amountText(this.settlementPreview.openPlannedFeeMinor)).fontSize('12fp')
-                  .fontColor($r('app.color.xq_font_secondary')).width('100%')
+                  .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
               }
             } else if (this.selectedRepayment !== undefined) {
               this.linkAmountSection()
             }
             if (this.linkError.length > 0) {
-              Text(this.linkError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+              Text(this.linkError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
                 .id('installment-link-error')
             }
           }.width('100%')

@@ -823,7 +823,7 @@ export struct ExpenseRecoveryPanel {
           .onAppear(() => { this.formScroller.scrollTo({ xOffset: 0, yOffset: 0 }); })
         Column({ space: 8 }) {
           if (this.formError.length > 0) {
-            Text(this.formError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+            Text(this.formError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
           }
           Button(this.working ? $r('app.string.accksort_9') : this.editing === undefined ? I18nText.get($r('app.string.recovery_23')) + this.kindLabel() : $r('app.string.editor_109'), { type: ButtonType.Capsule })
             .height(48).width('100%').fontSize('16fp').fontWeight(FontWeight.Medium)

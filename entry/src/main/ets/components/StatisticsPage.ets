@@ -1054,7 +1054,7 @@ export struct StatisticsPage {
       Scroll(this.customSheetScroller) {
         Column({ space: 18 }) {
           Text($r('app.string.stat_42')).fontSize('12fp')
-            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
           DateRangeFields({
             startLabel: I18nText.get($r('app.string.bill_4')),
             endLabel: I18nText.get($r('app.string.bill_5')),
@@ -1156,7 +1156,7 @@ export struct StatisticsPage {
         } else if (this.entriesError.length > 0) {
           ListItem() {
             Column({ space: 8 }) {
-              Text(this.entriesError).fontSize('14fp').fontColor($r('app.color.xq_warning')).width('100%')
+              Text(this.entriesError).fontSize('14fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
               Button($r('app.string.map_4'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
                 .onClick(() => { this.loadEntries(); })

@@ -192,7 +192,7 @@ export struct AccountEditor {
       List({ space: 8, scroller: this.currencyScroller }) {
         if (this.currencyChoices().length === 0) {
           ListItem() {
-            Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
           }
         }
         ForEach(this.currencyChoices(), (currency: CurrencyDefinition) => {
@@ -420,12 +420,12 @@ export struct AccountEditor {
       Column({ space: 20 }) {
         if (this.original !== undefined) {
           Text(this.original.kind === 'liability' ? $r('app.string.acctedit_15') : $r('app.string.acctedit_16'))
-            .fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            .fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
         }
         ForEach(this.typeGroups(), (group: string) => {
           Column({ space: 10 }) {
             Text(accountTypeGroupName(group)).fontSize('14fp').fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 4 })
+              .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(this.types(group), (type: AccountTypeDefinition) => {
                 Column({ space: 8 }) {
@@ -624,7 +624,7 @@ export struct AccountEditor {
               Toggle({ type: ToggleType.Switch, isOn: this.includeNet }).selectedColor($r('app.color.xq_brand'))
                 .onChange((value: boolean) => { this.includeNet = value; }).id('account-include-net')
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
-            if (this.error.length > 0) { Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning')).id('account-error') }
+            if (this.error.length > 0) { Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning')).id('account-error').width('100%').padding({ left: 8, right: 8 }) }
           }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 24 })
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off).clip(false).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         Row({ space: 12 }) {

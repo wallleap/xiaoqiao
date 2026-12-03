@@ -226,12 +226,12 @@ export struct TagManagementPage {
         Scroll(this.scroller) {
         Column({ space: 16 }) {
           Text($r('app.string.tag_15')).fontSize('12fp')
-            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
           Row() {
             Text($r('app.string.tag_16')).fontSize('16fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_primary'))
             Text(I18nText.format($r('app.string.catmgmt_count'), this.values.length)).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).margin({ left: 8 })
-          }.width('100%')
+          }.width('100%').padding({ left: 8, right: 8 })
           if (this.loading) {
             Text($r('app.string.adjhist_7')).fontSize('14fp').padding(24)
           } else if (this.error.length > 0 && this.values.length === 0) {

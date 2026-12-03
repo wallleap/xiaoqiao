@@ -445,7 +445,7 @@ export struct CategoryManagementPage {
                 InlineFieldLabel({ label: I18nText.get($r('app.string.catmgmt_27')) })
                 this.parentSelect()
               }.width('100%').alignItems(VerticalAlign.Center)
-              Text($r('app.string.coverpick_5')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              Text($r('app.string.coverpick_5')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
             }.width('100%').padding({ top: 12 })
           }
           ForEach(COLORFUL_CATEGORY_ICONS, (option: ColorfulCategoryIcon) => {
@@ -470,7 +470,7 @@ export struct CategoryManagementPage {
         }.columnsTemplate('1fr 1fr 1fr 1fr 1fr').columnsGap(8).rowsGap(8).clip(false).cachedCount(2, true)
           .layoutWeight(1).width('100%').scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('category-icon-grid')
         if (this.error.length > 0) {
-          Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+          Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
         }
         Row({ space: 12 }) {
           Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
@@ -571,7 +571,7 @@ export struct CategoryManagementPage {
             }.width('100%').clip(false)
           }
           if (this.error.length > 0) {
-            Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+            Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
             if (this.prepaidReferences.length > 0) {
               Column({ space: 12 }) {
                 Text('“' + this.blockedCategoryName + I18nText.get($r('app.string.catmgmt_39'))).fontSize('14fp')

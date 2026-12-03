@@ -452,7 +452,7 @@ export struct CurrencyManagerSheet {
   build() {
     HdsNavigation() {
       Column({ space: 12 }) {
-        if (this.error) { Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
+        if (this.error) { Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 }) }
         if (this.mode === 'list') { this.management() }
         else if (this.mode === 'flags') { this.flagPicker() }
         else { this.editor() }

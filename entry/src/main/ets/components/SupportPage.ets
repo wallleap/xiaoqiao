@@ -181,7 +181,7 @@ export struct SupportPage {
     Button($r('app.string.support_28'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))
       .enabled(!this.working && !this.versionLoading).onClick(() => { this.copyFeedback(); }).id('feedback-copy')
-    if (this.message) { Text(this.message).fontSize('13fp').fontColor(this.error ? $r('app.color.xq_warning') : $r('app.color.xq_font_secondary')).width('100%') }
+    if (this.message) { Text(this.message).fontSize('13fp').fontColor(this.error ? $r('app.color.xq_warning') : $r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 }) }
   }
   @Builder
   private aboutContent() {
@@ -202,7 +202,7 @@ export struct SupportPage {
       }.width('100%')
     }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
     if (this.versionError) {
-      Text(this.versionError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+      Text(this.versionError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
       Button($r('app.string.support_32'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))
         .enabled(!this.versionLoading).onClick(() => { this.loadVersion(); })

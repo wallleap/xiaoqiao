@@ -637,7 +637,7 @@ export struct InstallmentEditPage {
             this.feeCard()
             this.previewCard()
             if (this.saveError.length > 0) {
-              Text(this.saveError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+              Text(this.saveError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
                 .id('installment-save-error')
             }
           }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 16 })

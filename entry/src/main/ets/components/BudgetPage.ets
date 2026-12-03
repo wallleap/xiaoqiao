@@ -269,7 +269,7 @@ export struct BudgetPage {
               }
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             if (this.error.length > 0 && this.snapshot !== undefined) {
-              Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+              Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
             }
             Column({ space: 8 }) {
               Row() {

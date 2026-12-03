@@ -215,7 +215,7 @@ export struct ExchangeRatesPage {
     HdsNavigation() {
       Column({ space: 16 }) {
         if (this.baseChoices().length === 0) {
-          Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+          Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
         }
         Grid(this.baseGridScroller) {
         ForEach(this.baseChoices(), (currency: CurrencyDefinition) => {
@@ -337,8 +337,8 @@ export struct ExchangeRatesPage {
         ListItem() {
           Column({ space: 12 }) {
             this.baseSelector()
-            Text('1 ' + this.baseCode + I18nText.get($r('app.string.fx_19'))).fontSize('20fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-            Text($r('app.string.fx_20')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            Text('1 ' + this.baseCode + I18nText.get($r('app.string.fx_19'))).fontSize('20fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%').padding({ left: 8, right: 8 })
+            Text($r('app.string.fx_20')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
           }.width('100%').padding({ bottom: 4 })
         }
         if (this.loading && this.rows.length === 0) {

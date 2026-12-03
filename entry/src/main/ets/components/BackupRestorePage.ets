@@ -185,14 +185,15 @@ export struct BackupRestorePage {
             Row({ space: 8 }) {
               LoadingProgress().width(20).height(20).color($r('app.color.xq_brand'))
               Text(this.progress).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-            }.width('100%').padding(12)
+            }.width('100%').padding({ left: 8, right: 8, top: 12, bottom: 12 })
           }
           if (this.message.length > 0) {
-            Text(this.message).width('100%').padding(12).fontSize('14fp')
+            Text(this.message).width('100%').padding({ left: 8, right: 8, top: 12, bottom: 12 }).fontSize('14fp')
               .fontColor(this.error ? $r('app.color.xq_warning') : $r('app.color.xq_font_primary')).id('local-backup-feedback')
           }
           if (!this.ready) {
             Text($r('app.string.backup_28')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+              .width('100%').padding({ left: 8, right: 8 })
           }
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
       }.id('backup-restore-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)

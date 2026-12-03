@@ -92,7 +92,7 @@ export struct AccountAdjustmentHistoryPage {
           }, (item: AccountAdjustment) => item.id)
           if (this.loading) { Text($r('app.string.adjhist_7')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(16) }
           if (this.error) {
-            Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning'))
+            Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
             Button($r('app.string.adjhist_8')).onClick(() => { this.load(this.items.length > 0); }).id('adjustment-history-retry')
           } else if (!this.loading && this.items.length === 0) {
             Column({ space: 8 }) {

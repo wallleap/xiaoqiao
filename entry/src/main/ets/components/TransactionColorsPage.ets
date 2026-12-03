@@ -94,7 +94,7 @@ export struct TransactionColorsPage {
           this.section('transfer',I18nText.get($r('app.string.tcolor_6')))
           Text($r('app.string.tcolor_7'))
             .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
-          if (this.error.length > 0) { Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
+          if (this.error.length > 0) { Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 }) }
           Button($r('app.string.tcolor_8'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))
             .enabled(!this.saving && this.workspace !== undefined).onClick(() => { this.save(DEFAULT_TRANSACTION_COLORS); }).id('transaction-colors-reset')

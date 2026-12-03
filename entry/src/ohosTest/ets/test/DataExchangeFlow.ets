@@ -135,6 +135,7 @@ export default function dataExchangeFlowTest() {
         currencyId: workspace.currency.id, expiryDate: '', note: '', includeInNetAssets: true }, payment);
 
       await (await driver.waitForComponent(ON.id('ledger-tab-4'), 10000)).click();
+      const mainWindow = await window.getLastWindow(context);
       for (const action of ['consume', 'refund']) {
         const scroll = await driver.waitForComponent(ON.id('settings-scroll'), 5000);
         const shortcut = await scroll.scrollSearch(ON.id('my-prepaid-' + action));
@@ -142,10 +143,15 @@ export default function dataExchangeFlowTest() {
         await shortcut.click();
         const project = await driver.waitForComponent(ON.id('prepaid-project-' + id), 5000);
         expect(project !== null).assertTrue();
+        const caption = await driver.waitForComponent(ON.id('prepaid-list-caption'), 5000);
+        const captionBounds = await caption.getBounds();
+        const cardBounds = await project.getBounds();
+        const inset = mainWindow.getUIContext().vp2px(8);
+        expect(Math.abs(captionBounds.left - cardBounds.left - inset) <= 2).assertTrue();
+        expect(Math.abs(cardBounds.right - captionBounds.right - inset) <= 2).assertTrue();
         await project.click();
         expect(await driver.waitForComponent(ON.id('prepaid-form-' + action), 5000) !== null).assertTrue();
         if (action === 'refund') {
-          const mainWindow = await window.getLastWindow(context);
           const indicator = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR).bottomRect;
           const viewport = mainWindow.getWindowProperties().windowRect;
           const bottom = indicator.height > 0 ? indicator.top : viewport.height;

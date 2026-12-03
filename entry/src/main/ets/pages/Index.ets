@@ -2913,7 +2913,7 @@ struct Index {
       List({ space: 8, scroller: this.bookCurrencyScroller }) {
         if (this.bookCurrencyChoices().length === 0) {
           ListItem() {
-            Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
           }
         }
         ForEach(this.bookCurrencyChoices(), (currency: CurrencyDefinition) => {

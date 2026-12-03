@@ -340,12 +340,13 @@ export struct HuaweiCloudPage {
             }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
             Row() {
               Text($r('app.string.cloud_66')).fontSize('18fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+                .margin({ left: 8 }).flexShrink(1)
               Blank()
               Button($r('app.string.cloud_67')).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
                 .enabled(this.connected && !this.busy && HuaweiCloudBackup.available()).onClick(() => { this.refresh(); })
             }.width('100%')
             Text($r('app.string.cloud_68')).fontSize('12fp')
-              .fontColor($r('app.color.xq_font_secondary')).width('100%')
+              .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
             if (this.busy) {
               LedgerLoadingIndicator({ label: this.recordsLoaded ? $r('app.string.cloud_64') : $r('app.string.cloud_70') })
             } else if (this.records.length === 0 && this.recordsLoaded && !this.error) {
@@ -356,7 +357,7 @@ export struct HuaweiCloudPage {
               }.width('100%').padding({ top: 12, bottom: 16, left: 8, right: 8 })
             } else if (this.records.length === 0) {
               Text($r('app.string.cloud_71')).fontSize('14fp')
-                .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ top: 12, bottom: 12 })
+                .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8, top: 12, bottom: 12 })
             }
             ForEach(this.records, (record: CloudBackupRecord) => {
               Row({ space: 12 }) {
@@ -389,14 +390,14 @@ export struct HuaweiCloudPage {
               }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
             }
           }
-          if (this.message.length > 0) { Text(this.message).fontSize('14fp').fontColor(this.error ? $r('app.color.xq_warning') : $r('app.color.xq_font_secondary')).width('100%') }
+          if (this.message.length > 0) { Text(this.message).fontSize('14fp').fontColor(this.error ? $r('app.color.xq_warning') : $r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 }) }
           if (this.connected) {
             Button($r('app.string.cloud_75')).width('100%').height(44).fontSize('14fp')
               .fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
               .enabled(!this.busy && this.preview === undefined).onClick(() => { this.logout(); })
           }
           Text(this.connected ? $r('app.string.cloud_76') : $r('app.string.cloud_77')).fontSize('12fp')
-            .fontColor($r('app.color.xq_font_tertiary')).width('100%')
+            .fontColor($r('app.color.xq_font_tertiary')).width('100%').padding({ left: 8, right: 8 })
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
