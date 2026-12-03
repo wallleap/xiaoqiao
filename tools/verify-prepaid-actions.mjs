@@ -13,6 +13,7 @@ function method(name) {
   return member.getText(tree);
 }
 const code = ts.transpileModule('class Actions {' + method('openInitialAction') + method('openForm') + method('closePage') +
+  method('detailMenu') + method('timeline') + method('isLatestEvent') + method('eventAccountText') +
   '}\nexports.Actions=Actions;', { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 const strings = JSON.parse(fs.readFileSync(new URL('../entry/src/main/resources/base/element/string.json', import.meta.url), 'utf8')).string;
 const context = { exports: {}, util: { generateRandomUUID: () => 'new-event' }, prepaidToday: () => '2026-11-20',
@@ -67,3 +68,40 @@ for (const returnToCaller of [true, false]) {
   }
 }
 console.log('PASS 预付款返回：直接打开返回来源，列表打开返回列表，已打开的操作面板优先关闭。');
+
+const detailPage = fixture();
+detailPage.handled = true;
+const [edit, refresh] = detailPage.detailMenu().map(item => item.content);
+assert(edit.isEnabled && refresh.isEnabled);
+edit.action();
+assert.equal(detailPage.action, 'edit');
+let refreshed = false;
+detailPage.reload = async () => { refreshed = true; };
+refresh.action();
+assert(refreshed);
+for (const flag of ['loading', 'working']) {
+  detailPage[flag] = true;
+  assert(detailPage.detailMenu().every(item => !item.content.isEnabled));
+  detailPage[flag] = false;
+}
+
+const payment = { id: 'fund', kind: 'fund', amountMinor: '9989', cashMinor: '9989',
+  accountCurrencyId: 'CNY', accountName: '微信零钱' };
+const refund = { ...payment, id: 'refund', kind: 'refund', cashMinor: '1100',
+  accountCurrencyId: 'USD', accountName: '外币账户' };
+detailPage.money = (minor, currency) => currency === 'CNY' ? '99.89' : '11.00';
+assert.equal(detailPage.eventAccountText(payment, 'CNY'), '微信零钱');
+assert.equal(detailPage.eventAccountText({ ...payment, accountName: '' }, 'CNY'), '付款 99.89 CNY');
+assert.equal(detailPage.eventAccountText({ ...payment, amountMinor: '10000' }, 'CNY'), '微信零钱 · 付款 99.89 CNY');
+assert.equal(detailPage.eventAccountText(refund, 'CNY'), '外币账户 · 到账 11.00 USD');
+detailPage.detail.events = [payment, refund];
+assert.equal(detailPage.timeline()[0].id, 'refund');
+assert(!detailPage.isLatestEvent('fund'));
+assert(detailPage.isLatestEvent('refund'));
+detailPage.detail.events.pop();
+assert(detailPage.isLatestEvent('fund'));
+assert(!detailPage.isLatestEvent('refund'));
+detailPage.detail = undefined;
+assert.equal(detailPage.detailMenu().length, 0);
+assert(!detailPage.isLatestEvent('fund'));
+console.log('PASS 预付款详情：编辑和刷新入口、忙碌态、同币种重复金额、多币种实收及最新流水判定。');

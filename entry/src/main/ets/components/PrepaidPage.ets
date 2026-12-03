@@ -4,7 +4,8 @@ import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { MoneyAmountField } from './MoneyAmountField';
 import { AmountKeyboard } from './AmountKeyboard';
 import { MascotIllustration } from './MascotIllustration';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode,
+  HdsNavigationMenuItemOptions } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { util } from '@kit.ArkTS';
 import { ApiInfo } from '../utils/ApiInfo';
@@ -157,6 +158,10 @@ export struct PrepaidPage {
         BigInt(item.remainingMinor) > BigInt(0) || BigInt(item.fundedMinor) === BigInt(0)));
   }
   private timeline(): PrepaidEvent[] { return this.detail?.events.slice().reverse() || []; }
+  private isLatestEvent(eventId: string): boolean {
+    const events = this.detail?.events || [];
+    return events[events.length - 1]?.id === eventId;
+  }
   private errorText(error: Error): string {
     const code=error.message || '';
     if (code.includes('PREPAID_EXCEEDS_REMAINING') || code.includes('PREPAID_ALLOCATION')) { return I18nText.get($r('app.string.prepaid_9')); }
@@ -534,46 +539,174 @@ export struct PrepaidPage {
       else if (project.expiryDate) { Text(I18nText.get($r('app.string.prepaid_75'))+project.expiryDate).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%') }
     }.padding(18).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).id('prepaid-project-' + project.id).onClick(()=>{this.openProject(project);})
   }
+  private detailMenu(): HdsNavigationMenuItemOptions[] {
+    if (this.detail === undefined) { return []; }
+    const enabled = !this.working && !this.loading;
+    return [
+      { content: { icon: $r('app.media.lucide_pencil1'), label: $r('app.string.swipe_3'),
+        componentId: 'prepaid-edit', isEnabled: enabled, action: () => { this.openForm('edit'); } } },
+      { content: { icon: $r('app.media.lucide_refresh_cw1'), label: $r('app.string.cloud_67'),
+        componentId: 'prepaid-refresh', isEnabled: enabled, action: () => { this.reload(); } } }
+    ];
+  }
+
+  @Builder
+  private balanceMetric(label: Resource, amount: string) {
+    Column({ space: 4 }) {
+      Text(label).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Text(amount).fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
+        .wordBreak(WordBreak.BREAK_ALL).width('100%')
+    }.layoutWeight(1)
+  }
+
+  @Builder
+  private projectAction(label: Resource, action: string, hasBalance: boolean) {
+    Button(label, { type: ButtonType.Capsule })
+      .layoutWeight(1).constraintSize({ minHeight: 44 }).padding({ left: 8, right: 8, top: 8, bottom: 8 })
+      .fontSize('14fp').fontWeight(FontWeight.Medium).labelStyle({ maxLines: 2, overflow: TextOverflow.Ellipsis })
+      .fontColor(action === 'consume' ? $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_primary'))
+      .backgroundColor(action === 'consume' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_page'))
+      .enabled(!this.working && !this.loading && (action === 'fund' || hasBalance))
+      .onClick(() => { this.openForm(action); })
+  }
+
+  @Builder
+  private projectSummary(project: PrepaidProject) {
+    Column({ space: 14 }) {
+      Column({ space: 4 }) {
+        Row({ space: 12 }) {
+          Text(I18nText.get($r('app.string.prepaid_58')).trim()).fontSize('14fp')
+            .fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+          Text(prepaidStatus(project)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+        }.width('100%')
+        Text() {
+          Span(this.money(project.remainingMinor, project.currencyId)).fontSize('32fp')
+            .fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
+          Span(' ' + project.currencyId).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        }.width('100%')
+      }.width('100%')
+      Row({ space: 8 }) {
+        this.balanceMetric($r('app.string.prepaid_5'), this.money(project.fundedMinor, project.currencyId))
+        this.balanceMetric($r('app.string.swipe_1'), this.money(project.consumedMinor, project.currencyId))
+        this.balanceMetric($r('app.string.recovery_4'), this.money(project.refundedMinor, project.currencyId))
+      }.width('100%').alignItems(VerticalAlign.Top)
+      Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+      Column({ space: 6 }) {
+        Text(I18nText.get($r('app.string.prepaid_76')) + this.money(project.remainingBookMinor) +
+          I18nText.get(project.includeInNetAssets ? $r('app.string.prepaid_77') : $r('app.string.prepaid_78')))
+          .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        if (project.merchant) {
+          Text(project.merchant).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        }
+        if (this.due(project)) {
+          Text(this.due(project)).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+        } else if (project.expiryDate) {
+          Text(I18nText.get($r('app.string.prepaid_75')) + project.expiryDate)
+            .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        }
+        if (project.note) {
+          Text(project.note).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%')
+        }
+      }.width('100%')
+      Row({ space: 8 }) {
+        this.projectAction($r('app.string.swipe_2'), 'fund', true)
+        this.projectAction($r('app.string.swipe_1'), 'consume', BigInt(project.remainingMinor) > BigInt(0))
+        this.projectAction($r('app.string.recovery_4'), 'refund', BigInt(project.remainingMinor) > BigInt(0))
+      }.width('100%')
+    }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
+  }
+
+  private eventAccountText(event: PrepaidEvent, currency: string): string {
+    if (event.accountName && event.accountCurrencyId === currency && event.cashMinor === event.amountMinor) {
+      return event.accountName;
+    }
+    const action = I18nText.get(event.kind === 'fund' ? $r('app.string.prepaid_81') : $r('app.string.prepaid_82'));
+    const amount = action + this.money(event.cashMinor, event.accountCurrencyId) + ' ' + event.accountCurrencyId;
+    return event.accountName ? event.accountName + ' · ' + amount : amount;
+  }
+
+  @Builder
+  private eventCard(event: PrepaidEvent, currency: string) {
+    Column({ space: 8 }) {
+      Row({ space: 12 }) {
+        Text(this.label(event.kind)).fontSize('15fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+        Text() {
+          Span(this.money(event.amountMinor, currency)).fontSize('18fp').fontFamily('XiaoQiaoDINMedium')
+          Span(' ' + currency).fontSize('12fp')
+        }.fontColor(this.transactionColor(event.kind === 'refund' ? 'income' : event.kind === 'consume' ?
+          'expense' : 'transfer')).constraintSize({ maxWidth: '62%' }).textAlign(TextAlign.End)
+      }.width('100%')
+      Column({ space: 4 }) {
+        Text(event.localDate + I18nText.get($r('app.string.prepaid_80')) + this.money(event.bookMinor))
+          .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        if (event.accountId) {
+          Text(this.eventAccountText(event, currency)).fontSize('12fp')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+        }
+        if (event.kind === 'refund' && event.cashBookMinor !== event.bookMinor) {
+          Text(I18nText.get($r('app.string.prepaid_83')) +
+            this.money((BigInt(event.cashBookMinor) - BigInt(event.bookMinor)).toString()) + ' ' +
+            this.bookCode() + I18nText.get($r('app.string.prepaid_84')))
+            .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        }
+        if (event.entryContext?.categoryName) {
+          Text(I18nText.get($r('app.string.prepaid_85')) + event.entryContext.categoryName)
+            .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        }
+        if (event.entryContext?.addressText) {
+          Text(event.entryContext.addressText).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        }
+        if ((event.entryContext?.tagNames.length || 0) > 0) {
+          Text((event.entryContext?.tagNames || []).join(' · ')).fontSize('12fp')
+            .fontColor($r('app.color.xq_font_secondary')).width('100%')
+        }
+        if (event.note) {
+          Text(event.note).fontSize('13fp').fontColor($r('app.color.xq_font_primary')).width('100%')
+        }
+      }.width('100%')
+      if (event.attachments.length > 0) {
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(event.attachments, (image: LedgerAttachmentDraft) => {
+            Image((this.workspace?.backup.resources.root || '') + '/' + image.relativePath)
+              .width(68).height(68).objectFit(ImageFit.Cover).borderRadius(10)
+              .margin({ right: 8, bottom: 8 }).draggable(false)
+          }, (image: LedgerAttachmentDraft) => image.sha256)
+        }.width('100%')
+      }
+      if (this.isLatestEvent(event.id)) {
+        Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+        Row() {
+          Button($r('app.string.prepaid_86'), { type: ButtonType.Normal })
+            .constraintSize({ minHeight: 44 }).fontSize('13fp').fontColor($r('app.color.xq_warning'))
+            .backgroundColor(Color.Transparent).enabled(!this.working && !this.loading)
+            .id('prepaid-undo-latest').onClick(() => { if (this.isLatestEvent(event.id)) { this.undo(); } })
+        }.width('100%').justifyContent(FlexAlign.End)
+      }
+    }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
+  }
+
   @Builder
   private detailBody() {
-    if (this.detail!==undefined) {
-      this.projectCard(this.detail.project)
-      Text(I18nText.get($r('app.string.prepaid_76')) + this.money(this.detail.project.remainingBookMinor) +
-        I18nText.get(this.detail.project.includeInNetAssets ? $r('app.string.prepaid_77') : $r('app.string.prepaid_78')))
-        .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
-      if (this.detail.project.note) { Text(this.detail.project.note).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%').padding({ left: 8, right: 8 }) }
-      Row({space:8}) {
-        Button($r('app.string.swipe_2'), {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading).onClick(()=>{this.openForm('fund');})
-        Button($r('app.string.swipe_1'), {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading&&BigInt(this.detail?.project.remainingMinor || '0')>BigInt(0)).onClick(()=>{this.openForm('consume');})
-        Button($r('app.string.recovery_4'), {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading&&BigInt(this.detail?.project.remainingMinor || '0')>BigInt(0)).onClick(()=>{this.openForm('refund');})
-      }.width('100%')
-      Button($r('app.string.swipe_3'), {type:ButtonType.Capsule}).height(32).fontSize('13fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working&&!this.loading).onClick(()=>{this.openForm('edit');})
-      if (this.detail.events.length===0) {
-        Button($r('app.string.prepaid_44'), {type:ButtonType.Capsule}).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
+    if (this.detail !== undefined) {
+      this.projectSummary(this.detail.project)
+      if (this.detail.events.length === 0) {
+        Button($r('app.string.prepaid_44'), { type: ButtonType.Capsule })
+          .constraintSize({ minHeight: 44 }).fontSize('14fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
-          .enabled(!this.working&&!this.loading).onClick(()=>{this.deleteEmptyProject();}).id('prepaid-delete-empty')
+          .enabled(!this.working && !this.loading).onClick(() => { this.deleteEmptyProject(); }).id('prepaid-delete-empty')
+      } else {
+        Column({ space: 12 }) {
+          Text($r('app.string.prepaid_79')).fontSize('18fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ left: 8, right: 8 })
+          ForEach(this.timeline(), (event: PrepaidEvent) => {
+            this.eventCard(event, this.detail?.project.currencyId || 'CNY')
+          }, (event: PrepaidEvent) => event.id)
+        }.width('100%')
       }
-      Text($r('app.string.prepaid_79')).fontSize('18fp').fontWeight(FontWeight.Medium).width('100%').padding({ left: 8, right: 8 })
-      ForEach(this.timeline(),(event:PrepaidEvent)=>{
-        Column({space:8}) {
-          Row() { Text(this.label(event.kind)).fontSize('15fp').layoutWeight(1); Text(this.money(event.amountMinor,this.detail?.project.currencyId || 'CNY')+' '+(this.detail?.project.currencyId || '')).fontSize('17fp').fontFamily('XiaoQiaoDINMedium').fontColor(this.transactionColor(event.kind === 'refund' ? 'income' : event.kind === 'consume' ? 'expense' : 'transfer')) }.width('100%')
-          Text(event.localDate+I18nText.get($r('app.string.prepaid_80'))+this.money(event.bookMinor)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-          if (event.accountId) {
-            Text(event.accountName + ' · ' + I18nText.get(event.kind === 'fund' ? $r('app.string.prepaid_81') :
-              $r('app.string.prepaid_82')) + this.money(event.cashMinor, event.accountCurrencyId) + ' ' + event.accountCurrencyId)
-              .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-          }
-          if (event.kind==='refund'&&event.cashBookMinor!==event.bookMinor) { Text(I18nText.get($r('app.string.prepaid_83'))+this.money((BigInt(event.cashBookMinor)-BigInt(event.bookMinor)).toString())+' '+this.bookCode()+I18nText.get($r('app.string.prepaid_84'))).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
-          if (event.entryContext?.categoryName) { Text(I18nText.get($r('app.string.prepaid_85'))+event.entryContext.categoryName).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
-          if (event.entryContext?.addressText) { Text(event.entryContext.addressText).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
-          if ((event.entryContext?.tagNames.length || 0)>0) { Text((event.entryContext?.tagNames || []).join(' · ')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
-          if (event.note) { Text(event.note).fontSize('13fp').width('100%') }
-          Flex({wrap:FlexWrap.Wrap}) { ForEach(event.attachments,(image:LedgerAttachmentDraft)=>{Image((this.workspace?.backup.resources.root || '')+'/'+image.relativePath).width(68).height(68).objectFit(ImageFit.Cover).borderRadius(10).margin({right:8,bottom:8}).draggable(false)},(image:LedgerAttachmentDraft)=>image.sha256) }.width('100%')
-        }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
-      },(event:PrepaidEvent)=>event.id)
-      if (this.detail.events.length>0) { Button($r('app.string.prepaid_86'), {type:ButtonType.Capsule}).height(40).fontSize('13fp').width('100%').fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading).onClick(()=>{this.undo();}) }
     }
   }
+
   build() {
     HdsNavigation() {
       Scroll(this.scroller) {
@@ -608,16 +741,36 @@ export struct PrepaidPage {
           if (this.loading) { Text($r('app.string.adjhist_7')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 }) }
           if (this.message) { Text(this.message).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 }) }
           if (this.error) { Text(this.error).fontSize('13fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 }) }
-          Button($r('app.string.cloud_67')).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent).enabled(!this.working&&!this.loading).onClick(()=>{this.reload();})
+          if (this.detail === undefined) {
+            Button($r('app.string.cloud_67')).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent).enabled(!this.working&&!this.loading).onClick(()=>{this.reload();})
+          }
         }.width('100%').padding({left:16,right:16,top:12,bottom:32})
       }.id(this.detail === undefined ? 'prepaid-list' : 'prepaid-detail')
         .width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
-      .titleBar({enableComponentSafeArea:true,content:{title:{mainTitle:this.detail===undefined ? this.listTitle() : this.detail.project.name},divider:{showType:DividerShowType.OFF},backIcon:{componentId:'prepaid-close',action:()=>{this.closePage();}}},style:{
-        originalStyle:{contentStyle:{titleStyle:{mainTitleColor:$r('app.color.xq_font_primary')},backIconStyle:{ backgroundColor: ImmersiveUtil.iconBackground(),iconColor:$r('app.color.xq_icon_primary')}}},
-        scrollEffectStyle:{contentStyle:{titleStyle:{mainTitleColor:$r('app.color.xq_font_primary')},backIconStyle:{ backgroundColor: ImmersiveUtil.iconBackground(),iconColor:$r('app.color.xq_icon_primary')}}},
-        systemMaterialEffect:{materialType:ImmersiveUtil.materialType(),materialLevel:hdsMaterial.MaterialLevel.ADAPTIVE},
-        scrollEffectOpts:{enableScrollEffect:true,scrollEffectType:ScrollEffectType.IMMERSIVE_GRADIENT_BLUR}}})
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: this.detail === undefined ? this.listTitle() : this.detail.project.name },
+          divider: { showType: DividerShowType.OFF },
+          backIcon: { componentId: 'prepaid-close', action: () => { this.closePage(); } },
+          menu: { maxCount: 2, value: this.detailMenu() }
+        },
+        style: {
+          originalStyle: { contentStyle: {
+            titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') },
+            menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') }
+          } },
+          scrollEffectStyle: { contentStyle: {
+            titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') },
+            menuStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') }
+          } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
       .systemBarStyle({statusBarContentColor:this.statusBarColor()},{statusBarContentColor:this.statusBarColor()})
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM],[LayoutSafeAreaEdge.TOP]).expandSafeArea([SafeAreaType.SYSTEM],[SafeAreaEdge.TOP,SafeAreaEdge.BOTTOM])
