@@ -1,3 +1,4 @@
+import { applyPopupMaterial, applySegmentMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
@@ -153,7 +154,7 @@ export struct StatisticsPage {
     });
     // Material instances are supplied only by the existing API 26 capability-gated factory.
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.rangeMaterial !== undefined) { options.backgroundSystemMaterial = this.rangeMaterial; }
+      if (this.rangeMaterial !== undefined) { applySegmentMaterial(options, this.rangeMaterial); }
     }
     this.rangeOptions = options;
   }
@@ -1212,7 +1213,7 @@ export struct StatisticsPage {
         if (this.rangeSelection[0] !== this.range) { this.rangeSelection = [this.range]; }
       } };
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');

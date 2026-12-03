@@ -156,7 +156,13 @@ const defaultLines = rdbExpenseLines.defaultAllocations([66n, 67n].map((bookMino
 })), 1n, 1n);
 assert.equal(JSON.stringify(defaultLines), '[{"lineId":"0","amountMinor":"1","bookMinor":"1"}]');
 
-const { RdbRecoveryAllocation } = load('data/rdb/RdbRecoveryAllocation.ets');
+const readErrors = [];
+const { RdbRecoveryAllocation } = load('data/rdb/RdbRecoveryAllocation.ets', {
+  require: path => {
+    assert.equal(path, '../Diag');
+    return { Diag: { error: (site, error) => readErrors.push({ site, error }) } };
+  },
+});
 const cell = (line, member, amount) => ['expense', 'self', '', 0, 0, line, member, String(amount), String(amount)];
 const line = (id, key, amount, created = 1) => ['expense', 'self', id, created, 1, key, '', String(amount), String(amount)];
 const member = (id, key, amount, created = 1) => ['expense', 'self', id, created, 2, '', key, String(amount), String(amount)];
@@ -171,6 +177,19 @@ const database = values => ({
     };
   },
 });
+const cursorError = new Error('cannot read query result');
+let cursorClosed = false;
+await assert.rejects(RdbRecoveryAllocation.personalLines({
+  async querySql() {
+    return {
+      goToNextRow() { throw cursorError; },
+      close() { cursorClosed = true; },
+    };
+  },
+}, 'book', '2026-01-01', '2027-01-01'), error => error === cursorError);
+assert(cursorClosed);
+assert.deepEqual(readErrors, [{ site: 'RdbRecoveryAllocation.read', error: cursorError }]);
+
 const cells = [cell('a', 'friend', 100), cell('b', 'self', 100)];
 const a = [{ lineId: 'a', amountMinor: '50', bookMinor: '50' }];
 const personal = [{ memberId: 'self', amountMinor: '50', bookMinor: '50' }];

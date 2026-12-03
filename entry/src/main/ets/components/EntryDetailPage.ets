@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { filePreview } from '@kit.PreviewKit';
@@ -192,7 +193,7 @@ export struct EntryDetailPage {
   private moreMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomRight };
     if (ApiInfo.isLightSenseApiAvailable() && this.menuMaterial !== undefined) {
-      options.systemMaterial = this.menuMaterial;
+      applyPopupMaterial(options, this.menuMaterial);
     }
     return options;
   }

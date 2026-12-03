@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TransactionColorsPage } from './TransactionColorsPage';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
@@ -102,7 +103,7 @@ export struct SettingsPage {
   private appearanceMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomRight, borderRadius: 20 };
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
+      if (this.menuMaterial !== undefined) { applyPopupMaterial(options, this.menuMaterial); }
     }
     return options;
   }

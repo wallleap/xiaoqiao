@@ -1,6 +1,7 @@
 import { relationalStore } from '@kit.ArkData';
 import { RecoveryLineAllocationInput } from '../../domain/model/ExpenseLine';
 import { ShareRefundAllocationInput } from '../../domain/model/ExpenseShare';
+import { Diag } from '../Diag';
 import { ShareMatrixMember } from './RdbExpenseShares';
 
 interface RecoveryCell {
@@ -105,55 +106,60 @@ export class RdbRecoveryAllocation {
 
   private static async read(db: relationalStore.RdbStore, scope: string,
     args: string[]): Promise<Map<string, RecoveryHistory>> {
-    const rows = await db.querySql(
-      'WITH parents AS (SELECT t.id,t.book_id,m.id AS self_id FROM transactions t ' +
-      'JOIN expense_share_members m ON m.transaction_id=t.id AND m.book_id=t.book_id AND m.is_self=1 ' +
-      'WHERE ' + scope + ' AND EXISTS(SELECT 1 FROM expense_category_lines l WHERE l.transaction_id=t.id AND l.book_id=t.book_id)), ' +
-      'refunds AS (SELECT r.id,r.transaction_id,r.book_id,r.created_at_ms,p.self_id FROM expense_recoveries r ' +
-      'JOIN parents p ON p.id=r.transaction_id AND p.book_id=r.book_id WHERE r.deleted_at_ms IS NULL) ' +
-      "SELECT p.id AS tx,p.self_id AS self,'' AS refund,0 AS created,0 AS kind,a.line_id AS line,a.member_id AS member," +
-      'CAST(a.amount_minor AS TEXT) AS amount,CAST(a.book_minor AS TEXT) AS book FROM parents p ' +
-      'JOIN expense_category_lines l ON l.transaction_id=p.id AND l.book_id=p.book_id ' +
-      'JOIN expense_share_allocations a ON a.line_id=l.id AND a.book_id=l.book_id ' +
-      "UNION ALL SELECT r.transaction_id,r.self_id,r.id,r.created_at_ms,1,a.line_id,''," +
-      'CAST(a.amount_minor AS TEXT),CAST(a.book_minor AS TEXT) FROM refunds r ' +
-      'JOIN expense_recovery_allocations a ON a.recovery_id=r.id AND a.book_id=r.book_id ' +
-      "UNION ALL SELECT r.transaction_id,r.self_id,r.id,r.created_at_ms,2,'',a.member_id," +
-      'CAST(a.amount_minor AS TEXT),CAST(a.book_minor AS TEXT) FROM refunds r ' +
-      'JOIN expense_share_refund_allocations a ON a.recovery_id=r.id AND a.book_id=r.book_id ' +
-      'ORDER BY tx,created,refund,kind,line,member', args);
-    const result: Map<string, RecoveryHistory> = new Map();
     try {
-      while (rows.goToNextRow()) {
-        const transactionId = rows.getString(0);
-        let history = result.get(transactionId);
-        if (history === undefined) {
-          history = { selfId: rows.getString(1), cells: [], refunds: [] };
-          result.set(transactionId, history);
+      const rows = await db.querySql(
+        'WITH parents AS (SELECT t.id,t.book_id,m.id AS self_id FROM transactions t ' +
+        'JOIN expense_share_members m ON m.transaction_id=t.id AND m.book_id=t.book_id AND m.is_self=1 ' +
+        'WHERE ' + scope + ' AND EXISTS(SELECT 1 FROM expense_category_lines l WHERE l.transaction_id=t.id AND l.book_id=t.book_id)), ' +
+        'refunds AS (SELECT r.id,r.transaction_id,r.book_id,r.created_at_ms,p.self_id FROM expense_recoveries r ' +
+        'JOIN parents p ON p.id=r.transaction_id AND p.book_id=r.book_id WHERE r.deleted_at_ms IS NULL) ' +
+        "SELECT p.id AS tx,p.self_id AS self,'' AS refund,0 AS created,0 AS kind,a.line_id AS line,a.member_id AS member," +
+        'CAST(a.amount_minor AS TEXT) AS amount,CAST(a.book_minor AS TEXT) AS book FROM parents p ' +
+        'JOIN expense_category_lines l ON l.transaction_id=p.id AND l.book_id=p.book_id ' +
+        'JOIN expense_share_allocations a ON a.line_id=l.id AND a.book_id=l.book_id ' +
+        "UNION ALL SELECT r.transaction_id,r.self_id,r.id,r.created_at_ms,1,a.line_id,''," +
+        'CAST(a.amount_minor AS TEXT),CAST(a.book_minor AS TEXT) FROM refunds r ' +
+        'JOIN expense_recovery_allocations a ON a.recovery_id=r.id AND a.book_id=r.book_id ' +
+        "UNION ALL SELECT r.transaction_id,r.self_id,r.id,r.created_at_ms,2,'',a.member_id," +
+        'CAST(a.amount_minor AS TEXT),CAST(a.book_minor AS TEXT) FROM refunds r ' +
+        'JOIN expense_share_refund_allocations a ON a.recovery_id=r.id AND a.book_id=r.book_id ' +
+        'ORDER BY tx,created,refund,kind,line,member', args);
+      const result: Map<string, RecoveryHistory> = new Map();
+      try {
+        while (rows.goToNextRow()) {
+          const transactionId = rows.getString(0);
+          let history = result.get(transactionId);
+          if (history === undefined) {
+            history = { selfId: rows.getString(1), cells: [], refunds: [] };
+            result.set(transactionId, history);
+          }
+          const kind = rows.getLong(4);
+          const lineId = rows.getString(5);
+          const memberId = rows.getString(6);
+          const amount = rows.getString(7);
+          const book = rows.getString(8);
+          if (kind === 0) {
+            history.cells.push({ lineId: lineId, memberId: memberId, amount: BigInt(amount), book: BigInt(book) });
+            continue;
+          }
+          const id = rows.getString(2);
+          let refund = history.refunds[history.refunds.length - 1];
+          if (refund === undefined || refund.id !== id) {
+            refund = { id: id, createdAt: rows.getLong(3), lines: [], members: [] };
+            history.refunds.push(refund);
+          }
+          if (kind === 1) {
+            refund.lines.push({ lineId: lineId, amountMinor: amount, bookMinor: book });
+          } else {
+            refund.members.push({ memberId: memberId, amountMinor: amount, bookMinor: book });
+          }
         }
-        const kind = rows.getLong(4);
-        const lineId = rows.getString(5);
-        const memberId = rows.getString(6);
-        const amount = rows.getString(7);
-        const book = rows.getString(8);
-        if (kind === 0) {
-          history.cells.push({ lineId: lineId, memberId: memberId, amount: BigInt(amount), book: BigInt(book) });
-          continue;
-        }
-        const id = rows.getString(2);
-        let refund = history.refunds[history.refunds.length - 1];
-        if (refund === undefined || refund.id !== id) {
-          refund = { id: id, createdAt: rows.getLong(3), lines: [], members: [] };
-          history.refunds.push(refund);
-        }
-        if (kind === 1) {
-          refund.lines.push({ lineId: lineId, amountMinor: amount, bookMinor: book });
-        } else {
-          refund.members.push({ memberId: memberId, amountMinor: amount, bookMinor: book });
-        }
-      }
-      return result;
-    } finally { rows.close(); }
+        return result;
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('RdbRecoveryAllocation.read', error);
+      throw error as Error;
+    }
   }
 
   private static copyCells(history: RecoveryHistory): RecoveryCell[] {

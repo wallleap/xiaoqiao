@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { LedgerLoadingIndicator } from './LedgerLoadingSkeleton';
 import { MascotIllustration } from './MascotIllustration';
@@ -594,7 +595,7 @@ export struct LedgerImportPage {
 
   private sheetMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
-    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
     return options;
   }
   @Builder
@@ -611,7 +612,7 @@ export struct LedgerImportPage {
 
   private headerMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
-    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
     return options;
   }
   @Builder
@@ -628,7 +629,7 @@ export struct LedgerImportPage {
 
   private delimiterMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
-    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
     return options;
   }
   @Builder
@@ -645,7 +646,7 @@ export struct LedgerImportPage {
 
   private profileMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
-    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
     return options;
   }
   @Builder
@@ -1028,7 +1029,7 @@ export struct LedgerImportPage {
 
   private mappingMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
-    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
     return options;
   }
 
@@ -1603,7 +1604,7 @@ export struct LedgerImportPage {
       onWillDismiss: (action: DismissSheetAction) => { if (!this.importBusy) { action.dismiss(); } }
     };
     if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
-      options.systemMaterial = this.sheetMaterial;
+      applyPopupMaterial(options, this.sheetMaterial);
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
     }

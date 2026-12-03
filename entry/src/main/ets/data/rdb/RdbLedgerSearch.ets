@@ -56,40 +56,50 @@ const PENDING_REIMBURSEMENTS = `SELECT t.id,
 
 export class RdbLedgerSearch {
   static async pendingReimbursementCount(db: relationalStore.RdbStore, bookId: string): Promise<number> {
-    const rows = await db.querySql('SELECT COUNT(*) FROM (' + PENDING_REIMBURSEMENTS + ')', [bookId]);
     try {
-      if (!rows.goToFirstRow()) { throw new Error('PENDING_REIMBURSEMENT_COUNT_UNAVAILABLE'); }
-      return rows.getLong(0);
-    } finally { rows.close(); }
+      const rows = await db.querySql('SELECT COUNT(*) FROM (' + PENDING_REIMBURSEMENTS + ')', [bookId]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('PENDING_REIMBURSEMENT_COUNT_UNAVAILABLE'); }
+        return rows.getLong(0);
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('RdbLedgerSearch.pendingReimbursementCount', error);
+      throw error as Error;
+    }
   }
 
   static async pendingReimbursements(db: relationalStore.RdbStore, bookId: string,
     cursor?: LedgerSearchCursor): Promise<LedgerSearchPageResult> {
-    const args: relationalStore.ValueType[] = [bookId, bookId];
-    let after = '';
-    if (cursor !== undefined) {
-      if (!Number.isSafeInteger(cursor.occurredAtMs) || !cursor.id) { throw new Error('INVALID_SEARCH_CURSOR'); }
-      after = ' AND (sort_ms<? OR (sort_ms=? AND id<?))';
-      args.push(cursor.occurredAtMs, cursor.occurredAtMs, cursor.id);
-    }
-    const rows = await db.querySql('WITH pending AS (' + PENDING_REIMBURSEMENTS + '), entries AS (' +
-      TRANSACTIONS + ') SELECT entries.*,CAST(pending.pending_minor AS TEXT) FROM entries JOIN pending USING(id) WHERE 1=1' + after +
-      ' ORDER BY sort_ms DESC,id DESC LIMIT 51', args);
-    const entries: SavedLedgerEntry[] = [];
     try {
-      while (rows.goToNextRow()) {
-        const entry = RdbLedgerSearch.entry(rows);
-        entry.pendingReimbursementMinor = rows.getString(30);
-        entries.push(entry);
+      const args: relationalStore.ValueType[] = [bookId, bookId];
+      let after = '';
+      if (cursor !== undefined) {
+        if (!Number.isSafeInteger(cursor.occurredAtMs) || !cursor.id) { throw new Error('INVALID_SEARCH_CURSOR'); }
+        after = ' AND (sort_ms<? OR (sort_ms=? AND id<?))';
+        args.push(cursor.occurredAtMs, cursor.occurredAtMs, cursor.id);
       }
-    } finally { rows.close(); }
-    const hasMore = entries.length > 50;
-    if (hasMore) {
-      entries.pop();
-      const last = entries[entries.length - 1];
-      return { entries: entries, hasMore: true, nextCursor: { occurredAtMs: last.occurredAtMs, id: last.id } };
+      const rows = await db.querySql('WITH pending AS (' + PENDING_REIMBURSEMENTS + '), entries AS (' +
+        TRANSACTIONS + ') SELECT entries.*,CAST(pending.pending_minor AS TEXT) FROM entries JOIN pending USING(id) WHERE 1=1' + after +
+        ' ORDER BY sort_ms DESC,id DESC LIMIT 51', args);
+      const entries: SavedLedgerEntry[] = [];
+      try {
+        while (rows.goToNextRow()) {
+          const entry = RdbLedgerSearch.entry(rows);
+          entry.pendingReimbursementMinor = rows.getString(30);
+          entries.push(entry);
+        }
+      } finally { rows.close(); }
+      const hasMore = entries.length > 50;
+      if (hasMore) {
+        entries.pop();
+        const last = entries[entries.length - 1];
+        return { entries: entries, hasMore: true, nextCursor: { occurredAtMs: last.occurredAtMs, id: last.id } };
+      }
+      return { entries: entries, hasMore: false };
+    } catch (error) {
+      Diag.error('RdbLedgerSearch.pendingReimbursements', error);
+      throw error as Error;
     }
-    return { entries: entries, hasMore: false };
   }
 
   private static entry(rows: relationalStore.ResultSet): SavedLedgerEntry {

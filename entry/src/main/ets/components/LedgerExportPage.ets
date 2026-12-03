@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { common } from '@kit.AbilityKit';
 import { picker } from '@kit.CoreFileKit';
@@ -320,7 +321,7 @@ export struct LedgerExportPage {
       height: this.bookSheetHeight > 0 ? this.bookSheetHeight : 560
     };
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
@@ -402,17 +403,23 @@ export struct LedgerExportPage {
   }
 
   @Builder
+  private selectionIndicator(selected: boolean) {
+    Stack({ alignContent: Alignment.Center }) {
+      Stack({ alignContent: Alignment.Center }) {
+        if (selected) {
+          Image($r('app.media.lucide_check1')).width(14).height(14).fillColor(Color.White).draggable(false)
+        }
+      }.width(20).height(20).borderRadius(10)
+        .backgroundColor(selected ? $r('app.color.xq_brand') : Color.Transparent)
+        .border({ width: 1, color: selected ? Color.Transparent : $r('app.color.xq_icon_secondary') })
+    }.width(24).height(40).hitTestBehavior(HitTestMode.None)
+  }
+
+  @Builder
   private bookSheetItemRow(book: LedgerBook) {
     Row({ space: 8 }) {
       Row({ space: 10 }) {
-        Stack({ alignContent: Alignment.Center }) {
-          Circle().width(20).height(20)
-            .fill(this.isPendingBookSelected(book.id) ? $r('app.color.xq_brand') : Color.Transparent)
-            .stroke(this.isPendingBookSelected(book.id) ? Color.Transparent : $r('app.color.xq_icon_secondary')).strokeWidth(1)
-          if (this.isPendingBookSelected(book.id)) {
-            Image($r('app.media.lucide_check1')).width(14).height(14).fillColor(Color.White).draggable(false)
-          }
-        }.width(24).height(40).hitTestBehavior(HitTestMode.None)
+        this.selectionIndicator(this.isPendingBookSelected(book.id))
         BookCoverBadge({ paletteKey: book.coverPalette || 'butter', iconKey: book.coverIcon || 'lucide_notebook_text1',
           coverWidth: 36 })
         Column({ space: 2 }) {
@@ -492,14 +499,7 @@ export struct LedgerExportPage {
   private accountSheetItemRow(label: string, accountId: string = '') {
     Row({ space: 8 }) {
       Row({ space: 10 }) {
-        Stack({ alignContent: Alignment.Center }) {
-          Circle().width(20).height(20)
-            .fill(this.isExportAccountSelected(label) ? $r('app.color.xq_brand') : Color.Transparent)
-            .stroke(this.isExportAccountSelected(label) ? Color.Transparent : $r('app.color.xq_icon_secondary')).strokeWidth(1)
-          if (this.isExportAccountSelected(label)) {
-            Image($r('app.media.lucide_check1')).width(14).height(14).fillColor(Color.White).draggable(false)
-          }
-        }.width(24).height(40).hitTestBehavior(HitTestMode.None)
+        this.selectionIndicator(this.isExportAccountSelected(label))
         AccountAvatar({ iconKey: this.exportAccountProfile(accountId)?.iconKey || 'bank_card',
           brandColor: this.exportAccountProfile(accountId)?.brandColor || '#5378B8',
           iconVariant: this.exportAccountProfile(accountId)?.iconVariant || 'monochrome', diameter: 36 })
@@ -640,7 +640,7 @@ export struct LedgerExportPage {
     // Content-sized sheet: the height follows the form and is capped by the system's largest detent.
     const options: SheetOptions = { showClose: false, height: SheetSize.FIT_CONTENT };
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
@@ -976,7 +976,7 @@ export struct LedgerExportPage {
   private accountSheetOptions(): SheetOptions {
     const options: SheetOptions = { height: '80%', showClose: false };
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');

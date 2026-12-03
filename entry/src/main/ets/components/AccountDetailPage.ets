@@ -1,3 +1,4 @@
+import { applyPopupMaterial, applySegmentMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { hdsMaterial, DividerShowType, HdsNavigation, HdsNavigationTitleMode, ScrollEffectType, IconStyleMode,
   TextStyleMode, HdsNavigationMenuItemOptions } from '@kit.UIDesignKit';
@@ -114,7 +115,7 @@ export struct AccountDetailPage {
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
     if (ApiInfo.isLightSenseApiAvailable() && this.segmentMaterial !== undefined) {
-      options.backgroundSystemMaterial = this.segmentMaterial;
+      applySegmentMaterial(options, this.segmentMaterial);
     }
     this.pickerOptions = options;
     const reconcileOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
@@ -125,7 +126,7 @@ export struct AccountDetailPage {
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
     if (ApiInfo.isLightSenseApiAvailable() && this.segmentMaterial !== undefined) {
-      reconcileOptions.backgroundSystemMaterial = this.segmentMaterial;
+      applySegmentMaterial(reconcileOptions, this.segmentMaterial);
     }
     this.reconcileFilterOptions = reconcileOptions;
     const dateKindOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
@@ -135,7 +136,7 @@ export struct AccountDetailPage {
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
     if (ApiInfo.isLightSenseApiAvailable() && this.segmentMaterial !== undefined) {
-      dateKindOptions.backgroundSystemMaterial = this.segmentMaterial;
+      applySegmentMaterial(dateKindOptions, this.segmentMaterial);
     }
     this.dateKindOptions = dateKindOptions;
     this.reload();
@@ -266,7 +267,7 @@ export struct AccountDetailPage {
   private sheetOptions(height: number = 420): SheetOptions {
     const options: SheetOptions = { height: height, showClose: false };
     if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
-      options.systemMaterial = this.sheetMaterial;
+      applyPopupMaterial(options, this.sheetMaterial);
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_page');
     }
@@ -942,7 +943,7 @@ export struct AccountDetailPage {
     Row({ space: 16 }) {
       Column({ space: 6 }) {
         Row({ space: 6 }) {
-          Circle().width(6).height(6).fill(this.transactionColor('income'))
+          Row() {}.width(6).height(6).borderRadius(3).backgroundColor(this.transactionColor('income'))
           Text($r('app.string.acctdetail_5')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         }
         Text(this.symbol() + this.amountText(this.totals.inflowMinor)).fontSize('20fp').fontFamily('XiaoQiaoDINMedium')
@@ -951,7 +952,7 @@ export struct AccountDetailPage {
       Divider().vertical(true).height(40).color($r('app.color.xq_app_divider_subtle'))
       Column({ space: 6 }) {
         Row({ space: 6 }) {
-          Circle().width(6).height(6).fill(this.transactionColor('expense'))
+          Row() {}.width(6).height(6).borderRadius(3).backgroundColor(this.transactionColor('expense'))
           Text($r('app.string.acctdetail_6')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         }
         Text(this.symbol() + this.amountText(this.totals.outflowMinor)).fontSize('20fp').fontFamily('XiaoQiaoDINMedium')

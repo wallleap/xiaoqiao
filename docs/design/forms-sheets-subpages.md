@@ -106,6 +106,7 @@
 
 | 已遇到的错误 | 写法与检查 |
 | --- | --- |
+| 项目兼容 API 24，构建对 API 26 的 `systemMaterial`、沉浸材质或原生取色器报兼容性警告。 | Sheet、菜单和分段按钮用 [MaterialOptions.ets](../../entry/src/main/ets/presentation/materials/MaterialOptions.ets) 给已有选项按需添加材质。直接在 ArkUI 声明中使用 API 26 属性时，把调用放在 `if (deviceInfo.apiAvailable('26.0.0'))` 的分支内，并保留低版本样式。编译器需要在调用处识别版本判断，封装成布尔方法时只提供运行时保护。 |
 | 分摊详情把 `ExpenseShareSettlementView.direction` 传给参数为 `ShareSettlementDirection` 的颜色方法，报 `string is not assignable to ShareSettlementDirection`。 | 先追到调用方字段的声明。只负责显示、且有明确兜底的颜色方法可接收实际的 `string` 并作比较，写入命令继续使用领域联合类型。调用确实只接受枚举成员时，先逐项判断并缩小类型，避免用 `as` 强行通过。 |
 | 分摊入口给 `accessibilityText()` 传了 `string \| Resource`，报 `No overload matches this call`。 | 按本地 SDK 声明检查重载。条件表达式的各分支统一为一种参数类型，例如通过 `I18nText.get()` 把多语言资源解析为 `string`。显示文案和读屏文案一致时共用一个返回 `string` 的方法。做字符串拼接前也先取出资源文字，避免出现 `[object Object]`。 |
 

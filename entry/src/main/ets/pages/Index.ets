@@ -1,3 +1,5 @@
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { AccountSortPage } from '../components/AccountSortPage';
 import { SupportPage } from '../components/SupportPage';
 import { SupportPageKind } from '../presentation/support/SupportContent';
@@ -634,7 +636,7 @@ struct Index {
     const options: SheetOptions = { height: '75%', showClose: false, dragBar: false,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
     if (ApiInfo.isLightSenseApiAvailable() && this.materialReady && !this.forceLegacyMaterials && this.bookSelectionMaterial !== undefined) {
-      options.systemMaterial = this.bookSelectionMaterial;
+      applyPopupMaterial(options, this.bookSelectionMaterial);
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_page');
     }
@@ -1680,7 +1682,7 @@ struct Index {
 
   @Builder
   private prepaidNotice() {
-    if (ApiInfo.isLightSenseApiAvailable()) {
+    if (deviceInfo.apiAvailable('26.0.0')) {
       Stack({ alignContent: Alignment.Start }) {
         Row() {}.width('100%').height('100%').backgroundColor('#D9141414').hitTestBehavior(HitTestMode.None)
         Row() {}.width(this.prepaidNoticeProgress.toString() + '%').height('100%')
@@ -1754,7 +1756,7 @@ struct Index {
 
   @Builder
   private searchAction() {
-    if (ApiInfo.isLightSenseApiAvailable()) {
+    if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.materialReady && !this.forceLegacyMaterials) {
         Button({ type: ButtonType.Circle }) { this.searchGlyph() }
           .width(40).height(40).padding(0).backgroundColor(Color.Transparent)
@@ -1898,7 +1900,7 @@ struct Index {
     const options: SheetOptions = { height: 352, showClose: false };
     if (ApiInfo.isLightSenseApiAvailable() && this.materialReady && !this.forceLegacyMaterials &&
       this.filterMaterials !== undefined) {
-      options.systemMaterial = this.filterMaterials.menu;
+      applyPopupMaterial(options, this.filterMaterials.menu);
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_page');
     }
@@ -1999,7 +2001,7 @@ struct Index {
 
   @Builder
   private navigationMonth() {
-    if (ApiInfo.isLightSenseApiAvailable()) {
+    if (deviceInfo.apiAvailable('26.0.0')) {
       Button({ type: ButtonType.Capsule }) {
         Row({ space: 4 }) {
           Text(this.navigationMonthLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
@@ -2365,7 +2367,7 @@ struct Index {
 
   @Builder
   private filterSuffix() {
-    if (ApiInfo.isLightSenseApiAvailable()) {
+    if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.materialReady && !this.forceLegacyMaterials) {
         Button({ type: ButtonType.Circle }) { this.filterGlyph() }
           .width(40).height(40).padding(0).backgroundColor(Color.Transparent)
@@ -2415,7 +2417,7 @@ struct Index {
 
   @Builder
   private filterChips() {
-    if (this.materialReady && !this.forceLegacyMaterials) {
+    if (deviceInfo.apiAvailable('26.0.0')) {
       ChipGroup({
         items: [{ label: { text: I18nText.get($r('app.string.bill_25')) }, allowClose: false }, { label: { text: I18nText.get($r('app.string.bill_29')) }, allowClose: false },
           { label: { text: I18nText.get($r('app.string.bill_30')) }, allowClose: false }],
@@ -2423,7 +2425,7 @@ struct Index {
         itemStyle: { size: ChipSize.NORMAL, backgroundColor: $r('app.color.xq_app_filter_unselected'),
           fontColor: $r('app.color.xq_font_primary'), selectedBackgroundColor: $r('app.color.xq_brand'),
           selectedFontColor: $r('app.color.xq_font_on_primary') },
-        backgroundSystemMaterial: this.filterMaterials?.chip,
+        backgroundSystemMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.chip : undefined,
         chipGroupSpace: { startSpace: 0, endSpace: 0, itemSpace: 8 },
         chipGroupPadding: { top: 4, bottom: 4 },
         onChange: (selected: number[]) => { this.selectKind(selected); }
@@ -2708,15 +2710,15 @@ struct Index {
       keyboardAvoidMode: this.selectionKind === 2 ? SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE : SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
     };
     if (this.selectionKind === 0) {
-      if (ApiInfo.isLightSenseApiAvailable()) {
-        if (this.materialReady && !this.forceLegacyMaterials && this.bookSelectionMaterial !== undefined) { options.systemMaterial = this.bookSelectionMaterial; }
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        if (this.materialReady && !this.forceLegacyMaterials && this.bookSelectionMaterial !== undefined) { applyPopupMaterial(options, this.bookSelectionMaterial); }
         else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
       } else {
         options.backgroundColor = $r('app.color.xq_app_surface_page');
       }
-    } else if (ApiInfo.isLightSenseApiAvailable()) {
+    } else if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.materialReady && !this.forceLegacyMaterials && this.filterMaterials !== undefined) {
-        options.systemMaterial = this.filterMaterials.menu;
+        applyPopupMaterial(options, this.filterMaterials.menu);
       } else {
         options.backgroundColor = $r('app.color.xq_app_surface_card');
       }
@@ -2783,10 +2785,7 @@ struct Index {
     }.width('100%').padding(this.bookManagement ? 16 : 12).borderRadius(this.bookManagement ? 16 : 14).backgroundColor(book.archived ? $r('app.color.xq_app_surface_keyboard') : this.bookManagement ? $r('app.color.xq_app_surface_card') : $r('app.color.xq_exchange_currency_card_background'))
       .id('ledger-book-row-' + book.id)
       .onClick(() => { if (!book.archived && !this.bookEditing) { this.switchBook(book); } })
-      .bindContextMenu(() => { this.bookContextMenu(book); }, ResponseType.LongPress, {
-        preview: MenuPreviewMode.IMAGE, previewBorderRadius: 16, borderRadius: 20,
-        mask: true, systemMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined
-      })
+      .bindContextMenu(() => { this.bookContextMenu(book); }, ResponseType.LongPress, this.bookContextMenuOptions())
   }
 
   @Builder
@@ -2852,6 +2851,16 @@ struct Index {
       .zIndex(1)
   }
 
+  private bookContextMenuOptions(): ContextMenuOptions {
+    const options: ContextMenuOptions = {
+      preview: MenuPreviewMode.IMAGE, previewBorderRadius: 16, borderRadius: 20, mask: true
+    };
+    if (this.materialReady && !this.forceLegacyMaterials) {
+      applyPopupMaterial(options, this.filterMaterials?.menu);
+    }
+    return options;
+  }
+
   @Builder
   private bookListContent() {
     Column({ space: this.bookManagement ? 12 : 8 }) {
@@ -2905,7 +2914,7 @@ struct Index {
           Text($r('app.string.idx_123')).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
         }.justifyContent(FlexAlign.Center)
       }.width('100%').height(48).borderRadius(14).backgroundColor($r('app.color.xq_app_surface_card'))
-        .enabled(!this.bookBusy && !this.preview).id('ledger-book-new').onClick(() => { this.beginCreateBook(); })
+        .enabled(!this.bookBusy && !this.preview).id('ledger-book-management-new').onClick(() => { this.beginCreateBook(); })
     }.width('100%').constraintSize({ maxWidth: 640 })
       .padding({ left: 16, right: 16, top: 12, bottom: 8 })
       .zIndex(1)

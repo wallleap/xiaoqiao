@@ -36,7 +36,12 @@ function parsePositiveMinor(text: string): bigint {
 export class RdbInstallmentPlans {
   /** 写事务末尾的跨行封口：启用计划的期次须完整重建计划本金与期数。 */
   static async seal(db: relationalStore.RdbStore): Promise<void> {
-    await db.executeSql('INSERT INTO installment_check(id) VALUES(1)');
+    try {
+      await db.executeSql('INSERT INTO installment_check(id) VALUES(1)');
+    } catch (error) {
+      Diag.error('RdbInstallmentPlans.seal', error);
+      throw error as Error;
+    }
   }
 
   /** 新建计划并物化全部期次；返回计划 ID。来源/账户/本金上限由触发器守卫。 */
@@ -67,12 +72,17 @@ export class RdbInstallmentPlans {
 
   private static async insertPeriodRow(db: relationalStore.RdbStore, bookId: string, planId: string,
     slice: InstallmentPeriodSlice, now: number): Promise<void> {
-    await db.insert('installment_periods', {
-      id: util.generateRandomUUID(), plan_id: planId, book_id: bookId,
-      period_index: slice.periodIndex, due_local_date: slice.dueLocalDate,
-      principal_minor: Number(slice.principalMinor), planned_fee_minor: Number(slice.plannedFeeMinor),
-      created_at_ms: now, updated_at_ms: now
-    });
+    try {
+      await db.insert('installment_periods', {
+        id: util.generateRandomUUID(), plan_id: planId, book_id: bookId,
+        period_index: slice.periodIndex, due_local_date: slice.dueLocalDate,
+        principal_minor: Number(slice.principalMinor), planned_fee_minor: Number(slice.plannedFeeMinor),
+        created_at_ms: now, updated_at_ms: now
+      });
+    } catch (error) {
+      Diag.error('RdbInstallmentPlans.insertPeriodRow', error);
+      throw error as Error;
+    }
   }
 
   /**
@@ -275,29 +285,39 @@ export class RdbInstallmentPlans {
   }
 
   private static planFromRow(rows: relationalStore.ResultSet): InstallmentPlanView {
-    return {
-      id: rows.getString(0), bookId: rows.getString(1), sourceTransactionId: rows.getString(2),
-      accountId: rows.getString(3), currencyId: rows.getString(4), principalMinor: rows.getString(5),
-      totalPeriods: rows.getLong(6), firstDueLocalDate: rows.getString(7),
-      feeMode: toInstallmentFeeMode(rows.getString(8)), feeMinor: rows.getString(9),
-      status: toInstallmentPlanStatus(rows.getString(10)), closedAtMs: rows.getLong(11),
-      adjustmentNote: rows.getString(12), createdAtMs: rows.getLong(13), updatedAtMs: rows.getLong(14),
-      revision: rows.getLong(15), allocatedMinor: rows.getString(16), remainingMinor: rows.getString(17),
-      periodCount: rows.getLong(18), paidPeriodCount: rows.getLong(19), nextDueLocalDate: rows.getString(20),
-      plannedFeeTotalMinor: rows.getString(21), planState: toInstallmentPlanState(rows.getString(22)),
-      deleted: rows.getLong(23) !== 0
-    };
+    try {
+      return {
+        id: rows.getString(0), bookId: rows.getString(1), sourceTransactionId: rows.getString(2),
+        accountId: rows.getString(3), currencyId: rows.getString(4), principalMinor: rows.getString(5),
+        totalPeriods: rows.getLong(6), firstDueLocalDate: rows.getString(7),
+        feeMode: toInstallmentFeeMode(rows.getString(8)), feeMinor: rows.getString(9),
+        status: toInstallmentPlanStatus(rows.getString(10)), closedAtMs: rows.getLong(11),
+        adjustmentNote: rows.getString(12), createdAtMs: rows.getLong(13), updatedAtMs: rows.getLong(14),
+        revision: rows.getLong(15), allocatedMinor: rows.getString(16), remainingMinor: rows.getString(17),
+        periodCount: rows.getLong(18), paidPeriodCount: rows.getLong(19), nextDueLocalDate: rows.getString(20),
+        plannedFeeTotalMinor: rows.getString(21), planState: toInstallmentPlanState(rows.getString(22)),
+        deleted: rows.getLong(23) !== 0
+      };
+    } catch (error) {
+      Diag.error('RdbInstallmentPlans.planFromRow', error);
+      throw error as Error;
+    }
   }
 
   private static async planViewRows(db: relationalStore.RdbStore, where: string,
     args: string[]): Promise<InstallmentPlanView[]> {
-    const rows = await db.querySql('SELECT ' + RdbInstallmentPlans.planColumns() +
-      ' FROM v_installment_plans WHERE ' + where, args);
-    const result: InstallmentPlanView[] = [];
     try {
-      while (rows.goToNextRow()) { result.push(RdbInstallmentPlans.planFromRow(rows)); }
-    } finally { rows.close(); }
-    return result;
+      const rows = await db.querySql('SELECT ' + RdbInstallmentPlans.planColumns() +
+        ' FROM v_installment_plans WHERE ' + where, args);
+      const result: InstallmentPlanView[] = [];
+      try {
+        while (rows.goToNextRow()) { result.push(RdbInstallmentPlans.planFromRow(rows)); }
+      } finally { rows.close(); }
+      return result;
+    } catch (error) {
+      Diag.error('RdbInstallmentPlans.planViewRows', error);
+      throw error as Error;
+    }
   }
 
   /** 当前账本的分期计划列表（不含已删除；还款中在前，按最近还款日升序）。 */
@@ -461,23 +481,28 @@ export class RdbInstallmentPlans {
 
   private static async allocationViewRows(db: relationalStore.RdbStore, where: string,
     args: string[]): Promise<InstallmentAllocationView[]> {
-    const rows = await db.querySql(
-      "SELECT allocation_id,plan_id,period_id,repayment_transaction_id," +
-      "CAST(allocated_principal_minor AS TEXT),operation_id,note,allocation_created_at_ms," +
-      "period_index,due_local_date,repayment_occurred_at_ms,repayment_note " +
-      'FROM v_installment_allocations WHERE ' + where, args);
-    const result: InstallmentAllocationView[] = [];
     try {
-      while (rows.goToNextRow()) {
-        result.push({ allocationId: rows.getString(0), planId: rows.getString(1),
-          periodId: rows.getString(2), repaymentTransactionId: rows.getString(3),
-          allocatedPrincipalMinor: rows.getString(4), operationId: rows.getString(5),
-          note: rows.getString(6), allocationCreatedAtMs: rows.getLong(7),
-          periodIndex: rows.getLong(8), dueLocalDate: rows.getString(9),
-          repaymentOccurredAtMs: rows.getLong(10), repaymentNote: rows.getString(11) });
-      }
-    } finally { rows.close(); }
-    return result;
+      const rows = await db.querySql(
+        "SELECT allocation_id,plan_id,period_id,repayment_transaction_id," +
+        "CAST(allocated_principal_minor AS TEXT),operation_id,note,allocation_created_at_ms," +
+        "period_index,due_local_date,repayment_occurred_at_ms,repayment_note " +
+        'FROM v_installment_allocations WHERE ' + where, args);
+      const result: InstallmentAllocationView[] = [];
+      try {
+        while (rows.goToNextRow()) {
+          result.push({ allocationId: rows.getString(0), planId: rows.getString(1),
+            periodId: rows.getString(2), repaymentTransactionId: rows.getString(3),
+            allocatedPrincipalMinor: rows.getString(4), operationId: rows.getString(5),
+            note: rows.getString(6), allocationCreatedAtMs: rows.getLong(7),
+            periodIndex: rows.getLong(8), dueLocalDate: rows.getString(9),
+            repaymentOccurredAtMs: rows.getLong(10), repaymentNote: rows.getString(11) });
+        }
+      } finally { rows.close(); }
+      return result;
+    } catch (error) {
+      Diag.error('RdbInstallmentPlans.allocationViewRows', error);
+      throw error as Error;
+    }
   }
 
   /** 未还清期次聚合（提前结清预览：期次数、未发生计划费用、最近还款日）。 */

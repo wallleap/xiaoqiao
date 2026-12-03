@@ -1,3 +1,5 @@
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { CurrencyFlagBadge } from './CurrencyFlagBadge';
 import { CurrencySwitchAmounts, prepareCurrencySwitch } from '../presentation/ledger/CurrencySwitchDraft';
@@ -392,6 +394,14 @@ export struct ExpenseEditor {
     this.keyboardVisible = false;
     this.noteEditing = false;
     this.onManage(kind);
+  }
+
+  private showEditorToast(message: ResourceStr): void {
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: message });
+    } catch (error) {
+      Diag.error('ExpenseEditor.showEditorToast', error);
+    }
   }
 
   @Builder
@@ -966,8 +976,8 @@ export struct ExpenseEditor {
   private currencySheetOptions(): SheetOptions {
     const options: SheetOptions = { height: '75%', detents: ['75%'], dragBar: false, showClose: false,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.currencySheetMaterial !== undefined) { options.systemMaterial = this.currencySheetMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.currencySheetMaterial !== undefined) { applyPopupMaterial(options, this.currencySheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_page');
@@ -1289,7 +1299,7 @@ export struct ExpenseEditor {
   private openSplit(): void {
     if (!this.splitAvailable()) { return; }
     if (this.splitLocked()) {
-      this.getUIContext().getPromptAction().showToast({ message: I18nText.get($r('app.string.split_err_recovery_conflict')) });
+      this.showEditorToast(I18nText.get($r('app.string.split_err_recovery_conflict')));
       return;
     }
     this.splitError = '';
@@ -1408,7 +1418,7 @@ export struct ExpenseEditor {
   private openShare(): void {
     if (!this.shareAvailable()) { return; }
     if (this.shareLocked()) {
-      this.getUIContext().getPromptAction().showToast({ message: I18nText.get($r('app.string.share_err_member_locked')) });
+      this.showEditorToast(I18nText.get($r('app.string.share_err_member_locked')));
       return;
     }
     this.shareError = '';
@@ -1471,7 +1481,7 @@ export struct ExpenseEditor {
 
   private clearShare(): void {
     if (this.shareLocked()) {
-      this.getUIContext().getPromptAction().showToast({ message: I18nText.get($r('app.string.share_err_member_locked')) });
+      this.showEditorToast(I18nText.get($r('app.string.share_err_member_locked')));
       return;
     }
     this.shareActive = false;
@@ -1837,8 +1847,8 @@ export struct ExpenseEditor {
     const options: SheetOptions = { height: 480, showClose: false,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
       onAppear: () => { this.measureCurrencyBottomInset(); } };
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
@@ -1944,7 +1954,7 @@ export struct ExpenseEditor {
   private ruleMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
     if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
-      options.systemMaterial = this.sheetMaterial;
+      applyPopupMaterial(options, this.sheetMaterial);
     }
     return options;
   }
@@ -2506,9 +2516,9 @@ export struct ExpenseEditor {
     const options: SheetOptions = { height: this.optionKind === 0 ? 340 : 440, showClose: false,
       onAppear: () => { if (this.optionKind !== 0) { this.measureCurrencyBottomInset(); } },
       onDisappear: () => { this.focusAmountAfterFrame(); } };
-    if (ApiInfo.isLightSenseApiAvailable()) {
+    if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.sheetMaterial !== undefined) {
-        options.systemMaterial = this.sheetMaterial;
+        applyPopupMaterial(options, this.sheetMaterial);
       } else {
         options.backgroundColor = $r('app.color.xq_app_surface_card');
       }
@@ -2521,9 +2531,9 @@ export struct ExpenseEditor {
   private splitSheetOptions(): SheetOptions {
     const options: SheetOptions = { height: '100%', showClose: false,
       onDisappear: () => { this.splitRowEditing = -1; } };
-    if (ApiInfo.isLightSenseApiAvailable()) {
+    if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.sheetMaterial !== undefined) {
-        options.systemMaterial = this.sheetMaterial;
+        applyPopupMaterial(options, this.sheetMaterial);
       } else {
         options.backgroundColor = $r('app.color.xq_app_surface_page');
       }
@@ -2669,9 +2679,9 @@ export struct ExpenseEditor {
 
   private shareSheetOptions(): SheetOptions {
     const options: SheetOptions = { height: '100%', showClose: false };
-    if (ApiInfo.isLightSenseApiAvailable()) {
+    if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.sheetMaterial !== undefined) {
-        options.systemMaterial = this.sheetMaterial;
+        applyPopupMaterial(options, this.sheetMaterial);
       } else {
         options.backgroundColor = $r('app.color.xq_app_surface_page');
       }
@@ -3039,7 +3049,7 @@ export struct ExpenseEditor {
 
   @Builder
   private resumeAmountButton() {
-    if (ApiInfo.isLightSenseApiAvailable()) {
+    if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.sheetMaterial !== undefined) {
         Row() {
           Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
@@ -3142,7 +3152,7 @@ export struct ExpenseEditor {
       if (this.editingEntry !== undefined) {
         Text(this.isTransfer ? $r('app.string.editor_101') : this.isIncome ? $r('app.string.editor_102') : $r('app.string.detail_42')).fontSize('20fp').fontWeight(FontWeight.Bold).fontColor($r('app.color.xq_font_primary'))
           .id('expense-edit-title')
-      } else if (this.chipMaterial !== undefined) {
+      } else if (deviceInfo.apiAvailable('26.0.0')) {
         ChipGroup({
           items: [{ label: { text: I18nText.get($r('app.string.bill_29')) }, allowClose: false }, { label: { text: I18nText.get($r('app.string.bill_30')) }, allowClose: false },
             { label: { text: I18nText.get($r('app.string.editor_103')) }, allowClose: false }],

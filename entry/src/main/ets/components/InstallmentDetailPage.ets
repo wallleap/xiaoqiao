@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { util } from '@kit.ArkTS';
 import { window } from '@kit.ArkUI';
@@ -123,7 +124,11 @@ export struct InstallmentDetailPage {
   }
 
   private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message });
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: message });
+    } catch (error) {
+      Diag.error('InstallmentDetailPage.toast', error);
+    }
   }
 
   private openLinkSheet(period: InstallmentPeriodView): void {
@@ -214,7 +219,7 @@ export struct InstallmentDetailPage {
       onAppear: () => { this.measureLinkBottomInset(); },
       onWillDismiss: (action: DismissSheetAction) => { if (!this.linking) { action.dismiss(); } } };
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_page');

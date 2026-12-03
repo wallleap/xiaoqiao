@@ -3,6 +3,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const etsRoot = new URL('../entry/src/main/ets/', import.meta.url);
+for (const directory of ['components', 'pages']) {
+  const sourceDir = new URL(`${directory}/`, etsRoot);
+  for (const file of fs.readdirSync(sourceDir).filter(name => name.endsWith('.ets'))) {
+    const source = fs.readFileSync(new URL(file, sourceDir), 'utf8');
+    const materialImport = source.match(/import\s*\{([^}]+)\}\s*from\s*'\.\.\/presentation\/materials\/MaterialOptions';/);
+    for (const helper of ['applyPopupMaterial', 'applySegmentMaterial']) {
+      if (source.includes(`${helper}(`)) {
+        assert.ok(materialImport?.[1].split(',').some(name => name.trim() === helper),
+          `${file} calls ${helper} without importing it from MaterialOptions`);
+      }
+    }
+  }
+}
+
 function read(name) {
   const directory = name === 'Index' ? 'pages' : 'components';
   return fs.readFileSync(new URL(`${directory}/${name}.ets`, etsRoot), 'utf8');
@@ -87,9 +101,10 @@ for (const [file, search, title, material] of [
   assert.match(method(source, title), new RegExp(`bottomBuilder[^\\n]+this\\.${search}\\(\\)`), title);
 }
 const searchField = read('FormFieldContainer').split('export struct SearchField')[1];
-assert.match(searchField, /ApiInfo\.isLightSenseApiAvailable\(\) && this\.material !== undefined/);
+assert.match(method(searchField, 'build'), /if \(deviceInfo\.apiAvailable\('26\.0\.0'\)\) \{\s+if \(this\.material !== undefined\)/);
+assert.match(method(searchField, 'build'), /else \{\s+this\.plainSearch\(\)/);
 assert.match(searchField, /\.backgroundColor\(Color\.Transparent\)\.systemMaterial\(this\.material\)/);
-assert.match(searchField, /else \{[\s\S]+xq_exchange_form_field_background[\s\S]+xq_exchange_form_border/);
+assert.match(method(searchField, 'plainSearch'), /xq_exchange_form_field_background[\s\S]+xq_exchange_form_border/);
 console.log(`PASS: ${scrollSheets.length + 2} Sheet layouts and five immersed search entry points (host source checks)`);
 
 const bankPicker = read('AccountBankPicker');

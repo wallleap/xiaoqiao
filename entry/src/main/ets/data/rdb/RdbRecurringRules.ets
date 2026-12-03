@@ -48,7 +48,12 @@ interface RuleScheduleRow {
 export class RdbRecurringRules {
   /** 写事务末尾的跨行封口：期次须在规则结束条件包络内。 */
   static async seal(db: relationalStore.RdbStore): Promise<void> {
-    await db.executeSql('INSERT INTO recurring_check(id) VALUES(1)');
+    try {
+      await db.executeSql('INSERT INTO recurring_check(id) VALUES(1)');
+    } catch (error) {
+      Diag.error('RdbRecurringRules.seal', error);
+      throw error as Error;
+    }
   }
 
   /** 新建规则（含模板标签）；返回规则 ID。 */
@@ -216,36 +221,46 @@ export class RdbRecurringRules {
 
   private static async loadAmountSegments(db: relationalStore.RdbStore, bookId: string):
     Promise<Map<string, RecurringAmountSegment[]>> {
-    const rows = await db.querySql('SELECT rule_id,effective_local_date,CAST(amount_minor AS TEXT) FROM recurring_amount_segments ' +
-      'WHERE book_id=? ORDER BY rule_id,effective_local_date', [bookId]);
-    const result: Map<string, RecurringAmountSegment[]> = new Map();
     try {
-      while (rows.goToNextRow()) {
-        const id = rows.getString(0);
-        const segments = result.get(id) ?? [];
-        segments.push({ effectiveLocalDate: rows.getString(1), amountMinor: rows.getString(2) });
-        result.set(id, segments);
-      }
-    } finally { rows.close(); }
-    return result;
+      const rows = await db.querySql('SELECT rule_id,effective_local_date,CAST(amount_minor AS TEXT) FROM recurring_amount_segments ' +
+        'WHERE book_id=? ORDER BY rule_id,effective_local_date', [bookId]);
+      const result: Map<string, RecurringAmountSegment[]> = new Map();
+      try {
+        while (rows.goToNextRow()) {
+          const id = rows.getString(0);
+          const segments = result.get(id) ?? [];
+          segments.push({ effectiveLocalDate: rows.getString(1), amountMinor: rows.getString(2) });
+          result.set(id, segments);
+        }
+      } finally { rows.close(); }
+      return result;
+    } catch (error) {
+      Diag.error('RdbRecurringRules.loadAmountSegments', error);
+      throw error as Error;
+    }
   }
 
   static async saveAmountSegment(db: relationalStore.RdbStore, bookId: string, ruleId: string,
     segment: RecurringAmountSegment, expectedRevision: number, now: number): Promise<void> {
-    const changed = await db.update({ revision: expectedRevision + 1, updated_at_ms: now },
-      new relationalStore.RdbPredicates('recurring_rules').equalTo('id', ruleId).equalTo('book_id', bookId)
-        .equalTo('revision', expectedRevision).isNull('deleted_at_ms').notEqualTo('status', 'ended'));
-    if (changed !== 1) { throw new Error('RECURRING_RULE_CHANGED'); }
-    const date = segment.effectiveLocalDate;
-    await db.executeSql('INSERT INTO recurring_amount_segments(rule_id,book_id,effective_local_date,amount_minor) VALUES(?,?,?,?) ' +
-      'ON CONFLICT(rule_id,effective_local_date) DO UPDATE SET amount_minor=excluded.amount_minor',
-      [ruleId, bookId, date, Number(segment.amountMinor)]);
-    // 报价可能已在事务外开始。仅使本生效段内仍用默认金额的未入账期次的旧报价失效。
-    await db.executeSql("UPDATE recurring_occurrences SET revision=revision+1,updated_at_ms=? " +
-      "WHERE rule_id=? AND book_id=? AND status IN ('pending','failed') AND amount_minor IS NULL " +
-      "AND scheduled_local_date>=? AND NOT EXISTS(SELECT 1 FROM recurring_amount_segments s WHERE s.rule_id=? " +
-      "AND s.book_id=? AND s.effective_local_date>? AND s.effective_local_date<=recurring_occurrences.scheduled_local_date)",
-      [now, ruleId, bookId, date, ruleId, bookId, date]);
+    try {
+      const changed = await db.update({ revision: expectedRevision + 1, updated_at_ms: now },
+        new relationalStore.RdbPredicates('recurring_rules').equalTo('id', ruleId).equalTo('book_id', bookId)
+          .equalTo('revision', expectedRevision).isNull('deleted_at_ms').notEqualTo('status', 'ended'));
+      if (changed !== 1) { throw new Error('RECURRING_RULE_CHANGED'); }
+      const date = segment.effectiveLocalDate;
+      await db.executeSql('INSERT INTO recurring_amount_segments(rule_id,book_id,effective_local_date,amount_minor) VALUES(?,?,?,?) ' +
+        'ON CONFLICT(rule_id,effective_local_date) DO UPDATE SET amount_minor=excluded.amount_minor',
+        [ruleId, bookId, date, Number(segment.amountMinor)]);
+      // 报价可能已在事务外开始。仅使本生效段内仍用默认金额的未入账期次的旧报价失效。
+      await db.executeSql("UPDATE recurring_occurrences SET revision=revision+1,updated_at_ms=? " +
+        "WHERE rule_id=? AND book_id=? AND status IN ('pending','failed') AND amount_minor IS NULL " +
+        "AND scheduled_local_date>=? AND NOT EXISTS(SELECT 1 FROM recurring_amount_segments s WHERE s.rule_id=? " +
+        "AND s.book_id=? AND s.effective_local_date>? AND s.effective_local_date<=recurring_occurrences.scheduled_local_date)",
+        [now, ruleId, bookId, date, ruleId, bookId, date]);
+    } catch (error) {
+      Diag.error('RdbRecurringRules.saveAmountSegment', error);
+      throw error as Error;
+    }
   }
 
   /** 规则标签 ID 列表。 */

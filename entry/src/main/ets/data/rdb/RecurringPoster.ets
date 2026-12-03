@@ -66,11 +66,16 @@ export class RecurringPoster {
 
   private async requireAccountCurrency(db: relationalStore.RdbStore, accountId: string,
     currencyId: string): Promise<void> {
-    const rows = await db.querySql('SELECT currency_id FROM accounts WHERE id=? AND deleted_at_ms IS NULL', [accountId]);
     try {
-      if (!rows.goToFirstRow()) { throw new Error('ACCOUNT_UNAVAILABLE'); }
-      if (rows.getString(0) !== currencyId) { throw new Error('RECURRING_ACCOUNT_CURRENCY'); }
-    } finally { rows.close(); }
+      const rows = await db.querySql('SELECT currency_id FROM accounts WHERE id=? AND deleted_at_ms IS NULL', [accountId]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('ACCOUNT_UNAVAILABLE'); }
+        if (rows.getString(0) !== currencyId) { throw new Error('RECURRING_ACCOUNT_CURRENCY'); }
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('RecurringPoster.requireAccountCurrency', error);
+      throw error as Error;
+    }
   }
 
   private async postIncomeExpense(db: relationalStore.RdbStore, bookId: string, occurrence: RecurringOccurrenceView,

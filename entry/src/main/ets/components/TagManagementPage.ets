@@ -1,3 +1,5 @@
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, HdsColorPicker, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { util } from '@kit.ArkTS';
@@ -111,8 +113,8 @@ export struct TagManagementPage {
 
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 440, showClose: false };
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
@@ -148,7 +150,7 @@ export struct TagManagementPage {
           }.width('100%').alignItems(VerticalAlign.Center)
           Text($r('app.string.nature_21')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
           Flex({ wrap: FlexWrap.Wrap }) {
-            if (ApiInfo.isLightSenseApiAvailable()) {
+            if (deviceInfo.apiAvailable('26.0.0')) {
               if (this.nativeColorPickerAvailable()) {
                 Stack({ alignContent: Alignment.Center }) {
                   HdsColorPicker({ initialColor: isCustomTagColor(this.colorKey) ? this.colorKey : '#FF5425',

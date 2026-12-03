@@ -1,3 +1,5 @@
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { enabledCurrencies } from '../core/money/CurrencySettings';
@@ -9,7 +11,6 @@ import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { CURRENCIES, CurrencyDefinition, currencyDefinition } from '../core/money/Currencies';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { ExchangeRateRow, queryExchangeRates, filterExchangeRates, exchangeRateRowKey } from '../presentation/exchange/ExchangeRateQuery';
-import { ApiInfo } from '../utils/ApiInfo';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
@@ -149,8 +150,8 @@ export struct ExchangeRatesPage {
     const height: SheetSize | Length = this.showManager && this.managerMode === 'rate' ? '55%' : SheetSize.LARGE;
     const options: SheetOptions = { height: height, detents: [height], dragBar: false, showClose: false, onDisappear: () => { this.sheetClosed(); },
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.quietSheetMaterial !== undefined) { options.systemMaterial = this.quietSheetMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.quietSheetMaterial !== undefined) { applyPopupMaterial(options, this.quietSheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_page');
@@ -277,7 +278,7 @@ export struct ExchangeRatesPage {
     Row({ space: 12 }) {
       Text($r('app.string.fx_13')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
       Blank()
-      if (ApiInfo.isLightSenseApiAvailable()) {
+      if (deviceInfo.apiAvailable('26.0.0')) {
         Button({ type: ButtonType.Capsule, stateEffect: false }) {
           Row({ space: 6 }) {
             CurrencyFlagBadge({ currencyCode: this.baseCode, flagWidth: 24, refreshToken: this.configVersion })

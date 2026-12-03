@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerLoadingIndicator } from './LedgerLoadingSkeleton';
 import { common } from '@kit.AbilityKit';
 import { authentication, LoginWithHuaweiIDButton, loginComponentManager } from '@kit.AccountKit';
@@ -66,7 +67,7 @@ export struct HuaweiCloudPage {
   private recordMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomRight };
     if (ApiInfo.isLightSenseApiAvailable() && this.menuMaterial !== undefined) {
-      options.systemMaterial = this.menuMaterial;
+      applyPopupMaterial(options, this.menuMaterial);
     }
     return options;
   }

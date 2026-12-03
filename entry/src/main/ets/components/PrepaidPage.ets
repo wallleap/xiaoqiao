@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { enabledCurrencies, validManualRate } from '../core/money/CurrencySettings';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
@@ -377,7 +378,7 @@ export struct PrepaidPage {
       onAppear: () => { this.measureRefundBottomInset(); },
       onDisappear:()=>{if (!this.working) {this.discardImages();}}};
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial!==undefined) {options.systemMaterial=this.sheetMaterial;}
+      if (this.sheetMaterial!==undefined) {applyPopupMaterial(options, this.sheetMaterial);}
       else {options.backgroundColor=$r('app.color.xq_app_surface_card');}
     } else {
       options.backgroundColor=$r('app.color.xq_app_surface_card');

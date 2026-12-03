@@ -60,66 +60,71 @@ export class RdbLedgerRepository implements LedgerRepository, ExpenseUpdateRepos
 
   /** 周期补记复用的写入体：调用方必须已持有本会话的写事务。 */
   async writeRecord(store: relationalStore.RdbStore, record: ExpenseRecord, kind: string): Promise<void> {
-    const command = record.command;
-    if (command.accountId !== undefined) {
-      const account = await store.querySql('SELECT currency_id FROM accounts WHERE id=? AND archived_at_ms IS NULL AND deleted_at_ms IS NULL', [command.accountId]);
-      try {
-        if (!account.goToFirstRow() || account.getString(0) !== command.accountPaid?.currency.id) { throw new Error('ACCOUNT_UNAVAILABLE'); }
-      } finally { account.close(); }
-    }
-    const values: relationalStore.ValuesBucket = {
-      id: command.id, book_id: command.bookId, kind: kind, category_id: command.categoryId,
-      currency_id: record.paid.currency.id, gross_minor: command.gross.toSafeMinorNumber(),
-      discount_minor: command.discount.toSafeMinorNumber(), paid_minor: record.paid.toSafeMinorNumber(),
-      book_currency_id: command.bookPaid.currency.id, book_minor: command.bookPaid.toSafeMinorNumber(),
-      include_in_assets: command.includeInAssets ? 1 : 0, include_in_budget: command.includeInBudget ? 1 : 0,
-      reimbursement_status: kind === 'expense' && command.reimbursementPending ? 'pending' : 'none',
-      balance_mode: 'apply', note: command.note, occurred_at_ms: command.occurredAtMs,
-      occurred_local_date: command.localDate, occurred_timezone: command.timezone,
-      occurred_offset_minutes: command.offsetMinutes, created_at_ms: Date.now(), updated_at_ms: Date.now()
-    };
-    if (command.spendingNatureId !== undefined) { values.spending_nature_id = command.spendingNatureId; }
-    if (kind === 'expense') {
-      values.expected_reimbursement_minor = command.expectedReimbursementMinor === undefined ||
-        command.expectedReimbursementMinor === null ? null : Number(command.expectedReimbursementMinor);
-      values.voucher_type = command.voucherType || 'unspecified';
-      values.voucher_number = command.voucherNumber || '';
-    }
-    await store.insert('transactions', values);
-    await RdbMerchantFields.apply(store, command.id, command.merchantName, command.addressText, command.location);
-    await RdbFxSnapshots.insert(store, command.id, record.paid, command.bookPaid, command.bookFx);
-    const accountId = command.accountId;
-    const accountPaid = command.accountPaid;
-    if (accountId !== undefined && accountPaid !== undefined) {
-      const movement: relationalStore.ValuesBucket = {
-        id: util.generateRandomUUID(), transaction_id: command.id, account_id: accountId,
-        currency_id: accountPaid.currency.id, leg: kind, delta_minor: (kind === 'income' ? 1 : -1) * accountPaid.toSafeMinorNumber(),
-        occurred_at_ms: command.occurredAtMs
+    try {
+      const command = record.command;
+      if (command.accountId !== undefined) {
+        const account = await store.querySql('SELECT currency_id FROM accounts WHERE id=? AND archived_at_ms IS NULL AND deleted_at_ms IS NULL', [command.accountId]);
+        try {
+          if (!account.goToFirstRow() || account.getString(0) !== command.accountPaid?.currency.id) { throw new Error('ACCOUNT_UNAVAILABLE'); }
+        } finally { account.close(); }
+      }
+      const values: relationalStore.ValuesBucket = {
+        id: command.id, book_id: command.bookId, kind: kind, category_id: command.categoryId,
+        currency_id: record.paid.currency.id, gross_minor: command.gross.toSafeMinorNumber(),
+        discount_minor: command.discount.toSafeMinorNumber(), paid_minor: record.paid.toSafeMinorNumber(),
+        book_currency_id: command.bookPaid.currency.id, book_minor: command.bookPaid.toSafeMinorNumber(),
+        include_in_assets: command.includeInAssets ? 1 : 0, include_in_budget: command.includeInBudget ? 1 : 0,
+        reimbursement_status: kind === 'expense' && command.reimbursementPending ? 'pending' : 'none',
+        balance_mode: 'apply', note: command.note, occurred_at_ms: command.occurredAtMs,
+        occurred_local_date: command.localDate, occurred_timezone: command.timezone,
+        occurred_offset_minutes: command.offsetMinutes, created_at_ms: Date.now(), updated_at_ms: Date.now()
       };
-      await store.insert('account_movements', movement);
-      await RdbFxSnapshots.insert(store, command.id, record.paid, accountPaid, command.accountFx, movement.id as string);
+      if (command.spendingNatureId !== undefined) { values.spending_nature_id = command.spendingNatureId; }
+      if (kind === 'expense') {
+        values.expected_reimbursement_minor = command.expectedReimbursementMinor === undefined ||
+          command.expectedReimbursementMinor === null ? null : Number(command.expectedReimbursementMinor);
+        values.voucher_type = command.voucherType || 'unspecified';
+        values.voucher_number = command.voucherNumber || '';
+      }
+      await store.insert('transactions', values);
+      await RdbMerchantFields.apply(store, command.id, command.merchantName, command.addressText, command.location);
+      await RdbFxSnapshots.insert(store, command.id, record.paid, command.bookPaid, command.bookFx);
+      const accountId = command.accountId;
+      const accountPaid = command.accountPaid;
+      if (accountId !== undefined && accountPaid !== undefined) {
+        const movement: relationalStore.ValuesBucket = {
+          id: util.generateRandomUUID(), transaction_id: command.id, account_id: accountId,
+          currency_id: accountPaid.currency.id, leg: kind, delta_minor: (kind === 'income' ? 1 : -1) * accountPaid.toSafeMinorNumber(),
+          occurred_at_ms: command.occurredAtMs
+        };
+        await store.insert('account_movements', movement);
+        await RdbFxSnapshots.insert(store, command.id, record.paid, accountPaid, command.accountFx, movement.id as string);
+      }
+      await this.replaceTags(store, command.id, command.bookId, command.tagIds);
+      await RdbAttachmentLinks.replace(store, command.id, command.attachments);
+      let lineIds: string[] = [];
+      if (kind === 'expense' && command.categoryLines !== undefined) {
+        lineIds = await RdbExpenseLines.insertLines(store, command.id, command.bookId, command.categoryLines, Date.now());
+      }
+      let shareTouched = false;
+      if (kind === 'expense' && command.shareMembers !== undefined && command.shareMembers.length > 0) {
+        const memberIds = await RdbExpenseShares.insertMembers(store, command.id, command.bookId, command.shareMembers, Date.now());
+        const shareMatrixMembers = RdbExpenseShares.matrixFromInputs(memberIds, command.shareMembers);
+        const matrixLines: ShareMatrixLine[] = RdbLedgerRepository.matrixLinesFromInputs(command.categoryLines, lineIds);
+        await RdbExpenseShares.insertMemberAllocations(store, command.bookId,
+          RdbExpenseShares.deriveMemberAllocations(
+            RdbExpenseShares.reconcileMatrixLines(matrixLines, shareMatrixMembers), shareMatrixMembers), Date.now());
+        shareTouched = true;
+      }
+      await store.executeSql("UPDATE transactions SET posting_state='posted' WHERE id=?", [command.id]);
+      if (kind === 'expense' && command.categoryLines !== undefined && command.categoryLines.length > 0) {
+        await RdbExpenseLines.seal(store);
+      }
+      if (shareTouched) { await RdbExpenseShares.seal(store); }
+    } catch (error) {
+      Diag.error('RdbLedgerRepository.writeRecord', error);
+      throw error as Error;
     }
-    await this.replaceTags(store, command.id, command.bookId, command.tagIds);
-    await RdbAttachmentLinks.replace(store, command.id, command.attachments);
-    let lineIds: string[] = [];
-    if (kind === 'expense' && command.categoryLines !== undefined) {
-      lineIds = await RdbExpenseLines.insertLines(store, command.id, command.bookId, command.categoryLines, Date.now());
-    }
-    let shareTouched = false;
-    if (kind === 'expense' && command.shareMembers !== undefined && command.shareMembers.length > 0) {
-      const memberIds = await RdbExpenseShares.insertMembers(store, command.id, command.bookId, command.shareMembers, Date.now());
-      const shareMatrixMembers = RdbExpenseShares.matrixFromInputs(memberIds, command.shareMembers);
-      const matrixLines: ShareMatrixLine[] = RdbLedgerRepository.matrixLinesFromInputs(command.categoryLines, lineIds);
-      await RdbExpenseShares.insertMemberAllocations(store, command.bookId,
-        RdbExpenseShares.deriveMemberAllocations(
-          RdbExpenseShares.reconcileMatrixLines(matrixLines, shareMatrixMembers), shareMatrixMembers), Date.now());
-      shareTouched = true;
-    }
-    await store.executeSql("UPDATE transactions SET posting_state='posted' WHERE id=?", [command.id]);
-    if (kind === 'expense' && command.categoryLines !== undefined && command.categoryLines.length > 0) {
-      await RdbExpenseLines.seal(store);
-    }
-    if (shareTouched) { await RdbExpenseShares.seal(store); }
   }
 
   async readBalance(accountId: string, currency: CurrencyUnit): Promise<Money> {

@@ -1,3 +1,5 @@
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { MascotIllustration } from './MascotIllustration';
@@ -10,7 +12,6 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerEntry, presentEntry, displayAmount } from '../presentation/ledger/LedgerOverview';
 import { Money } from '../core/money/Money';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
-import { ApiInfo } from '../utils/ApiInfo';
 import { I18nText } from '../utils/I18nText';
 import { Diag } from '../data/Diag';
 
@@ -132,7 +133,7 @@ export struct LedgerSearchPage {
   @Builder
   private titleSearch() {
     Row() {
-      if (ApiInfo.isLightSenseApiAvailable()) {
+      if (deviceInfo.apiAvailable('26.0.0')) {
         Search({ value: this.keyword, placeholder: $r('app.string.bill_28'), controller: this.controller })
             .id(SEARCH_INPUT_ID).width('100%').height(44).borderRadius(22)
             .backgroundColor(this.chipMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
@@ -167,8 +168,8 @@ export struct LedgerSearchPage {
   }
   private accountMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomLeft };
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.menuMaterial !== undefined) { applyPopupMaterial(options, this.menuMaterial); }
     }
     return options;
   }
@@ -188,7 +189,7 @@ export struct LedgerSearchPage {
   @Builder
   private accountFilter() {
     Row() {
-      if (ApiInfo.isLightSenseApiAvailable()) {
+      if (deviceInfo.apiAvailable('26.0.0')) {
         Button({ type: ButtonType.Capsule }) {
           Row({ space: 6 }) {
             Text(this.accountId ? this.accounts.find((account: AccountProfile) => account.id === this.accountId)?.name || $r('app.string.search_3') : $r('app.string.export_4'))

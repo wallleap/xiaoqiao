@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { common } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { ApiInfo } from '../utils/ApiInfo';
@@ -153,7 +154,7 @@ export struct RecurrenceManagePage {
         if (this.workingId.length === 0) { action.dismiss(); }
       } };
     if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
-      options.systemMaterial = this.sheetMaterial;
+      applyPopupMaterial(options, this.sheetMaterial);
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_page');
     }
@@ -234,7 +235,11 @@ export struct RecurrenceManagePage {
   }
 
   private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message });
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: message });
+    } catch (error) {
+      Diag.error('RecurrenceManagePage.toast', error);
+    }
   }
 
   private statusBarColor(): string {

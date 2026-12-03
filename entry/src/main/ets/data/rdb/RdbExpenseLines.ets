@@ -19,7 +19,12 @@ export interface ExpenseLineStateRow {
 export class RdbExpenseLines {
   /** 写事务末尾的跨行封口：回款分配须完整且不越行，已拆分支出行合计须等于父交易。 */
   static async seal(db: relationalStore.RdbStore): Promise<void> {
-    await db.executeSql('INSERT INTO expense_line_check(id) VALUES(1)');
+    try {
+      await db.executeSql('INSERT INTO expense_line_check(id) VALUES(1)');
+    } catch (error) {
+      Diag.error('RdbExpenseLines.seal', error);
+      throw error as Error;
+    }
   }
 
   /** 按数组顺序整套插入明细行，返回新生成行 ID（与入参同序）；调用前保证父交易存在且未过账或处于 draft。 */

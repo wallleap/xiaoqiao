@@ -195,41 +195,56 @@ export class LedgerDatabase {
   }
 
   static async seedNewBookCatalogs(db: relationalStore.RdbStore, bookId: string, now: number): Promise<void> {
-    const prefix = util.generateRandomUUID() + ':';
-    await LedgerDatabase.seedExpenseCategories(db, bookId, prefix, now);
-    await LedgerDatabase.seedIncomeCategories(db, bookId, prefix, now);
-    const names: string[] = ['生存保障', '体验享受', '成长提升', '突发支出'];
-    const tokens: string[] = ['survival', 'experience', 'growth', 'emergency'];
-    for (let index = 0; index < names.length; index++) {
-      await db.insert('spending_natures', { id: prefix + 'nature-' + tokens[index], book_id: bookId,
-        name: names[index], name_key: names[index], color_token: tokens[index], built_in: 1, sort_order: index,
-        created_at_ms: now, updated_at_ms: now });
+    try {
+      const prefix = util.generateRandomUUID() + ':';
+      await LedgerDatabase.seedExpenseCategories(db, bookId, prefix, now);
+      await LedgerDatabase.seedIncomeCategories(db, bookId, prefix, now);
+      const names: string[] = ['生存保障', '体验享受', '成长提升', '突发支出'];
+      const tokens: string[] = ['survival', 'experience', 'growth', 'emergency'];
+      for (let index = 0; index < names.length; index++) {
+        await db.insert('spending_natures', { id: prefix + 'nature-' + tokens[index], book_id: bookId,
+          name: names[index], name_key: names[index], color_token: tokens[index], built_in: 1, sort_order: index,
+          created_at_ms: now, updated_at_ms: now });
+      }
+    } catch (error) {
+      Diag.error('LedgerDatabase.seedNewBookCatalogs', error);
+      throw error as Error;
     }
   }
 
   private static async seedExpenseCategories(db: relationalStore.RdbStore, bookId: string, prefix: string, now: number): Promise<void> {
-    const names: string[] = ['餐饮', '交通', '服饰', '汽车', '娱乐', '个护', '生活', '学习', '医疗健康', '人情', '公益', '保险', '其他'];
-    const icons: string[] = ['food', 'transport', 'clothes', 'car', 'fun', 'care', 'home', 'study', 'health', 'gift', 'charity', 'insurance', 'other'];
-    for (let index = 0; index < names.length; index++) {
-      await db.insert('categories', { id: prefix + 'expense-' + icons[index], book_id: bookId, kind: 'expense',
-        name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
-        created_at_ms: now, updated_at_ms: now });
-    }
-    const meals: string[] = ['早餐', '午餐', '晚餐', '夜宵', '外卖'];
-    for (let index = 0; index < meals.length; index++) {
-      await db.insert('categories', { id: prefix + 'expense-food-' + index, book_id: bookId, kind: 'expense',
-        parent_id: prefix + 'expense-food', name: meals[index], name_key: meals[index], icon_key: 'food', sort_order: index,
-        created_at_ms: now, updated_at_ms: now });
+    try {
+      const names: string[] = ['餐饮', '交通', '服饰', '汽车', '娱乐', '个护', '生活', '学习', '医疗健康', '人情', '公益', '保险', '其他'];
+      const icons: string[] = ['food', 'transport', 'clothes', 'car', 'fun', 'care', 'home', 'study', 'health', 'gift', 'charity', 'insurance', 'other'];
+      for (let index = 0; index < names.length; index++) {
+        await db.insert('categories', { id: prefix + 'expense-' + icons[index], book_id: bookId, kind: 'expense',
+          name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
+          created_at_ms: now, updated_at_ms: now });
+      }
+      const meals: string[] = ['早餐', '午餐', '晚餐', '夜宵', '外卖'];
+      for (let index = 0; index < meals.length; index++) {
+        await db.insert('categories', { id: prefix + 'expense-food-' + index, book_id: bookId, kind: 'expense',
+          parent_id: prefix + 'expense-food', name: meals[index], name_key: meals[index], icon_key: 'food', sort_order: index,
+          created_at_ms: now, updated_at_ms: now });
+      }
+    } catch (error) {
+      Diag.error('LedgerDatabase.seedExpenseCategories', error);
+      throw error as Error;
     }
   }
 
   private static async seedIncomeCategories(db: relationalStore.RdbStore, bookId: string, prefix: string, now: number): Promise<void> {
-    const names: string[] = ['工资', '奖金', '兼职', '理财', '红包', '其他收入'];
-    const icons: string[] = ['salary', 'bonus', 'sidejob', 'investment', 'gift', 'other'];
-    for (let index = 0; index < names.length; index++) {
-      await db.insert('categories', { id: prefix + 'income-' + icons[index], book_id: bookId, kind: 'income',
-        name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
-        created_at_ms: now, updated_at_ms: now });
+    try {
+      const names: string[] = ['工资', '奖金', '兼职', '理财', '红包', '其他收入'];
+      const icons: string[] = ['salary', 'bonus', 'sidejob', 'investment', 'gift', 'other'];
+      for (let index = 0; index < names.length; index++) {
+        await db.insert('categories', { id: prefix + 'income-' + icons[index], book_id: bookId, kind: 'income',
+          name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
+          created_at_ms: now, updated_at_ms: now });
+      }
+    } catch (error) {
+      Diag.error('LedgerDatabase.seedIncomeCategories', error);
+      throw error as Error;
     }
   }
 }

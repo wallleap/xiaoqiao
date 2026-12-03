@@ -11,6 +11,8 @@ const strings = JSON.parse(fs.readFileSync(path.resolve(base, '../resources/base
 const localizedStrings = new Map(strings.map(({ name, value }) => [name, value]));
 const resource = key => ({ id: key.replace('app.string.', '') });
 const cache = new Map();
+let lightSenseAvailable = false;
+const deviceInfo = { apiAvailable: () => lightSenseAvailable };
 function load(file) {
   file = path.resolve(file);
   if (cache.has(file)) return cache.get(file).exports;
@@ -18,6 +20,7 @@ function load(file) {
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   const resolve = id => {
     if (id === '@kit.LocalizationKit') return { i18n: { System: { getAppPreferredLanguage: () => 'zh-Hans' } } };
+    if (id === '@kit.BasicServicesKit') return { deviceInfo };
     assert(id.startsWith('.'));
     return load(path.resolve(path.dirname(file), id + '.ets'));
   };
@@ -54,7 +57,8 @@ const service = { quote: async (from, to, date) => ({ from, to, rate: from === t
 const { ExpenseAmountInput } = load(base + '/presentation/ledger/ExpenseAmountInput.ets');
 const { Money } = load(base + '/core/money/Money.ets');
 const { ExchangeRate } = load(base + '/core/money/ExchangeRate.ets');
-const context = { Money, ExchangeRate, currencyDefinition, OfficialExchangeRates: service, ExpenseAmountInput, ExpenseErrorField: { Amount: 'amount', Category: 'category', Save: 'save' }, exports: {}, prepareCurrencySwitch, currencyUnit, enabledCurrencies, I18nText, $r: resource, ApiInfo: { isLightSenseApiAvailable: () => false }, SheetKeyboardAvoidMode: { TRANSLATE_AND_RESIZE: 'resize' } };
+const { applyPopupMaterial, applySegmentMaterial } = load(base + '/presentation/materials/MaterialOptions.ets');
+const context = { deviceInfo, applyPopupMaterial, Money, ExchangeRate, currencyDefinition, OfficialExchangeRates: service, ExpenseAmountInput, ExpenseErrorField: { Amount: 'amount', Category: 'category', Save: 'save' }, exports: {}, prepareCurrencySwitch, currencyUnit, enabledCurrencies, I18nText, $r: resource, ApiInfo: { isLightSenseApiAvailable: () => lightSenseAvailable }, SheetKeyboardAvoidMode: { TRANSLATE_AND_RESIZE: 'resize' } };
 vm.runInNewContext(code, context);
 function editor(extra = {}) {
   const page = new context.exports.Editor();
@@ -96,6 +100,16 @@ p.showCurrencyPicker = false; p.focusAmount(); assert.equal(focused, 1);
 p.preparingCurrencyMaterial = undefined; const closing = p.selectCurrency(); p.active = false; release(); await closing;
 assert.equal(p.showCurrencyPicker, false); assert.equal(p.openingCurrencyPicker, false);
 assert.equal(p.currencySheetOptions().height, '75%');
+p.currencySheetMaterial = { material: 'fixture' };
+assert.equal(p.currencySheetOptions().systemMaterial, undefined);
+const segmentOptions = {};
+applySegmentMaterial(segmentOptions, p.currencySheetMaterial);
+assert.equal(segmentOptions.backgroundSystemMaterial, undefined);
+lightSenseAvailable = true;
+assert.equal(p.currencySheetOptions().systemMaterial, p.currencySheetMaterial);
+applySegmentMaterial(segmentOptions, p.currencySheetMaterial);
+assert.equal(segmentOptions.backgroundSystemMaterial, p.currencySheetMaterial);
+lightSenseAvailable = false;
 const picker = source.slice(source.indexOf('private currencyPicker()'), source.indexOf('private async prepareSaveRates()'));
 const searchBar = source.slice(source.indexOf('private currencyPickerSearchBar()'), source.indexOf('private currencyPicker()'));
 assert.match(searchBar, /SearchField\([\s\S]*material: this\.chipMaterial/);

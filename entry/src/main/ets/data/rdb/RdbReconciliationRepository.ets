@@ -143,89 +143,104 @@ export class RdbReconciliationRepository {
   }
 
   private static async deleteById(db: relationalStore.RdbStore, id: string, revision: number): Promise<void> {
-    const rows = await db.querySql('SELECT revision FROM account_reconciliations WHERE id=?', [id]);
     try {
-      if (!rows.goToFirstRow()) { throw new Error('RECONCILIATION_NOT_FOUND'); }
-      if (rows.getLong(0) !== revision) { throw new Error('RECONCILIATION_CONFLICT'); }
-    } finally { rows.close(); }
-    const changed = await db.delete(new relationalStore.RdbPredicates('account_reconciliations')
-      .equalTo('id', id).equalTo('revision', revision));
-    if (changed !== 1) { throw new Error('RECONCILIATION_CONFLICT'); }
+      const rows = await db.querySql('SELECT revision FROM account_reconciliations WHERE id=?', [id]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('RECONCILIATION_NOT_FOUND'); }
+        if (rows.getLong(0) !== revision) { throw new Error('RECONCILIATION_CONFLICT'); }
+      } finally { rows.close(); }
+      const changed = await db.delete(new relationalStore.RdbPredicates('account_reconciliations')
+        .equalTo('id', id).equalTo('revision', revision));
+      if (changed !== 1) { throw new Error('RECONCILIATION_CONFLICT'); }
+    } catch (error) {
+      Diag.error('RdbReconciliationRepository.deleteById', error);
+      throw error as Error;
+    }
   }
 
   private static async insertRow(db: relationalStore.RdbStore, command: ReconcileMarkCommand,
     source: SourceRow, now: number): Promise<void> {
-    const amount = Number(source.amountMinor);
-    if (!Number.isSafeInteger(amount) || amount < 1) { throw new Error('INVALID_RECONCILE_COMMAND'); }
-    const bucket: relationalStore.ValuesBucket = {
-      'id': util.generateRandomUUID(),
-      'account_id': command.accountId,
-      'book_id': source.bookId,
-      'source_kind': command.sourceKind,
-      'transaction_id': command.sourceKind === 'transaction' ? command.sourceId : null,
-      'recovery_id': command.sourceKind === 'recovery' ? command.sourceId : null,
-      'prepaid_event_id': command.sourceKind === 'prepaid' ? command.sourceId : null,
-      'side': command.side,
-      'bank_posted_date': command.bankPostedDate === '' ? null : command.bankPostedDate,
-      'status': 'reconciled',
-      'reconciled_amount_minor': amount,
-      'currency_id': source.currencyId,
-      'reconciled_at_ms': now,
-      'created_at_ms': now,
-      'updated_at_ms': now,
-      'revision': 1
-    };
-    await db.insert('account_reconciliations', bucket);
+    try {
+      const amount = Number(source.amountMinor);
+      if (!Number.isSafeInteger(amount) || amount < 1) { throw new Error('INVALID_RECONCILE_COMMAND'); }
+      const bucket: relationalStore.ValuesBucket = {
+        'id': util.generateRandomUUID(),
+        'account_id': command.accountId,
+        'book_id': source.bookId,
+        'source_kind': command.sourceKind,
+        'transaction_id': command.sourceKind === 'transaction' ? command.sourceId : null,
+        'recovery_id': command.sourceKind === 'recovery' ? command.sourceId : null,
+        'prepaid_event_id': command.sourceKind === 'prepaid' ? command.sourceId : null,
+        'side': command.side,
+        'bank_posted_date': command.bankPostedDate === '' ? null : command.bankPostedDate,
+        'status': 'reconciled',
+        'reconciled_amount_minor': amount,
+        'currency_id': source.currencyId,
+        'reconciled_at_ms': now,
+        'created_at_ms': now,
+        'updated_at_ms': now,
+        'revision': 1
+      };
+      await db.insert('account_reconciliations', bucket);
+    } catch (error) {
+      Diag.error('RdbReconciliationRepository.insertRow', error);
+      throw error as Error;
+    }
   }
 
   private static async readExisting(db: relationalStore.RdbStore, ref: ReconcileSourceRef): Promise<ExistingRow | undefined> {
-    const sourceColumn = ref.sourceKind === 'transaction' ? 'transaction_id' :
-      ref.sourceKind === 'recovery' ? 'recovery_id' : 'prepaid_event_id';
-    const rows = await db.querySql('SELECT id,status,COALESCE(bank_posted_date,\'\'),revision FROM account_reconciliations' +
-      ' WHERE source_kind=? AND ' + sourceColumn + '=? AND side=? AND deleted_at_ms IS NULL',
-      [ref.sourceKind, ref.sourceId, ref.side]);
     try {
-      if (!rows.goToFirstRow()) { return undefined; }
-      return { id: rows.getString(0), status: rows.getString(1) as AccountReconcileStatus,
-        bankPostedDate: rows.getString(2), revision: rows.getLong(3) };
-    } finally { rows.close(); }
+      const sourceColumn = ref.sourceKind === 'transaction' ? 'transaction_id' :
+        ref.sourceKind === 'recovery' ? 'recovery_id' : 'prepaid_event_id';
+      const rows = await db.querySql('SELECT id,status,COALESCE(bank_posted_date,\'\'),revision FROM account_reconciliations' +
+        ' WHERE source_kind=? AND ' + sourceColumn + '=? AND side=? AND deleted_at_ms IS NULL',
+        [ref.sourceKind, ref.sourceId, ref.side]);
+      try {
+        if (!rows.goToFirstRow()) { return undefined; }
+        return { id: rows.getString(0), status: rows.getString(1) as AccountReconcileStatus,
+          bankPostedDate: rows.getString(2), revision: rows.getLong(3) };
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('RdbReconciliationRepository.readExisting', error);
+      throw error as Error;
+    }
   }
 
   private static async readSource(db: relationalStore.RdbStore, accountId: string,
     ref: ReconcileSourceRef): Promise<SourceRow | undefined> {
-    if (ref.sourceKind === 'transaction') {
-      const rows = await db.querySql('SELECT b.id,b.name,m.currency_id,CAST(abs(m.delta_minor) AS TEXT),' +
-        't.occurred_local_date,m.leg FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id' +
-        ' JOIN books b ON b.id=t.book_id WHERE m.transaction_id=? AND m.leg=? AND m.account_id=?' +
-        ' AND t.deleted_at_ms IS NULL LIMIT 1', [ref.sourceId, ref.side, accountId]);
-      try {
-        if (!rows.goToFirstRow()) { return undefined; }
-        return { bookId: rows.getString(0), bookName: rows.getString(1), currencyId: rows.getString(2),
-          amountMinor: rows.getString(3), localDate: rows.getString(4), side: rows.getString(5) };
-      } finally { rows.close(); }
-    }
-    if (ref.sourceKind === 'recovery') {
-      const rows = await db.querySql('SELECT b.id,b.name,COALESCE(r.account_currency_id,t.currency_id),' +
-        'CAST(COALESCE(r.account_minor,r.amount_minor) AS TEXT),r.local_date FROM v_expense_recoveries r' +
-        ' JOIN v_posted_transactions t ON t.id=r.transaction_id JOIN books b ON b.id=r.book_id' +
-        " WHERE r.id=? AND r.account_id=? AND r.balance_mode='apply'", [ref.sourceId, accountId]);
-      try {
-        if (!rows.goToFirstRow()) { return undefined; }
-        return { bookId: rows.getString(0), bookName: rows.getString(1), currencyId: rows.getString(2),
-          amountMinor: rows.getString(3), localDate: rows.getString(4), side: 'income' };
-      } finally { rows.close(); }
-    }
-    const rows = await db.querySql("SELECT b.id,b.name,e.account_currency_id,CAST(abs(e.cash_minor) AS TEXT)," +
-      "e.local_date,CASE e.kind WHEN 'refund' THEN 'income' ELSE 'expense' END FROM v_prepaid_events e" +
-      ' JOIN prepaid_projects p ON p.id=e.project_id JOIN books b ON b.id=p.book_id' +
-      " WHERE e.id=? AND e.account_id=? AND e.kind IN ('fund','refund')", [ref.sourceId, accountId]);
     try {
-      if (!rows.goToFirstRow()) { return undefined; }
-      const side = rows.getString(5);
-      if (ref.side !== side) { return undefined; }
-      return { bookId: rows.getString(0), bookName: rows.getString(1), currencyId: rows.getString(2),
-        amountMinor: rows.getString(3), localDate: rows.getString(4), side: side };
-    } finally { rows.close(); }
+      let sql: string;
+      let args = [ref.sourceId, accountId];
+      if (ref.sourceKind === 'transaction') {
+        sql = 'SELECT b.id,b.name,m.currency_id,CAST(abs(m.delta_minor) AS TEXT),' +
+          't.occurred_local_date,m.leg FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id' +
+          ' JOIN books b ON b.id=t.book_id WHERE m.transaction_id=? AND m.leg=? AND m.account_id=?' +
+          ' AND t.deleted_at_ms IS NULL LIMIT 1';
+        args = [ref.sourceId, ref.side, accountId];
+      } else if (ref.sourceKind === 'recovery') {
+        sql = 'SELECT b.id,b.name,COALESCE(r.account_currency_id,t.currency_id),' +
+          'CAST(COALESCE(r.account_minor,r.amount_minor) AS TEXT),r.local_date FROM v_expense_recoveries r' +
+          ' JOIN v_posted_transactions t ON t.id=r.transaction_id JOIN books b ON b.id=r.book_id' +
+          " WHERE r.id=? AND r.account_id=? AND r.balance_mode='apply'";
+      } else {
+        sql = "SELECT b.id,b.name,e.account_currency_id,CAST(abs(e.cash_minor) AS TEXT)," +
+          "e.local_date,CASE e.kind WHEN 'refund' THEN 'income' ELSE 'expense' END FROM v_prepaid_events e" +
+          ' JOIN prepaid_projects p ON p.id=e.project_id JOIN books b ON b.id=p.book_id' +
+          " WHERE e.id=? AND e.account_id=? AND e.kind IN ('fund','refund')";
+      }
+
+      const rows = await db.querySql(sql, args);
+      try {
+        if (!rows.goToFirstRow()) { return undefined; }
+        const side = ref.sourceKind === 'recovery' ? 'income' : rows.getString(5);
+        if (ref.sourceKind === 'prepaid' && side !== ref.side) { return undefined; }
+        return { bookId: rows.getString(0), bookName: rows.getString(1), currencyId: rows.getString(2),
+          amountMinor: rows.getString(3), localDate: rows.getString(4), side: side };
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('RdbReconciliationRepository.readSource', error);
+      throw error as Error;
+    }
   }
 
   /** 数据库触发器的 ABORT 文案转成稳定错误码，供 UI 区分提示。 */

@@ -10,7 +10,12 @@ import { Diag } from '../Diag';
 export class RdbExpenseShares {
   /** 写事务末尾的跨行封口：退款成员映射须完整、已过账分摊集合须仍与父支出吻合。 */
   static async seal(db: relationalStore.RdbStore): Promise<void> {
-    await db.executeSql('INSERT INTO expense_share_check(id) VALUES(1)');
+    try {
+      await db.executeSql('INSERT INTO expense_share_check(id) VALUES(1)');
+    } catch (error) {
+      Diag.error('RdbExpenseShares.seal', error);
+      throw error as Error;
+    }
   }
 
   /** 清空分摊成员及其矩阵分配；有结算或退款映射时被触发器拒绝。 */

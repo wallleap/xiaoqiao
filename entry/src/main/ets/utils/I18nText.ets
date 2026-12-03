@@ -23,7 +23,7 @@ export class I18nText {
   private static currentTag(): string {
     try {
       let tag: string = i18n.System.getAppPreferredLanguage();
-      if (tag === 'default' || tag.length === 0) { tag = i18n.getSystemLanguage(); }
+      if (tag === 'default' || tag.length === 0) { tag = i18n.System.getSystemLanguage(); }
       return tag;
     } catch (_) { return 'zh-Hans'; }
   }
@@ -64,10 +64,6 @@ export class I18nText {
   }
 
   static isEnglish(): boolean {
-    try {
-      let language: string = i18n.System.getAppPreferredLanguage();
-      if (language === 'default') { language = i18n.getSystemLanguage(); }
-      return language.toLowerCase().startsWith('en');
-    } catch (_) { return false; }
+    return I18nText.currentTag().toLowerCase().startsWith('en');
   }
 }

@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { currencyUnit } from '../core/money/Currencies';
 import { ComponentContent, SegmentButton, SegmentButtonOptions } from '@kit.ArkUI';
 import { ApiInfo } from '../utils/ApiInfo';
@@ -74,7 +75,7 @@ export struct AccountsPage {
     const options: MenuOptions = { placement: Placement.BottomRight, borderRadius: 20,
       onDidDisappear: () => { if (this.menuContent === content) { this.menuContent = undefined; content.dispose(); } } };
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.menuMaterial !== undefined) { options.systemMaterial = this.menuMaterial; }
+      if (this.menuMaterial !== undefined) { applyPopupMaterial(options, this.menuMaterial); }
     }
     try { await this.getUIContext().getPromptAction().openMenu(content, { id: 'accounts-more' }, options); }
     catch (_) {

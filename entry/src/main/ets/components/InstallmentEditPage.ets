@@ -384,7 +384,7 @@ export struct InstallmentEditPage {
           .caretColor($r('app.color.xq_brand'))
           .padding({ left: 14, right: 14 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
           .border({ width: 1, color: this.principalError.length > 0 ? $r('app.color.xq_warning') : $r('app.color.xq_app_divider_subtle') })
-          .enabled(!this.saving).maxLength(16).key('installment-principal-input')
+          .enabled(!this.saving).maxLength(16).id('installment-principal-input')
           .copyOption(CopyOptions.None).selectionMenuHidden(true)
           .customKeyboard(this.principalKeypad(), { supportAvoidance: true })
           .onWillInsert((value: InsertValue): boolean => {
@@ -429,7 +429,7 @@ export struct InstallmentEditPage {
           .padding({ left: 10, right: 10 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
           .border({ width: 1, color: this.periodsError.length > 0 ? $r('app.color.xq_warning') :
             (this.customPeriods ? $r('app.color.xq_brand') : $r('app.color.xq_app_divider_subtle')) })
-          .enabled(!this.saving).maxLength(3).key('installment-periods-input').type(InputType.Number)
+          .enabled(!this.saving).maxLength(3).id('installment-periods-input').type(InputType.Number)
           .onChange((value: string) => {
             this.customPeriods = true;
             this.periodsText = value;
@@ -498,7 +498,7 @@ export struct InstallmentEditPage {
             .caretColor($r('app.color.xq_brand'))
             .padding({ left: 14, right: 14 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
             .border({ width: 1, color: this.feeError.length > 0 ? $r('app.color.xq_warning') : $r('app.color.xq_app_divider_subtle') })
-            .enabled(!this.saving).maxLength(16).key('installment-fee-input')
+            .enabled(!this.saving).maxLength(16).id('installment-fee-input')
             .copyOption(CopyOptions.None).selectionMenuHidden(true)
             .customKeyboard(this.feeKeypad(), { supportAvoidance: true })
             .onWillInsert((value: InsertValue): boolean => {
@@ -559,7 +559,7 @@ export struct InstallmentEditPage {
           .caretColor($r('app.color.xq_brand'))
           .padding({ left: 10, right: 10 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(10)
           .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') })
-          .enabled(!this.saving).maxLength(12).key('installment-manual-fee-' + index)
+          .enabled(!this.saving).maxLength(12).id('installment-manual-fee-' + index)
           .copyOption(CopyOptions.None).selectionMenuHidden(true)
           .customKeyboard(this.manualFeeKeypad(index), { supportAvoidance: true })
           .onWillInsert((value: InsertValue): boolean => {

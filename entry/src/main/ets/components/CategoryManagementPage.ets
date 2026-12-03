@@ -1,3 +1,4 @@
+import { applyPopupMaterial, applySegmentMaterial } from '../presentation/materials/MaterialOptions';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { MascotIllustration } from './MascotIllustration';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
@@ -121,7 +122,7 @@ export struct CategoryManagementPage {
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.segmentMaterial !== undefined) { options.backgroundSystemMaterial = this.segmentMaterial; }
+      if (this.segmentMaterial !== undefined) { applySegmentMaterial(options, this.segmentMaterial); }
     }
     this.kindOptions = options;
   }
@@ -369,7 +370,7 @@ export struct CategoryManagementPage {
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 620, showClose: false };
     if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
@@ -380,7 +381,7 @@ export struct CategoryManagementPage {
   private parentMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.Top, borderRadius: 16 };
     if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
-      options.systemMaterial = this.sheetMaterial;
+      applyPopupMaterial(options, this.sheetMaterial);
     }
     return options;
   }

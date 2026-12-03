@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { enabledCurrencies } from '../core/money/CurrencySettings';
 import { CurrencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { AccountCalibrationPage } from './AccountCalibrationPage';
@@ -175,7 +176,7 @@ export struct AccountEditor {
   private currencySheetOptions(): SheetOptions {
     const options: SheetOptions = { height: '75%', detents: ['75%'], dragBar: false, showClose: false,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
-    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
     else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
     return options;
   }

@@ -9,7 +9,10 @@ const ts = createRequire(import.meta.url)('/Applications/DevEco-Studio.app/Conte
 const root = new URL('../entry/src/main/ets/', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 let language = 'zh-Hans';
-const localization = { exports: {}, require: () => ({ i18n: { System: { getAppPreferredLanguage: () => language } } }) };
+const localization = { exports: {}, require: () => ({ i18n: { System: {
+  getAppPreferredLanguage: () => language,
+  getSystemLanguage: () => 'en-US',
+} } }) };
 vm.runInNewContext(ts.transpileModule(read('utils/I18nText.ets'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText, localization);
@@ -22,6 +25,11 @@ assert.equal(I18nText.ledgerDayTitle('2024-02-29', 2024), '2月29日');
 language = 'en-US';
 assert.equal(I18nText.ledgerDayTitle('2026-10-08', 2026), 'Oct 8');
 assert.equal(I18nText.ledgerDayTitle('2025-10-08', 2026), 'Oct 8, 2025');
+for (const systemMode of ['default', '']) {
+  language = systemMode;
+  assert.equal(I18nText.ledgerDayTitle('2026-10-08', 2026), 'Oct 8');
+  assert.equal(I18nText.isEnglish(), true);
+}
 console.log('PASS: date group labels show the year only outside the current year, including leap days.');
 
 function execute(method, globals) {

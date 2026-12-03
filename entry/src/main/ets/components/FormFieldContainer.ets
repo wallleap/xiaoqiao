@@ -1,4 +1,4 @@
-import { ApiInfo } from '../utils/ApiInfo';
+import { deviceInfo } from '@kit.BasicServicesKit';
 
 /**
  * 统一的表单字段容器。
@@ -200,30 +200,39 @@ export struct SearchField {
   material: SystemUiMaterial | undefined = undefined
   onChange: (value: string) => void = () => {}
 
+  @Builder
+  private plainSearch() {
+    Search({ value: this.value, placeholder: this.placeholder })
+      .width('100%').height(44).borderRadius(12)
+      .backgroundColor(this.variant === 'sheet' ?
+        $r('app.color.xq_exchange_form_field_background') : $r('app.color.xq_app_surface_keyboard'))
+      .border({ width: 1, color: this.variant === 'sheet' ?
+        $r('app.color.xq_exchange_form_border') : $r('app.color.xq_app_divider_subtle') })
+      .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
+      .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
+      .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
+      .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
+      .enabled(!this.disabled).id(this.fieldId)
+      .onChange((value: string) => { this.onChange(value); })
+  }
+
   build() {
-    if (ApiInfo.isLightSenseApiAvailable() && this.material !== undefined) {
-      Search({ value: this.value, placeholder: this.placeholder })
-        .width('100%').height(44).borderRadius(12)
-        .backgroundColor(Color.Transparent).systemMaterial(this.material)
-        .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
-        .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-        .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
-        .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
-        .enabled(!this.disabled).id(this.fieldId)
-        .onChange((value: string) => { this.onChange(value); })
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.material !== undefined) {
+        Search({ value: this.value, placeholder: this.placeholder })
+          .width('100%').height(44).borderRadius(12)
+          .backgroundColor(Color.Transparent).systemMaterial(this.material)
+          .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
+          .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
+          .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
+          .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
+          .enabled(!this.disabled).id(this.fieldId)
+          .onChange((value: string) => { this.onChange(value); })
+      } else {
+        this.plainSearch()
+      }
     } else {
-      Search({ value: this.value, placeholder: this.placeholder })
-        .width('100%').height(44).borderRadius(12)
-        .backgroundColor(this.variant === 'sheet' ?
-          $r('app.color.xq_exchange_form_field_background') : $r('app.color.xq_app_surface_keyboard'))
-        .border({ width: 1, color: this.variant === 'sheet' ?
-          $r('app.color.xq_exchange_form_border') : $r('app.color.xq_app_divider_subtle') })
-        .textFont({ size: '14fp' }).placeholderFont({ size: '14fp' })
-        .fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_secondary'))
-        .searchIcon({ src: $r('app.media.lucide_search1'), size: 18, color: $r('app.color.xq_icon_secondary') })
-        .cancelButton({ style: CancelButtonStyle.INPUT, icon: { src: $r('app.media.lucide_x1'), size: 18, color: $r('app.color.xq_icon_secondary') } })
-        .enabled(!this.disabled).id(this.fieldId)
-        .onChange((value: string) => { this.onChange(value); })
+      this.plainSearch()
     }
   }
 }

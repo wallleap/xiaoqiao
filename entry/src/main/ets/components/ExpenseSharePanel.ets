@@ -1,3 +1,4 @@
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { MoneyAmountField } from './MoneyAmountField';
 import { ManagementListAmount } from './ManagementListStyle';
@@ -234,7 +235,7 @@ export struct ExpenseSharePanel {
       keyboardAvoidMode: SheetKeyboardAvoidMode.RESIZE_ONLY,
       shouldDismiss: (action: SheetDismiss) => { if (!this.working) { this.noteController.stopEditing(); action.dismiss(); } } };
     if (this.sheetMaterial !== undefined) {
-      options.systemMaterial = this.sheetMaterial;
+      applyPopupMaterial(options, this.sheetMaterial);
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
     }

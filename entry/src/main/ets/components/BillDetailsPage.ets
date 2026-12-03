@@ -1,3 +1,5 @@
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { applySegmentMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { MonthlyBudget } from '../domain/model/MonthlyBudget';
@@ -15,7 +17,6 @@ import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { currentRange, shiftedRange, rangeTitle, StatisticsDateRange, StatisticsRange, localDate, parseLocalDate } from '../presentation/statistics/StatisticsPeriod';
 import { Money } from '../core/money/Money';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
-import { ApiInfo } from '../utils/ApiInfo';
 import { I18nText } from '../utils/I18nText';
 import { DateRangeFields } from './FormFieldContainer';
 
@@ -83,8 +84,8 @@ export struct BillDetailsPage {
 
   aboutToAppear(): void {
     this.active = true;
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.rangeMaterial !== undefined) { this.viewOptions.backgroundSystemMaterial = this.rangeMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.rangeMaterial !== undefined) { applySegmentMaterial(this.viewOptions, this.rangeMaterial); }
     }
     const now = new Date();
     this.month = MonthlyBudget.monthForDate(localDate(now), this.workspace?.monthStartDay || 1);
@@ -353,7 +354,7 @@ export struct BillDetailsPage {
   private viewAction() {
     Row() {
       if (this.showTitleSearch) {
-        if (ApiInfo.isLightSenseApiAvailable()) {
+        if (deviceInfo.apiAvailable('26.0.0')) {
           Button({ type: ButtonType.Circle }) {
             Image($r('app.media.lucide_search1')).width(20).height(20).fillColor($r('app.color.xq_icon_primary')).draggable(false)
           }.width(40).height(40).padding(0)
@@ -417,7 +418,7 @@ export struct BillDetailsPage {
             .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
             .onClick(() => { this.selectFlowRange(index); })
         } else {
-          if (ApiInfo.isLightSenseApiAvailable()) {
+          if (deviceInfo.apiAvailable('26.0.0')) {
             Button(label, { type: ButtonType.Capsule }).layoutWeight(1).height(32).fontSize('12fp').padding({ left: 4, right: 4 })
               .backgroundColor(this.rangeMaterial !== undefined ? Color.Transparent : $r('app.color.xq_app_surface_card'))
               .systemMaterial(this.rangeMaterial)

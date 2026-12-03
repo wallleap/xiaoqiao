@@ -1860,22 +1860,32 @@ export class LedgerWorkspace {
   }
 
   private async requireRuleBook(db: relationalStore.RdbStore, ruleId: string, bookId: string): Promise<void> {
-    const rows = await db.querySql('SELECT book_id,deleted_at_ms FROM recurring_rules WHERE id=?', [ruleId]);
     try {
-      if (!rows.goToFirstRow()) { throw new Error('RECURRING_RULE_NOT_FOUND'); }
-      if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-      if (!rows.isColumnNull(1)) { throw new Error('RECURRING_RULE_DELETED'); }
-    } finally { rows.close(); }
+      const rows = await db.querySql('SELECT book_id,deleted_at_ms FROM recurring_rules WHERE id=?', [ruleId]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('RECURRING_RULE_NOT_FOUND'); }
+        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+        if (!rows.isColumnNull(1)) { throw new Error('RECURRING_RULE_DELETED'); }
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('LedgerWorkspace.requireRuleBook', error);
+      throw error as Error;
+    }
   }
 
   private async requireOccurrenceBook(db: relationalStore.RdbStore, occurrenceId: string, bookId: string): Promise<void> {
-    const rows = await db.querySql('SELECT r.book_id,r.deleted_at_ms FROM recurring_rules r ' +
-      'JOIN recurring_occurrences o ON o.rule_id=r.id WHERE o.id=?', [occurrenceId]);
     try {
-      if (!rows.goToFirstRow()) { throw new Error('OCCURRENCE_NOT_FOUND'); }
-      if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-      if (!rows.isColumnNull(1)) { throw new Error('RECURRING_RULE_DELETED'); }
-    } finally { rows.close(); }
+      const rows = await db.querySql('SELECT r.book_id,r.deleted_at_ms FROM recurring_rules r ' +
+        'JOIN recurring_occurrences o ON o.rule_id=r.id WHERE o.id=?', [occurrenceId]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('OCCURRENCE_NOT_FOUND'); }
+        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+        if (!rows.isColumnNull(1)) { throw new Error('RECURRING_RULE_DELETED'); }
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('LedgerWorkspace.requireOccurrenceBook', error);
+      throw error as Error;
+    }
   }
 
   /** 新建周期规则。firstOccurrencePosted 且提供来源交易时，锚点期次直接绑定原交易（「本次即首期」）。 */
@@ -2077,22 +2087,32 @@ export class LedgerWorkspace {
 
   private async requireInstallmentPlanBook(db: relationalStore.RdbStore, planId: string,
     bookId: string): Promise<void> {
-    const rows = await db.querySql('SELECT book_id FROM installment_plans WHERE id=?', [planId]);
     try {
-      if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_PLAN_NOT_FOUND'); }
-      if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-    } finally { rows.close(); }
+      const rows = await db.querySql('SELECT book_id FROM installment_plans WHERE id=?', [planId]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_PLAN_NOT_FOUND'); }
+        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('LedgerWorkspace.requireInstallmentPlanBook', error);
+      throw error as Error;
+    }
   }
 
   private async requireInstallmentRepaymentBook(db: relationalStore.RdbStore, transactionId: string,
     bookId: string): Promise<void> {
-    const rows = await db.querySql(
-      "SELECT book_id FROM transactions WHERE id=? AND kind='transfer' AND posting_state='posted' AND deleted_at_ms IS NULL",
-      [transactionId]);
     try {
-      if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_REPAYMENT_INVALID'); }
-      if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-    } finally { rows.close(); }
+      const rows = await db.querySql(
+        "SELECT book_id FROM transactions WHERE id=? AND kind='transfer' AND posting_state='posted' AND deleted_at_ms IS NULL",
+        [transactionId]);
+      try {
+        if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_REPAYMENT_INVALID'); }
+        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
+      } finally { rows.close(); }
+    } catch (error) {
+      Diag.error('LedgerWorkspace.requireInstallmentRepaymentBook', error);
+      throw error as Error;
+    }
   }
 
   /** 新建信用卡分期计划：只产生计划数据；来源消费须为已过账、计入余额的信用卡支出（触发器守卫）。 */

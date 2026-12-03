@@ -87,7 +87,7 @@ export class LanguageSettings {
     if (mode === AppLanguageMode.JAPANESE) { return 'ja-JP'; }
     if (mode === AppLanguageMode.KOREAN) { return 'ko-KR'; }
     try {
-      const system = i18n.getSystemLanguage().toLowerCase();
+      const system = i18n.System.getSystemLanguage().toLowerCase();
       if (LanguageSettings.isHongKongSystem(system)) { return 'zh-Hant-HK'; }
       if (LanguageSettings.isTraditionalSystem(system)) { return 'zh-Hant-TW'; }
       if (system.startsWith('zh')) { return 'zh-Hans'; }

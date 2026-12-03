@@ -1,3 +1,5 @@
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { applyPopupMaterial, applySegmentMaterial } from '../presentation/materials/MaterialOptions';
 import { common } from '@kit.AbilityKit';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem, window } from '@kit.ArkUI';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, HdsColorPicker, IconStyleMode } from '@kit.UIDesignKit';
@@ -61,8 +63,8 @@ export struct SpendingNaturePage {
       fontColor: $r('sys.color.font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
       backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
     });
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.segmentMaterial !== undefined) { options.backgroundSystemMaterial = this.segmentMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.segmentMaterial !== undefined) { applySegmentMaterial(options, this.segmentMaterial); }
     }
     this.archiveOptions = options;
   }
@@ -198,8 +200,8 @@ export struct SpendingNaturePage {
 
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 540, showClose: false, onAppear: () => { this.measureEditorBottomInset(); } };
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
     } else {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
@@ -209,8 +211,8 @@ export struct SpendingNaturePage {
 
   private moreMenuOptions(): MenuOptions {
     const options: MenuOptions = { placement: Placement.BottomRight };
-    if (ApiInfo.isLightSenseApiAvailable()) {
-      if (this.sheetMaterial !== undefined) { options.systemMaterial = this.sheetMaterial; }
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
     }
     return options;
   }
@@ -315,7 +317,7 @@ export struct SpendingNaturePage {
           }.width('100%').alignItems(VerticalAlign.Center)
           Text($r('app.string.nature_21')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
           Flex({ wrap: FlexWrap.Wrap }) {
-            if (ApiInfo.isLightSenseApiAvailable()) {
+            if (deviceInfo.apiAvailable('26.0.0')) {
               if (this.nativeColorPickerAvailable()) {
                 Stack({ alignContent: Alignment.Center }) {
                   HdsColorPicker({ initialColor: isCustomNatureColor(this.colorKey) ? this.colorKey : this.customColor,

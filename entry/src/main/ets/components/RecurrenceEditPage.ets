@@ -642,7 +642,7 @@ export struct RecurrenceEditPage {
             .fontColor($r('app.color.xq_font_primary')).caretColor($r('app.color.xq_brand'))
             .padding({ left: 12, right: 12 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
             .border({ width: 1, color: this.endError.length > 0 ? $r('app.color.xq_warning') : $r('app.color.xq_app_divider_subtle') })
-            .enabled(!this.saving).maxLength(4).key('recurring-end-count-input')
+            .enabled(!this.saving).maxLength(4).id('recurring-end-count-input')
             .type(InputType.Number)
             .onChange((value: string) => { this.endCountText = value; this.endError = ''; })
         }.width('100%').constraintSize({ minHeight: 48 }).alignItems(VerticalAlign.Center)
