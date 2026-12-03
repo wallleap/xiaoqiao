@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { abilityDelegatorRegistry, Driver, ON } from '@kit.TestKit';
 import { describe, expect, it } from '@ohos/hypium';
 import { Money } from '../../../main/ets/core/money/Money';
@@ -143,6 +144,16 @@ export default function dataExchangeFlowTest() {
         expect(project !== null).assertTrue();
         await project.click();
         expect(await driver.waitForComponent(ON.id('prepaid-form-' + action), 5000) !== null).assertTrue();
+        if (action === 'refund') {
+          const mainWindow = await window.getLastWindow(context);
+          const indicator = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR).bottomRect;
+          const viewport = mainWindow.getWindowProperties().windowRect;
+          const bottom = indicator.height > 0 ? indicator.top : viewport.height;
+          const confirm = await driver.waitForComponent(ON.id('prepaid-form-submit'), 5000);
+          const bounds = await confirm.getBounds();
+          const pixelsPerVp = (bounds.bottom - bounds.top) / 48;
+          expect(bottom - bounds.bottom >= Math.round(16 * pixelsPerVp) - 2).assertTrue();
+        }
         await driver.pressBack();
         await driver.delayMs(700);
         await (await driver.waitForComponent(ON.id('prepaid-close'), 5000)).click();

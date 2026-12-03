@@ -19,6 +19,9 @@ import { CurrencyDefinition, currencyUnit, crossRate } from '../core/money/Curre
 import { ExchangeRate } from '../core/money/ExchangeRate';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { I18nText } from '../utils/I18nText';
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { Diag } from '../data/Diag';
 
 @Component
 export struct PrepaidPage {
@@ -49,6 +52,8 @@ export struct PrepaidPage {
   @State private listAction: string = '';
   @State private showForm: boolean = false;
   @State private action: string = 'create';
+  @State private refundBottomInset: number = 0;
+  private refundInsetRequest: number = 0;
   @State private nameText: string = '';
   @State private merchantText: string = '';
   @State private currencyCode: string = 'CNY';
@@ -344,8 +349,27 @@ export struct PrepaidPage {
     finally { if (this.active) { this.setWorking(false); } }
   }
   private closePage(): void { if (this.showForm) { if (!this.working) { this.showForm=false; } return; } if (!this.working && !this.loading) { if (this.detail!==undefined && !this.returnToCaller) { this.request++; this.detail=undefined; this.error=''; this.message=''; } else { this.onClose(); } } }
+  private async measureRefundBottomInset(): Promise<void> {
+    if (this.action !== 'refund' || !this.showForm) { return; }
+    const request = ++this.refundInsetRequest;
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) {
+      Diag.error('PrepaidPage.measureRefundBottomInset', error);
+    }
+    if (request === this.refundInsetRequest && this.showForm && this.action === 'refund') {
+      this.refundBottomInset = inset;
+    }
+  }
+
   private sheetOptions(): SheetOptions {
     const options:SheetOptions={height:SheetSize.LARGE,showClose:false,shouldDismiss:(action:SheetDismiss)=>{if (!this.working) {action.dismiss();}},
+      onAppear: () => { this.measureRefundBottomInset(); },
       onDisappear:()=>{if (!this.working) {this.discardImages();}}};
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial!==undefined) {options.systemMaterial=this.sheetMaterial;}
@@ -445,9 +469,19 @@ export struct PrepaidPage {
       }.layoutWeight(1).width('100%').align(Alignment.Top).scrollable(ScrollDirection.Vertical)
         .scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
       Button(this.working ? $r('app.string.cloud_64') : this.action==='edit' ? $r('app.string.editor_109') : this.action==='consume' ? $r('app.string.prepaid_55') : this.action==='refund' ? $r('app.string.prepaid_56') : $r('app.string.prepaid_57'))
-        .height(48).width('100%').borderRadius(24).fontSize('16fp').fontWeight(FontWeight.Medium).fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working).onClick(()=>{this.save();})
-      }.padding({left:16,right:16,top:12,bottom:24}).width('100%').height('100%')
+        .height(48).width('100%').borderRadius(24).fontSize('16fp').fontWeight(FontWeight.Medium)
+        .fontColor(this.action === 'refund' ? $r('app.color.xq_font_on_primary') : Color.White)
+        .backgroundColor($r('app.color.xq_brand')).enabled(!this.working)
+        .margin({ bottom: this.action === 'refund' ? 16 + this.refundBottomInset : 0 })
+        .id('prepaid-form-submit').onClick(()=>{this.save();})
+      }.padding({ left: 16, right: 16, top: 12, bottom: this.action === 'refund' ? 0 : 24 })
+        .width('100%').height('100%')
         .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
+        .expandSafeArea(this.action === 'refund' ? [SafeAreaType.SYSTEM] : [],
+          this.action === 'refund' ? [SafeAreaEdge.BOTTOM] : [])
+        .onAreaChange((previous: Area, current: Area) => {
+          if (previous.width !== current.width || previous.height !== current.height) { this.measureRefundBottomInset(); }
+        })
     }.width('100%').height('100%').id('prepaid-form-' + this.action).titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
         enableComponentSafeArea: true,
