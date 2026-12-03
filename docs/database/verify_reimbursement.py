@@ -139,6 +139,57 @@ class ReimbursementTests(unittest.TestCase):
         self.assertEqual(('receipt', '00001782', 'edit'), self.one(
             'SELECT voucher_type,voucher_number,note FROM transactions'))
 
+    def test_my_pending_reimbursement_count_and_cross_month_pages(self):
+        from verify_account_statement import ts_string_value
+
+        self.migrate()
+        for index in range(50):
+            self.h.expense(f'pending-{index:02}', reimbursement_status='pending')
+        self.h.expense('partial', reimbursement_status='pending', expected_reimbursement_minor=2000,
+                       occurred_at_ms=1, occurred_local_date='2026-01-01')
+        self.h.expense('estimate-covered', reimbursement_status='pending', expected_reimbursement_minor=500)
+        self.h.expense('refunded', reimbursement_status='pending')
+        self.h.expense('unmarked', expected_reimbursement_minor=500)
+        self.h.expense('other-book', book_id='b2', category_id='b2expense', reimbursement_status='pending')
+        self.h.tx('draft', reimbursement_status='pending')
+
+        def recover(tx, kind, amount):
+            self.h.put('expense_recoveries', id=f'{tx}-{kind}', transaction_id=tx, book_id='b1', kind=kind,
+                       amount_minor=amount, account_id='cash', balance_mode='apply', account_minor=amount,
+                       account_currency_id='CNY', occurred_at_ms=2, local_date='2026-10-02',
+                       offset_minutes=480, created_at_ms=2, updated_at_ms=2)
+
+        recover('partial', 'reimbursement', 500)
+        recover('partial', 'refund', 2000)
+        recover('estimate-covered', 'reimbursement', 500)
+        recover('refunded', 'refund', 2800)
+
+        source = (ROOT / 'entry/src/main/ets/data/rdb/RdbLedgerSearch.ets').read_text()
+        constants = dict(re.findall(r'const (TRANSACTIONS|PENDING_REIMBURSEMENTS) = `([^`]+)`;', source))
+        count_expr = re.search(r'db\.querySql\((\x27SELECT COUNT\(\*\) FROM .*?), \[bookId\]', source)[1]
+        count = ts_string_value(count_expr, constants)
+        list_expr = re.search(r'db\.querySql\((\x27WITH pending AS .*?), args\)', source, re.S)[1]
+        cursor_clause = re.search(r"after = '( AND \(sort_ms<\?.+?\))';", source)[1]
+
+        def page(book, cursor=None):
+            args = (book, book)
+            if cursor is not None:
+                args += (cursor[1], cursor[1], cursor[0])
+            return self.rows(ts_string_value(list_expr, dict(constants, after=cursor_clause if cursor else '')), args)
+
+        self.assertEqual((51,), self.one(count, ('b1',)))
+        first = page('b1')
+        self.assertEqual([f'pending-{index:02}' for index in reversed(range(50))], [row[0] for row in first[:50]])
+        self.assertEqual(51, len(first))
+        remaining = page('b1', first[49])
+        self.assertEqual([('partial', '300')], [(row[0], row[30]) for row in remaining])
+        self.assertEqual((1,), self.one(count, ('b2',)))
+        self.assertEqual(['other-book'], [row[0] for row in page('b2')])
+
+        self.db.execute("UPDATE expense_recoveries SET deleted_at_ms=3 WHERE id='refunded-refund'")
+        self.assertEqual((52,), self.one(count, ('b1',)))
+        self.assertEqual([('refunded', '2800')], [(row[0], row[30]) for row in page('b1') if row[0] == 'refunded'])
+
     def test_vch01_vch02_pending_amounts(self):
         self.migrate()
         self.h.expense('t', paid_minor=30000, gross_minor=30000, book_minor=30000)

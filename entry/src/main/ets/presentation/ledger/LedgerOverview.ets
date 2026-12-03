@@ -38,6 +38,7 @@ export interface LedgerEntry {
   transfer?: boolean;
   recoveryKind?: string;
   reimbursementPending?: boolean;
+  pendingReimbursementMinor?: string;
   recoveryBadges?: string[];
   featureBadges?: string[];
   toAccount?: string;
@@ -92,6 +93,7 @@ export function presentEntry(entry: SavedLedgerEntry): LedgerEntry {
     expenseMinor: entry.expenseMinor, transferFeeMinor: entry.transferFeeMinor, transferCouponMinor: entry.transferCouponMinor,
     grossMinor: entry.grossMinor, discountMinor: entry.discountMinor, tags: entry.tagNames || [],
     tagIds: entry.tagIds || [], recoveryBadges: expenseRecoveryBadges(entry), featureBadges: entryFeatureBadges(entry),
+    pendingReimbursementMinor: entry.pendingReimbursementMinor,
     icon: entry.prepaidId ? $r('app.media.colorful_icon00350') : entry.transfer ? $r('app.media.colorful_icon00372') : categoryIcon(entry.iconKey, entry.income) };
 }
 

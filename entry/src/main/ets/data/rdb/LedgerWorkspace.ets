@@ -2394,6 +2394,16 @@ export class LedgerWorkspace {
     });
   }
 
+  async pendingReimbursementCount(bookId: string): Promise<number> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<number> =>
+      RdbLedgerSearch.pendingReimbursementCount(db, bookId));
+  }
+
+  async pendingReimbursementEntries(cursor?: LedgerSearchCursor): Promise<LedgerSearchPageResult> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<LedgerSearchPageResult> =>
+      RdbLedgerSearch.pendingReimbursements(db, await this.activeBookFromMeta(db), cursor));
+  }
+
   async searchEntries(keyword: string, cursor: LedgerSearchCursor | undefined = undefined,
     pageSize: number = 50, accountId: string = ''): Promise<LedgerSearchPageResult> {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<LedgerSearchPageResult> => {

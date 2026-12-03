@@ -8005,6 +8005,10 @@
     {
       "name": "ledger_badge_recurring",
       "value": "반복"
+    },
+    {
+      "name": "my_pending_reimbursements_empty",
+      "value": "환급 대기 중인 지출이 없습니다"
     }
   ]
 }

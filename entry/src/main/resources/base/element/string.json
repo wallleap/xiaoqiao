@@ -8005,6 +8005,10 @@
     {
       "name": "ledger_badge_recurring",
       "value": "周期"
+    },
+    {
+      "name": "my_pending_reimbursements_empty",
+      "value": "暂无待报销账目"
     }
   ]
 }

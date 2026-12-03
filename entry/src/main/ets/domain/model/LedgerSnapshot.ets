@@ -61,6 +61,7 @@ export interface SavedLedgerEntry {
   recoveryKind?: string;
   originalEntryId?: string;
   reimbursementPending?: boolean;
+  pendingReimbursementMinor?: string;
   recoveredMinor?: string;
   reimbursedMinor?: string;
   refundedMinor?: string;

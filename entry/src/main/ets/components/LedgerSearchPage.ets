@@ -12,6 +12,7 @@ import { Money } from '../core/money/Money';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { ApiInfo } from '../utils/ApiInfo';
 import { I18nText } from '../utils/I18nText';
+import { Diag } from '../data/Diag';
 
 const SEARCH_INPUT_ID = 'ledger-search-input';
 const ACCOUNT_FILTER_ID = 'search-account-filter';
@@ -21,6 +22,7 @@ export struct LedgerSearchPage {
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
   workspace: LedgerWorkspace | undefined = undefined;
+  pendingReimbursements: boolean = false;
   accounts: AccountProfile[] = [];
   chipMaterial: SystemUiMaterial | undefined = undefined;
   menuMaterial: SystemUiMaterial | undefined = undefined;
@@ -83,20 +85,27 @@ export struct LedgerSearchPage {
     const query = this.keyword.trim();
     const request = ++this.request;
     this.error = '';
-    if (!query) { this.loading = false; return; }
+    if (!query && !this.pendingReimbursements) { this.loading = false; return; }
     this.loading = true;
     try {
-      const page = await this.workspace.searchEntries(query, append ? this.cursor : undefined, 50, this.accountId);
+      const cursor = append ? this.cursor : undefined;
+      const page = this.pendingReimbursements ? await this.workspace.pendingReimbursementEntries(cursor) :
+        await this.workspace.searchEntries(query, cursor, 50, this.accountId);
       if (this.active && request === this.request) {
         const values = page.entries.map(presentEntry);
         this.entries = append ? this.entries.concat(values) : values;
         this.cursor = page.nextCursor; this.hasMore = page.hasMore;
       }
-    } catch (_) {
+    } catch (error) {
+      Diag.error('LedgerSearchPage.fetchPage', error);
       if (this.active && request === this.request) { this.error = I18nText.get($r('app.string.search_1')); }
     } finally { if (this.active && request === this.request) { this.loading = false; } }
   }
   private amount(entry: LedgerEntry): string {
+    if (this.pendingReimbursements && entry.pendingReimbursementMinor !== undefined && entry.fx !== undefined) {
+      const code = entry.fx.currencyId;
+      return currencyDefinition(code).symbol + displayAmount(entry.pendingReimbursementMinor, currencyUnit(code));
+    }
     const sign = entry.prepaidId ? (entry.prepaidKind === 'refund' ? '+' : '−') : entry.recoveryKind || entry.income ? '+' : entry.transfer ? '' : '−';
     if (entry.fx) {
       return sign + currencyDefinition(entry.fx.currencyId).symbol + Money.fromMinorText(entry.fx.paidMinor, currencyUnit(entry.fx.currencyId)).toDecimalString();
@@ -114,7 +123,8 @@ export struct LedgerSearchPage {
           .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       Text(this.amount(entry)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
-        .fontColor(this.transactionColor(entry.prepaidId ? (entry.prepaidKind === 'refund' ? 'income' : 'transfer') : entry.transfer ? 'transfer' : entry.income || entry.recoveryKind ? 'income' : 'expense'))
+        .fontColor(this.pendingReimbursements ? $r('app.color.xq_font_emphasize') :
+          this.transactionColor(entry.prepaidId ? (entry.prepaidKind === 'refund' ? 'income' : 'transfer') : entry.transfer ? 'transfer' : entry.income || entry.recoveryKind ? 'income' : 'expense'))
         .maxLines(1).constraintSize({ maxWidth: '42%' })
     }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_comp_common_contrary'))
       .onClick(() => { this.controller.stopEditing(); this.onOpenEntry(entry); })
@@ -214,7 +224,7 @@ export struct LedgerSearchPage {
       // Follow the HDS navigation example: bind the direct scrollable child so
       // the component safe area reserves both the title and bottomBuilder.
       List({ space: 12, scroller: this.scroller }) {
-        if (!this.keyword.trim()) {
+        if (!this.pendingReimbursements && !this.keyword.trim()) {
           ListItem() {
             Column({ space: 8 }) {
               MascotIllustration({ artwork: $r('app.media.mascot_search_prompt'), displayWidth: 128 })
@@ -225,23 +235,33 @@ export struct LedgerSearchPage {
         } else {
           ForEach(this.entries, (entry: LedgerEntry) => {
             ListItem() {
-              LedgerSwipeActions({ entryId: entry.id, activeId: this.activeSwipeId, busy: this.busy,
-                editable: this.editable, prepaid: !!entry.prepaidId,
-                onPrepaidAction: (action: string) => { this.onPrepaidAction(entry, action); },
-                onEdit: () => { this.onEditEntry(entry); },
-                onDelete: () => { this.onDeleteEntry(entry); },
-                menuMaterial: this.menuMaterial,
-                content: () => { this.resultRow(entry); } }).width('100%')
+              if (this.pendingReimbursements) {
+                this.resultRow(entry)
+              } else {
+                LedgerSwipeActions({ entryId: entry.id, activeId: this.activeSwipeId, busy: this.busy,
+                  editable: this.editable, prepaid: !!entry.prepaidId,
+                  onPrepaidAction: (action: string) => { this.onPrepaidAction(entry, action); },
+                  onEdit: () => { this.onEditEntry(entry); },
+                  onDelete: () => { this.onDeleteEntry(entry); },
+                  menuMaterial: this.menuMaterial,
+                  content: () => { this.resultRow(entry); } }).width('100%')
+              }
             }
           }, (entry: LedgerEntry) => entry.id)
           if (this.loading) { ListItem() { Text($r('app.string.search_5')).fontSize('14fp').padding(24) } }
           else if (this.error) {
-            ListItem() { Button(this.error + I18nText.get($r('app.string.bill_34'))).fontSize('14fp').onClick(() => { if (this.entries.length > 0) { this.fetchPage(true); } else { this.reload(); } }) }
+            ListItem() {
+              Button(this.error + I18nText.get($r('app.string.bill_34')), { type: ButtonType.Capsule })
+                .fontSize('14fp').fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+                .constraintSize({ minHeight: 40 })
+                .onClick(() => { if (this.entries.length > 0) { this.fetchPage(true); } else { this.reload(); } })
+            }
           } else if (this.entries.length === 0) {
             ListItem() {
               Column({ space: 8 }) {
                 MascotIllustration({ artwork: $r('app.media.mascot_search_empty') })
-                Text($r('app.string.search_6')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+                Text(this.pendingReimbursements ? $r('app.string.my_pending_reimbursements_empty') : $r('app.string.search_6'))
+                  .fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
                   .width('100%').textAlign(TextAlign.Center)
               }.width('100%').padding({ top: 24, bottom: 24, left: 8, right: 8 })
             }
@@ -259,8 +279,12 @@ export struct LedgerSearchPage {
         .onReachEnd(() => { if (!this.error) { this.fetchPage(true); } })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
-      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: '' }, stackBuilder: (): void => { this.titleSearch(); },
-        bottomBuilder: { builder: (): void => { this.accountFilter(); }, height: 48, showType: BottomBuilderShowType.DIRECTLY_SHOW }, divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.close(); } } },
+      .titleBar({ enableComponentSafeArea: true, content: {
+        title: { mainTitle: this.pendingReimbursements ? $r('app.string.editor_86') : '' },
+        stackBuilder: this.pendingReimbursements ? undefined : (): void => { this.titleSearch(); },
+        bottomBuilder: this.pendingReimbursements ? undefined :
+          { builder: (): void => { this.accountFilter(); }, height: 48, showType: BottomBuilderShowType.DIRECTLY_SHOW },
+        divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.close(); } } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },

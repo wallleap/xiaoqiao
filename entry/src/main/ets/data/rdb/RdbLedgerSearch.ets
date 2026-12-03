@@ -43,7 +43,55 @@ const PREPAID = `SELECT e.id,e.occurred_at_ms,e.local_date,e.offset_minutes,'pre
  '0','0','0','none',''
  FROM v_prepaid_events e JOIN v_prepaid_balances p ON p.id=e.project_id LEFT JOIN accounts a ON a.id=e.account_id WHERE p.book_id=? AND e.kind IN ('fund','refund')`;
 
+// Match the pending amount shown in the expense details, limited by unrecovered principal.
+const PENDING_REIMBURSEMENTS = `SELECT t.id,
+ MIN(t.paid_minor-COALESCE(SUM(r.amount_minor),0),
+     COALESCE(raw.expected_reimbursement_minor-SUM(CASE WHEN r.kind='reimbursement' THEN r.amount_minor ELSE 0 END),
+              t.paid_minor)) AS pending_minor
+ FROM v_posted_transactions t JOIN transactions raw ON raw.id=t.id AND raw.book_id=t.book_id
+ LEFT JOIN v_expense_recoveries r ON r.transaction_id=t.id AND r.book_id=t.book_id
+ WHERE t.book_id=? AND t.kind='expense' AND t.reimbursement_status='pending'
+ GROUP BY t.id,t.paid_minor,raw.expected_reimbursement_minor
+ HAVING pending_minor>0`;
+
 export class RdbLedgerSearch {
+  static async pendingReimbursementCount(db: relationalStore.RdbStore, bookId: string): Promise<number> {
+    const rows = await db.querySql('SELECT COUNT(*) FROM (' + PENDING_REIMBURSEMENTS + ')', [bookId]);
+    try {
+      if (!rows.goToFirstRow()) { throw new Error('PENDING_REIMBURSEMENT_COUNT_UNAVAILABLE'); }
+      return rows.getLong(0);
+    } finally { rows.close(); }
+  }
+
+  static async pendingReimbursements(db: relationalStore.RdbStore, bookId: string,
+    cursor?: LedgerSearchCursor): Promise<LedgerSearchPageResult> {
+    const args: relationalStore.ValueType[] = [bookId, bookId];
+    let after = '';
+    if (cursor !== undefined) {
+      if (!Number.isSafeInteger(cursor.occurredAtMs) || !cursor.id) { throw new Error('INVALID_SEARCH_CURSOR'); }
+      after = ' AND (sort_ms<? OR (sort_ms=? AND id<?))';
+      args.push(cursor.occurredAtMs, cursor.occurredAtMs, cursor.id);
+    }
+    const rows = await db.querySql('WITH pending AS (' + PENDING_REIMBURSEMENTS + '), entries AS (' +
+      TRANSACTIONS + ') SELECT entries.*,CAST(pending.pending_minor AS TEXT) FROM entries JOIN pending USING(id) WHERE 1=1' + after +
+      ' ORDER BY sort_ms DESC,id DESC LIMIT 51', args);
+    const entries: SavedLedgerEntry[] = [];
+    try {
+      while (rows.goToNextRow()) {
+        const entry = RdbLedgerSearch.entry(rows);
+        entry.pendingReimbursementMinor = rows.getString(30);
+        entries.push(entry);
+      }
+    } finally { rows.close(); }
+    const hasMore = entries.length > 50;
+    if (hasMore) {
+      entries.pop();
+      const last = entries[entries.length - 1];
+      return { entries: entries, hasMore: true, nextCursor: { occurredAtMs: last.occurredAtMs, id: last.id } };
+    }
+    return { entries: entries, hasMore: false };
+  }
+
   private static entry(rows: relationalStore.ResultSet): SavedLedgerEntry {
     try {
       const kind = rows.getString(4);

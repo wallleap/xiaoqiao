@@ -17,6 +17,7 @@ export interface MyOperationCounts {
   pendingShares: number;
   ongoingRules: number;
   ongoingInstallments: number;
+  pendingReimbursements: number;
 }
 
 @Component
@@ -66,7 +67,8 @@ export struct LocalBackupPage {
   onOpenShareManage: () => void = () => {};
   onOpenRecurrenceManage: () => void = () => {};
   onOpenInstallmentManage: () => void = () => {};
-  onOpenPrepaid: (mode: 'consume' | 'refund' | 'all' | 'pending') => void = () => {};
+  onOpenPrepaid: (mode: 'consume' | 'refund' | '') => void = () => {};
+  onOpenPendingReimbursements: () => void = () => {};
 
   @State private shortcutColumns: number = 4;
   @State private operationColumns: number = 2;
@@ -437,7 +439,9 @@ export struct LocalBackupPage {
     if (componentId === 'my-share-manage') { return this.operationCounts?.pendingShares ?? 0; }
     if (componentId === 'my-recurring-manage') { return this.operationCounts?.ongoingRules ?? 0; }
     if (componentId === 'my-installment-manage') { return this.operationCounts?.ongoingInstallments ?? 0; }
-    return this.pendingPrepaidCount;
+    if (componentId === 'my-prepaid-all') { return this.pendingPrepaidCount; }
+    if (componentId === 'my-pending-reimbursements') { return this.operationCounts?.pendingReimbursements ?? 0; }
+    return 0;
   }
 
   @Builder
@@ -466,19 +470,45 @@ export struct LocalBackupPage {
   }
 
   @Builder
+  private prepaidAction(label: Resource, description: Resource, mode: 'consume' | 'refund') {
+    Button({ type: ButtonType.Normal }) {
+      Text(label).fontSize('13fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_emphasize'))
+        .textAlign(TextAlign.Center).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+    }.constraintSize({ minWidth: 44, minHeight: 44, maxWidth: '48%' })
+      .padding({ left: 6, right: 6, top: 4, bottom: 4 })
+      .borderRadius(8).fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
+      .enabled(this.ready && !this.busy).accessibilityText(description).id('my-prepaid-' + mode)
+      .onClick(() => { if (this.ready && !this.busy) { this.onOpenPrepaid(mode); } })
+  }
+
+  @Builder
+  private prepaidShortcuts() {
+    Column() {
+      Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+        .margin({ left: 8, right: 8, top: 4, bottom: 4 })
+      Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
+        this.operationShortcut($r('app.media.lucide_wallet1'), $r('app.string.seed_prepaid'), 'my-prepaid-all',
+          () => { this.onOpenPrepaid(''); }, bookCoverColors('lagoon'))
+        Row() {
+          this.prepaidAction($r('app.string.swipe_1'), $r('app.string.prepaid_3'), 'consume')
+          Divider().vertical(true).height(12).strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+            .flexShrink(0).accessibilityLevel('no')
+          this.prepaidAction($r('app.string.recovery_4'), $r('app.string.prepaid_4'), 'refund')
+        }.width(this.operationColumns === 1 ? '100%' : '50%').padding({ right: 4 })
+          .justifyContent(FlexAlign.End).alignItems(VerticalAlign.Center)
+      }.width('100%')
+    }.width('100%')
+  }
+
+  @Builder
   private operationsCard() {
     Flex({ wrap: FlexWrap.Wrap }) {
       this.operationShortcut($r('app.media.lucide_users1'), $r('app.string.share_title'), 'my-share-manage', this.onOpenShareManage, bookCoverColors('lilac'))
       this.operationShortcut($r('app.media.lucide_calendar_sync1'), $r('app.string.recurring_title'), 'my-recurring-manage', this.onOpenRecurrenceManage, bookCoverColors('mist'))
       this.operationShortcut($r('app.media.lucide_credit_card1'), $r('app.string.installment_title'), 'my-installment-manage', this.onOpenInstallmentManage, bookCoverColors('iris'))
-      this.operationShortcut($r('app.media.lucide_circle_check1'), $r('app.string.swipe_1'), 'my-prepaid-consume',
-        () => { this.onOpenPrepaid('consume'); }, bookCoverColors('mint'))
-      this.operationShortcut($r('app.media.lucide_undo1'), $r('app.string.recovery_4'), 'my-prepaid-refund',
-        () => { this.onOpenPrepaid('refund'); }, bookCoverColors('coral'))
-      this.operationShortcut($r('app.media.lucide_wallet1'), $r('app.string.seed_prepaid'), 'my-prepaid-all',
-        () => { this.onOpenPrepaid('all'); }, bookCoverColors('lagoon'))
-      this.operationShortcut($r('app.media.lucide_timer1'), $r('app.string.prepaid_88'), 'my-prepaid-pending',
-        () => { this.onOpenPrepaid('pending'); }, bookCoverColors('apricot'))
+      this.operationShortcut($r('app.media.lucide_receipt1'), $r('app.string.editor_86'), 'my-pending-reimbursements',
+        this.onOpenPendingReimbursements, bookCoverColors('apricot'))
+      this.prepaidShortcuts()
     }.width('100%').padding(12).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
       .id('my-operations-card')
   }

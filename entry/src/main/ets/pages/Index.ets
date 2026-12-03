@@ -173,6 +173,7 @@ struct Index {
   @State private showPrepaid: boolean = false;
   @State private showBillDetails: boolean = false;
   @State private showSearchPage: boolean = false;
+  @State private searchPendingReimbursements: boolean = false;
   @State private prepaidCount: number = 0;
   @State private pendingPrepaidCount: number = 0;
   @State private myOperationCounts: MyOperationCounts | undefined = undefined;
@@ -751,12 +752,14 @@ struct Index {
       const shares = await workspace.shareOverview();
       const rules = await workspace.recurringOverview();
       const plans = await workspace.installmentPlans();
+      const pendingReimbursements = await workspace.pendingReimbursementCount(bookId);
       if (request !== this.myOperationRequest || this.ledger?.bookId !== bookId || workspace.bookId() !== bookId) { return; }
       this.myOperationCounts = {
         pendingShares: shares[0].filter((entry) => BigInt(entry.pendingMinor) > BigInt(0)).length,
         ongoingRules: rules.filter((rule) => rule.status === 'active' ||
           rule.pendingCount > 0 || rule.failedCount > 0).length,
-        ongoingInstallments: plans.filter((plan) => plan.planState === 'active').length
+        ongoingInstallments: plans.filter((plan) => plan.planState === 'active').length,
+        pendingReimbursements: pendingReimbursements
       };
     } catch (error) {
       Diag.error('Index.refreshMyOperationCounts', error);
@@ -1103,7 +1106,7 @@ struct Index {
     })
   }
 
-  private openPrepaidFromMyPage(mode: 'consume' | 'refund' | 'all' | 'pending'): void {
+  private openPrepaidFromMyPage(mode: 'consume' | 'refund' | ''): void {
     this.prepaidProjectId = '';
     this.prepaidInitialAction = mode;
     this.showPrepaid = true;
@@ -1757,10 +1760,11 @@ struct Index {
     }
   }
 
-  private openLedgerSearch(): void {
+  private openLedgerSearch(pendingReimbursements: boolean = false): void {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_76'))); return; }
     if (this.loading || this.workspace === undefined || this.backupBusy) { return; }
     this.dismissPrepaidNotice(); this.snackBar?.dismiss();
+    this.searchPendingReimbursements = pendingReimbursements;
     this.showSearchPage = true;
   }
 
@@ -3253,6 +3257,7 @@ struct Index {
           onOpenRecurrenceManage: () => { this.showRecurrenceManage = true; },
           onOpenInstallmentManage: () => { this.openInstallmentManage(); },
           onOpenPrepaid: (mode) => { this.openPrepaidFromMyPage(mode); },
+          onOpenPendingReimbursements: () => { this.openLedgerSearch(true); },
           onOpenImport: () => { this.showLedgerImport = true; },
           onOpenExport: () => { this.showLedgerExport = true; },
           onOpenBackupRestore: () => { this.showBackupRestore = true; },
@@ -3445,6 +3450,7 @@ struct Index {
         Stack() {
           Column() {
             LedgerSearchPage({ workspace: this.workspace, refreshToken: this.ledgerVersion,
+              pendingReimbursements: this.searchPendingReimbursements,
               accounts: this.accountOverview?.accounts || [],
               chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
               menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,

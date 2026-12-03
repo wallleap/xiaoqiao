@@ -8005,6 +8005,10 @@
     {
       "name": "ledger_badge_recurring",
       "value": "定期"
+    },
+    {
+      "name": "my_pending_reimbursements_empty",
+      "value": "精算待ちの支出はありません"
     }
   ]
 }
