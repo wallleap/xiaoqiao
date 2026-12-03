@@ -1114,11 +1114,22 @@ struct Index {
 
   @Builder
   private prepaidPage() {
-    PrepaidPage({returnToCaller:this.showCategories,onInitialActionHandled:()=>{if(this.prepaidInitialAction!=='all'){this.prepaidInitialAction='';}},initialAction:this.prepaidInitialAction,initialProjectId:this.prepaidProjectId,workspace:this.workspace,accounts:this.ledger?.accounts || [],categories:this.ledger?.categories || [],incomeCategories:this.ledger?.incomeCategories || [],spendingNatures:this.ledger?.spendingNatures || [],
+    PrepaidPage({
+      returnToCaller: this.prepaidProjectId.length > 0,
+      onInitialActionHandled: () => { if (this.prepaidInitialAction !== 'all') { this.prepaidInitialAction = ''; } },
+      initialAction: this.prepaidInitialAction, initialProjectId: this.prepaidProjectId,
+      workspace: this.workspace, accounts: this.ledger?.accounts || [],
+      categories: this.ledger?.categories || [], incomeCategories: this.ledger?.incomeCategories || [],
+      spendingNatures: this.ledger?.spendingNatures || [],
       sheetMaterial:this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRegisterBack:(handler:()=>boolean)=>{this.prepaidBackHandler=handler;},
       onBusy:(value:boolean)=>{this.prepaidBusy=value;},
-      onClose:()=>{if (!this.prepaidBusy) {this.showPrepaid=false;if(this.showCategories){this.categoryPrepaidRefresh++;}this.prepaidInitialAction='';this.prepaidBackHandler=()=>false;}},
+      onClose: () => {
+        if (this.prepaidBusy) { return; }
+        this.showPrepaid = false;
+        if (this.showCategories) { this.categoryPrepaidRefresh++; }
+        this.prepaidProjectId = ''; this.prepaidInitialAction = ''; this.prepaidBackHandler = () => false;
+      },
       onCreate:()=>{this.openExpense(true);},
       onChanged:async ():Promise<void>=>{await this.loadLedger();}
     })
@@ -1212,7 +1223,7 @@ struct Index {
 
   @Builder
   private detailPrepaidPage() {
-    PrepaidPage({ returnToCaller: false,
+    PrepaidPage({ returnToCaller: true,
       initialAction: this.detailPrepaidInitialAction,
       onInitialActionHandled: () => { this.detailPrepaidInitialAction = ''; },
       initialProjectId: this.detailPrepaidProjectId,
@@ -1224,7 +1235,8 @@ struct Index {
       onBusy: (value: boolean) => { this.prepaidBusy = value; },
       onClose: () => {
         if (!this.prepaidBusy) {
-          this.showDetailPrepaid = false; this.detailPrepaidInitialAction = ''; this.prepaidBackHandler = () => false;
+          this.showDetailPrepaid = false; this.detailPrepaidProjectId = '';
+          this.detailPrepaidInitialAction = ''; this.prepaidBackHandler = () => false;
         }
       },
       onCreate: () => { this.openExpense(true); },

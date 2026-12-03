@@ -102,6 +102,15 @@
 7. HdsSnackBar 显示时接 pressBackCallback，关闭提示后转交当前页面返回逻辑；根页面只关闭提示，不能由提示直接退出应用。参考 Index.notify。
 8. 新增子页面不新增底部主 Tab；是否显示底部操作区沿现有匹配页面规则。主要操作可固定，滚动区必须留足操作区、导航和键盘空间。固定底部按钮组的外层容器保持透明，按钮本身按主次角色使用各自的主题背景色。
 
+## ArkTS 类型错误备忘
+
+| 已遇到的错误 | 写法与检查 |
+| --- | --- |
+| 分摊详情把 `ExpenseShareSettlementView.direction` 传给参数为 `ShareSettlementDirection` 的颜色方法，报 `string is not assignable to ShareSettlementDirection`。 | 先追到调用方字段的声明。只负责显示、且有明确兜底的颜色方法可接收实际的 `string` 并作比较，写入命令继续使用领域联合类型。调用确实只接受枚举成员时，先逐项判断并缩小类型，避免用 `as` 强行通过。 |
+| 分摊入口给 `accessibilityText()` 传了 `string \| Resource`，报 `No overload matches this call`。 | 按本地 SDK 声明检查重载。条件表达式的各分支统一为一种参数类型，例如通过 `I18nText.get()` 把多语言资源解析为 `string`。显示文案和读屏文案一致时共用一个返回 `string` 的方法。做字符串拼接前也先取出资源文字，避免出现 `[object Object]`。 |
+
+处理 `10505001` 时先读报错行和具体类型，再检查调用方字段的声明以及 SDK 的参数类型。改动新增的函数参数、组件属性或重载调用时，用项目相同的类型签名进行针对性检查。`transpileModule` 只转换语法，主机行为测试也无法覆盖 ArkTS 编译器的全部规则。需要确认 HAP 编译时，按项目授权约定运行原生构建，并以 `CompileArkTS` 的结果为准。
+
 ## 实现参照与验收边界
 
 - 表单及 Sheet：CurrencyManagerSheet（含 Sheet 内下钻 backIcon 范例）、ExchangeRateField、ExchangeRatesPage.baseSheetOptions、presentation/exchange/ExchangeSheetMaterial、Index.bookSheet（HdsNavigation MODAL 模板）。

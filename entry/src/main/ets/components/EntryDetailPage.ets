@@ -543,31 +543,39 @@ export struct EntryDetailPage {
   @Builder
   private splitDetailSection() {
     if (this.explicitLines().length > 0) {
-      Column({ space: 6 }) {
-        Text($r('app.string.split_detail_title')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-        ForEach(this.explicitLines(), (line: ExpenseLineView) => {
-          Column({ space: 2 }) {
+      Column({ space: 10 }) {
+        Text($r('app.string.split_detail_title')).fontSize('13fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_secondary')).width('100%')
+        ForEach(this.explicitLines(), (line: ExpenseLineView, index: number) => {
+          if (index > 0) {
+            Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+          }
+          Column({ space: 4 }) {
             Row({ space: 8 }) {
-              Text(line.categoryName).fontSize('13fp').fontColor($r('app.color.xq_font_primary'))
-                .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text(line.categoryName).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+                .layoutWeight(1).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
               Text((this.entry?.currencySymbol || '') + this.amount(line.amountMinor))
-                .fontSize('13fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
-            }.width('100%')
-            if (line.note.length > 0) {
-              Text(line.note).fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            }
+                .fontSize('15fp').minFontSize('12fp').maxFontSize('15fp').fontFamily('XiaoQiaoDINMedium')
+                .fontColor($r('app.color.xq_font_primary')).constraintSize({ maxWidth: '60%' })
+                .maxLines(1).textAlign(TextAlign.End)
+            }.width('100%').alignItems(VerticalAlign.Top)
             if (BigInt(line.refundedMinor) > BigInt(0)) {
               Row({ space: 8 }) {
                 Text(I18nText.get($r('app.string.split_line_refunded')) + ' ' + (this.entry?.currencySymbol || '') + this.amount(line.refundedMinor))
-                  .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+                  .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1).textAlign(TextAlign.Start)
                 Text(I18nText.get($r('app.string.split_line_net')) + ' ' + (this.entry?.currencySymbol || '') +
                   this.amount((BigInt(line.amountMinor) - BigInt(line.refundedMinor)).toString()))
-                  .fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-              }.width('100%')
+                  .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1).textAlign(TextAlign.End)
+              }.width('100%').alignItems(VerticalAlign.Top)
+            }
+            if (line.note.length > 0) {
+              Text(line.note).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+                .width('100%').textAlign(TextAlign.Start)
             }
           }.width('100%')
         }, (line: ExpenseLineView) => line.id)
-      }.width('100%').padding({ top: 6, bottom: 2 }).alignItems(HorizontalAlign.Start)
+      }.width('100%').padding(14).margin({ top: 4, bottom: 8 }).borderRadius(14)
+        .backgroundColor($r('app.color.xq_app_surface_page')).alignItems(HorizontalAlign.Start)
         .id('entry-detail-split-lines')
     }
   }
@@ -682,7 +690,6 @@ export struct EntryDetailPage {
             EntryLocationMap({ location: item.location, merchantName: item.merchantName || '', addressText: item.addressText || '' })
           }, (item: EntryDetail) => item.id + ':' + item.revision)
         }
-        Divider().color($r('app.color.xq_comp_background_tertiary')).margin({ top: 8 })
         this.footerField(I18nText.get($r('app.string.detail_38')), this.dateText(), 'entry-detail-date')
         this.recurringSourceSection()
         this.installmentSection()

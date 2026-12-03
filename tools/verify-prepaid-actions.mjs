@@ -5,16 +5,18 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
 const source = fs.readFileSync(new URL('../entry/src/main/ets/components/PrepaidPage.ets', import.meta.url), 'utf8');
-const prefix = source.slice(source.indexOf('export struct'), source.indexOf('  @Builder')).replace('export struct', 'class') + '\n}';
-const tree = ts.createSourceFile('page.ts', prefix, ts.ScriptTarget.Latest, true);
+const tree = ts.createSourceFile('page.ts', source.replace('export struct', 'class'), ts.ScriptTarget.Latest, true);
 const cls = tree.statements.find(ts.isClassDeclaration);
 function method(name) {
   const member = cls.members.find(x => ts.isMethodDeclaration(x) && x.name.getText(tree) === name);
   assert(member, name);
   return member.getText(tree);
 }
-const code = ts.transpileModule('class Actions {' + method('openInitialAction') + method('openForm') + '}\nexports.Actions=Actions;', { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
-const context = { exports: {}, util: { generateRandomUUID: () => 'new-event' }, prepaidToday: () => '2026-11-20' };
+const code = ts.transpileModule('class Actions {' + method('openInitialAction') + method('openForm') + method('closePage') +
+  '}\nexports.Actions=Actions;', { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
+const strings = JSON.parse(fs.readFileSync(new URL('../entry/src/main/resources/base/element/string.json', import.meta.url), 'utf8')).string;
+const context = { exports: {}, util: { generateRandomUUID: () => 'new-event' }, prepaidToday: () => '2026-11-20',
+  $r: (key) => key, I18nText: { get: (key) => strings.find((item) => item.name === key.slice('app.string.'.length))?.value || '' } };
 vm.runInNewContext(code, context);
 function fixture(remaining = '100') {
   const page = new context.exports.Actions();
@@ -35,3 +37,33 @@ for (const failure of ['read-error', 'closed', 'wrong-project']) {
 }
 for (const action of ['view', '', 'create', 'invalid']) { const page = fixture(); page.initialAction = action; await page.openInitialAction(); assert.equal(page.showForm, false); }
 console.log('PASS 预付款入口：最新版本表单、核销退款零余额拦截、读取失败/页面关闭/项目不符拦截、查看流水及一次性操作回调');
+
+const index = fs.readFileSync(new URL('../entry/src/main/ets/pages/Index.ets', import.meta.url), 'utf8');
+const mainRoute = index.slice(index.indexOf('  private prepaidPage()'), index.indexOf('  private backupRestorePage()'));
+const accountRoute = index.slice(index.indexOf('  private detailPrepaidPage()'), index.indexOf('  private detailAdjustmentHistoryPage()'));
+assert.match(mainRoute, /returnToCaller:\s*this\.prepaidProjectId\.length\s*>\s*0/);
+assert.match(accountRoute, /returnToCaller:\s*true/);
+
+for (const returnToCaller of [true, false]) {
+  let returned = 0;
+  const page = fixture();
+  Object.assign(page, { returnToCaller, showForm: true, onClose: () => { returned++; } });
+  page.working = true;
+  page.closePage();
+  assert.equal(page.showForm, true);
+  page.working = false;
+  page.closePage();
+  assert.equal(page.showForm, false);
+  assert.equal(returned, 0);
+  assert(page.detail);
+  page.closePage();
+  if (returnToCaller) {
+    assert.equal(returned, 1, 'A directly opened project returns to its caller');
+  } else {
+    assert.equal(returned, 0, 'A project opened from a list returns to that list first');
+    assert.equal(page.detail, undefined);
+    page.closePage();
+    assert.equal(returned, 1);
+  }
+}
+console.log('PASS 预付款返回：直接打开返回来源，列表打开返回列表，已打开的操作面板优先关闭。');

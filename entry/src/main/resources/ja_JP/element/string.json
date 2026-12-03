@@ -8009,6 +8009,22 @@
     {
       "name": "my_pending_reimbursements_empty",
       "value": "精算待ちの支出はありません"
+    },
+    {
+      "name": "share_card_member_count",
+      "value": "%1$d 人"
+    },
+    {
+      "name": "voucher_form_type",
+      "value": "種類"
+    },
+    {
+      "name": "voucher_form_number",
+      "value": "番号"
+    },
+    {
+      "name": "voucher_form_attachments",
+      "value": "PDF 添付"
     }
   ]
 }

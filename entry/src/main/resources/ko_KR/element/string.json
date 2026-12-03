@@ -8009,6 +8009,22 @@
     {
       "name": "my_pending_reimbursements_empty",
       "value": "환급 대기 중인 지출이 없습니다"
+    },
+    {
+      "name": "share_card_member_count",
+      "value": "%1$d명"
+    },
+    {
+      "name": "voucher_form_type",
+      "value": "유형"
+    },
+    {
+      "name": "voucher_form_number",
+      "value": "번호"
+    },
+    {
+      "name": "voucher_form_attachments",
+      "value": "PDF 첨부"
     }
   ]
 }

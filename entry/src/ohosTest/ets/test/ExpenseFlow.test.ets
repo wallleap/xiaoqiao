@@ -410,6 +410,19 @@ export default function expenseFlowTest() {
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-note-keyboard.png')).assertTrue();
       await (await driver.findComponent(ON.id('expense-note'))).inputText('');
       await driver.pressBack();
+      const shareEntry = await formScroll.scrollSearch(ON.id('expense-share-entry'));
+      expect(shareEntry !== null).assertTrue();
+      const shareBounds = await shareEntry.getBounds();
+      const shareCardBounds = await (await driver.findComponent(ON.id('expense-share-card'))).getBounds();
+      expect(shareBounds.bottom - shareBounds.top >= Math.round(56 * pixelsPerVp) - 2).assertTrue();
+      expect(Math.abs(shareBounds.left - shareCardBounds.left) <= 2).assertTrue();
+      expect(Math.abs(shareBounds.right - shareCardBounds.right) <= 2).assertTrue();
+      // The trailing edge is part of the same action as the icon and label.
+      await driver.click(shareBounds.right - Math.round(20 * pixelsPerVp),
+        Math.round((shareBounds.top + shareBounds.bottom) / 2));
+      expect(await driver.waitForComponent(ON.id('expense-share-done'), 5000) !== null).assertTrue();
+      await driver.pressBack();
+      await driver.waitForComponent(ON.id('expense-share-entry'), 5000);
       const nature = await formScroll.scrollSearch(ON.id('expense-nature-nature-growth'));
       await nature.click();
       await (await driver.findComponent(ON.id('expense-amount'))).click();

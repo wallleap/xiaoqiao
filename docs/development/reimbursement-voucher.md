@@ -12,12 +12,13 @@
 ## 凭证类型与编号
 
 - 每笔账目一个凭证类型（`voucher_type`：`unspecified`／`receipt`／`invoice`／`other`）与编号（`voucher_number`，自由文本），存储于 transactions。
-- 编辑器凭证卡：类型行走原生文字选择器（showTextPickerDialog），编号行走文本输入；移除类型时原生确认对话框选择「保留／不保留编号」。
+- 编辑器凭证卡：类型行使用原生文字选择器（showTextPickerDialog），四个选项滚到首尾即停止（`canLoop: false`）。编号行使用文本输入。移除类型时使用原生确认对话框选择「保留／不保留编号」。
 - 详情小票在商户／地址之后展示凭证类型与编号（有值时）。
 - 导出标签双轨：`voucherTypeLabel`（中文口径，导出用）与 `voucherTypeResource`（`$r` 本地化，UI 用）。
 
 ## PDF 附件
 
+- 记一笔的「凭证」卡片将「类型」「编号」与「PDF 附件」放在同组。编号输入框保留完整的无障碍名称「凭证编号」。
 - 入口：编辑器附件区与详情页各一个「添加 PDF」按钮；系统 `DocumentViewPicker`（`fileSuffixFilters: ['pdf']`），与图片共用每笔 9 个附件上限、内容寻址去重与孤儿清理。
 - 存储：`documents/<sha256>.pdf`（相对路径），MIME `application/pdf`；单文件上限 8 MiB（`MAX_PDF_ATTACHMENT_BYTES`），超限报错并保留输入。PDF 魔数（`%PDF-`）校验由资源层统一执行，坏文件报格式错误。
 - 展示：首页、编辑器和详情复用带红色 PDF 字标的折角文件图标。编辑器和详情同时显示文件大小（B/KB/MB），编辑器可点击 X 删除。详情页点击 PDF 磁贴经 Preview Kit 打开系统预览（`canPreview` 预检 + `openPreview`），失败显示可恢复提示。

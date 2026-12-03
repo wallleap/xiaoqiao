@@ -1,5 +1,6 @@
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { MoneyAmountField } from './MoneyAmountField';
+import { ManagementListAmount } from './ManagementListStyle';
 import { currencyUnit } from '../core/money/Currencies';
 import { EntryDetail } from '../domain/model/EntryDetail';
 import { LedgerAccount } from '../domain/model/LedgerSnapshot';
@@ -313,6 +314,10 @@ export struct ExpenseSharePanel {
       })
   }
 
+  private settlementAmountColor(direction: string): Resource {
+    return direction === 'received' ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_warning');
+  }
+
   @Builder
   private settlementRow(item: ExpenseShareSettlementView) {
     Row({ space: 10 }) {
@@ -327,16 +332,12 @@ export struct ExpenseSharePanel {
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      Column({ space: 4 }) {
-        Row({ space: 4 }) {
-          Text((item.direction === 'received' ? '+ ' : '− ') + this.entry.currencySymbol).fontSize('12fp')
-            .fontColor(item.direction === 'received' ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_warning'))
-            .margin({ bottom: 1 }).flexShrink(0)
-          Text(this.decimal(item.amountMinor)).fontFamily('XiaoQiaoDINMedium').fontSize('15fp')
-            .fontColor(item.direction === 'received' ? $r('app.color.xq_font_primary') : $r('app.color.xq_warning'))
-            .maxLines(1).minFontSize('11fp').maxFontSize('15fp').flexShrink(1)
-        }.alignItems(VerticalAlign.Bottom).justifyContent(FlexAlign.End)
-      }.alignItems(HorizontalAlign.End)
+      ManagementListAmount({
+        currency: (item.direction === 'received' ? '+ ' : '− ') + this.entry.currencySymbol,
+        amount: this.decimal(item.amountMinor),
+        currencyColor: this.settlementAmountColor(item.direction),
+        amountColor: this.settlementAmountColor(item.direction)
+      })
       if (this.canManage()) {
         Button($r('app.string.share_settlement_undo'), { type: ButtonType.Capsule }).height(26).fontSize('11fp')
           .padding({ left: 10, right: 10 })

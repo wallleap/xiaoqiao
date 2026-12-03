@@ -8009,6 +8009,22 @@
     {
       "name": "my_pending_reimbursements_empty",
       "value": "目前沒有待報銷帳目"
+    },
+    {
+      "name": "share_card_member_count",
+      "value": "%1$d 人"
+    },
+    {
+      "name": "voucher_form_type",
+      "value": "類型"
+    },
+    {
+      "name": "voucher_form_number",
+      "value": "編號"
+    },
+    {
+      "name": "voucher_form_attachments",
+      "value": "PDF 附件"
     }
   ]
 }

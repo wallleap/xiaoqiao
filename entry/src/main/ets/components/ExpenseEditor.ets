@@ -11,7 +11,7 @@ import { ExchangeRate } from '../core/money/ExchangeRate';
 import { FxConversion } from '../core/money/FxConversion';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { LedgerLocation, locationFromDegrees } from '../domain/model/LedgerLocation';
-import { HdsNavigation, HdsNavigationTitleMode, DividerShowType, hdsMaterial, ScrollEffectType, IconStyleMode, TitleBarContentOptions, HdsNavigationMenuItemOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, DividerShowType, hdsMaterial, ScrollEffectType, IconStyleMode, TextStyleMode, TitleBarContentOptions, HdsNavigationMenuItemOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { sceneMap } from '@kit.MapKit';
 import { common } from '@kit.AbilityKit';
@@ -1188,6 +1188,7 @@ export struct ExpenseEditor {
     const keys = VOUCHER_TYPES.map((item) => item.key);
     const names = VOUCHER_TYPES.map((item) => I18nText.get(voucherTypeResource(item.key)));
     this.getUIContext().showTextPickerDialog({ range: names, selected: Math.max(0, keys.indexOf(this.voucherType)),
+      canLoop: false,
       selectedTextStyle: { color: $r('app.color.xq_font_emphasize') },
       acceptButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
       cancelButtonStyle: { fontColor: $r('app.color.xq_font_emphasize') },
@@ -1460,12 +1461,12 @@ export struct ExpenseEditor {
     return this.shareHint().length === 0 && this.shareRemainingMinor() === BigInt(0);
   }
 
-  private shareSummaryText(): string {
-    if (this.shareNames.length === 0) { return ''; }
-    const first = this.shareNames.length > 1 && this.shareNames[1].trim().length > 0 ?
-      this.shareNames[1].trim() : this.shareSelfName();
-    return I18nText.get($r('app.string.share_card_summary_prefix')) + this.shareNames.length +
-      I18nText.get($r('app.string.share_card_summary_suffix')) + ' · ' + first;
+  private shareMemberCount(): string {
+    return I18nText.format($r('app.string.share_card_member_count'), this.shareNames.length);
+  }
+
+  private shareEntryLabel(): string {
+    return I18nText.get(this.shareActive ? $r('app.string.share_title') : $r('app.string.share_add_entry'));
   }
 
   private clearShare(): void {
@@ -1478,6 +1479,7 @@ export struct ExpenseEditor {
     this.shareAmountTexts = [];
     this.shareError = '';
     this.clearShareSaveError();
+    this.showShare = false;
   }
 
   /** 分摊改动/应用后清除主页面残留的保存错误，避免改好后仍显示旧提示。 */
@@ -2333,37 +2335,29 @@ export struct ExpenseEditor {
       if (this.prepaidMode()) { this.prepaidRules() } else { this.rules() }
       this.supplementaryCard()
       if (this.shareAvailable()) {
-        Column({ space: 6 }) {
-          Row() {
-            Text($r('app.string.share_title')).fontSize('14fp').fontWeight(FontWeight.Regular)
-              .fontColor($r('app.color.xq_font_secondary'))
-            Blank()
-            if (this.shareActive) {
-              Button($r('app.string.share_clear'), { type: ButtonType.Capsule }).height(28).fontSize('12fp')
-                .fontColor($r('app.color.xq_font_secondary')).backgroundColor(Color.Transparent)
-                .id('expense-share-clear').onClick(() => { this.clearShare(); })
-            }
-          }.width('100%').constraintSize({ minHeight: 28 }).alignItems(VerticalAlign.Center)
-          if (this.shareActive) {
-            Row({ space: 6 }) {
-              Text(this.shareSummaryText()).fontSize('12fp').fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Image($r('app.media.lucide_chevron_down1')).width(14).height(14)
-                .fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-            }.width('100%').alignItems(VerticalAlign.Center)
-              .onClick(() => { this.openShare(); }).id('expense-share-summary')
-          } else {
-            Row({ space: 6 }) {
-              Image($r('app.media.lucide_users1')).width(16).height(16)
-                .fillColor($r('app.color.xq_icon_secondary')).draggable(false)
-              Text($r('app.string.share_add_entry')).fontSize('12fp')
-                .fontColor($r('app.color.xq_font_secondary'))
-            }.width('100%').alignItems(VerticalAlign.Center)
-              .onClick(() => { this.openShare(); }).id('expense-share-entry')
-          }
-        }.padding({ left: 16, right: 16, top: 10, bottom: 10 }).width('100%').borderRadius(16)
-          .backgroundColor($r('app.color.xq_app_surface_card')).id('expense-share-card')
+        Column() {
+          Button({ type: ButtonType.Normal }) {
+            Row({ space: 8 }) {
+              Image(this.shareActive ? $r('app.media.lucide_users1') : $r('app.media.lucide_user_round_plus1'))
+                .width(18).height(18).flexShrink(0).draggable(false)
+                .fillColor(this.shareActive ? $r('app.color.xq_icon_secondary') : $r('app.color.xq_font_emphasize'))
+              Text(this.shareEntryLabel())
+                .fontSize('14fp').fontWeight(FontWeight.Medium).layoutWeight(1).textAlign(TextAlign.Start)
+                .fontColor(this.shareActive ? $r('app.color.xq_font_primary') : $r('app.color.xq_font_emphasize'))
+                .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+              if (this.shareActive) {
+                Text(this.shareMemberCount()).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
+                  .maxLines(2).textAlign(TextAlign.End).constraintSize({ maxWidth: '45%' })
+              }
+              Image($r('app.media.lucide_chevron_right1')).width(14).height(14).flexShrink(0).draggable(false)
+                .fillColor($r('app.color.xq_icon_tertiary'))
+            }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 }).alignItems(VerticalAlign.Center)
+          }.width('100%').constraintSize({ minHeight: 56 }).padding(0).borderRadius(16)
+            .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))
+            .enabled(!this.saving && !this.saved && !this.conflicted)
+            .accessibilityText(this.shareActive ? this.shareEntryLabel() + ' · ' + this.shareMemberCount() : this.shareEntryLabel())
+            .id(this.shareActive ? 'expense-share-summary' : 'expense-share-entry').onClick(() => { this.openShare(); })
+        }.width('100%').id('expense-share-card')
       }
       if (!this.isIncome && !this.isTransfer) {
         Column({ space: 0 }) {
@@ -2372,7 +2366,7 @@ export struct ExpenseEditor {
               .fontColor($r('app.color.xq_font_secondary'))
           }.width('100%').constraintSize({ minHeight: 32 }).alignItems(VerticalAlign.Center).id('expense-voucher-title')
           Row({ space: 10 }) {
-            Text($r('app.string.voucher_2')).fontSize('14fp').fontWeight(FontWeight.Regular)
+            Text($r('app.string.voucher_form_type')).fontSize('14fp').fontWeight(FontWeight.Regular)
               .fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
             Text(voucherTypeResource(this.voucherType)).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
             Image($r('app.media.lucide_chevron_down1')).width(14).height(14)
@@ -2381,7 +2375,7 @@ export struct ExpenseEditor {
             .id('expense-voucher-type').onClick(() => { this.pickVoucherType(); })
           Divider().color($r('app.color.xq_comp_background_tertiary'))
           Row({ space: 12 }) {
-            Text($r('app.string.voucher_3')).fontSize('14fp').fontWeight(FontWeight.Regular)
+            Text($r('app.string.voucher_form_number')).fontSize('14fp').fontWeight(FontWeight.Regular)
               .fontColor($r('app.color.xq_font_secondary'))
             TextInput({ text: this.voucherNumber, placeholder: $r('app.string.voucher_8') }).height(48).layoutWeight(1)
               .id('expense-voucher-number').accessibilityText($r('app.string.voucher_3')).fontSize('14fp')
@@ -2400,6 +2394,8 @@ export struct ExpenseEditor {
           }.width('100%').padding({ top: 8, bottom: 8 }).alignItems(VerticalAlign.Center)
           if (this.pdfAttachments().length > 0 || this.attachments.length < 9) {
             Divider().color($r('app.color.xq_comp_background_tertiary'))
+            Text($r('app.string.voucher_form_attachments')).fontSize('14fp').fontWeight(FontWeight.Regular)
+              .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ top: 12 })
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(this.pdfAttachments(), (attachment: ExpenseImageAttachment) => {
                 Stack({ alignContent: Alignment.TopEnd }) {
@@ -2877,24 +2873,33 @@ export struct ExpenseEditor {
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.share_title') },
-          menu: {
-            value: [{
-              content: {
-                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
-                action: (): void => { this.showShare = false; }
-              }
-            }]
-          },
+          menu: { value: this.shareSheetMenu() },
           divider: { showType: DividerShowType.OFF }
         },
         style: {
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_warning') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_warning') } } },
           systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
         }
       })
       .bindToScrollable([this.shareScroller])
+  }
+
+  private shareSheetMenu(): HdsNavigationMenuItemOptions[] {
+    const items: HdsNavigationMenuItemOptions[] = [];
+    if (this.shareActive) {
+      items.push({ content: {
+        icon: $r('app.string.share_clear'), label: $r('app.string.share_clear'),
+        type: TextStyleMode.NORMAL, componentId: 'expense-share-clear',
+        action: (): void => { this.clearShare(); }
+      } });
+    }
+    items.push({ content: {
+      icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+      action: (): void => { this.showShare = false; }
+    } });
+    return items;
   }
 
   private optionSheetTitleBarContent(): TitleBarContentOptions {
