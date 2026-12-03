@@ -122,7 +122,7 @@ export struct SupportPage {
           }.width('100%')
         }.width('100%').constraintSize({ minHeight: 52 }).padding(16).borderRadius(0)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
-          .onClick(() => { this.toggleQuestion(item.id); }).accessibilityText(item.question + (this.expanded.includes(item.id) ? $r('app.string.support_16') : $r('app.string.support_17')))
+          .onClick(() => { this.toggleQuestion(item.id); }).accessibilityText(item.question + (this.expanded.includes(item.id) ? I18nText.get($r('app.string.support_16')) : I18nText.get($r('app.string.support_17'))))
           .id('help-question-' + item.id)
         if (this.expanded.includes(item.id)) {
           Text(item.answer).fontSize('14fp').lineHeight('22fp').fontColor($r('app.color.xq_font_secondary'))

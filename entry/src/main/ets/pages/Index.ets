@@ -2528,7 +2528,7 @@ struct Index {
     }
     if (this.selectedTagIds.length > 0) {
       Text(I18nText.get($r('app.string.idx_103')) + this.selectedTagIds.map((id: string) =>
-        '#' + (this.ledger?.tags.find((tag: TagChoice) => tag.id === id)?.name || $r('app.string.idx_104'))).join('  '))
+        '#' + (this.ledger?.tags.find((tag: TagChoice) => tag.id === id)?.name || I18nText.get($r('app.string.idx_104')))).join('  '))
         .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
     }
   }

@@ -69,7 +69,7 @@ export struct BookCoverPicker {
             .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
             .backgroundColor(icon.key === this.iconKey ? bookCoverColors(this.paletteKey).cover : Color.Transparent)
             .enabled(!this.disabled).onClick(() => { this.iconKey = icon.key; })
-            .accessibilityText(icon.key.replace('lucide_', '') + (icon.key === this.iconKey ? $r('app.string.coverpick_4') : ''))
+            .accessibilityText(icon.key.replace('lucide_', '') + (icon.key === this.iconKey ? I18nText.get($r('app.string.coverpick_4')) : ''))
             .id('book-icon-' + icon.key)
         }, (icon: BookIconChoice) => icon.key)
       }.width('100%')

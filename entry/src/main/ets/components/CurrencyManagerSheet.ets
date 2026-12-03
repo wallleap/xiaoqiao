@@ -262,7 +262,8 @@ export struct CurrencyManagerSheet {
               .enabled(!this.working).monopolizeEvents(true).onClick(() => { this.editFromCard(profile); })
           }.width('100%').padding({ right: 12 }).borderRadius(14).backgroundColor($r('app.color.xq_exchange_currency_card_background'))
             .hoverEffect(HoverEffect.None).accessibilityLevel('yes')
-            .accessibilityText(this.profileName(profile.code) + (profile.code === 'CNY' ? $r('app.string.curr_19') : this.isSelected(profile.code) ? $r('app.string.curr_20') : $r('app.string.curr_21')))
+            .accessibilityText(this.profileName(profile.code) + I18nText.get(profile.code === 'CNY' ?
+              $r('app.string.curr_19') : this.isSelected(profile.code) ? $r('app.string.curr_20') : $r('app.string.curr_21')))
             .onClick(() => { this.toggleSelection(profile); })
         }
       }, (profile: CurrencyProfile) => this.profileKey(profile))

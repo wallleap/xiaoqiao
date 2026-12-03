@@ -657,7 +657,7 @@ export struct ExpenseRecoveryPanel {
     Button(label, { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('14fp')
       .fontColor(this.kind === kind ? $r('app.color.xq_font_primary') : $r('app.color.xq_font_secondary'))
       .backgroundColor(this.kind === kind ? $r('app.color.xq_app_surface_card') : Color.Transparent)
-      .accessibilityText(label + (this.kind === kind ? $r('app.string.recovery_10') : ''))
+      .accessibilityText(label + (this.kind === kind ? I18nText.get($r('app.string.recovery_10')) : ''))
       .onClick(() => { this.kind = kind; this.amountError = ''; this.formError = ''; })
   }
 

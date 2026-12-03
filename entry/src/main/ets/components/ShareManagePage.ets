@@ -75,7 +75,7 @@ export struct ShareManagePage {
     Button(label, { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('14fp')
       .fontColor(this.segment === index ? $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_secondary'))
       .backgroundColor(this.segment === index ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card'))
-      .accessibilityText(label + (this.segment === index ? $r('app.string.recovery_10') : ''))
+      .accessibilityText(label + (this.segment === index ? I18nText.get($r('app.string.recovery_10')) : ''))
       .id('share-manage-segment-' + index)
       .onClick(() => { if (this.segment !== index) { this.segment = index; } })
   }

@@ -250,7 +250,7 @@ export struct ExpenseSharePanel {
     Button(label, { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('14fp')
       .fontColor(this.settleDirection === direction ? $r('app.color.xq_font_primary') : $r('app.color.xq_font_secondary'))
       .backgroundColor(this.settleDirection === direction ? $r('app.color.xq_app_surface_card') : Color.Transparent)
-      .accessibilityText(label + (this.settleDirection === direction ? $r('app.string.recovery_10') : ''))
+      .accessibilityText(label + (this.settleDirection === direction ? I18nText.get($r('app.string.recovery_10')) : ''))
       .onClick(() => { this.settleDirection = direction; this.amountError = ''; this.formError = ''; })
   }
 

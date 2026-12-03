@@ -233,7 +233,7 @@ export struct ExchangeRatesPage {
               .border({ width: 1, color: this.baseCode === currency.code ? $r('app.color.xq_brand') : Color.Transparent })
               .borderRadius(14).clip(true)
               .id('exchange-base-' + currency.code)
-              .accessibilityText(SeedNames.currency(currency.code, currency.name) + ' ' + currency.code + (this.baseCode === currency.code ? $r('app.string.fx_12') : ''))
+              .accessibilityText(SeedNames.currency(currency.code, currency.name) + ' ' + currency.code + (this.baseCode === currency.code ? I18nText.get($r('app.string.fx_12')) : ''))
               .onClick(() => { this.selectBase(CURRENCIES.findIndex((item: CurrencyDefinition) => item.code === currency.code)); })
           }.height(100 + 44 * (this.baseGridFontScale - 1)).borderRadius(14).clip(true)
         }, (currency: CurrencyDefinition) => currency.code + ':' + this.configVersion.toString())
@@ -315,7 +315,7 @@ export struct ExchangeRatesPage {
           .fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('12fp').maxFontSize('18fp')
           .constraintSize({ maxWidth: 200 }).textOverflow({ overflow: TextOverflow.Ellipsis })
         if (row.date) {
-          Text(row.date + (row.manual ? $r('app.string.fx_15') : row.cached ? $r('app.string.fx_16') : '')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
+          Text(row.date + (row.manual ? I18nText.get($r('app.string.fx_15')) : row.cached ? I18nText.get($r('app.string.fx_16')) : '')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
         }
       }.alignItems(HorizontalAlign.End)
     }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))

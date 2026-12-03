@@ -65,7 +65,9 @@ export struct TransactionColorsPage {
       .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
       .enabled(!this.saving && this.workspace !== undefined && !TransactionColors.disabled(kind,option.id,this.selection))
       .opacity(TransactionColors.disabled(kind,option.id,this.selection) ? 0.35 : 1)
-      .accessibilityText(I18nText.get(TransactionColors.label(option.id)) + (this.selected(kind,option.id) ? $r('app.string.coverpick_4') : TransactionColors.disabled(kind,option.id,this.selection) ? $r('app.string.tcolor_2') : ''))
+      .accessibilityText(I18nText.get(TransactionColors.label(option.id)) +
+        (this.selected(kind, option.id) ? I18nText.get($r('app.string.coverpick_4')) :
+          TransactionColors.disabled(kind, option.id, this.selection) ? I18nText.get($r('app.string.tcolor_2')) : ''))
       .onClick(() => { this.choose(kind,option.id); }).id('transaction-color-' + kind + '-' + option.id)
   }
   @Builder

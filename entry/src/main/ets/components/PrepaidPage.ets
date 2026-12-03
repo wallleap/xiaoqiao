@@ -393,7 +393,9 @@ export struct PrepaidPage {
           }
           if (this.action!=='edit') {
             Column({space:8}) {
-            Text((this.action==='create' || this.action==='fund' ? $r('app.string.prepaid_52') : this.action==='consume' ? $r('app.string.prepaid_53') : $r('app.string.prepaid_54'))+' · '+this.currencyCode).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            Text(I18nText.get(this.action === 'create' || this.action === 'fund' ? $r('app.string.prepaid_52') :
+              this.action === 'consume' ? $r('app.string.prepaid_53') : $r('app.string.prepaid_54')) + ' · ' + this.currencyCode)
+              .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
             MoneyAmountField({value:$amountText,fieldId:'prepaid-amount',currency:currencyUnit(this.currencyCode),
               fontSize:'36fp',fieldHeight:64,placeholder:currencyUnit(this.currencyCode).scale===0 ? '0' : '0.00',
               disabled:this.working,submitLabel:this.action==='consume' ? I18nText.get($r('app.string.prepaid_55')) : this.action==='refund' ? I18nText.get($r('app.string.prepaid_56')) : I18nText.get($r('app.string.prepaid_57')),
@@ -418,7 +420,9 @@ export struct PrepaidPage {
               }
               if (this.currencyCode!==this.bookCode() || this.accountCode()!==this.currencyCode) {
                 Button($r('app.string.prepaid_63')).fontSize('13fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize')).enabled(!this.working).onClick(()=>{this.loadRates();})
-                Text((this.quoteDate ? this.quoteDate+' · ' : '')+(this.quoteSource==='manual' ? $r('app.string.curr_2') : $r('app.string.prepaid_64'))).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
+                Text((this.quoteDate ? this.quoteDate + ' · ' : '') +
+                  I18nText.get(this.quoteSource === 'manual' ? $r('app.string.curr_2') : $r('app.string.prepaid_64')))
+                  .fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
               }
             }
             if (this.action==='consume' || this.action==='refund') {
@@ -500,7 +504,9 @@ export struct PrepaidPage {
   private detailBody() {
     if (this.detail!==undefined) {
       this.projectCard(this.detail.project)
-      Text(I18nText.get($r('app.string.prepaid_76'))+this.money(this.detail.project.remainingBookMinor)+(this.detail.project.includeInNetAssets ? $r('app.string.prepaid_77') : $r('app.string.prepaid_78'))).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Text(I18nText.get($r('app.string.prepaid_76')) + this.money(this.detail.project.remainingBookMinor) +
+        I18nText.get(this.detail.project.includeInNetAssets ? $r('app.string.prepaid_77') : $r('app.string.prepaid_78')))
+        .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       if (this.detail.project.note) { Text(this.detail.project.note).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%') }
       Row({space:8}) {
         Button($r('app.string.swipe_2'), {type:ButtonType.Capsule}).layoutWeight(1).height(44).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card')).enabled(!this.working&&!this.loading).onClick(()=>{this.openForm('fund');})
@@ -518,7 +524,11 @@ export struct PrepaidPage {
         Column({space:8}) {
           Row() { Text(this.label(event.kind)).fontSize('15fp').layoutWeight(1); Text(this.money(event.amountMinor,this.detail?.project.currencyId || 'CNY')+' '+(this.detail?.project.currencyId || '')).fontSize('17fp').fontFamily('XiaoQiaoDINMedium').fontColor(this.transactionColor(event.kind === 'refund' ? 'income' : event.kind === 'consume' ? 'expense' : 'transfer')) }.width('100%')
           Text(event.localDate+I18nText.get($r('app.string.prepaid_80'))+this.money(event.bookMinor)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-          if (event.accountId) { Text(event.accountName+' · '+(event.kind==='fund' ? $r('app.string.prepaid_81') : $r('app.string.prepaid_82'))+this.money(event.cashMinor,event.accountCurrencyId)+' '+event.accountCurrencyId).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
+          if (event.accountId) {
+            Text(event.accountName + ' · ' + I18nText.get(event.kind === 'fund' ? $r('app.string.prepaid_81') :
+              $r('app.string.prepaid_82')) + this.money(event.cashMinor, event.accountCurrencyId) + ' ' + event.accountCurrencyId)
+              .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+          }
           if (event.kind==='refund'&&event.cashBookMinor!==event.bookMinor) { Text(I18nText.get($r('app.string.prepaid_83'))+this.money((BigInt(event.cashBookMinor)-BigInt(event.bookMinor)).toString())+' '+this.bookCode()+I18nText.get($r('app.string.prepaid_84'))).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
           if (event.entryContext?.categoryName) { Text(I18nText.get($r('app.string.prepaid_85'))+event.entryContext.categoryName).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }
           if (event.entryContext?.addressText) { Text(event.entryContext.addressText).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%') }

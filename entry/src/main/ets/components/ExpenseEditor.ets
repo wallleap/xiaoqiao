@@ -1016,7 +1016,7 @@ export struct ExpenseEditor {
               }.width('100%').constraintSize({ minHeight: 40 })
             }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 })
               .backgroundColor($r('app.color.xq_exchange_currency_card_background')).borderRadius(14)
-              .accessibilityText(SeedNames.currency(currency.code, currency.name) + ' ' + currency.code + (this.currencyCode === currency.code ? $r('app.string.editor_26') : ''))
+              .accessibilityText(SeedNames.currency(currency.code, currency.name) + ' ' + currency.code + (this.currencyCode === currency.code ? I18nText.get($r('app.string.editor_26')) : ''))
               .id('expense-currency-' + currency.code).onClick(() => { this.applyCurrency(currency.code); })
           }
         }, (currency: CurrencyDefinition) => currency.code)
