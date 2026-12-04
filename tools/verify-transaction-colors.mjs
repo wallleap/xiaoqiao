@@ -47,6 +47,11 @@ try {
  const {RdbTransactionColors:R}=load(base+'/data/rdb/RdbTransactionColors.ets');
  const {LedgerWorkspace}=load(base+'/data/rdb/LedgerWorkspace.ets');
  const workspace=Object.assign(Object.create(LedgerWorkspace.prototype), {session,activeBookId:'b1'});
+ // Recurring sync now lives in LedgerRecurringStore; wire the real store to the same session and active-book state.
+ const {LedgerScope}=load(base+'/data/rdb/LedgerScope.ets'),{LedgerRecurringStore}=load(base+'/data/rdb/LedgerRecurringStore.ets');
+ workspace.recurring=new LedgerRecurringStore(new LedgerScope(session,undefined,()=>workspace.activeBookId,()=>workspace.bookCurrency,
+  db=>workspace.activeBookFromMeta(db),async db=>{workspace.activeBookId=await workspace.activeBookFromMeta(db);return workspace.activeBookId;},
+  (db,id)=>workspace.readBookSettings(db,id)));
  const select=async book=>{
   await workspace.selectBook(book);
   C.publish(await workspace.transactionColors(book));

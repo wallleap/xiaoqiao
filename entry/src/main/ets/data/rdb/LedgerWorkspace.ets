@@ -4,7 +4,6 @@ import { SeedNames } from '../../utils/SeedNames';
 import { RdbBookDeletion, BookDeletionResult } from './RdbBookDeletion';
 import { RdbCurrencySettings } from './RdbCurrencySettings';
 import { LEDGER_USAGE_ROWS_SQL } from './LedgerUsageQuery';
-import { matchImportedAccount } from '../../domain/model/ImportedAccountMatch';
 import { LedgerSearchCursor, LedgerSearchPageResult, LedgerFlowQuery, LedgerFlowPage } from '../../domain/model/LedgerSearch';
 import { RdbLedgerSearch } from './RdbLedgerSearch';
 import { RdbAccountStatement } from './RdbAccountStatement';
@@ -14,8 +13,6 @@ import { ReconcileContext, ReconcileMarkCommand, ReconcileMarkResult, ReconcileS
 import { RdbPrepaidRepository } from './RdbPrepaidRepository';
 import { PrepaidProject, PrepaidDetail, PrepaidProjectCommand, PrepaidEventCommand, prepaidEntryContext } from '../../domain/model/Prepaid';
 import { FxConversion } from '../../core/money/FxConversion';
-import { FxEntrySnapshot, parseFxEntry } from '../../domain/model/FxEntrySnapshot';
-import { validateConversion } from '../../core/money/FxConversion';
 import { RdbFxSnapshots } from './RdbFxSnapshots';
 import { OfficialExchangeRates } from '../exchange/OfficialExchangeRates';
 import { currencyUnit } from '../../core/money/Currencies';
@@ -25,13 +22,11 @@ import { RdbRecoveryRepository } from './RdbRecoveryRepository';
 import { RdbExpenseLines } from './RdbExpenseLines';
 import { RdbExpenseShares } from './RdbExpenseShares';
 import { ShareEntrySummary, ShareSettlementCommand, ShareSettlementHistoryItem } from '../../domain/model/ExpenseShare';
-import { RecurringAmountSegment, RecurringOccurrenceView, RecurringRuleInput, RecurringRuleStatus, RecurringRuleView,
-  isValidLocalDate, recurringDatesFrom, recurringOccurrenceDue } from '../../domain/model/RecurringEntry';
-import { RdbRecurringRules } from './RdbRecurringRules';
+import { RecurringAmountSegment, RecurringOccurrenceView, RecurringRuleInput, RecurringRuleStatus, RecurringRuleView } from '../../domain/model/RecurringEntry';
 import { RecurringPoster } from './RecurringPoster';
 import { InstallmentAccountPlanView, InstallmentAllocationView, InstallmentPeriodView, InstallmentPlanInput,
   InstallmentPlanView, InstallmentRepaymentCandidate, InstallmentSettlementPreview } from '../../domain/model/InstallmentPlan';
-import { InstallmentAllocationEntry, RdbInstallmentPlans } from './RdbInstallmentPlans';
+import { InstallmentAllocationEntry } from './RdbInstallmentPlans';
 import { LedgerBackupPackage } from '../backup/LedgerBackupPackage';
 import { LedgerResources } from '../backup/LedgerResources';
 import { AccountCalibrationCommand, AdjustmentCursor, AdjustmentPage } from '../../domain/model/AccountCalibration';
@@ -40,7 +35,7 @@ import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { CurrencyUnit } from '../../core/money/CurrencyUnit';
 import { Money } from '../../core/money/Money';
-import { TransferCommand, validTransferAccounts } from '../../domain/model/TransferRecord';
+import { TransferCommand } from '../../domain/model/TransferRecord';
 import { TransferService } from '../../domain/services/TransferService';
 import { RdbTransferRepository } from './RdbTransferRepository';
 import { AccountCommand, AccountOverview, AccountOrderItem } from '../../domain/model/AccountProfile';
@@ -53,7 +48,6 @@ import { ExpenseCategory, LedgerAccount, LedgerSnapshot, SavedLedgerEntry, Spend
 import { RecordExpense } from '../../domain/services/RecordExpense';
 import { UpdateExpense } from '../../domain/services/UpdateExpense';
 import { EntryDetail } from '../../domain/model/EntryDetail';
-import { validateLedgerLocation } from '../../domain/model/LedgerLocation';
 import { MonthlyBudget } from '../../domain/model/MonthlyBudget';
 import { BookAppearance, LedgerBook, ValidatedLedgerBook } from '../../domain/model/LedgerBook';
 import { BudgetNatureLine, SpendingNatureCommand, SpendingNatureProfile, ValidatedSpendingNature, isCustomNatureColor } from '../../domain/model/SpendingNature';
@@ -65,7 +59,7 @@ import { RdbSession } from './RdbSession';
 import { LocalLedgerBackup } from './LocalLedgerBackup';
 import { RdbStatisticsRepository } from './RdbStatisticsRepository';
 import { LedgerStatistics, StatisticsBucketUnit, StatisticsEntry, StatisticsKind } from '../../domain/model/LedgerStatistics';
-import { balanceSnapshotImportId, CsvPreviewRow } from '../exchange/LedgerCsvImport';
+import { CsvPreviewRow } from '../exchange/LedgerCsvImport';
 import { LedgerImportSourceValue } from '../exchange/LedgerCsvExport';
 import { CsvColumnMapping } from '../exchange/LedgerCsvImport';
 import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportProfile,
@@ -74,6 +68,10 @@ import { LedgerAttachment, LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS, valida
 import { RdbAttachmentLinks } from './RdbAttachmentLinks';
 import { BackupFiles } from '../backup/BackupFiles';
 import { Diag } from '../Diag';
+import { LedgerScope } from './LedgerScope';
+import { LedgerImportStore } from './LedgerImportStore';
+import { LedgerRecurringStore } from './LedgerRecurringStore';
+import { LedgerInstallmentStore } from './LedgerInstallmentStore';
 
 // 旧视图把分摊支出中缺少本人分配的明细按全额计入；该明细的本人金额应为零。
 const BUDGET_EXPENSE_FLOWS = "WITH budget_expense_flows AS (" +
@@ -95,26 +93,6 @@ const LEDGER_FEATURE_COLUMNS =
   "EXISTS(SELECT 1 FROM recurring_occurrences o JOIN recurring_rules r ON r.id=o.rule_id AND r.book_id=o.book_id " +
   "WHERE o.transaction_id=t.id AND o.book_id=t.book_id AND r.deleted_at_ms IS NULL)) AS has_recurring ";
 
-interface StoredImportParseOptions {
-  headerRow: number;
-  delimiter: string;
-}
-
-interface StoredImportValueMapping {
-  createMissingCategories: boolean;
-  createMissingAccounts: boolean;
-  feeInBudget: boolean;
-}
-
-/** 导入过程中待创建的分类/账户，key 与主循环缓存键一致。 */
-interface PendingCsvCreate {
-  kind: string;
-  key: string;
-  name: string;
-  code: string;
-  rowType: string;
-}
-
 /** Owns the store for the foreground ledger. All runtime SQL goes through its shared serial session. */
 export class LedgerWorkspace {
   private static readonly ACTIVE_BOOK_KEY: string = 'active_book_id';
@@ -133,6 +111,10 @@ export class LedgerWorkspace {
   private readonly ledgerRepository: RdbLedgerRepository;
   private readonly transferRepository: RdbTransferRepository;
   private readonly recurringPoster: RecurringPoster;
+  private readonly scope: LedgerScope;
+  private readonly imports: LedgerImportStore;
+  private readonly recurring: LedgerRecurringStore;
+  private readonly installments: LedgerInstallmentStore;
   private readonly accountRepository: RdbAccountRepository;
   private readonly statisticsRepository: RdbStatisticsRepository;
   private activeBookId: string = DEFAULT_BOOK_ID;
@@ -165,6 +147,14 @@ export class LedgerWorkspace {
     this.ledgerRepository = new RdbLedgerRepository(store);
     this.transferRepository = new RdbTransferRepository(store);
     this.recurringPoster = new RecurringPoster(this.ledgerRepository, this.transferRepository);
+    this.scope = new LedgerScope(this.session, this.recurringPoster, (): string => this.activeBookId,
+      (): CurrencyUnit => this.bookCurrency,
+      (db: relationalStore.RdbStore): Promise<string> => this.activeBookFromMeta(db),
+      async (db: relationalStore.RdbStore): Promise<string> => { this.activeBookId = await this.activeBookFromMeta(db); return this.activeBookId; },
+      (db: relationalStore.RdbStore, id: string): Promise<void> => this.readBookSettings(db, id));
+    this.imports = new LedgerImportStore(this.scope);
+    this.recurring = new LedgerRecurringStore(this.scope);
+    this.installments = new LedgerInstallmentStore(this.scope);
     this.transfer = new TransferService(this.transferRepository);
     this.income = new IncomeService(this.ledgerRepository);
     this.writer = new RecordExpense(this.ledgerRepository);
@@ -497,323 +487,42 @@ export class LedgerWorkspace {
     });
   }
 
-  async importCsvBatch(fileName: string, fileSha256: string, rows: CsvPreviewRow[],
-    delimiter: string, applyBalance: boolean = false,
+  async importCsvBatch(fileName: string,
+    fileSha256: string,
+    rows: CsvPreviewRow[],
+    delimiter: string,
+    applyBalance: boolean = false,
     onProgress: (completed: number, total: number, phase: string) => void = () => {},
-    metadata: CsvImportMetadata = { headerRow: 1, sheetName: '', sourceKind: '', encoding: 'utf-8',
-      profileSnapshot: '{"source":"csv","version":1}', feeInBudget: false }): Promise<number> {
-    if (fileName.trim().length === 0 || fileSha256.trim().length === 0 || rows.length === 0) {
-      throw new Error('INVALID_CSV_BATCH');
-    }
-    const validRows = rows.filter((row: CsvPreviewRow) => row.valid && row.selected);
-    if (validRows.length === 0) { throw new Error('CSV_NO_VALID_ROWS'); }
-    const importBookId = this.activeBookId;
-    const importBookCurrency = this.bookCurrency;
-    const importFx: Map<number, FxEntrySnapshot> = new Map();
-    for (const row of validRows) {
-      if (row.type === 'balance_snapshot') { continue; }
-      const sourceCurrency = currencyUnit(row.currencyId || 'CNY');
-      if (row.fx !== undefined) {
-        const snapshot = parseFxEntry(JSON.stringify(row.fx));
-        if ((snapshot.bookCurrencyId || 'CNY') !== importBookCurrency.id) { throw new Error('IMPORT_BOOK_CURRENCY_MISMATCH'); }
-        importFx.set(row.rowNumber, snapshot);
-      } else if (!sourceCurrency.matches(importBookCurrency) && row.type !== 'refund' && row.type !== 'reimbursement') {
-        const original = Money.parse(row.amount, sourceCurrency);
-        const quote = await OfficialExchangeRates.quote(sourceCurrency.id, importBookCurrency.id, row.date);
-        const rate = new ExchangeRate(original.currency, importBookCurrency, quote.rate);
-        const fee = Money.parse(row.type === 'transfer' ? row.transferFee || '0' : '0', sourceCurrency);
-        importFx.set(row.rowNumber, { currencyId: sourceCurrency.id, bookCurrencyId: importBookCurrency.id,
-          paidMinor: original.minor.toString(), grossMinor: original.minor.toString(), discountMinor: '0',
-          bookMinor: rate.convert(original).minor.toString(), bookFx: { rate: quote.rate, date: quote.date, source: quote.source === 'same_currency' ? 'manual' : quote.source },
-          accountCurrencyId: sourceCurrency.id, accountMinor: original.minor.toString(),
-          receivedCurrencyId: row.type === 'transfer' ? sourceCurrency.id : undefined,
-          receivedMinor: row.type === 'transfer' ? original.minor.toString() : undefined,
-          bookFeeMinor: rate.convert(fee).minor.toString() });
-      }
-    }
-    const provider = metadata.sourceKind.trim().length > 0 ? metadata.sourceKind :
-      /微信|wechat|weixin/i.test(fileName) ? 'wechat' :
-      /支付宝|alipay/i.test(fileName) ? 'alipay' : /\.xlsx$/i.test(fileName) ? 'xlsx' : 'csv';
-    return this.session.write(async (db: relationalStore.RdbStore): Promise<number> => {
-      this.activeBookId = await this.activeBookFromMeta(db);
-      await this.readBookSettings(db, this.activeBookId);
-      if (this.activeBookId !== importBookId || this.bookCurrency.id !== importBookCurrency.id) { throw new Error('LEDGER_BOOK_CHANGED'); }
-      const batchId = util.generateRandomUUID();
-      const now = Date.now();
-      const createdCategories: Map<string, string> = new Map();
-      const createdAccounts: Map<string, string> = new Map();
-      const insertedAccountTypes: Map<string, string> = new Map();
-      const createdMerchants: Map<string, string> = new Map();
-      await db.insert('import_batches', { id: batchId, book_id: this.activeBookId, file_sha256: fileSha256,
-        file_name: fileName, sheet_name: metadata.sheetName, header_row: Math.max(1, metadata.headerRow),
-        encoding: metadata.encoding, delimiter: delimiter,
-        profile_snapshot_json: metadata.profileSnapshot ||
-          JSON.stringify({ source: provider, version: 1, headerRow: metadata.headerRow, delimiter: delimiter }),
-        balance_mode: applyBalance ? 'apply' : 'preserve',
-        status: 'committing',
-        total_count: rows.length, selected_count: validRows.length, skipped_count: rows.length - validRows.length,
-        confirmed_at_ms: now, created_at_ms: now });
-      // 阶段一：写入导入记录（含重复/无效行），单独汇报进度。
-      onProgress(0, rows.length, 'preparing');
-      let prepared = 0;
-      const importRowIds: Map<number, string> = new Map();
-      for (const row of rows) {
-        const rowId = util.generateRandomUUID();
-        importRowIds.set(row.rowNumber, rowId);
-        await db.insert('import_rows', { id: rowId, batch_id: batchId, sheet_name: metadata.sheetName,
-          row_number: row.rowNumber,
-          raw_json: JSON.stringify(row.raw), normalized_json: JSON.stringify(row),
-          validation_status: !row.valid ? 'invalid' : row.duplicate ? 'duplicate' : 'valid',
-          issue_codes_json: JSON.stringify(row.issues),
-          duplicate_candidate_ids_json: row.duplicate && row.sourceId.length > 0 ?
-            JSON.stringify([row.sourceId]) : '[]',
-          selected: row.valid && row.selected ? 1 : 0 });
-        prepared++;
-        if (prepared % 25 === 0 || prepared === rows.length) { onProgress(prepared, rows.length, 'preparing'); }
-      }
-      // 阶段二：先按需创建缺失的分类与账户，与逐条写账目分开汇报进度。
-      const pendingCreates: PendingCsvCreate[] = [];
-      const pendingKeys: Set<string> = new Set();
-      const queueCreate = (item: PendingCsvCreate): void => {
-        const dedupe = item.kind + ':' + item.key;
-        if (pendingKeys.has(dedupe)) { return; }
-        pendingKeys.add(dedupe);
-        pendingCreates.push(item);
-      };
-      for (const row of validRows) {
-        const fx = importFx.get(row.rowNumber);
-        const code = fx?.currencyId || row.currencyId || 'CNY';
-        const accountCode = row.type === 'transfer' ? code : fx?.accountCurrencyId || code;
-        const incomingCode = fx?.receivedCurrencyId || code;
-        if (row.accountId.length === 0 && row.createAccount) {
-          queueCreate({ kind: 'account', key: accountCode + ':' + row.accountName.trim().toLowerCase(),
-            name: row.accountName, code: accountCode, rowType: row.type });
-        }
-        if (row.type !== 'balance_snapshot' && row.type !== 'refund' && row.type !== 'reimbursement' &&
-          (row.toAccountId ?? '').length === 0 && row.createToAccount === true && (row.toAccountName || '').trim().length > 0) {
-          queueCreate({ kind: 'account', key: incomingCode + ':' + (row.toAccountName || '').trim().toLowerCase(),
-            name: row.toAccountName || '', code: incomingCode, rowType: row.type });
-        }
-        if (row.type !== 'transfer' && row.type !== 'balance_snapshot' && row.type !== 'refund' &&
-          row.type !== 'reimbursement' && row.categoryId.length === 0 && row.createCategory) {
-          queueCreate({ kind: 'category', key: row.type + ':' + row.categoryName.trim().toLowerCase().replace(/\s+/g, ''),
-            name: row.categoryName, code: '', rowType: row.type });
-        }
-      }
-      if (pendingCreates.length > 0) {
-        onProgress(0, pendingCreates.length, 'creating');
-        let created = 0;
-        for (const item of pendingCreates) {
-          if (item.kind === 'account') {
-            createdAccounts.set(item.key, await this.ensureCsvAccount(db, item.name, item.code, insertedAccountTypes));
-          } else {
-            createdCategories.set(item.key, await this.ensureCsvCategory(db, this.activeBookId, item.rowType, item.name));
-          }
-          created++;
-          onProgress(created, pendingCreates.length, 'creating');
-        }
-      }
-      const importedExpenses: Map<string, string> = new Map();
-      const orderedRows = validRows.filter((row: CsvPreviewRow) => row.type !== 'refund' && row.type !== 'reimbursement')
-        .concat(validRows.filter((row: CsvPreviewRow) => row.type === 'refund' || row.type === 'reimbursement'));
-      let processed = 0;
-      onProgress(0, validRows.length, 'writing');
-      for (const row of orderedRows) {
-        const fx = importFx.get(row.rowNumber);
-        const code = fx?.currencyId || row.currencyId || 'CNY';
-        const accountCode = row.type === 'transfer' ? code : fx?.accountCurrencyId || code;
-        const incomingCode = fx?.receivedCurrencyId || code;
-        let categoryId = row.categoryId;
-        let accountId = row.accountId;
-        if (accountId.length === 0 && row.createAccount) {
-          const key = accountCode + ":" + row.accountName.trim().toLowerCase();
-          accountId = createdAccounts.get(key) || '';
-          if (accountId.length === 0) {
-            accountId = await this.ensureCsvAccount(db, row.accountName, accountCode, insertedAccountTypes);
-            createdAccounts.set(key, accountId);
-          }
-        }
-        if (row.type === 'balance_snapshot') {
-          await this.validateCsvAccount(db, accountId, false, true, accountCode, insertedAccountTypes);
-          const occurred = new Date(row.occurredAtMs ?? NaN);
-          if (!Number.isSafeInteger(occurred.getTime())) { throw new Error('INVALID_BALANCE_SNAPSHOT_DATE'); }
-          const balance = Money.parse(row.amount, currencyUnit(accountCode));
-          await db.insert('imported_balance_snapshots', {
-            id: balanceSnapshotImportId(fileSha256, metadata.sheetName, row.rowNumber),
-            import_row_id: importRowIds.get(row.rowNumber),
-            account_id: accountId, currency_id: accountCode, after_minor: balance.toSafeMinorNumber(),
-            raw_amount: row.balanceSnapshotRawAmount ?? row.amount, note: row.note,
-            occurred_at_ms: occurred.getTime(), occurred_local_date: row.date,
-            occurred_offset_minutes: -occurred.getTimezoneOffset()
-          });
-          processed++; onProgress(processed, validRows.length, 'writing');
-          continue;
-        }
-        if (row.type === 'refund' || row.type === 'reimbursement') {
-          const sourceId = row.originalEntryId || '';
-          let parentId = importedExpenses.get(sourceId) || '';
-          if (parentId === 'AMBIGUOUS') { throw new Error('RECOVERY_SOURCE_AMBIGUOUS'); }
-          if (parentId.length === 0) {
-            const exact = await db.querySql("SELECT id FROM v_posted_transactions WHERE book_id=? AND kind='expense' AND id=?", [this.activeBookId, sourceId]);
-            try { if (exact.goToFirstRow()) { parentId = exact.getString(0); } } finally { exact.close(); }
-          }
-          if (parentId.length === 0 && sourceId.length > 0) {
-            const matches = await db.querySql("SELECT id FROM v_posted_transactions WHERE book_id=? AND kind='expense' AND source_record_id=? LIMIT 2", [this.activeBookId, sourceId]);
-            try {
-              if (matches.rowCount !== 1 || !matches.goToFirstRow()) { throw new Error('RECOVERY_SOURCE_INVALID'); }
-              parentId = matches.getString(0);
-            } finally { matches.close(); }
-          }
-          const date = row.occurredAtMs === undefined ?
-            new Date(row.date + 'T' + (row.timeKnown ? row.time + ':00' : '12:00:00')) : new Date(row.occurredAtMs);
-          await RdbRecoveryRepository.save(db, { id: util.generateRandomUUID(), transactionId: parentId, bookId: this.activeBookId,
-            kind: row.type === 'refund' ? 'refund' : 'reimbursement', currencyId: code, amountMinor: Money.parse(row.amount, currencyUnit(code)).minor.toString(), accountMinor: fx?.accountMinor, accountFx: fx?.accountFx,
-            accountId: accountId, bookMinor: fx?.bookMinor, occurredAtMs: date.getTime(), localDate: row.date,
-            offsetMinutes: -date.getTimezoneOffset(), note: row.note }, batchId, row.sourceId || String(row.rowNumber), applyBalance,
-            importRowIds.get(row.rowNumber) || '');
-          processed++; onProgress(processed, validRows.length, 'writing');
-          continue;
-        }
-        let toAccountId = row.toAccountId || '';
-        if (toAccountId.length === 0 && row.createToAccount === true && (row.toAccountName || '').trim().length > 0) {
-          const key = incomingCode + ':' + (row.toAccountName || '').trim().toLowerCase();
-          toAccountId = createdAccounts.get(key) || '';
-          if (toAccountId.length === 0) {
-            toAccountId = await this.ensureCsvAccount(db, row.toAccountName || '', incomingCode, insertedAccountTypes);
-            createdAccounts.set(key, toAccountId);
-          }
-        }
-        await this.validateCsvAccount(db, accountId, false, false, accountCode, insertedAccountTypes);
-        await this.validateCsvAccount(db, toAccountId,
-          row.type === 'transfer' && (row.transferPurpose === 'credit_repayment' || row.transferPurpose === 'loan_repayment'),
-          false, incomingCode, insertedAccountTypes);
-        if (row.type === 'transfer') {
-          if (!validTransferAccounts(row.transferPurpose || 'transfer', accountId, toAccountId)) {
-            throw new Error('CSV_TRANSFER_ACCOUNT_INVALID');
-          }
-        } else {
-          let createdCategory = false;
-          if (categoryId.length === 0 && row.createCategory) {
-            const key = row.type + ':' + row.categoryName.trim().toLowerCase().replace(/\s+/g, '');
-            categoryId = createdCategories.get(key) || '';
-            if (categoryId.length === 0) {
-              categoryId = await this.ensureCsvCategory(db, this.activeBookId, row.type, row.categoryName);
-              createdCategories.set(key, categoryId);
-            }
-            createdCategory = true;
-          }
-          if (categoryId.length === 0) { throw new Error('CSV_CATEGORY_INVALID'); }
-          if (!createdCategory) {
-            const category = await db.querySql('SELECT kind FROM categories WHERE id=? AND book_id=? AND deleted_at_ms IS NULL',
-              [categoryId, this.activeBookId]);
-            try {
-              const actualKind = category.goToFirstRow() ? category.getString(0) : 'missing';
-              if (actualKind !== row.type) { throw new Error('CSV_CATEGORY_INVALID'); }
-            } finally { category.close(); }
-          }
-        }
-        const occurred = row.occurredAtMs === undefined ?
-          new Date(row.date + 'T' + (row.timeKnown ? (row.time + ':00') : '12:00:00')) : new Date(row.occurredAtMs);
-        const transactionId = util.generateRandomUUID();
-        const amount = Money.parse(row.amount, currencyUnit(code)).toSafeMinorNumber();
-        let merchantId: string | null = null;
-        if (row.merchant.trim().length > 0) {
-          const merchantKey = row.merchant.trim().toLowerCase().replace(/\s+/g, '');
-          merchantId = createdMerchants.get(merchantKey) || '';
-          if (merchantId.length === 0) {
-            merchantId = await this.ensureCsvMerchant(db, importBookId, row.merchant, row.address);
-            createdMerchants.set(merchantKey, merchantId);
-          }
-        }
-        const location = validateLedgerLocation(row.location);
-        await db.insert('transactions', { id: transactionId, book_id: this.activeBookId, kind: row.type,
-          category_id: row.type === 'transfer' ? null : categoryId,
-          currency_id: code, gross_minor: fx === undefined ? amount : Number(fx.grossMinor), discount_minor: fx === undefined ? 0 : Number(fx.discountMinor),
-          paid_minor: amount, book_currency_id: importBookCurrency.id, book_minor: fx === undefined ? amount : Number(fx.bookMinor), include_in_budget: row.type === 'expense' && row.includeInBudget ? 1 : 0,
-          spending_nature_id: row.type === 'expense' ? row.spendingNatureId || null : null,
-          include_in_assets: accountId.length > 0 || (row.type === 'transfer' && toAccountId.length > 0) ? 1 : 0, balance_mode: applyBalance ? 'apply' : 'preserve',
-          reimbursement_status: row.type === 'expense' && row.reimbursementPending ? 'pending' : 'none',
-          merchant_id: merchantId,
-          merchant_name_snapshot: row.merchant.length > 0 ? row.merchant : null,
-          address_text: row.address.length > 0 ? row.address : null, note: row.note,
-          latitude_e6: location === undefined || location === null ? null : location.latitudeE6,
-          longitude_e6: location === undefined || location === null ? null : location.longitudeE6,
-          import_batch_id: batchId, import_row_id: importRowIds.get(row.rowNumber),
-          source_provider: provider, source_namespace: fileSha256, source_record_id: row.sourceId || String(row.rowNumber),
-          duplicate_override: row.duplicate ? 1 : 0,
-          occurred_at_ms: occurred.getTime(), occurred_local_date: row.date,
-          occurred_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          occurred_offset_minutes: -occurred.getTimezoneOffset(), created_at_ms: now, updated_at_ms: now });
-        if (row.type === 'transfer') {
-          const fee = Money.parse(row.transferFee || '0', currencyUnit(code));
-          const coupon = Money.parse(row.transferCoupon || '0', currencyUnit(code));
-          const outgoing = Money.fromMinorText(String(amount), currencyUnit(code)).add(fee).subtract(coupon);
-          if (fx !== undefined) {
-            const bookFee = Money.fromMinorText(fx.bookFeeMinor || '0', importBookCurrency);
-            if (fee.minor > BigInt(0)) { validateConversion(fee, bookFee, fx.bookFx); }
-            else if (bookFee.minor !== BigInt(0)) { throw new Error('FX_AMOUNT_MISMATCH'); }
-          }
-          await db.insert('fx_transfer_details', { transaction_id: transactionId,
-            to_currency_id: incomingCode, principal_minor: amount, book_fee_minor: fx === undefined ? fee.toSafeMinorNumber() : Number(fx.bookFeeMinor || '0'),
-            purpose: row.transferPurpose || 'transfer', currency_id: code,
-            from_account_id: accountId || null, to_account_id: toAccountId || null,
-            out_minor: outgoing.toSafeMinorNumber(), in_minor: fx === undefined ? amount : Number(fx.receivedMinor || fx.paidMinor),
-            fee_minor: fee.toSafeMinorNumber(), coupon_minor: coupon.toSafeMinorNumber(),
-            fee_in_expense: 1, fee_in_budget: row.feeInBudget === true || metadata.feeInBudget ? 1 : 0 });
-          if (accountId && outgoing.minor > BigInt(0)) {
-            await db.insert('account_movements', { id: util.generateRandomUUID(), transaction_id: transactionId,
-              account_id: accountId, currency_id: code, leg: 'transfer_out',
-              delta_minor: -outgoing.toSafeMinorNumber(), occurred_at_ms: occurred.getTime() });
-          }
-          if (toAccountId) {
-            await db.insert('account_movements', { id: util.generateRandomUUID(), transaction_id: transactionId,
-              account_id: toAccountId, currency_id: incomingCode, leg: 'transfer_in',
-              delta_minor: fx === undefined ? amount : Number(fx.receivedMinor || fx.paidMinor), occurred_at_ms: occurred.getTime() });
-          }
-        } else if (accountId.length > 0) {
-          await db.insert('account_movements', { id: util.generateRandomUUID(), transaction_id: transactionId,
-            account_id: accountId, currency_id: accountCode, leg: row.type,
-            delta_minor: (row.type === 'income' ? 1 : -1) * (fx === undefined ? amount : Number(fx.accountMinor)), occurred_at_ms: occurred.getTime() });
-        }
-        if (fx !== undefined) {
-          const original = Money.fromMinorText(fx.paidMinor, currencyUnit(code));
-          await RdbFxSnapshots.insert(db, transactionId, original, Money.fromMinorText(fx.bookMinor, importBookCurrency), fx.bookFx);
-          const movement = await db.querySql('SELECT id,currency_id,CAST(abs(delta_minor) AS TEXT) FROM account_movements WHERE transaction_id=? AND leg=?', [transactionId, row.type === 'transfer' ? 'transfer_in' : row.type]);
-          try { if (movement.goToFirstRow()) { await RdbFxSnapshots.insert(db, transactionId, original, Money.fromMinorText(movement.getString(2), currencyUnit(movement.getString(1))), fx.accountFx, movement.getString(0)); } } finally { movement.close(); }
-        }
-        await db.executeSql("UPDATE transactions SET posting_state='posted' WHERE id=?", [transactionId]);
-        if (row.type === 'expense' && row.sourceId.length > 0) {
-          importedExpenses.set(row.sourceId, importedExpenses.has(row.sourceId) ? 'AMBIGUOUS' : transactionId);
-        }
-        processed++;
-        onProgress(processed, validRows.length, 'writing');
-      }
-      const committed = await db.update({ status: 'committed', committed_at_ms: Date.now() },
-        new relationalStore.RdbPredicates('import_batches').equalTo('id', batchId).equalTo('status', 'committing'));
-      if (committed !== 1) { throw new Error('CSV_BATCH_COMMIT_FAILED'); }
-      return validRows.length;
-    });
+    metadata: CsvImportMetadata = { headerRow: 1, sheetName: '', sourceKind: '', encoding: 'utf-8', profileSnapshot: '{"source":"csv","version":1}', feeInBudget: false }): Promise<number> {
+    return this.imports.importCsvBatch(fileName, fileSha256, rows, delimiter, applyBalance, onProgress, metadata);
   }
 
   async existingImportIds(): Promise<string[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<string[]> => {
-      this.activeBookId = await this.activeBookFromMeta(db);
-      const values: string[] = [];
-      const rows = await db.querySql("SELECT id,COALESCE(source_record_id,''),COALESCE(import_row_id,'') " +
-        'FROM transactions WHERE book_id=?', [this.activeBookId]);
-      try {
-        while (rows.goToNextRow()) {
-          values.push(rows.getString(0));
-          if (rows.getString(1).length > 0) { values.push(rows.getString(1)); }
-          if (rows.getString(2).length > 0) { values.push(rows.getString(2)); }
-        }
-      } finally { rows.close(); }
-      const recovered = await db.querySql("SELECT id,COALESCE(source_record_id,'') FROM expense_recoveries WHERE book_id=?", [this.activeBookId]);
-      try { while (recovered.goToNextRow()) { values.push(recovered.getString(0)); if (recovered.getString(1)) { values.push(recovered.getString(1)); } } } finally { recovered.close(); }
-      const snapshots = await db.querySql('SELECT id FROM imported_balance_snapshots');
-      try { while (snapshots.goToNextRow()) { values.push(snapshots.getString(0)); } } finally { snapshots.close(); }
-      return values;
-    });
+    return this.imports.existingImportIds();
+  }
+
+  async importProfiles(): Promise<ImportProfile[]> {
+    return this.imports.importProfiles();
+  }
+
+  async saveImportProfile(id: string,
+    name: string,
+    sourceKind: string,
+    mapping: CsvColumnMapping,
+    options: ImportProfileOptions): Promise<string> {
+    return this.imports.saveImportProfile(id, name, sourceKind, mapping, options);
+  }
+
+  async deleteImportProfile(id: string): Promise<void> {
+    return this.imports.deleteImportProfile(id);
+  }
+
+  async recentImportBatches(limit: number = 20): Promise<ImportBatchSummary[]> {
+    return this.imports.recentImportBatches(limit);
+  }
+
+  async importBatchRows(batchId: string): Promise<ImportBatchRowDetail[]> {
+    return this.imports.importBatchRows(batchId);
   }
 
   async saveImageAttachment(uri: string, qualityKey: string = 'standard'): Promise<LedgerAttachmentDraft> {
@@ -909,298 +618,6 @@ export class LedgerWorkspace {
       if (info.sha256 !== attachment.sha256 || info.bytes !== attachment.bytes) {
         throw new Error('ATTACHMENT_RESOURCE_MISMATCH');
       }
-    }
-  }
-
-  async importProfiles(): Promise<ImportProfile[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<ImportProfile[]> => {
-      const bookId = await this.activeBookFromMeta(db);
-      const profiles: ImportProfile[] = [];
-      const rows = await db.querySql('SELECT id,name,source_kind,profile_version,parse_options_json,' +
-        'column_mapping_json,value_mapping_json,updated_at_ms FROM import_profiles WHERE book_id=? ORDER BY updated_at_ms DESC,id', [bookId]);
-      try {
-        while (rows.goToNextRow()) {
-          const parse = JSON.parse(rows.getString(4)) as StoredImportParseOptions;
-          const rawMapping = JSON.parse(rows.getString(5)) as CsvColumnMapping;
-          const values = JSON.parse(rows.getString(6)) as StoredImportValueMapping;
-          const options: ImportProfileOptions = {
-            headerRow: Number.isInteger(parse.headerRow) ? parse.headerRow : 1,
-            delimiter: parse.delimiter || ',',
-            createMissingCategories: values.createMissingCategories === true,
-            createMissingAccounts: values.createMissingAccounts === true,
-            feeInBudget: values.feeInBudget === true
-          };
-          profiles.push({ id: rows.getString(0), name: rows.getString(1), sourceKind: rows.getString(2),
-            profileVersion: rows.getLong(3), mapping: this.normalizeImportMapping(rawMapping),
-            options: options, updatedAtMs: rows.getLong(7) });
-        }
-      } finally { rows.close(); }
-      return profiles;
-    });
-  }
-
-  async saveImportProfile(id: string, name: string, sourceKind: string, mapping: CsvColumnMapping,
-    options: ImportProfileOptions): Promise<string> {
-    const profileName = name.trim();
-    if (profileName.length === 0) { throw new Error('IMPORT_PROFILE_NAME_REQUIRED'); }
-    return this.session.write(async (db: relationalStore.RdbStore): Promise<string> => {
-      const bookId = await this.activeBookFromMeta(db);
-      const now = Date.now();
-      const creating = id.trim().length === 0;
-      const profileId = creating ? util.generateRandomUUID() : id;
-      const parse: StoredImportParseOptions = { headerRow: Math.max(1, options.headerRow),
-        delimiter: options.delimiter || ',' };
-      const values: StoredImportValueMapping = {
-        createMissingCategories: options.createMissingCategories,
-        createMissingAccounts: options.createMissingAccounts,
-        feeInBudget: options.feeInBudget
-      };
-      const payload: relationalStore.ValuesBucket = { name: profileName, source_kind: sourceKind,
-        profile_version: 1, parse_options_json: JSON.stringify(parse),
-        column_mapping_json: JSON.stringify(this.normalizeImportMapping(mapping)),
-        value_mapping_json: JSON.stringify(values), updated_at_ms: now };
-      if (creating) {
-        payload['id'] = profileId;
-        payload['book_id'] = bookId;
-        payload['created_at_ms'] = now;
-        await db.insert('import_profiles', payload);
-      } else {
-        const changed = await db.update(payload,
-          new relationalStore.RdbPredicates('import_profiles').equalTo('id', profileId).equalTo('book_id', bookId));
-        if (changed !== 1) { throw new Error('IMPORT_PROFILE_CHANGED'); }
-      }
-      return profileId;
-    });
-  }
-
-  async deleteImportProfile(id: string): Promise<void> {
-    if (id.trim().length === 0) { return; }
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      const removed = await db.delete(new relationalStore.RdbPredicates('import_profiles').equalTo('id', id).equalTo('book_id', bookId));
-      if (removed !== 1) { throw new Error('IMPORT_PROFILE_CHANGED'); }
-    });
-  }
-
-  async recentImportBatches(limit: number = 20): Promise<ImportBatchSummary[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<ImportBatchSummary[]> => {
-      this.activeBookId = await this.activeBookFromMeta(db);
-      const batchLimit = Math.max(1, Math.min(100, Math.floor(limit)));
-      const batches: ImportBatchSummary[] = [];
-      const rows = await db.querySql('SELECT b.id,b.file_name,COALESCE(b.sheet_name,\'\'),b.status,b.balance_mode,' +
-        'b.total_count,b.selected_count,b.skipped_count,COALESCE(b.committed_at_ms,0),' +
-        "(SELECT COUNT(*) FROM import_rows r WHERE r.batch_id=b.id AND r.validation_status IN ('invalid','duplicate')) " +
-        'FROM import_batches b WHERE b.book_id=? ORDER BY b.created_at_ms DESC,b.id DESC LIMIT ' + batchLimit,
-        [this.activeBookId]);
-      try {
-        while (rows.goToNextRow()) {
-          batches.push({ id: rows.getString(0), fileName: rows.getString(1), sheetName: rows.getString(2),
-            status: rows.getString(3), balanceMode: rows.getString(4), totalCount: rows.getLong(5),
-            selectedCount: rows.getLong(6), skippedCount: rows.getLong(7), committedAtMs: rows.getLong(8),
-            issueCount: rows.getLong(9) });
-        }
-      } finally { rows.close(); }
-      return batches;
-    });
-  }
-
-  async importBatchRows(batchId: string): Promise<ImportBatchRowDetail[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<ImportBatchRowDetail[]> => {
-      this.activeBookId = await this.activeBookFromMeta(db);
-      const details: ImportBatchRowDetail[] = [];
-      const rows = await db.querySql('SELECT r.row_number,r.validation_status,r.selected,r.issue_codes_json,' +
-        'r.raw_json,COALESCE(r.normalized_json,\'{}\') FROM import_rows r JOIN import_batches b ON b.id=r.batch_id ' +
-        'WHERE b.id=? AND b.book_id=? ORDER BY r.row_number', [batchId, this.activeBookId]);
-      try {
-        while (rows.goToNextRow()) {
-          let rawPreview = '';
-          let normalizedType = '';
-          let normalizedDate = '';
-          let normalizedAmount = '';
-          try {
-            const raw = JSON.parse(rows.getString(4)) as string[];
-            rawPreview = raw.filter((value: string) => value.trim().length > 0).slice(0, 8).join(' | ');
-          } catch (_) { rawPreview = ''; }
-          try {
-            const normalized = JSON.parse(rows.getString(5)) as CsvPreviewRow;
-            normalizedType = normalized.type || '';
-            normalizedDate = normalized.date || '';
-            normalizedAmount = normalized.amount || '';
-          } catch (_) { /* Keep partial history readable for older batches. */ }
-          let issues: string[] = [];
-          try { issues = JSON.parse(rows.getString(3)) as string[]; } catch (_) { issues = []; }
-          details.push({ rowNumber: rows.getLong(0), validationStatus: rows.getString(1),
-            selected: rows.getLong(2) === 1, issues: issues, rawPreview: rawPreview,
-            normalizedType: normalizedType, normalizedDate: normalizedDate, normalizedAmount: normalizedAmount });
-        }
-      } finally { rows.close(); }
-      return details;
-    });
-  }
-
-  private normalizeImportMapping(mapping: CsvColumnMapping): CsvColumnMapping {
-    const index = (value: number): number => Number.isInteger(value) && value >= 0 ? value : -1;
-    return {
-      date: index(mapping.date), time: index(mapping.time), type: index(mapping.type),
-      amount: index(mapping.amount), transferAmount: index(mapping.transferAmount),
-      category: index(mapping.category), account: index(mapping.account),
-      toAccount: index(mapping.toAccount), purpose: index(mapping.purpose), fee: index(mapping.fee),
-      coupon: index(mapping.coupon), feeBudget: index(mapping.feeBudget), note: index(mapping.note),
-      sourceId: index(mapping.sourceId), merchant: index(mapping.merchant),
-      address: index(mapping.address), latitude: index(mapping.latitude ?? -1),
-      longitude: index(mapping.longitude ?? -1), includeInBudget: index(mapping.includeInBudget ?? -1),
-      spendingNature: index(mapping.spendingNature ?? -1), originalEntryId: index(mapping.originalEntryId ?? -1),
-      reimbursementPending: index(mapping.reimbursementPending ?? -1), fx: index(mapping.fx ?? -1), currency: index(mapping.currency ?? -1), status: index(mapping.status)
-    };
-  }
-
-  private async ensureCsvCategory(db: relationalStore.RdbStore, bookId: string, kind: string,
-    path: string): Promise<string> {
-    try {
-      const parts = path.split(/\s*[\/>]\s*/).map((part: string) => part.trim())
-        .filter((part: string) => part.length > 0);
-      const names = parts.length > 0 ? parts : ['未分类'];
-      let parentId: string | null = null;
-      for (const name of names) {
-        let id = '';
-        let revision = 0;
-        let archived = false;
-        const existing = await db.querySql('SELECT id,revision,archived_at_ms FROM categories ' +
-          'WHERE book_id=? AND kind=? AND COALESCE(parent_id,\'\')=? AND name_key=? AND deleted_at_ms IS NULL LIMIT 1',
-          [bookId, kind, parentId || '', name]);
-        try {
-          if (existing.goToFirstRow()) {
-            id = existing.getString(0); revision = existing.getLong(1); archived = !existing.isColumnNull(2);
-          }
-        } finally { existing.close(); }
-        if (id.length > 0) {
-          if (archived) {
-            await db.update({ archived_at_ms: null, revision: revision + 1, updated_at_ms: Date.now() },
-              new relationalStore.RdbPredicates('categories').equalTo('id', id).equalTo('revision', revision));
-          }
-          parentId = id;
-          continue;
-        }
-        const order = await db.querySql('SELECT COALESCE(MAX(sort_order),-1)+1 FROM categories ' +
-          'WHERE book_id=? AND kind=? AND COALESCE(parent_id,\'\')=? AND deleted_at_ms IS NULL',
-          [bookId, kind, parentId || '']);
-        let sortOrder = 0;
-        try { if (order.goToFirstRow()) { sortOrder = order.getLong(0); } } finally { order.close(); }
-        const now = Date.now();
-        id = util.generateRandomUUID();
-        await db.insert('categories', { id: id, book_id: bookId, kind: kind, parent_id: parentId,
-          name: name, name_key: name, icon_key: kind === 'income' ? 'icon00373' : 'other', sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
-        parentId = id;
-      }
-      return parentId || '';
-    } catch (error) {
-      Diag.error('LedgerWorkspace.ensureCsvCategory', error);
-      throw error as Error;
-    }
-  }
-
-  private async ensureCsvAccount(db: relationalStore.RdbStore, name: string, currency: string,
-    insertedAccountTypes: Map<string, string>): Promise<string> {
-    try {
-      const accountName = name.trim();
-      if (accountName.length === 0) { return ''; }
-      let id = '';
-      let revision = 0;
-      let archived = false;
-      const existing = await db.querySql("SELECT id,revision,archived_at_ms FROM accounts WHERE name=? AND currency_id=? " +
-        'AND deleted_at_ms IS NULL LIMIT 1', [accountName, currency]);
-      try {
-        if (existing.goToFirstRow()) {
-          id = existing.getString(0); revision = existing.getLong(1); archived = !existing.isColumnNull(2);
-        }
-      } finally { existing.close(); }
-      if (id.length > 0) {
-        if (archived) {
-          await db.update({ archived_at_ms: null, revision: revision + 1, updated_at_ms: Date.now() },
-            new relationalStore.RdbPredicates('accounts').equalTo('id', id).equalTo('revision', revision));
-        }
-        return id;
-      }
-      const matched = matchImportedAccount(accountName);
-      const order = await db.querySql('SELECT COALESCE(MAX(sort_order),-1)+1 FROM accounts WHERE deleted_at_ms IS NULL');
-      let sortOrder = 0;
-      try { if (order.goToFirstRow()) { sortOrder = order.getLong(0); } } finally { order.close(); }
-      const now = Date.now();
-      id = util.generateRandomUUID();
-      await db.insert('accounts', { id: id, name: accountName, kind: matched.kind,
-        currency_id: currency, brand: matched.style.brand, icon_key: matched.style.key, icon_variant: matched.style.variant || 'monochrome',
-        account_type: matched.accountType, issuer_key: matched.issuerKey, card_tail: matched.cardTail, note: '',
-        brand_color: matched.style.color, include_in_net_assets: 1, sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
-      insertedAccountTypes.set(id, currency + ':' + matched.kind);
-      return id;
-    } catch (error) {
-      Diag.error('LedgerWorkspace.ensureCsvAccount', error);
-      throw error as Error;
-    }
-  }
-
-  private async validateCsvAccount(db: relationalStore.RdbStore, id: string, requireLiability: boolean,
-    required: boolean, currency: string, insertedAccountTypes: Map<string, string>): Promise<void> {
-    try {
-      if (id.length === 0) {
-        if (required) { throw new Error('CSV_ACCOUNT_INVALID'); }
-        return;
-      }
-      // Only successful inserts in this transaction enter the cache. Separate readers may
-      // not see those rows until commit, so validate against their exact inserted metadata.
-      const inserted = insertedAccountTypes.get(id);
-      if (inserted !== undefined) {
-        if (inserted !== currency + ':asset' && inserted !== currency + ':liability') {
-          throw new Error('CSV_ACCOUNT_INVALID');
-        }
-        if (requireLiability && inserted !== currency + ':liability') {
-          throw new Error('CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID');
-        }
-        return;
-      }
-      const account = await db.querySql('SELECT kind FROM accounts WHERE id=? AND currency_id=? AND deleted_at_ms IS NULL', [id, currency]);
-      try {
-        if (!account.goToFirstRow() || (requireLiability && account.getString(0) !== 'liability')) {
-          throw new Error(requireLiability ? 'CSV_TRANSFER_REPAYMENT_ACCOUNT_INVALID' : 'CSV_ACCOUNT_INVALID');
-        }
-      } finally { account.close(); }
-    } catch (error) {
-      Diag.error('LedgerWorkspace.validateCsvAccount', error);
-      throw error as Error;
-    }
-  }
-
-  private async ensureCsvMerchant(db: relationalStore.RdbStore, bookId: string, name: string, address: string): Promise<string> {
-    try {
-      const merchantName = name.trim();
-      const normalized = merchantName.toLowerCase().replace(/\s+/g, '');
-      if (normalized.length === 0) { return ''; }
-      let id = '';
-      let revision = 0;
-      let existingAddress = '';
-      const existing = await db.querySql("SELECT id,revision,COALESCE(default_address,'') FROM merchants " +
-        'WHERE book_id=? AND normalized_name=? AND deleted_at_ms IS NULL ORDER BY created_at_ms,id LIMIT 1', [bookId, normalized]);
-      try {
-        if (existing.goToFirstRow()) {
-          id = existing.getString(0); revision = existing.getLong(1); existingAddress = existing.getString(2);
-        }
-      } finally { existing.close(); }
-      const now = Date.now();
-      if (id.length > 0) {
-        if (existingAddress.length === 0 && address.trim().length > 0) {
-          await db.update({ default_address: address.trim(), updated_at_ms: now, revision: revision + 1 },
-            new relationalStore.RdbPredicates('merchants').equalTo('id', id).equalTo('book_id', bookId).equalTo('revision', revision));
-        }
-        return id;
-      }
-      id = util.generateRandomUUID();
-      await db.insert('merchants', { id: id, book_id: bookId, name: merchantName, normalized_name: normalized,
-        default_address: address.trim().length > 0 ? address.trim() : null,
-        created_at_ms: now, updated_at_ms: now });
-      return id;
-    } catch (error) {
-      Diag.error('LedgerWorkspace.ensureCsvMerchant', error);
-      throw error as Error;
     }
   }
 
@@ -1786,508 +1203,139 @@ export class LedgerWorkspace {
     });
   }
 
-  /** 只同步发起时的活跃账本。返回变化数供前台刷新。 */
   async syncRecurringOccurrences(): Promise<number> {
-    const bookId = this.activeBookId;
-    let changed = 0;
-    try {
-      const now = Date.now();
-      changed = await this.session.write(async (db: relationalStore.RdbStore): Promise<number> => {
-        if (await this.activeBookFromMeta(db) !== bookId) { return 0; }
-        const created = await RdbRecurringRules.materializeDueOccurrences(db, bookId, now);
-        if (created > 0) { await RdbRecurringRules.seal(db); }
-        return created;
-      });
-      changed += await this.autoPostDueOccurrences(bookId, now);
-    } catch (error) {
-      Diag.error('LedgerWorkspace.syncRecurringOccurrences', error as Error);
-    }
-    return changed;
+    return this.recurring.syncRecurringOccurrences();
   }
 
-  /** 自动补记逐条独立提交，单批至多 30 条。 */
-  private async autoPostDueOccurrences(bookId: string, now: number): Promise<number> {
-    const due = await this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView[]> => {
-      if (await this.activeBookFromMeta(db) !== bookId) { return []; }
-      return RdbRecurringRules.listAutoPostDue(db, bookId, now, 30);
-    });
-    let changed = 0;
-    for (const occurrence of due) {
-      if (this.activeBookId !== bookId) { break; }
-      try {
-        await this.confirmRecurringOccurrence(occurrence.occurrenceId, await this.quoteForOccurrence(occurrence),
-          occurrence.occurrenceRevision, true);
-        changed++;
-      } catch (error) {
-        const failure = error as Error;
-        if (LedgerWorkspace.autoPostBlocked(failure)) { continue; }
-        Diag.error('LedgerWorkspace.autoPostDueOccurrences', failure);
-        try {
-          changed += await this.session.write(async (db: relationalStore.RdbStore): Promise<number> => {
-            if (await this.activeBookFromMeta(db) !== bookId) { return 0; }
-            const latest = await RdbRecurringRules.occurrenceById(db, occurrence.occurrenceId);
-            if (latest === null || latest.occurrenceRevision !== occurrence.occurrenceRevision) { return 0; }
-            const code = failure.message.length > 0 ? failure.message.slice(0, 40) : 'RECURRING_POST_FAILED';
-            return RdbRecurringRules.markOccurrenceFailed(db, occurrence.occurrenceId, code, Date.now());
-          });
-        } catch (markError) {
-          Diag.error('LedgerWorkspace.autoPostDueOccurrences.mark', markError as Error);
-        }
-      }
-    }
-    return changed;
+  async createRecurringRule(input: RecurringRuleInput, sourceTransactionId: string, firstOccurrencePosted: boolean): Promise<string> {
+    return this.recurring.createRecurringRule(input, sourceTransactionId, firstOccurrencePosted);
   }
 
-  /** 缺价、账户/分类不可用等可修复原因：保留待处理展示原因，不标记失败。 */
-  private static autoPostBlocked(error: Error): boolean {
-    return error.message === 'RECURRING_OCCURRENCE_CHANGED' || error.message === 'LEDGER_BOOK_CHANGED' ||
-      error.message === 'OCCURRENCE_ALREADY_PROCESSED' || error.message === 'RECURRING_RATE_REQUIRED' || error.message === 'RECURRING_ACCOUNT_CURRENCY' ||
-      error.message === 'RECURRING_COUNTER_CURRENCY' || error.message === 'RECURRING_CATEGORY_REQUIRED' ||
-      error.message === 'ACCOUNT_UNAVAILABLE' || error.message === 'TAG_UNAVAILABLE';
-  }
-
-  /** 跨币种模板的入账报价（事务外获取）；失败返回 undefined，确认时提示缺价并保留待处理。 */
-  private async quoteForOccurrence(occurrence: RecurringOccurrenceView): Promise<FxConversion | undefined> {
-    if (occurrence.currencyId === occurrence.bookCurrencyId) { return undefined; }
-    try {
-      const quote = await OfficialExchangeRates.quote(occurrence.currencyId, occurrence.bookCurrencyId,
-        (occurrence.actualLocalDate || occurrence.scheduledLocalDate));
-      return { rate: quote.rate, source: quote.source, date: quote.date };
-    } catch (error) {
-      Diag.error('LedgerWorkspace.quoteForOccurrence', error as Error);
-      return undefined;
-    }
-  }
-
-  private async requireRuleBook(db: relationalStore.RdbStore, ruleId: string, bookId: string): Promise<void> {
-    try {
-      const rows = await db.querySql('SELECT book_id,deleted_at_ms FROM recurring_rules WHERE id=?', [ruleId]);
-      try {
-        if (!rows.goToFirstRow()) { throw new Error('RECURRING_RULE_NOT_FOUND'); }
-        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-        if (!rows.isColumnNull(1)) { throw new Error('RECURRING_RULE_DELETED'); }
-      } finally { rows.close(); }
-    } catch (error) {
-      Diag.error('LedgerWorkspace.requireRuleBook', error);
-      throw error as Error;
-    }
-  }
-
-  private async requireOccurrenceBook(db: relationalStore.RdbStore, occurrenceId: string, bookId: string): Promise<void> {
-    try {
-      const rows = await db.querySql('SELECT r.book_id,r.deleted_at_ms FROM recurring_rules r ' +
-        'JOIN recurring_occurrences o ON o.rule_id=r.id WHERE o.id=?', [occurrenceId]);
-      try {
-        if (!rows.goToFirstRow()) { throw new Error('OCCURRENCE_NOT_FOUND'); }
-        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-        if (!rows.isColumnNull(1)) { throw new Error('RECURRING_RULE_DELETED'); }
-      } finally { rows.close(); }
-    } catch (error) {
-      Diag.error('LedgerWorkspace.requireOccurrenceBook', error);
-      throw error as Error;
-    }
-  }
-
-  /** 新建周期规则。firstOccurrencePosted 且提供来源交易时，锚点期次直接绑定原交易（「本次即首期」）。 */
-  async createRecurringRule(input: RecurringRuleInput, sourceTransactionId: string,
-    firstOccurrencePosted: boolean): Promise<string> {
-    return await this.session.write(async (db: relationalStore.RdbStore): Promise<string> => {
-      const bookId = await this.activeBookFromMeta(db);
-      const now = Date.now();
-      const ruleId = await RdbRecurringRules.insertRule(db, bookId, input, sourceTransactionId, now);
-      if (firstOccurrencePosted && sourceTransactionId.length > 0) {
-        await db.insert('recurring_occurrences', { id: util.generateRandomUUID(), rule_id: ruleId, book_id: bookId,
-          scheduled_local_date: input.anchorLocalDate, status: 'posted', transaction_id: sourceTransactionId,
-          processed_at_ms: now, created_at_ms: now, updated_at_ms: now });
-      }
-      await RdbRecurringRules.materializeDueOccurrences(db, bookId, now);
-      await RdbRecurringRules.seal(db);
-      return ruleId;
-    });
-  }
-
-  /** 编辑规则模板/计划：删除未处理期次后按新计划重建，已处理期次保留。 */
   async updateRecurringRule(ruleId: string, input: RecurringRuleInput): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireRuleBook(db, ruleId, bookId);
-      await RdbRecurringRules.updateRule(db, ruleId, input, Date.now());
-      await RdbRecurringRules.deletePendingOccurrences(db, ruleId);
-      await RdbRecurringRules.materializeDueOccurrences(db, bookId, Date.now());
-      await RdbRecurringRules.seal(db);
-    });
+    return this.recurring.updateRecurringRule(ruleId, input);
   }
 
-  /** 金额独立生效，不重建期次，不覆盖单期输入。 */
   async saveRecurringAmountSegment(ruleId: string, segment: RecurringAmountSegment, expectedRevision: number): Promise<void> {
-    if (!/^[1-9]\d*$/.test(segment.amountMinor) || !Number.isSafeInteger(Number(segment.amountMinor))) {
-      throw new Error('RECURRING_AMOUNT_INVALID');
-    }
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireRuleBook(db, ruleId, bookId);
-      const rules = await RdbRecurringRules.listOverview(db, bookId);
-      const rule = rules.find((item: RecurringRuleView): boolean => item.id === ruleId);
-      if (rule === undefined || rule.revision !== expectedRevision || rule.status === 'ended') {
-        throw new Error('RECURRING_RULE_CHANGED');
-      }
-      const date = segment.effectiveLocalDate;
-      if (!isValidLocalDate(date) || recurringDatesFrom(rule, date, 1)[0] !== date) {
-        throw new Error('RECURRING_AMOUNT_DATE_INVALID');
-      }
-      await RdbRecurringRules.saveAmountSegment(db, bookId, ruleId, segment, expectedRevision, Date.now());
-    });
+    return this.recurring.saveRecurringAmountSegment(ruleId, segment, expectedRevision);
   }
 
-  /** 规则生命周期：暂停/恢复/结束。恢复时补齐停用期间积压的到期期次。 */
   async setRecurringRuleStatus(ruleId: string, status: RecurringRuleStatus): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireRuleBook(db, ruleId, bookId);
-      await RdbRecurringRules.setRuleStatus(db, ruleId, status, Date.now());
-      if (status === 'active') {
-        await RdbRecurringRules.materializeDueOccurrences(db, bookId, Date.now());
-      }
-      await RdbRecurringRules.seal(db);
-    });
+    return this.recurring.setRecurringRuleStatus(ruleId, status);
   }
 
-  /** 软删除规则：先清除该规则全部期次（释放账目占用以支持删后重建），未处理期次不再执行。 */
   async deleteRecurringRule(ruleId: string): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireRuleBook(db, ruleId, bookId);
-      await RdbRecurringRules.clearOccurrencesForRule(db, bookId, ruleId);
-      const changed = await RdbRecurringRules.softDeleteRule(db, ruleId, Date.now());
-      if (changed !== 1) { throw new Error('RECURRING_RULE_NOT_FOUND'); }
-    });
+    return this.recurring.deleteRecurringRule(ruleId);
   }
 
-  /** 确认一期入账（待处理/失败 → 已入账）；跨币种须提供有效报价。返回新交易 ID。 */
-  async confirmRecurringOccurrence(occurrenceId: string, bookFx: FxConversion | undefined,
-    expectedRevision: number, automatic: boolean = false): Promise<string> {
-    return await this.session.write(async (db: relationalStore.RdbStore): Promise<string> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireOccurrenceBook(db, occurrenceId, bookId);
-      const occurrence = await RdbRecurringRules.occurrenceById(db, occurrenceId);
-      if (occurrence === null || (occurrence.status !== 'pending' && occurrence.status !== 'failed')) {
-        throw new Error('OCCURRENCE_ALREADY_PROCESSED');
-      }
-      if (occurrence.occurrenceRevision !== expectedRevision) { throw new Error('RECURRING_OCCURRENCE_CHANGED'); }
-      const now = Date.now();
-      if (automatic && (occurrence.ruleDeleted || occurrence.ruleStatus !== 'active' || !occurrence.autoPost ||
-        !recurringOccurrenceDue(occurrence, now))) {
-        throw new Error('RECURRING_OCCURRENCE_CHANGED');
-      }
-      return await this.recurringPoster.post(db, bookId, occurrence, bookFx, now);
-    });
+  async confirmRecurringOccurrence(occurrenceId: string,
+    bookFx: FxConversion | undefined,
+    expectedRevision: number,
+    automatic: boolean = false): Promise<string> {
+    return this.recurring.confirmRecurringOccurrence(occurrenceId, bookFx, expectedRevision, automatic);
   }
 
-  /** UI 手动确认一期：跨币种时自动获取报价；缺价等可修复错误原样抛出，由界面映射提示。 */
   async confirmOccurrenceForUser(occurrenceId: string): Promise<string> {
-    const occurrence = await this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView | null> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireOccurrenceBook(db, occurrenceId, bookId);
-      return RdbRecurringRules.occurrenceById(db, occurrenceId);
-    });
-    if (occurrence === null || (occurrence.status !== 'pending' && occurrence.status !== 'failed')) {
-      throw new Error('OCCURRENCE_ALREADY_PROCESSED');
-    }
-    const fx = await this.quoteForOccurrence(occurrence);
-    if (fx === undefined && occurrence.currencyId !== occurrence.bookCurrencyId) {
-      throw new Error('RECURRING_RATE_REQUIRED');
-    }
-    return await this.confirmRecurringOccurrence(occurrenceId, fx, occurrence.occurrenceRevision);
+    return this.recurring.confirmOccurrenceForUser(occurrenceId);
   }
 
-  /** 跳过一期（待处理或失败 → 已跳过）。 */
   async skipRecurringOccurrence(occurrenceId: string): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireOccurrenceBook(db, occurrenceId, bookId);
-      const changed = await RdbRecurringRules.skipOccurrence(db, occurrenceId, Date.now());
-      if (changed !== 1) { throw new Error('OCCURRENCE_ALREADY_PROCESSED'); }
-    });
+    return this.recurring.skipRecurringOccurrence(occurrenceId);
   }
 
-  /** 恢复已跳过的期次为待处理。 */
   async unskipRecurringOccurrence(occurrenceId: string): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireOccurrenceBook(db, occurrenceId, bookId);
-      const changed = await RdbRecurringRules.unskipOccurrence(db, occurrenceId, Date.now());
-      if (changed !== 1) { throw new Error('OCCURRENCE_NOT_SKIPPED'); }
-    });
+    return this.recurring.unskipRecurringOccurrence(occurrenceId);
   }
 
-  /** 单期调整（金额/实际入账日/账户）；空串清除该调整。仅未入账期次可改。 */
-  async adjustRecurringOccurrence(occurrenceId: string, amountMinor: string,
-    actualLocalDate: string, accountId: string, expectedRevision: number): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireOccurrenceBook(db, occurrenceId, bookId);
-      const occurrence = await RdbRecurringRules.occurrenceById(db, occurrenceId);
-      if (occurrence === null || occurrence.occurrenceRevision !== expectedRevision) {
-        throw new Error('RECURRING_OCCURRENCE_CHANGED');
-      }
-      if (amountMinor.length > 0 &&
-        Money.fromMinorText(amountMinor, currencyUnit(occurrence.currencyId)).toSafeMinorNumber() <= 0) {
-        throw new Error('RECURRING_AMOUNT_INVALID');
-      }
-      if (actualLocalDate.length > 0 && !isValidLocalDate(actualLocalDate)) { throw new Error('INVALID_RECURRING_RULE'); }
-      if (accountId.length > 0) {
-        if (accountId === occurrence.counterAccountId) { throw new Error('RECURRING_RULE_TRANSFER_ACCOUNTS_REQUIRED'); }
-        const accounts = await db.querySql('SELECT currency_id FROM accounts WHERE id=? AND deleted_at_ms IS NULL AND archived_at_ms IS NULL',
-          [accountId]);
-        try {
-          if (!accounts.goToFirstRow()) { throw new Error('ACCOUNT_UNAVAILABLE'); }
-          if (accounts.getString(0) !== occurrence.currencyId) { throw new Error('RECURRING_ACCOUNT_CURRENCY'); }
-        } finally { accounts.close(); }
-      }
-      const changed = await RdbRecurringRules.setOccurrenceAdjustments(db, occurrenceId,
-        amountMinor, actualLocalDate, accountId, expectedRevision, Date.now());
-      if (changed !== 1) { throw new Error('OCCURRENCE_ALREADY_PROCESSED'); }
-    });
+  async adjustRecurringOccurrence(occurrenceId: string,
+    amountMinor: string,
+    actualLocalDate: string,
+    accountId: string,
+    expectedRevision: number): Promise<void> {
+    return this.recurring.adjustRecurringOccurrence(occurrenceId, amountMinor, actualLocalDate, accountId, expectedRevision);
   }
 
-  /** 「我的 → 周期记账」管理页数据（不含已删除规则）。 */
   async recurringOverview(): Promise<RecurringRuleView[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringRuleView[]> => {
-      const bookId = await this.activeBookFromMeta(db);
-      const rules = await RdbRecurringRules.listOverview(db, bookId);
-      return rules.filter((rule: RecurringRuleView): boolean => !rule.deleted);
-    });
+    return this.recurring.recurringOverview();
   }
 
-  /** 待处理与失败期次（「待确认」列表）。 */
   async openRecurringOccurrences(): Promise<RecurringOccurrenceView[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView[]> => {
-      const bookId = await this.activeBookFromMeta(db);
-      return RdbRecurringRules.listOpenOccurrences(db, bookId);
-    });
+    return this.recurring.openRecurringOccurrences();
   }
 
-  /** 单条规则的期次历史（最新在后）。 */
   async recurringRuleOccurrences(ruleId: string): Promise<RecurringOccurrenceView[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView[]> =>
-      RdbRecurringRules.listRuleOccurrences(db, ruleId));
+    return this.recurring.recurringRuleOccurrences(ruleId);
   }
 
-  /** 规则标签 ID 列表（编辑规则时原样回传，避免更新丢标签）。 */
   async recurringRuleTags(ruleId: string): Promise<string[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<string[]> =>
-      RdbRecurringRules.listRuleTags(db, ruleId));
+    return this.recurring.recurringRuleTags(ruleId);
   }
 
-  /** 详情页：按交易查生成它的期次与规则。 */
   async recurringSourceForTransaction(transactionId: string): Promise<RecurringOccurrenceView | null> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<RecurringOccurrenceView | null> =>
-      RdbRecurringRules.occurrenceByTransaction(db, transactionId));
+    return this.recurring.recurringSourceForTransaction(transactionId);
   }
 
-  private async requireInstallmentPlanBook(db: relationalStore.RdbStore, planId: string,
-    bookId: string): Promise<void> {
-    try {
-      const rows = await db.querySql('SELECT book_id FROM installment_plans WHERE id=?', [planId]);
-      try {
-        if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_PLAN_NOT_FOUND'); }
-        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-      } finally { rows.close(); }
-    } catch (error) {
-      Diag.error('LedgerWorkspace.requireInstallmentPlanBook', error);
-      throw error as Error;
-    }
-  }
-
-  private async requireInstallmentRepaymentBook(db: relationalStore.RdbStore, transactionId: string,
-    bookId: string): Promise<void> {
-    try {
-      const rows = await db.querySql(
-        "SELECT book_id FROM transactions WHERE id=? AND kind='transfer' AND posting_state='posted' AND deleted_at_ms IS NULL",
-        [transactionId]);
-      try {
-        if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_REPAYMENT_INVALID'); }
-        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-      } finally { rows.close(); }
-    } catch (error) {
-      Diag.error('LedgerWorkspace.requireInstallmentRepaymentBook', error);
-      throw error as Error;
-    }
-  }
-
-  /** 新建信用卡分期计划：只产生计划数据；来源消费须为已过账、计入余额的信用卡支出（触发器守卫）。 */
   async createInstallmentPlan(input: InstallmentPlanInput): Promise<string> {
-    return await this.session.write(async (db: relationalStore.RdbStore): Promise<string> => {
-      const bookId = await this.activeBookFromMeta(db);
-      const planId = await RdbInstallmentPlans.insertPlan(db, bookId, input, Date.now());
-      await RdbInstallmentPlans.seal(db);
-      return planId;
-    });
+    return this.installments.createInstallmentPlan(input);
   }
 
-  /** 银行调整：改本金/期数/首期日/手续费并记录原因；已分配期次保留，未分配期次按剩余本金重建。 */
   async adjustInstallmentPlan(planId: string, input: InstallmentPlanInput): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireInstallmentPlanBook(db, planId, bookId);
-      await RdbInstallmentPlans.updatePlan(db, planId, input, Date.now());
-      await RdbInstallmentPlans.seal(db);
-    });
+    return this.installments.adjustInstallmentPlan(planId, input);
   }
 
-  /** 把一笔实际还款分配到全部未还本金；计划由有效分配自动变为已还清。 */
-  async settleInstallmentPlan(planId: string, repaymentTransactionId: string, expectedMinor: string,
-    operationId: string): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireInstallmentPlanBook(db, planId, bookId);
-      await this.requireInstallmentRepaymentBook(db, repaymentTransactionId, bookId);
-      const plan = await RdbInstallmentPlans.planById(db, planId);
-      if (plan === null || plan.deleted || plan.planState !== 'active' || plan.remainingMinor !== expectedMinor) {
-        throw new Error('INSTALLMENT_PLAN_CHANGED');
-      }
-      const periods = await RdbInstallmentPlans.listPeriods(db, planId);
-      const entries: InstallmentAllocationEntry[] = [];
-      let total = BigInt(0);
-      for (const period of periods) {
-        const remaining = BigInt(period.remainingMinor);
-        if (remaining <= BigInt(0)) { continue; }
-        entries.push({ periodId: period.periodId, amountMinor: period.remainingMinor, note: '' });
-        total += remaining;
-      }
-      if (total <= BigInt(0) || total.toString() !== plan.remainingMinor) {
-        throw new Error('INSTALLMENT_PLAN_CHANGED');
-      }
-      await RdbInstallmentPlans.insertAllocations(db, bookId, repaymentTransactionId, entries, operationId, Date.now());
-      await RdbInstallmentPlans.seal(db);
-    });
+  async settleInstallmentPlan(planId: string, repaymentTransactionId: string, expectedMinor: string, operationId: string): Promise<void> {
+    return this.installments.settleInstallmentPlan(planId, repaymentTransactionId, expectedMinor, operationId);
   }
 
-  /** 删除无还款关联的计划（有关联还款时被守卫拒绝，保留历史）。 */
   async deleteInstallmentPlan(planId: string): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireInstallmentPlanBook(db, planId, bookId);
-      await RdbInstallmentPlans.softDeletePlan(db, planId, Date.now());
-    });
+    return this.installments.deleteInstallmentPlan(planId);
   }
 
-  /** 把一笔已过账信用卡还款的一部分分配到期次；operationId 稳定识别整批写入，重试幂等。 */
-  async allocateInstallmentRepayment(repaymentTransactionId: string, entries: InstallmentAllocationEntry[],
-    operationId: string): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireInstallmentRepaymentBook(db, repaymentTransactionId, bookId);
-      await RdbInstallmentPlans.insertAllocations(db, bookId, repaymentTransactionId, entries,
-        operationId, Date.now());
-      await RdbInstallmentPlans.seal(db);
-    });
+  async allocateInstallmentRepayment(repaymentTransactionId: string, entries: InstallmentAllocationEntry[], operationId: string): Promise<void> {
+    return this.installments.allocateInstallmentRepayment(repaymentTransactionId, entries, operationId);
   }
 
-  /** 撤销一条还款关联：解除计划分配，保留实际还款；计划待还金额即时恢复。 */
   async unbindInstallmentAllocation(allocationId: string): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      const rows = await db.querySql(
-        'SELECT book_id FROM installment_payment_allocations WHERE id=?', [allocationId]);
-      try {
-        if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_ALLOCATION_NOT_FOUND'); }
-        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-      } finally { rows.close(); }
-      const changed = await RdbInstallmentPlans.deleteAllocation(db, allocationId);
-      if (changed !== 1) { throw new Error('INSTALLMENT_ALLOCATION_NOT_FOUND'); }
-    });
+    return this.installments.unbindInstallmentAllocation(allocationId);
   }
 
-  /** 手填模式改写单期计划手续费（仅预览；空串清零）。 */
   async setInstallmentPeriodFee(periodId: string, feeMinor: string): Promise<void> {
-    await this.session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-      const bookId = await this.activeBookFromMeta(db);
-      const rows = await db.querySql('SELECT book_id FROM installment_periods WHERE id=?', [periodId]);
-      try {
-        if (!rows.goToFirstRow()) { throw new Error('INSTALLMENT_PERIOD_NOT_FOUND'); }
-        if (rows.getString(0) !== bookId) { throw new Error('LEDGER_BOOK_CHANGED'); }
-      } finally { rows.close(); }
-      await RdbInstallmentPlans.setPeriodPlannedFee(db, periodId, feeMinor, Date.now());
-    });
+    return this.installments.setInstallmentPeriodFee(periodId, feeMinor);
   }
 
-  /** 「我的 → 分期计划」列表（当前账本，不含已删除）。 */
   async installmentPlans(): Promise<InstallmentPlanView[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentPlanView[]> => {
-      const bookId = await this.activeBookFromMeta(db);
-      return RdbInstallmentPlans.listPlans(db, bookId);
-    });
+    return this.installments.installmentPlans();
   }
 
-  /** 分期详情：单个计划。 */
   async installmentPlanById(planId: string): Promise<InstallmentPlanView | null> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentPlanView | null> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireInstallmentPlanBook(db, planId, bookId);
-      return RdbInstallmentPlans.planById(db, planId);
-    });
+    return this.installments.installmentPlanById(planId);
   }
 
-  /** 分期详情：期次列表（每期已分配/待还，按期序）。 */
   async installmentPeriods(planId: string): Promise<InstallmentPeriodView[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentPeriodView[]> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireInstallmentPlanBook(db, planId, bookId);
-      return RdbInstallmentPlans.listPeriods(db, planId);
-    });
+    return this.installments.installmentPeriods(planId);
   }
 
-  /** 分期详情：还款分配历史。 */
   async installmentPlanAllocations(planId: string): Promise<InstallmentAllocationView[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentAllocationView[]> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireInstallmentPlanBook(db, planId, bookId);
-      return RdbInstallmentPlans.listPlanAllocations(db, planId);
-    });
+    return this.installments.installmentPlanAllocations(planId);
   }
 
-  /** 还款详情：一笔还款已分到计划的金额。 */
   async installmentAllocationsForRepayment(transactionId: string): Promise<InstallmentAllocationView[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentAllocationView[]> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireInstallmentRepaymentBook(db, transactionId, bookId);
-      return RdbInstallmentPlans.allocationsByRepayment(db, transactionId);
-    });
+    return this.installments.installmentAllocationsForRepayment(transactionId);
   }
 
-  /** 账目详情页：按来源消费查分期计划。 */
   async installmentPlansForTransaction(transactionId: string): Promise<InstallmentPlanView[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentPlanView[]> =>
-      RdbInstallmentPlans.plansBySourceTransaction(db, transactionId));
+    return this.installments.installmentPlansForTransaction(transactionId);
   }
 
-  /** 「资产 → 信用卡账户」入口：该账户各账本的分期计划（跨账本，附账本标识）。 */
   async installmentPlansForAccount(accountId: string): Promise<InstallmentAccountPlanView[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentAccountPlanView[]> =>
-      RdbInstallmentPlans.plansByAccount(db, accountId));
+    return this.installments.installmentPlansForAccount(accountId);
   }
 
-  /** 提前结清预览：待还本金、未还清期次数、未发生计划费用与最近还款日。 */
   async installmentSettlementPreview(planId: string): Promise<InstallmentSettlementPreview> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentSettlementPreview> => {
-      const bookId = await this.activeBookFromMeta(db);
-      await this.requireInstallmentPlanBook(db, planId, bookId);
-      const plan = await RdbInstallmentPlans.planById(db, planId);
-      if (plan === null) { throw new Error('INSTALLMENT_PLAN_NOT_FOUND'); }
-      const stats = await RdbInstallmentPlans.openPeriodStats(db, planId);
-      return { remainingMinor: plan.remainingMinor, openPeriodCount: stats.openPeriodCount,
-        openPlannedFeeMinor: stats.openPlannedFeeMinor,
-        nextDueLocalDate: stats.nextDueLocalDate.length > 0 ? stats.nextDueLocalDate : plan.nextDueLocalDate };
-    });
+    return this.installments.installmentSettlementPreview(planId);
   }
 
-  /** 分期详情「关联还款」候选：当前账本内已过账、转入该信用卡且尚有可分配金额的还款。 */
   async installmentRepaymentCandidates(accountId: string): Promise<InstallmentRepaymentCandidate[]> {
-    return this.session.read(async (db: relationalStore.RdbStore): Promise<InstallmentRepaymentCandidate[]> => {
-      const bookId = await this.activeBookFromMeta(db);
-      return RdbInstallmentPlans.listRepaymentCandidates(db, bookId, accountId);
-    });
+    return this.installments.installmentRepaymentCandidates(accountId);
   }
 
   async setReimbursementPending(id: string, revision: number, pending: boolean): Promise<void> {

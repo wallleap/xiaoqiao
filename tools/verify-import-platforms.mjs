@@ -606,7 +606,8 @@ assert.equal(roundTrip.valid, true);
 assert.equal(roundTrip.transferPurpose, 'lend');
 assert.equal(roundTrip.toAccountId, '');
 
-const workspace = read('ets/data/rdb/LedgerWorkspace.ets');
+// LedgerWorkspace forwards imports to LedgerImportStore, which reads the active book through its LedgerScope.
+const workspace = read('ets/data/rdb/LedgerImportStore.ets');
 const importBatchMethod = workspace.slice(workspace.indexOf('  async importCsvBatch('), workspace.indexOf('  async existingImportIds()'));
 const posted = [];
 const rates = [];
@@ -640,12 +641,11 @@ const db = {
   executeSql() {},
   update: () => 1,
 };
+let bookCurrency = currencies.currencyUnit('CNY');
+const scopeFor = session => ({ session, bookId: () => 'target-book', bookCurrency: () => bookCurrency,
+  activeBookFromMeta: () => 'target-book', adoptActiveBook: async () => 'target-book', readBookSettings() {} });
 Object.assign(store, {
-  session: { write: callback => callback(db) },
-  activeBookId: 'target-book',
-  activeBookFromMeta: () => 'target-book',
-  bookCurrency: currencies.currencyUnit('CNY'),
-  readBookSettings() {},
+  scope: scopeFor({ write: callback => callback(db) }),
   validateCsvAccount() {},
   ensureCsvCategory: (_db, _book, _type, name) => 'created-' + name,
   ensureCsvAccount: (_db, name, currency) => 'created-' + currency + '-' + name,
@@ -666,12 +666,12 @@ assert.equal(transactions[2].book_minor, 6000);
 assert.deepEqual(rates, [['JPY', 'CNY', '2026-10-20']]);
 assert.deepEqual(fxSnapshots, [[transactions[2].id, 1200n, 6000n]]);
 posted.length = 0;
-store.bookCurrency = currencies.currencyUnit('JPY');
+bookCurrency = currencies.currencyUnit('JPY');
 assert.equal(await store.importCsvBatch('test.csv', 'test-sha', [yen], ','), 1);
 assert.equal(rates.length, 1);
 assert.equal(posted.find(([table]) => table === 'transactions')[1].book_minor, 1200);
 posted.length = 0;
-store.bookCurrency = currencies.currencyUnit('CNY');
+bookCurrency = currencies.currencyUnit('CNY');
 assert.equal(await store.importCsvBatch('test.csv', 'test-sha', [borrow, loanOut], ','), 2);
 const partialDetails = posted.filter(([table]) => table === 'fx_transfer_details').map(([, row]) => row);
 assert.equal(partialDetails[0].from_account_id, null);
@@ -916,15 +916,13 @@ posting.relationalStore.RdbPredicates = class {
 posting.matchImportedAccount = importedAccounts.matchImportedAccount;
 posting.Diag = { error() {} };
 const writerHelpers = workspace.slice(workspace.indexOf('  private async ensureCsvCategory('),
-  workspace.indexOf('  async usageSummary('));
+  workspace.lastIndexOf('\n}'));
 const profileMethods = workspace.slice(workspace.indexOf('  async importProfiles('), workspace.indexOf('  async recentImportBatches('));
 const normalizeMapping = workspace.slice(workspace.indexOf('  private normalizeImportMapping('),
   workspace.indexOf('  private async ensureCsvCategory('));
 vm.runInNewContext(transpile(`export class SqliteWorkspace { ${importBatchMethod} ${profileMethods} ${normalizeMapping} ${writerHelpers} }`), posting);
 const sqliteStore = Object.assign(new posting.exports.SqliteWorkspace(), {
-  activeBookId: store.activeBookId, activeBookFromMeta: store.activeBookFromMeta,
-  bookCurrency: store.bookCurrency, readBookSettings: store.readBookSettings,
-  session: { read: callback => callback(sqliteAdapter), async write(callback) {
+  scope: scopeFor({ read: callback => callback(sqliteAdapter), async write(callback) {
     sqlite.exec('BEGIN');
     try {
       const result = await callback(sqliteAdapter);
@@ -934,7 +932,7 @@ const sqliteStore = Object.assign(new posting.exports.SqliteWorkspace(), {
       sqlite.exec('ROLLBACK');
       throw error;
     }
-  } },
+  } }),
 });
 const fixtureCsv = process.env.XQ_MIAOMIAO_FIXTURE ?
   readFileSync(process.env.XQ_MIAOMIAO_FIXTURE, 'utf8') :
@@ -975,7 +973,9 @@ assert.equal(await sqliteStore.ensureCsvMerchant(sqliteAdapter, 'second-book', '
 assert.deepEqual(sqlite.prepare('SELECT default_address FROM merchants ORDER BY book_id').all().map(row => row.default_address),
   ['Second address', 'First address']);
 let profileBook = 'target-book';
-sqliteStore.activeBookFromMeta = async () => profileBook;
+sqliteStore.scope.activeBookFromMeta = async () => profileBook;
+sqliteStore.scope.adoptActiveBook = async () => profileBook;
+sqliteStore.scope.bookId = () => profileBook;
 const profileMapping = detectCsvMapping(fixtureTable.headers, 'miaomiao');
 const profileOptions = { headerRow: 1, delimiter: ',', createMissingCategories: true, createMissingAccounts: false, feeInBudget: false };
 const firstProfile = await sqliteStore.saveImportProfile('', 'Same name', 'miaomiao', profileMapping, profileOptions);

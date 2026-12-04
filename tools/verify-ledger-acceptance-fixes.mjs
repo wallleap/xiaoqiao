@@ -50,23 +50,26 @@ const recurrence = {
   occurrenceById: async () => occurrence,
   setOccurrenceAdjustments: async (_db, ...args) => { adjustment = args.slice(0, 5); return 1; },
 };
-const Workspace = loadMethods('data/rdb/LedgerWorkspace.ets', 'LedgerWorkspace',
-  ['settleInstallmentPlan', 'adjustRecurringOccurrence', 'confirmRecurringOccurrence'],
-  { RdbInstallmentPlans: installment, RdbRecurringRules: recurrence,
-    currencyUnit: code => code, isValidLocalDate: value => value === '2026-12-03',
-    Money: { fromMinorText: value => ({ toSafeMinorNumber: () => Number(value) }) } });
+const storeGlobals = { RdbInstallmentPlans: installment, RdbRecurringRules: recurrence,
+  currencyUnit: code => code, isValidLocalDate: value => value === '2026-12-03',
+  Money: { fromMinorText: value => ({ toSafeMinorNumber: () => Number(value) }) } };
+// LedgerWorkspace forwards these to its installment and recurring stores; exercise the store methods directly.
+const Workspace = loadMethods('data/rdb/LedgerInstallmentStore.ets', 'LedgerInstallmentStore', ['settleInstallmentPlan'], storeGlobals);
+const Recurring = loadMethods('data/rdb/LedgerRecurringStore.ets', 'LedgerRecurringStore',
+  ['adjustRecurringOccurrence', 'confirmRecurringOccurrence'], storeGlobals);
 const workspace = new Workspace();
-workspace.session = { write: work => work({ querySql: async (_sql, args) => ({
+workspace.adjustRecurringOccurrence = Recurring.prototype.adjustRecurringOccurrence;
+workspace.confirmRecurringOccurrence = Recurring.prototype.confirmRecurringOccurrence;
+workspace.scope = { session: { write: work => work({ querySql: async (_sql, args) => ({
   goToFirstRow: () => args[0] === 'cash' || args[0] === 'usd',
   getString: () => args[0] === 'usd' ? 'USD' : 'CNY', close() {},
-}) }) };
-workspace.activeBookFromMeta = async () => 'book-a';
+}) }) }, activeBookFromMeta: async () => 'book-a' };
 workspace.requireInstallmentPlanBook = async (_db, id, book) => { assert.equal(id + book, 'planbook-a'); };
 workspace.requireInstallmentRepaymentBook = async (_db, repayment, book) => {
   if (repayment !== 'repayment' || book !== 'book-a') throw Error('LEDGER_BOOK_CHANGED');
 };
 workspace.requireOccurrenceBook = async (_db, id, book) => { assert.equal(id + book, 'occbook-a'); };
-workspace.recurringPoster = { post: async () => { postCount++; return 'tx'; } };
+workspace.scope.recurringPoster = { post: async () => { postCount++; return 'tx'; } };
 
 await assert.rejects(workspace.settleInstallmentPlan('plan', 'repayment', '600000', 'old-preview'), /INSTALLMENT_PLAN_CHANGED/);
 await assert.rejects(workspace.settleInstallmentPlan('plan', 'other-book', '500000', 'wrong-book'), /LEDGER_BOOK_CHANGED/);
@@ -141,7 +144,7 @@ await settlementPage.confirmSettlementLink(settlementPage.workspace, settlementP
 assert.deepEqual(settlementRequests, [['plan', 'full', '500000', 'settle-operation']]);
 
 const quoteDates = [];
-const QuoteWorkspace = loadMethods('data/rdb/LedgerWorkspace.ets', 'LedgerWorkspace', ['quoteForOccurrence'], {
+const QuoteWorkspace = loadMethods('data/rdb/LedgerRecurringStore.ets', 'LedgerRecurringStore', ['quoteForOccurrence'], {
   OfficialExchangeRates: { quote: async (_from, _to, date) => { quoteDates.push(date); return { rate: '7', date }; } },
 });
 const quoteWorkspace = new QuoteWorkspace();
