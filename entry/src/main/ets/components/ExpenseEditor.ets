@@ -13,7 +13,7 @@ import { ExchangeRate } from '../core/money/ExchangeRate';
 import { FxConversion } from '../core/money/FxConversion';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { LedgerLocation, locationFromDegrees } from '../domain/model/LedgerLocation';
-import { HdsNavigation, HdsNavigationTitleMode, DividerShowType, hdsMaterial, ScrollEffectType, IconStyleMode, TextStyleMode, TitleBarContentOptions, HdsNavigationMenuItemOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, DividerShowType, hdsMaterial, ScrollEffectType, IconStyleMode, TitleBarContentOptions, HdsNavigationMenuItemOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { sceneMap } from '@kit.MapKit';
 import { common } from '@kit.AbilityKit';
@@ -30,14 +30,17 @@ import { ExpenseCommand, VOUCHER_TYPES, voucherTypeResource } from '../domain/mo
 import { AccountProfile } from '../domain/model/AccountProfile';
 import { accountIcon } from '../presentation/ledger/AccountIcons';
 import { EntryDetail } from '../domain/model/EntryDetail';
-import { ExpenseLineInput, ExpenseLineView, MAX_EXPENSE_LINES } from '../domain/model/ExpenseLine';
-import { ExpenseShareMemberInput, ExpenseShareMemberView, ExpenseShareSettlementView, MAX_SHARE_MEMBERS, expenseShareError } from '../domain/model/ExpenseShare';
+import { ExpenseLineInput, ExpenseLineView } from '../domain/model/ExpenseLine';
+import { ExpenseShareMemberInput, ExpenseShareMemberView, ExpenseShareSettlementView, expenseShareError } from '../domain/model/ExpenseShare';
 import { Money } from '../core/money/Money';
 import { ExpenseCategory, LedgerAccount, SpendingNatureChoice, TagChoice } from '../domain/model/LedgerSnapshot';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { AmountInputSymbol } from './AmountInputSymbol';
 import { AmountKeyboard } from './AmountKeyboard';
+import { ExpenseShareSheet } from './ExpenseShareSheet';
+import { ExpenseSplitSheet } from './ExpenseSplitSheet';
+import { AllocationDraft } from '../presentation/ledger/AllocationDraft';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 import { LedgerAttachment, LedgerAttachmentDraft, attachmentSizeLabel } from '../domain/model/LedgerAttachment';
@@ -188,7 +191,7 @@ export struct ExpenseEditor {
   private readonly tagPickerScroller: Scroller = new Scroller();
   private readonly optionSheetScroller: Scroller = new Scroller();
   private readonly accountOptionScroller: Scroller = new Scroller();
-  private readonly splitScroller: Scroller = new Scroller();
+
   private splitRowEditing: number = -1;
   @State private showSplit: boolean = false;
   @State private splitActive: boolean = false;
@@ -202,11 +205,10 @@ export struct ExpenseEditor {
   @State private shareNames: string[] = [];
   @State private shareAmountTexts: string[] = [];
   @State private shareError: string = '';
-  private readonly shareScroller: Scroller = new Scroller();
+
   private readonly amountController: TextInputController = new TextInputController();
   private readonly reimbursementController: TextInputController = new TextInputController();
-  private splitInputControllers: TextInputController[] = [];
-  private shareInputControllers: TextInputController[] = [];
+
   private previousAvoidMode: KeyboardAvoidMode = KeyboardAvoidMode.OFFSET;
   private active: boolean = false;
   private saveId: string = util.generateRandomUUID();
@@ -1276,18 +1278,7 @@ export struct ExpenseEditor {
   }
 
   private splitAllocatedMinor(): bigint {
-    let total = BigInt(0);
-    for (let i = 0; i < this.splitAmountTexts.length; i++) {
-      try {
-        total += ExpenseAmountInput.nonnegative(this.splitAmountTexts[i], this.amountCurrency()).minor;
-      } catch (_) { // invalid drafts count as unallocated
-      }
-    }
-    return total;
-  }
-
-  private splitRemainingMinor(): bigint {
-    return this.splitPaidMinor() - this.splitAllocatedMinor();
+    return AllocationDraft.allocatedMinor(this.splitAmountTexts, this.amountCurrency());
   }
 
   private splitSummaryText(): string {
@@ -1311,48 +1302,8 @@ export struct ExpenseEditor {
     this.showSplit = true;
   }
 
-  private addSplitLine(): void {
-    if (this.splitCategoryIds.length >= MAX_EXPENSE_LINES) { return; }
-    this.splitCategoryIds = this.splitCategoryIds.concat(['']);
-    this.splitAmountTexts = this.splitAmountTexts.concat(['0']);
-    this.splitNoteTexts = this.splitNoteTexts.concat(['']);
-  }
-
-  private removeSplitLine(index: number): void {
-    this.splitCategoryIds = this.splitCategoryIds.filter((_value: string, i: number) => i !== index);
-    this.splitAmountTexts = this.splitAmountTexts.filter((_value: string, i: number) => i !== index);
-    this.splitNoteTexts = this.splitNoteTexts.filter((_value: string, i: number) => i !== index);
-    if (this.splitRowEditing === index) { this.splitRowEditing = -1; }
-  }
-
   private splitHint(): string {
-    const invalid = I18nText.get($r('app.string.split_err_invalid'));
-    const count = this.splitCategoryIds.length;
-    if (count < 2) { return invalid; }
-    const seen = new Set<string>();
-    for (let i = 0; i < count; i++) {
-      if (this.splitCategoryIds[i].length === 0 || seen.has(this.splitCategoryIds[i])) { return invalid; }
-      seen.add(this.splitCategoryIds[i]);
-      try {
-        if (ExpenseAmountInput.nonnegative(this.splitAmountTexts[i], this.amountCurrency()).minor <= BigInt(0)) { return invalid; }
-      } catch (_) { return invalid; }
-    }
-    return '';
-  }
-
-  private splitLineValid(): boolean {
-    return this.splitHint().length === 0 && this.splitRemainingMinor() === BigInt(0);
-  }
-
-  private applySplit(): void {
-    if (!this.splitLineValid()) {
-      this.splitError = I18nText.get($r('app.string.split_err_invalid'));
-      return;
-    }
-    this.splitActive = true;
-    this.selectedId = this.splitCategoryIds[0];
-    this.clearFieldError(ExpenseErrorField.Category);
-    this.showSplit = false;
+    return AllocationDraft.splitHint(this.splitCategoryIds, this.splitAmountTexts, this.amountCurrency());
   }
 
   private buildSplitLines(paidMinor: bigint, bookPaidMinor: bigint): ExpenseLineInput[] | string {
@@ -1382,37 +1333,16 @@ export struct ExpenseEditor {
   }
 
   private shareSelfName(): string {
-    return I18nText.get($r('app.string.share_self_name'));
+    return AllocationDraft.selfName();
   }
 
   private shareAllocatedMinor(): bigint {
-    let total = BigInt(0);
-    for (let i = 0; i < this.shareAmountTexts.length; i++) {
-      try {
-        total += ExpenseAmountInput.nonnegative(this.shareAmountTexts[i], this.amountCurrency()).minor;
-      } catch (_) { // invalid drafts count as unallocated
-      }
-    }
-    return total;
-  }
-
-  private shareRemainingMinor(): bigint {
-    return this.splitPaidMinor() - this.shareAllocatedMinor();
+    return AllocationDraft.allocatedMinor(this.shareAmountTexts, this.amountCurrency());
   }
 
   private applyEvenShare(): void {
-    const count = this.shareNames.length;
-    if (count === 0) { return; }
-    const total = this.splitPaidMinor();
-    const base = total / BigInt(count);
-    let remainder = total - base * BigInt(count);
-    const texts: string[] = [];
-    for (let i = 0; i < count; i++) {
-      let amount = base;
-      if (remainder > BigInt(0)) { amount += BigInt(1); remainder -= BigInt(1); }
-      texts.push(Money.fromMinorText(amount.toString(), this.amountCurrency()).toDecimalString());
-    }
-    this.shareAmountTexts = texts;
+    if (this.shareNames.length === 0) { return; }
+    this.shareAmountTexts = AllocationDraft.evenTexts(this.shareNames.length, this.splitPaidMinor(), this.amountCurrency());
   }
 
   private openShare(): void {
@@ -1430,45 +1360,8 @@ export struct ExpenseEditor {
     this.showShare = true;
   }
 
-  private addShareMember(): void {
-    if (this.shareNames.length >= MAX_SHARE_MEMBERS) { return; }
-    this.shareNames = this.shareNames.concat(['']);
-    this.shareAmountTexts = this.shareAmountTexts.concat(['0']);
-    if (this.shareEvenMode) { this.applyEvenShare(); }
-  }
-
-  private removeShareMember(index: number): void {
-    if (index === 0) { return; }
-    this.shareNames = this.shareNames.filter((_value: string, i: number) => i !== index);
-    this.shareAmountTexts = this.shareAmountTexts.filter((_value: string, i: number) => i !== index);
-    if (this.shareEvenMode) { this.applyEvenShare(); }
-  }
-
   private shareHint(): string {
-    if (this.shareNames.length < 2) { return I18nText.get($r('app.string.share_err_need_two')); }
-    const selfName = this.shareSelfName();
-    const seen = new Set<string>();
-    seen.add(selfName);
-    for (let i = 0; i < this.shareNames.length; i++) {
-      const name = i === 0 ? selfName : this.shareNames[i].trim();
-      if (i > 0 && (name.length === 0 || name.length > 40 || seen.has(name))) {
-        return I18nText.get($r('app.string.share_err_member_name'));
-      }
-      seen.add(name);
-      try {
-        const amount = ExpenseAmountInput.nonnegative(this.shareAmountTexts[i], this.amountCurrency()).minor;
-        if (i > 0 && amount <= BigInt(0)) {
-          return I18nText.format($r('app.string.share_err_member_amount'), i + 1);
-        }
-      } catch (_) {
-        return I18nText.format($r('app.string.share_err_member_amount'), i + 1);
-      }
-    }
-    return '';
-  }
-
-  private shareValid(): boolean {
-    return this.shareHint().length === 0 && this.shareRemainingMinor() === BigInt(0);
+    return AllocationDraft.shareHint(this.shareNames, this.shareAmountTexts, this.amountCurrency());
   }
 
   private shareMemberCount(): string {
@@ -1495,18 +1388,6 @@ export struct ExpenseEditor {
   /** 分摊改动/应用后清除主页面残留的保存错误，避免改好后仍显示旧提示。 */
   private clearShareSaveError(): void {
     if (this.errorField === ExpenseErrorField.Save) { this.errorText = ''; }
-  }
-
-  private applyShare(): void {
-    const hint = this.shareHint();
-    if (hint.length > 0) { this.shareError = hint; return; }
-    if (this.shareRemainingMinor() !== BigInt(0)) {
-      this.shareError = I18nText.get($r('app.string.share_err_sum'));
-      return;
-    }
-    this.shareActive = true;
-    this.showShare = false;
-    this.clearShareSaveError();
   }
 
   private buildShareMembers(paidMinor: bigint, bookPaidMinor: bigint): ExpenseShareMemberInput[] | string {
@@ -2544,137 +2425,22 @@ export struct ExpenseEditor {
   }
 
   @Builder
-  private splitLineRow(index: number) {
-    Column({ space: 8 }) {
-      Row({ space: 8 }) {
-        Row({ space: 6 }) {
-          Text(this.splitCategoryIds[index].length > 0 ? this.categoryName(this.splitCategoryIds[index]) : I18nText.get($r('app.string.editor_41')))
-            .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-          Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-        }.constraintSize({ minWidth: 96 }).height(44).padding({ left: 12, right: 12 })
-          .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-          .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-          .onClick(() => {
-            this.splitRowEditing = index;
-            this.parentId = '';
-            this.optionKind = 0;
-            this.showOptions = true;
-          }).id('expense-split-line-category-' + index)
-        TextInput({ text: this.splitAmountTexts[index], controller: this.splitControllerAt(index) }).fontSize('16fp')
-          .height(44).width(116).padding({ left: 12, right: 12 }).textAlign(TextAlign.End)
-          .caretColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_primary'))
-          .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-          .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-          .copyOption(CopyOptions.None).selectionMenuHidden(true)
-          .customKeyboard(this.splitAmountKeypad(index), { supportAvoidance: true })
-          .onWillInsert((value: InsertValue): boolean => {
-            for (const character of value.insertValue) { this.pressSplitAmount(index, character); }
-            return false;
-          })
-          .onWillDelete((): boolean => { this.pressSplitAmount(index, '⌫'); return false; })
-          .id('expense-split-line-amount-' + index)
-        Image($r('app.media.lucide_x1')).width(18).height(18).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-          .onClick(() => { this.removeSplitLine(index); }).id('expense-split-line-remove-' + index)
-      }.width('100%').alignItems(VerticalAlign.Center)
-      TextInput({ text: this.splitNoteTexts[index], placeholder: $r('app.string.split_line_note_label') })
-        .fontSize('13fp').placeholderFont({ size: '13fp' }).height(40).padding({ left: 12, right: 12 })
-        .caretColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_primary'))
-        .placeholderColor($r('app.color.xq_font_secondary'))
-        .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-        .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-        .onChange((value: string) => { this.splitNoteTexts[index] = value; })
-        .id('expense-split-line-note-' + index)
-    }.width('100%').padding(12).borderRadius(14)
-      .backgroundColor($r('app.color.xq_app_surface_card'))
-      .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
-  }
-
-  @Builder
   private splitSheet() {
-    HdsNavigation() {
-      Scroll(this.splitScroller) {
-        Column({ space: 12 }) {
-          Row() {
-            Text($r('app.string.split_paid_label')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-            Blank()
-            Text(currencyDefinition(this.currencyCode).symbol +
-              Money.fromMinorText(this.splitPaidMinor().toString(), this.amountCurrency()).toDecimalString())
-              .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-              .id('expense-split-paid')
-          }.width('100%')
-          ForEach(this.splitCategoryIds, (categoryId: string, index: number) => {
-            this.splitLineRow(index)
-          }, (categoryId: string, index: number) => index + '-' + categoryId)
-          if (this.splitCategoryIds.length < MAX_EXPENSE_LINES) {
-            Row({ space: 6 }) {
-              Image($r('app.media.lucide_plus1')).width(16).height(16).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
-              Text($r('app.string.split_add_line')).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize'))
-            }.height(44).justifyContent(FlexAlign.Center).width('100%').borderRadius(12)
-              .onClick(() => { this.addSplitLine(); }).id('expense-split-add')
-          }
-          Row({ space: 12 }) {
-            Column({ space: 2 }) {
-              Text($r('app.string.split_allocated_label')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-              Text(currencyDefinition(this.currencyCode).symbol +
-                Money.fromMinorText(this.splitAllocatedMinor().toString(), this.amountCurrency()).toDecimalString())
-                .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
-            }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-            if (this.splitRemainingMinor() >= BigInt(0)) {
-              Column({ space: 2 }) {
-                Text($r('app.string.split_unallocated_label')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-                Text(currencyDefinition(this.currencyCode).symbol +
-                  Money.fromMinorText(this.splitRemainingMinor().toString(), this.amountCurrency()).toDecimalString())
-                  .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_emphasize'))
-              }.alignItems(HorizontalAlign.End)
-            } else {
-              Column({ space: 2 }) {
-                Text($r('app.string.split_over_label')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-                Text(currencyDefinition(this.currencyCode).symbol +
-                  Money.fromMinorText((this.splitAllocatedMinor() - this.splitPaidMinor()).toString(), this.amountCurrency()).toDecimalString())
-                  .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_warning'))
-              }.alignItems(HorizontalAlign.End)
-            }
-          }.width('100%').padding({ left: 4, right: 4 }).id('expense-split-summary-row')
-          if (this.splitHint().length > 0) {
-            Text(this.splitHint()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-          }
-          if (this.splitError.length > 0) {
-            Text(this.splitError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
-          }
-          Button($r('app.string.split_done'), { type: ButtonType.Capsule }).height(44).width('100%')
-            .fontSize('15fp').fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-            .enabled(this.splitLineValid())
-            .onClick(() => { this.applySplit(); }).id('expense-split-done')
-        }.width('100%').padding({ left: 16, right: 16, top: 4, bottom: 16 + this.currencyBottomInset })
-          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
-        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
-      .titleBar({
-        enableComponentSafeArea: true,
-        content: {
-          title: { mainTitle: $r('app.string.split_title') },
-          menu: {
-            value: [{
-              content: {
-                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
-                action: (): void => { this.showSplit = false; }
-              }
-            }]
-          },
-          divider: { showType: DividerShowType.OFF }
-        },
-        style: {
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
-          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
-        }
-      })
-      .bindToScrollable([this.splitScroller])
+    ExpenseSplitSheet({ categoryIds: $splitCategoryIds, amountTexts: $splitAmountTexts, noteTexts: $splitNoteTexts,
+      error: $splitError, active: $splitActive, show: $showSplit, currencyCode: this.currencyCode,
+      paidMinor: this.splitPaidMinor().toString(), bottomInset: this.currencyBottomInset,
+      categoryName: (id: string): string => this.categoryName(id),
+      onPickCategory: (index: number) => {
+        this.splitRowEditing = index;
+        this.parentId = '';
+        this.optionKind = 0;
+        this.showOptions = true;
+      },
+      onLineRemoved: (index: number) => { if (this.splitRowEditing === index) { this.splitRowEditing = -1; } },
+      onApplied: () => {
+        this.selectedId = this.splitCategoryIds[0];
+        this.clearFieldError(ExpenseErrorField.Category);
+      } })
   }
 
   private shareSheetOptions(): SheetOptions {
@@ -2691,16 +2457,6 @@ export struct ExpenseEditor {
     return options;
   }
 
-  private splitControllerAt(index: number): TextInputController {
-    while (this.splitInputControllers.length <= index) { this.splitInputControllers.push(new TextInputController()); }
-    return this.splitInputControllers[index];
-  }
-
-  private shareControllerAt(index: number): TextInputController {
-    while (this.shareInputControllers.length <= index) { this.shareInputControllers.push(new TextInputController()); }
-    return this.shareInputControllers[index];
-  }
-
   private amountTextReady(text: string): boolean {
     try { ExpenseAmountInput.nonnegative(text.length > 0 ? text : '0', this.amountCurrency()); return true; } catch (_) { return false; }
   }
@@ -2714,18 +2470,6 @@ export struct ExpenseEditor {
     }
   }
 
-  private pressSplitAmount(index: number, key: string): void {
-    if (key === '保存') { this.splitControllerAt(index).stopEditing(); return; }
-    const next = ExpenseAmountInput.appendDecimal(this.splitAmountTexts[index], key, this.amountCurrency().scale);
-    if (next !== this.splitAmountTexts[index]) { this.splitAmountTexts[index] = next; this.splitError = ''; }
-  }
-
-  private pressShareAmount(index: number, key: string): void {
-    if (key === '保存') { this.shareControllerAt(index).stopEditing(); return; }
-    const next = ExpenseAmountInput.appendDecimal(this.shareAmountTexts[index], key, this.amountCurrency().scale);
-    if (next !== this.shareAmountTexts[index]) { this.shareAmountTexts[index] = next; this.shareError = ''; }
-  }
-
   @Builder
   private reimbursementKeypad() {
     AmountKeyboard({ prefix: 'expense-expected-reimbursement', disabled: this.saving || this.saved || this.conflicted,
@@ -2735,181 +2479,12 @@ export struct ExpenseEditor {
   }
 
   @Builder
-  private splitAmountKeypad(index: number) {
-    AmountKeyboard({ prefix: 'expense-split-line-amount-' + index,
-      canSubmit: this.amountTextReady(this.splitAmountTexts[index]),
-      onDismiss: () => { this.splitControllerAt(index).stopEditing(); },
-      onKey: (key: string) => { this.pressSplitAmount(index, key); } })
-  }
-
-  @Builder
-  private shareAmountKeypad(index: number) {
-    AmountKeyboard({ prefix: 'expense-share-amount-' + index, disabled: this.shareEvenMode,
-      canSubmit: this.amountTextReady(this.shareAmountTexts[index]),
-      onDismiss: () => { this.shareControllerAt(index).stopEditing(); },
-      onKey: (key: string) => { this.pressShareAmount(index, key); } })
-  }
-
-  @Builder
-  private shareModeChip(label: Resource, even: boolean) {
-    Button(label, { type: ButtonType.Capsule }).height(32).padding({ left: 16, right: 16 })
-      .fontSize('13fp').fontWeight(FontWeight.Medium)
-      .fontColor(this.shareEvenMode === even ? $r('app.color.xq_font_on_primary') : $r('app.color.xq_font_secondary'))
-      .backgroundColor(this.shareEvenMode === even ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_keyboard'))
-      .accessibilityText(label)
-      .onClick(() => {
-        if (even) {
-          if (!this.shareEvenMode) { this.shareEvenMode = true; this.applyEvenShare(); this.shareError = ''; }
-        } else if (this.shareEvenMode) { this.shareEvenMode = false; this.shareError = ''; }
-      })
-  }
-
-  @Builder
-  private shareMemberRow(index: number) {
-    Row({ space: 8 }) {
-      TextInput({ text: index === 0 ? this.shareSelfName() : this.shareNames[index],
-        placeholder: $r('app.string.share_member_name_placeholder') })
-        .fontSize('14fp').placeholderFont({ size: '14fp' }).height(44).layoutWeight(1).padding({ left: 12, right: 12 })
-        .caretColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_primary'))
-        .placeholderColor($r('app.color.xq_font_secondary'))
-        .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-        .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-        .maxLength(40).enabled(index !== 0)
-        .onChange((value: string) => {
-          if (index > 0) { this.shareNames[index] = value; this.shareError = ''; }
-        })
-        .id('expense-share-name-' + index)
-      TextInput({ text: this.shareAmountTexts[index], controller: this.shareControllerAt(index) }).fontSize('16fp')
-        .height(44).width(116).padding({ left: 12, right: 12 }).textAlign(TextAlign.End)
-        .caretColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_primary'))
-        .backgroundColor($r('app.color.xq_exchange_form_field_background'))
-        .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-        .enabled(!this.shareEvenMode).opacity(this.shareEvenMode ? 0.7 : 1)
-        .copyOption(CopyOptions.None).selectionMenuHidden(true)
-        .customKeyboard(this.shareAmountKeypad(index), { supportAvoidance: true })
-        .onWillInsert((value: InsertValue): boolean => {
-          for (const character of value.insertValue) { this.pressShareAmount(index, character); }
-          return false;
-        })
-        .onWillDelete((): boolean => { this.pressShareAmount(index, '⌫'); return false; })
-        .id('expense-share-amount-' + index)
-      if (index === 0) {
-        Text($r('app.string.share_self_name')).fontSize('10fp')
-          .fontColor($r('app.color.xq_font_on_primary'))
-          .padding({ left: 6, right: 6, top: 2, bottom: 2 }).borderRadius(8)
-          .backgroundColor($r('app.color.xq_brand'))
-          .constraintSize({ minWidth: 18 }).textAlign(TextAlign.Center)
-      } else {
-        Row() {
-          Image($r('app.media.lucide_x1')).width(18).height(18)
-            .fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-        }.constraintSize({ minWidth: 18 }).justifyContent(FlexAlign.Center)
-          .onClick(() => { this.removeShareMember(index); }).id('expense-share-remove-' + index)
-      }
-    }.width('100%').alignItems(VerticalAlign.Center)
-      .padding(8).borderRadius(14)
-      .backgroundColor($r('app.color.xq_app_surface_card'))
-      .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
-  }
-
-  @Builder
   private shareSheet() {
-    HdsNavigation() {
-      Scroll(this.shareScroller) {
-        Column({ space: 10 }) {
-          Row() {
-            Text($r('app.string.split_paid_label')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
-            Blank()
-            Text(currencyDefinition(this.currencyCode).symbol +
-              Money.fromMinorText(this.splitPaidMinor().toString(), this.amountCurrency()).toDecimalString())
-              .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-              .id('expense-share-paid')
-          }.width('100%')
-          Row({ space: 8 }) {
-            this.shareModeChip($r('app.string.share_mode_even'), true)
-            this.shareModeChip($r('app.string.share_mode_custom'), false)
-          }.width('100%').id('expense-share-mode')
-          ForEach(this.shareNames, (name: string, index: number) => {
-            this.shareMemberRow(index)
-          }, (name: string, index: number) => index + '-' + name)
-          if (this.shareNames.length < MAX_SHARE_MEMBERS) {
-            Row({ space: 6 }) {
-              Image($r('app.media.lucide_plus1')).width(16).height(16).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
-              Text($r('app.string.share_add_member')).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize'))
-            }.height(44).justifyContent(FlexAlign.Center).width('100%').borderRadius(12)
-              .onClick(() => { this.addShareMember(); }).id('expense-share-add')
-          }
-          Row({ space: 12 }) {
-            Column({ space: 2 }) {
-              Text($r('app.string.split_allocated_label')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-              Text(currencyDefinition(this.currencyCode).symbol +
-                Money.fromMinorText(this.shareAllocatedMinor().toString(), this.amountCurrency()).toDecimalString())
-                .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary'))
-            }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-            if (this.shareRemainingMinor() >= BigInt(0)) {
-              Column({ space: 2 }) {
-                Text($r('app.string.split_unallocated_label')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-                Text(currencyDefinition(this.currencyCode).symbol +
-                  Money.fromMinorText(this.shareRemainingMinor().toString(), this.amountCurrency()).toDecimalString())
-                  .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_emphasize'))
-              }.alignItems(HorizontalAlign.End)
-            } else {
-              Column({ space: 2 }) {
-                Text($r('app.string.split_over_label')).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-                Text(currencyDefinition(this.currencyCode).symbol +
-                  Money.fromMinorText((this.shareAllocatedMinor() - this.splitPaidMinor()).toString(), this.amountCurrency()).toDecimalString())
-                  .fontSize('16fp').fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_warning'))
-              }.alignItems(HorizontalAlign.End)
-            }
-          }.width('100%').padding({ left: 4, right: 4 }).id('expense-share-summary-row')
-          if (this.shareHint().length > 0) {
-            Text(this.shareHint()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-          }
-          if (this.shareError.length > 0) {
-            Text(this.shareError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
-          }
-          Button($r('app.string.split_done'), { type: ButtonType.Capsule }).height(44).width('100%')
-            .fontSize('15fp').fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-            .enabled(this.shareValid())
-            .onClick(() => { this.applyShare(); }).id('expense-share-done')
-        }.width('100%').padding({ left: 16, right: 16, top: 4, bottom: 16 + this.currencyBottomInset })
-          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
-        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
-      .titleBar({
-        enableComponentSafeArea: true,
-        content: {
-          title: { mainTitle: $r('app.string.share_title') },
-          menu: { value: this.shareSheetMenu() },
-          divider: { showType: DividerShowType.OFF }
-        },
-        style: {
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_warning') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_warning') } } },
-          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
-          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
-        }
-      })
-      .bindToScrollable([this.shareScroller])
-  }
-
-  private shareSheetMenu(): HdsNavigationMenuItemOptions[] {
-    const items: HdsNavigationMenuItemOptions[] = [];
-    if (this.shareActive) {
-      items.push({ content: {
-        icon: $r('app.string.share_clear'), label: $r('app.string.share_clear'),
-        type: TextStyleMode.NORMAL, componentId: 'expense-share-clear',
-        action: (): void => { this.clearShare(); }
-      } });
-    }
-    items.push({ content: {
-      icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
-      action: (): void => { this.showShare = false; }
-    } });
-    return items;
+    ExpenseShareSheet({ names: $shareNames, amountTexts: $shareAmountTexts, evenMode: $shareEvenMode, error: $shareError,
+      active: $shareActive, show: $showShare, currencyCode: this.currencyCode, paidMinor: this.splitPaidMinor().toString(),
+      bottomInset: this.currencyBottomInset,
+      onApplied: () => { this.clearShareSaveError(); },
+      onClear: () => { this.clearShare(); } })
   }
 
   private optionSheetTitleBarContent(): TitleBarContentOptions {
