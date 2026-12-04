@@ -2067,18 +2067,19 @@ struct Index {
         Text(this.budgetProgress().overBudget ? $r('app.string.idx_79') : $r('app.string.idx_80')).fontSize('12fp')
           .fontColor($r('app.color.xq_font_on_secondary'))
         Blank()
-        Button({ type: ButtonType.Normal }) {
-          Row({ space: 6 }) {
+        Button({ type: ButtonType.Capsule }) {
+          Row({ space: 4 }) {
             Text() {
               Span(I18nText.get($r('app.string.idx_81')) + this.bookSymbol())
               Span(this.preview ? '3,000.00' : this.bookAmount(this.ledger?.budgetTotalMinor || DEFAULT_MONTHLY_BUDGET_MINOR))
                 .fontFamily('XiaoQiaoDINRegular')
-            }.fontSize('12fp')
-              .fontColor($r('app.color.xq_font_on_secondary'))
-            Image($r('app.media.lucide_pencil1')).width(14).height(14).draggable(false)
-              .fillColor($r('app.color.xq_icon_on_secondary'))
+            }.fontSize('12fp').maxLines(1)
+              .fontColor($r('app.color.xq_font_on_primary'))
+            Image($r('app.media.lucide_pencil1')).width(12).height(12).draggable(false)
+              .fillColor($r('app.color.xq_icon_on_primary'))
           }
-        }.height(20).padding(0).backgroundColor(Color.Transparent)
+        }.height(28).padding({ left: 10, right: 10 }).backgroundColor($r('app.color.xq_app_summary_action_fill'))
+        .responseRegion({ x: 0, y: -8, width: '100%', height: 44 }).flexShrink(1)
         .id('ledger-edit-budget').accessibilityText($r('app.string.idx_82'))
         .onClick(() => { this.openBudget(); })
       }.width('100%')

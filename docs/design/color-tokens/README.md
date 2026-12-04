@@ -133,6 +133,7 @@
 |app_chart_fill|支出图表填充|`#19FF5425`|`#19FF956D`|app extension|
 |app_summary_secondary|深色摘要次级文字|`#99FFFFFF`|`#99FFFFFF`|app extension|
 |app_summary_accent|摘要预算进度|`#FFFFAB7B`|`#FFFFAB7B`|app extension|
+|app_summary_action_fill|摘要卡内胶囊操作底色|`#1FFFFFFF`|`#1FFFFFFF`|app extension|
 |app_warning_text|一级警示正文|`#FFB52C1A`|`#FFFF9084`|app extension|
 |app_alert_text|二级警示正文|`#FFA34600`|`#FFFFB38A`|app extension|
 |app_confirm_text|确认状态正文|`#FF287B27`|`#FF8FD185`|app extension|

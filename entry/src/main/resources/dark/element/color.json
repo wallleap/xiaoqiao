@@ -353,6 +353,10 @@
       "value": "#FFE7C68A"
     },
     {
+      "name": "xq_app_summary_action_fill",
+      "value": "#1FFFFFFF"
+    },
+    {
       "name": "xq_app_warning_text",
       "value": "#FFFF9084"
     },
