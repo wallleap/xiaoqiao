@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH, HOST_KITS } from './host-env.mjs';
 /** Host execution of pure ArkTS-compatible code; does not emulate HarmonyOS APIs. */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -7,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const compiler = process.env.P0_TYPESCRIPT_PATH ?? '/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js';
+const compiler = process.env.P0_TYPESCRIPT_PATH ?? TYPESCRIPT_PATH;
 const ts = require(compiler);
 const cache = new Map();
 function load(path) {
@@ -19,6 +20,7 @@ function load(path) {
   const errors = (output.diagnostics ?? []).filter(d => d.category === ts.DiagnosticCategory.Error);
   assert.equal(errors.length, 0, ts.formatDiagnosticsWithColorAndContext(errors, { getCurrentDirectory: () => root, getCanonicalFileName: f => f, getNewLine: () => '\n' }));
   vm.runInThisContext(`(function(require,module,exports){${output.outputText}\n})`, { filename: path })((id) => {
+    if (id in HOST_KITS) return HOST_KITS[id];
     assert.ok(id.startsWith('.'), `Native/external import forbidden in host suite: ${id}`);
     return load(resolve(dirname(path), id + '.ets'));
   }, module, module.exports);

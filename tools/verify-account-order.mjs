@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH, hostText } from './host-env.mjs';
 /** Production account-order SQL against isolated in-memory SQLite; never touches a device database. */
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -6,15 +7,16 @@ import { spawn } from 'node:child_process';
 import readline from 'node:readline';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 function methods(file, names) {
-  const source = fs.readFileSync(file, 'utf8').replace(/(?:export )?struct /, 'class ');
+  const raw = fs.readFileSync(file, 'utf8'), owner = raw.match(/(?:export )?struct (\w+)/)?.[1];
+  const source = raw.replace(/(?:export )?struct /, 'class ');
   const tree = ts.createSourceFile('source.ts', source, ts.ScriptTarget.Latest, true);
-  const cls = tree.statements.find(ts.isClassDeclaration);
+  const cls = tree.statements.find(s => ts.isClassDeclaration(s) && (owner === undefined || s.name?.text === owner));
   return names.map(name => cls.members.find(m => ts.isMethodDeclaration(m) && m.name.getText(tree) === name).getText(tree)).join('\n');
 }
 function execute(source, globals = {}) {
-  const ctx = { exports: {}, ...globals };
+  const ctx = { exports: {}, I18nText: { get: hostText }, ...globals };
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, ctx);
   return ctx.exports;
 }
@@ -88,7 +90,8 @@ console.log('PASS production sort-page local move; dirty/discard handling; drag 
 let menuOptions, menuTarget, menuOpened = 0, menuClosed = 0, sorts = 0, menuFails = false;
 class Content { constructor(_ui, _builder, params) { this.params = params; this.disposed = 0; } dispose() { this.disposed++; } }
 const { MenuPage } = execute('class MenuPage {' + methods('entry/src/main/ets/components/AccountsPage.ets', ['aboutToAppear','aboutToDisappear','closeMore','openMore']) + '}exports.MenuPage=MenuPage;', {
-  ComponentContent: Content, wrapBuilder: x => x, accountMoreMenu() {}, Placement: { BottomRight: 1 }
+  ComponentContent: Content, wrapBuilder: x => x, accountMoreMenu() {}, Placement: { BottomRight: 1 }, $r: x => x,
+  ApiInfo: { isLightSenseApiAvailable: () => false }
 });
 const menuPage = new MenuPage();
 Object.assign(menuPage, { loading:false,error:'',overview:{accounts:[]},onSort:()=>sorts++,getUIContext:()=>({getPromptAction:()=>({

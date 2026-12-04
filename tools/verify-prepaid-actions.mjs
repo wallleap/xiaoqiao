@@ -1,9 +1,10 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const source = fs.readFileSync(new URL('../entry/src/main/ets/components/PrepaidPage.ets', import.meta.url), 'utf8');
 const tree = ts.createSourceFile('page.ts', source.replace('export struct', 'class'), ts.ScriptTarget.Latest, true);
 const cls = tree.statements.find(ts.isClassDeclaration);

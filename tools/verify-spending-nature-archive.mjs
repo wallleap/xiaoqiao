@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -5,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 function method(file, className, methodName) {
   const source = fs.readFileSync(new URL('../entry/src/main/ets/' + file, import.meta.url), 'utf8');
   const tree = ts.createSourceFile(file + '.ts', source.replace('export struct', 'class'), ts.ScriptTarget.Latest, true);

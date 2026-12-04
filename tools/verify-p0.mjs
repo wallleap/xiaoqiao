@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH, HOST_KITS, hostResource, hostText } from './host-env.mjs';
 /** Host execution of pure ArkTS-compatible code; does not emulate HarmonyOS APIs. */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -7,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const compiler = process.env.P0_TYPESCRIPT_PATH ?? '/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js';
+const compiler = process.env.P0_TYPESCRIPT_PATH ?? TYPESCRIPT_PATH;
 const ts = require(compiler);
 const cache = new Map();
 function load(path) {
@@ -18,10 +19,11 @@ function load(path) {
   const output = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS }, reportDiagnostics: true });
   const errors = (output.diagnostics ?? []).filter(d => d.category === ts.DiagnosticCategory.Error);
   assert.equal(errors.length, 0, ts.formatDiagnosticsWithColorAndContext(errors, { getCurrentDirectory: () => root, getCanonicalFileName: f => f, getNewLine: () => '\n' }));
-  vm.runInThisContext(`(function(require,module,exports){${output.outputText}\n})`, { filename: path })((id) => {
+  vm.runInThisContext(`(function(require,module,exports,$r){${output.outputText}\n})`, { filename: path })((id) => {
+    if (id in HOST_KITS) return HOST_KITS[id];
     assert.ok(id.startsWith('.'), `Native/external import forbidden in host suite: ${id}`);
     return load(resolve(dirname(path), id + '.ets'));
-  }, module, module.exports);
+  }, module, module.exports, hostResource);
   return module.exports;
 }
 const base = resolve(root, 'entry/src/main/ets');
@@ -127,7 +129,7 @@ const transferCommand = () => { const c=incomeCommand(); return {id:'transfer-1'
 await test('transfer snapshots exact positive CNY money and two distinct accounts', () => {
   const c=transferCommand(); const r=new TransferRecord(c); c.note='changed';
   assert.equal(r.command.amount.minor,1025n); assert.equal(r.command.note,'调拨');
-  for (const values of [{fromAccountId:''},{toAccountId:'a'},{amount:Money.parse('0',new CurrencyUnit('CNY','CNY',2))},{amount:Money.parse('-1',new CurrencyUnit('CNY','CNY',2))},{amount:Money.parse('1',usd)},{localDate:'2026-02-30'}]) assert.throws(()=>new TransferRecord({...transferCommand(),...values}));
+  for (const values of [{fromAccountId:''},{toAccountId:'a'},{amount:Money.parse('0',new CurrencyUnit('CNY','CNY',2))},{amount:Money.parse('-1',new CurrencyUnit('CNY','CNY',2))},{received:Money.parse('10.25',usd)},{localDate:'2026-02-30'}]) assert.throws(()=>new TransferRecord({...transferCommand(),...values}));
 });
 await test('invalid transfer or revision never writes; update keeps the same identity', async () => {
   const calls=[]; const service=new TransferService({saveTransfer:async r=>calls.push(['save',r.command.id]),updateTransfer:async(r,v)=>calls.push(['edit',r.command.id,v])});
@@ -299,7 +301,8 @@ function imageEditor(uris, saveImage) {
       PhotoSelectOptions: class {}, PhotoViewMIMETypes: { IMAGE_TYPE: 'image' },
       PhotoViewPicker: class { async select() { return { photoUris: uris }; } }
     },
-    ExpenseErrorField: { Attachments: 'attachments' }
+    ExpenseErrorField: { Attachments: 'attachments' },
+    $r: hostResource, I18nText: { get: hostText }
   });
   const discarded = [];
   const editor = new Editor();
@@ -360,7 +363,7 @@ const { locationFromDegrees, validateLedgerLocation } = load(base + '/domain/mod
 const mapMethod = editorSource.slice(editorSource.indexOf('  private async chooseMapLocation()'), editorSource.indexOf('  private async chooseImages()'));
 function mapEditor(chooseLocation, supported=true) {
   const output=ts.transpileModule(`class Editor { ${mapMethod} }`,{compilerOptions:{target:ts.ScriptTarget.ES2020}});
-  const Editor=vm.runInNewContext(`${output.outputText}; Editor`,{sceneMap:{chooseLocation},canIUse:()=>supported,locationFromDegrees});
+  const Editor=vm.runInNewContext(`${output.outputText}; Editor`,{sceneMap:{chooseLocation},canIUse:()=>supported,locationFromDegrees,$r:hostResource,I18nText:{get:hostText}});
   const editor=new Editor();
   Object.assign(editor,{active:true,mapBusy:false,mapRequestVersion:0,merchantName:'',addressText:'旧地址',
     amountController:{stopEditing(){}},getUIContext:()=>({getHostContext:()=>({})}),inform(message){this.message=message;}});

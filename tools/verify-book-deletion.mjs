@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH, hostText } from './host-env.mjs';
 /** Production deletion orchestration against separate SQLite reader/writer; no device or native package/filesystem runtime. */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,7 +9,7 @@ import crypto from 'node:crypto';
 import {spawn,spawnSync} from 'node:child_process';
 import readline from 'node:readline';
 import {createRequire} from 'node:module';
-const require=createRequire(import.meta.url),ts=require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const require=createRequire(import.meta.url),ts=require(TYPESCRIPT_PATH);
 const root=path.resolve(import.meta.dirname,'..'),base=root+'/entry/src/main/ets',cache=new Map();
 class Predicates{constructor(table){this.table=table;this.where=[];this.args=[];}equalTo(k,v){this.where.push(k+'=?');this.args.push(v);return this;}}
 function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;vm.runInThisContext(`(function(require,module,exports){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:{},m,m.exports);return m.exports;}
@@ -62,10 +63,10 @@ try{
  failRemove=false;assert.equal(await service.cleanup(),false);assert.deepEqual(removed,[{kind:'images',file:'images/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png'}]);
  assert.equal((await db.querySql('SELECT * FROM book_deletion_files')).rowCount,0);
  // Real UI handler: cancellation and direct confirmed deletion without a file picker.
- const source=fs.readFileSync(base+'/pages/Index.ets','utf8'),tree=ts.createSourceFile('index.ts',source.replace('struct Index','class Index'),ts.ScriptTarget.Latest,true),cls=tree.statements.find(ts.isClassDeclaration);
+ const source=fs.readFileSync(base+'/pages/Index.ets','utf8'),tree=ts.createSourceFile('index.ts',source.replace('struct Index','class Index'),ts.ScriptTarget.Latest,true),cls=tree.statements.find(s=>ts.isClassDeclaration(s)&&s.name?.text==='Index');
  const method=cls.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(tree)==='deleteBook').getText(tree);
  let answer=0,calls=0,dialogs=0;
- const context={exports:{},$r:x=>x};
+ const context={exports:{},$r:x=>x,I18nText:{get:hostText}};
  vm.runInNewContext(ts.transpileModule('class Page{'+method+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,context);
  const p=new context.exports.Page();Object.assign(p,{workspace:{deleteArchivedBook:async(...args)=>{calls++;assert.deepEqual(args,['archived',1]);return{cleanupPending:false};},books:async()=>[]},getUIContext:()=>({getHostContext:()=>({}),getPromptAction:()=>({showDialog:async()=>{dialogs++;return{index:answer};}})}),todayText:()=> '2026-11-21',loadLedger:async()=>{},notify:()=>{}});
  await p.deleteBook({id:'active',archived:false});assert.equal(dialogs,0);

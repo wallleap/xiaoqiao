@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH, SDK_ROOT, HOST_KITS, hostI18nText, resourceRefs } from './host-env.mjs';
 /** Host tests run production money/settings/repository code against a temporary SQLite database. */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,7 +9,7 @@ import { spawn } from 'node:child_process';
 import readline from 'node:readline';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const base = path.resolve('entry/src/main/ets');
 const cache = new Map(); let downloads = 0;
 function load(file) {
@@ -20,6 +21,7 @@ function load(file) {
     if (id === '@kit.NetworkKit') return {http:{createHttp(){downloads++;throw Error('offline');}}};
     if (id === '@kit.ArkData') return {};
     if (id === '@kit.ArkUI') return {uiMaterial:{isImmersiveMaterialSupported:()=>true,ImmersiveStyle:{THICK:'thick'},ImmersiveMaterial:class{constructor(options){this.options=options;}}}};
+    if (id in HOST_KITS) return HOST_KITS[id];
     assert(id.startsWith('.'),id); return load(path.resolve(path.dirname(file),id+'.ets'));
   },module,module.exports,name=>name);
   return module.exports;
@@ -31,7 +33,7 @@ const { RdbCurrencySettings } = load(base+'/data/rdb/RdbCurrencySettings.ets');
 const { Money } = load(base+'/core/money/Money.ets');
 const { ExchangeRate } = load(base+'/core/money/ExchangeRate.ets');
 // Guard against ArkUI inherited-attribute collisions (e.g. scale/size/background).
-const commonSource=ts.createSourceFile('common.d.ts',fs.readFileSync('/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/ets/component/common.d.ts','utf8'),ts.ScriptTarget.Latest,true);
+const commonSource=ts.createSourceFile('common.d.ts',fs.readFileSync(SDK_ROOT + '/openharmony/ets/component/common.d.ts','utf8'),ts.ScriptTarget.Latest,true);
 const inherited=new Set();
 for(const declaration of commonSource.statements){
   if((ts.isClassDeclaration(declaration)||ts.isInterfaceDeclaration(declaration)) && ['CommonMethod','CommonAttribute','BaseCustomComponent','CustomComponent'].includes(declaration.name?.text)){
@@ -167,7 +169,7 @@ try {
   const cls=tree.statements.find(ts.isClassDeclaration);
   const methods=cls.members.filter(ts.isMethodDeclaration).map(m=>m.getText(tree)).join('\n');
   const flags=load(base+'/presentation/exchange/CurrencyFlags.ets');
-  const scope={exports:{},...config,...currencies,...flags,$r:name=>name};
+  const scope={exports:{},...config,...currencies,...flags,$r:name=>name,I18nText:hostI18nText,Diag:load(base+'/data/Diag.ets').Diag};
   vm.runInNewContext(ts.transpileModule('class Sheet {'+methods+'}\nexports.Sheet=Sheet;', {compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,scope);
   const sheet=new scope.exports.Sheet();let notifications=0;const modes=[];let closes=0;const createdCodes=[];
   Object.assign(sheet,{workspace:{currencySettings:repository},baseCode:'CNY',initialTarget:'',working:false,revision:0,selectionVersions:new Map(),onSaved(code){notifications++;if(code)createdCodes.push(code);},onModeChanged(mode){modes.push(mode);},onClose(){closes++;}});
@@ -228,7 +230,7 @@ try {
   assert.equal((ui.match(/edgeEffect\(EdgeEffect.Spring, \{ alwaysEnabled: true \}\)/g)||[]).length,3);
   assert(!ui.includes('EdgeEffect.None'));
   assert(ui.includes('Button({ type: ButtonType.Normal, stateEffect: false })'));
-  assert(ui.includes("Button('编辑').stateEffect(false)"));
+  assert(ui.includes("Button($r('app.string.catmgmt_33')).stateEffect(false)"));
   const quotePage=fs.readFileSync(base+'/components/ExchangeRatesPage.ets','utf8');
   const baseSheet=quotePage.slice(quotePage.indexOf('private baseCurrencySheet()'),quotePage.indexOf('private baseSelector()'));
   assert(baseSheet.includes('.edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })'));
@@ -258,14 +260,15 @@ try {
   assert.equal((ui.match(/scrollBackward: NestedScrollMode.SELF_ONLY/g)||[]).length,3);
   const flagPicker=ui.slice(ui.indexOf('private flagPicker()'),ui.indexOf('  build()'));
   assert(flagPicker.includes(".id('currency-no-flag-choice')"));
-  assert(flagPicker.includes("Text('使用货币代码占位')"));
+  assert(resourceRefs('使用货币代码占位').some(ref=>flagPicker.includes('Text('+ref+')')));
   assert(flagPicker.includes("backgroundColor($r('app.color.xq_exchange_form_field_background'))"));
   const editor=ui.slice(ui.indexOf('private editor()'),ui.indexOf('private flagPicker()'));
-  for(const field of ['币种代码','货币名称','货币符号','小数位数','旗帜','兑换汇率']) assert(editor.includes("this.fieldLabel('"+field+"'"));
+  for(const field of ['币种代码','货币名称','货币符号','小数位数','旗帜','兑换汇率']) assert(resourceRefs(field).some(ref=>editor.includes(ref)),field);
   assert(editor.includes('lucide_chevron_down1'));assert(editor.includes('lucide_chevron_right1'));
-  assert(ui.includes("Text('不可修改')"));
+  // A locked currency code renders as a distinct read-only field with a lock icon instead of a text badge.
+  assert(editor.includes('lucide_lock1'));assert(editor.includes("backgroundColor($r('app.color.xq_exchange_form_readonly_background'))"));
   const rateField=fs.readFileSync(base+'/components/ExchangeRateField.ets','utf8');
-  assert(rateField.includes('this.fieldFocused'));assert(rateField.includes("placeholder: '点击输入汇率'"));assert(rateField.includes('.borderRadius(12)'));
+  assert(rateField.includes('this.fieldFocused'));assert(resourceRefs('点击输入汇率').some(ref=>rateField.includes('placeholder: '+ref)));assert(rateField.includes('.borderRadius(12)'));
   sheet.mode='rate';sheet.initialTarget='USD';assert.equal(sheet.showBack(),false);
   sheet.initialTarget='';assert.equal(sheet.showBack(),true);
   sheet.mode='list';assert.equal(sheet.showBack(),false);

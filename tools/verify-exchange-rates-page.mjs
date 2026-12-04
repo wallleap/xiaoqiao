@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH, HOST_KITS, hostResource, hostContext, hostI18nText, resourceRefs } from './host-env.mjs';
 /** Local-only quote direction, error/cache handling and production page lifecycle checks. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -5,7 +6,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const root = path.resolve(import.meta.dirname, '..');
 const base = path.join(root, 'entry/src/main/ets');
 const cache = new Map();
@@ -14,9 +15,10 @@ function load(file) {
   if (cache.has(file)) return cache.get(file).exports;
   const module = { exports: {} }; cache.set(file, module);
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
-  vm.runInThisContext(`(function(require,module,exports){${code}\n})`, { filename: file })(id => { assert(id.startsWith('.')); return load(path.resolve(path.dirname(file), id + '.ets')); }, module, module.exports);
+  vm.runInThisContext(`(function(require,module,exports,$r){${code}\n})`, { filename: file })(id => { if (id in HOST_KITS) return HOST_KITS[id]; assert(id.startsWith('.'), id); return load(path.resolve(path.dirname(file), id + '.ets')); }, module, module.exports, hostResource);
   return module.exports;
 }
+load(base + '/utils/I18nText.ets').I18nText.initialize(hostContext);
 const { CURRENCIES, crossRate } = load(base + '/core/money/Currencies.ets');
 const { queryExchangeRates, filterExchangeRates, exchangeRateRowKey } = load(base + '/presentation/exchange/ExchangeRateQuery.ets');
 const calls = [];
@@ -48,7 +50,8 @@ const { Money } = load(base + '/core/money/Money.ets');
 const { ExchangeRate } = load(base + '/core/money/ExchangeRate.ets');
 const { ExpenseAmountInput } = load(base + '/presentation/ledger/ExpenseAmountInput.ets');
 const { currencyUnit } = load(base + '/core/money/Currencies.ets');
-const context = { exports: {}, CURRENCIES, enabledCurrencies, queryExchangeRates, Money, ExchangeRate, ExpenseAmountInput, currencyUnit, OfficialExchangeRates: service, SheetSize:{LARGE:'large'}, SheetKeyboardAvoidMode:{TRANSLATE_AND_RESIZE:'resize'}, $r:name=>name };
+const context = { exports: {}, CURRENCIES, enabledCurrencies, queryExchangeRates, Money, ExchangeRate, ExpenseAmountInput, currencyUnit, OfficialExchangeRates: service, SheetSize:{LARGE:'large'}, SheetKeyboardAvoidMode:{TRANSLATE_AND_RESIZE:'resize'}, $r:name=>name, I18nText: hostI18nText,
+  ...HOST_KITS['@kit.BasicServicesKit'], applyPopupMaterial: load(base + '/presentation/materials/MaterialOptions.ets').applyPopupMaterial };
 vm.runInNewContext(code, context);
 const page = new context.exports.Page();
 const messages = [];
@@ -116,7 +119,7 @@ assert.equal(page.converted({code:'USD',rate:'0.006123456789'}),'0.006123456789'
 assert.equal(page.converted({code:'EUR',rate:'1.2345'}),'1.2345');
 assert.equal(page.converted({code:'EUR',rate:'',error:'缺少手动汇率'}),'缺少手动汇率');
 assert(!source.includes('MoneyAmountField') && !source.includes('exchange-amount'));
-assert(source.includes("Text('1 ' + this.baseCode + ' 可兑换')"));
+assert(resourceRefs(' 可兑换').some(ref=>source.includes("Text('1 ' + this.baseCode + I18nText.get("+ref+"))")));
 assert.notEqual(exchangeRateRowKey('USD',row),exchangeRateRowKey('USD',{...row,manual:true}));
 page.showBaseSheet = false; await page.manage('EUR'); assert.equal(page.showBaseSheet,true);assert.equal(page.showManager,true);assert.equal(page.managerTarget,'EUR');
 page.showBaseSheet = false;await page.chooseBase();assert.equal(page.showManager,false);

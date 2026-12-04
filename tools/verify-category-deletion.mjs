@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH, SCHEMAS_AFTER_V13, schemaStatements, hostResource, hostContext, HOST_KITS, hostI18nText } from './host-env.mjs';
 /** Production deletion orchestration against separate SQLite reader/writer; no device or native package/filesystem runtime. */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,10 +9,10 @@ import crypto from 'node:crypto';
 import {spawn,spawnSync} from 'node:child_process';
 import readline from 'node:readline';
 import {createRequire} from 'node:module';
-const require=createRequire(import.meta.url),ts=require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const require=createRequire(import.meta.url),ts=require(TYPESCRIPT_PATH);
 const root=path.resolve(import.meta.dirname,'..'),base=root+'/entry/src/main/ets',cache=new Map();
 class Predicates{constructor(table){this.table=table;this.where=[];this.args=[];}equalTo(k,v){this.where.push(k+'=?');this.args.push(v);return this;}isNull(k){this.where.push(k+' IS NULL');return this;}}
-function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;vm.runInThisContext(`(function(require,module,exports){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:{},m,m.exports);return m.exports;}
+function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;vm.runInThisContext(`(function(require,module,exports,$r){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:(HOST_KITS[id]??{}),m,m.exports,hostResource);return m.exports;}
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'xq-book-delete-'));
 const fixture=spawnSync('python3',['-c',`
 import sys,sqlite3
@@ -44,6 +45,7 @@ const rpc=value=>new Promise((resolve,reject)=>{pending.push({resolve,reject});w
 const db={async querySql(sql,args=[]){const rows=await rpc({op:'query',sql,args});let at=-1;return{rowCount:rows.length,columnCount:rows[0]?.length||0,goToFirstRow(){at=0;return rows.length>0;},goToNextRow(){return ++at<rows.length;},getString(i){return rows[at][i]===null?'':String(rows[at][i]);},getLong(i){return Number(rows[at][i]);},isColumnNull(i){return rows[at][i]===null;},close(){}};},async executeSql(sql,args=[]){await rpc({op:'exec',sql,args});},async insert(table,values){const keys=Object.keys(values);await this.executeSql(`INSERT INTO ${table}(${keys}) VALUES(${keys.map(()=>'?')})`,Object.values(values));},async update(values,p){const keys=Object.keys(values);return rpc({op:'exec',sql:`UPDATE ${p.table} SET ${keys.map(k=>k+'=?')} WHERE ${p.where.join(' AND ')}`,args:[...Object.values(values),...p.args]});},async delete(p){return rpc({op:'exec',sql:`DELETE FROM ${p.table} WHERE ${p.where.join(' AND ')}`,args:p.args});}};
 let tail=Promise.resolve();const session={read(fn){const result=tail.then(()=>fn(db));tail=result.catch(()=>{});return result;},write(fn){const result=tail.then(async()=>{await db.executeSql('BEGIN');try{const result=await fn(db);await db.executeSql('COMMIT');return result;}catch(e){await db.executeSql('ROLLBACK');throw e;}});tail=result.catch(()=>{});return result;}};
 try {
+ load(base+'/utils/I18nText.ets').I18nText.initialize(hostContext);
  const {currencyUnit}=load(base+'/core/money/Currencies.ets'),{Money}=load(base+'/core/money/Money.ets'),{MonthlyBudget}=load(base+'/domain/model/MonthlyBudget.ets');
  const {RdbFxSnapshots}=load(base+'/data/rdb/RdbFxSnapshots.ets'),{RdbStatisticsRepository}=load(base+'/data/rdb/RdbStatisticsRepository.ets'),{RdbLedgerSearch}=load(base+'/data/rdb/RdbLedgerSearch.ets');
  // Execute the production V12 -> V13 candidate upgrade on the isolated reader/writer database.
@@ -55,10 +57,15 @@ try {
  load(base+'/data/rdb/RdbSession.ets').RdbSession.forStore=()=>session;
  await load(base+'/data/rdb/CategoryDeletionMigration.ets').CategoryDeletionMigration.upgradeCandidate(db);
  assert.deepEqual(await rpc({op:'query',sql:'SELECT * FROM transactions ORDER BY id'}),oldTransactions);
+ // Production workspace queries read the current schema; continue through the generated V14..V27 steps.
+ for(const [name,sqls] of schemaStatements(SCHEMAS_AFTER_V13)){await db.executeSql('BEGIN');try{for(const sql of sqls)await db.executeSql(sql);await db.executeSql('COMMIT');}catch(e){await db.executeSql('ROLLBACK');throw Error(name+': '+e.message);}}
  const source=fs.readFileSync(base+'/data/rdb/LedgerWorkspace.ets','utf8'),tree=ts.createSourceFile('workspace.ts',source,ts.ScriptTarget.Latest,true),cls=tree.statements.find(ts.isClassDeclaration);
  const methods=['snapshot','readBookSettings','categories','entryDetail','deleteCategory','categoryPrepaidReferences','activeBookFromMeta'].map(n=>cls.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(tree)===n).getText(tree)).join('\n');
- const context={exports:{},currencyUnit,Money,MonthlyBudget,RdbFxSnapshots,RdbRecoveryRepository:load(base+'/data/rdb/RdbRecoveryRepository.ets').RdbRecoveryRepository,RdbAttachmentLinks:load(base+'/data/rdb/RdbAttachmentLinks.ets').RdbAttachmentLinks,DEFAULT_BOOK_ID:'b1',DEFAULT_MONTHLY_BUDGET_MINOR:'250000',relationalStore:{RdbPredicates:Predicates},prepaidEntryContext:()=>undefined};
- vm.runInNewContext(ts.transpileModule('class LedgerWorkspace {static ACTIVE_BOOK_KEY="active_book_id";'+methods+'}exports.Workspace=LedgerWorkspace;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,context);
+ const context={exports:{},currencyUnit,Money,MonthlyBudget,RdbFxSnapshots,SeedNames:load(base+'/utils/SeedNames.ets').SeedNames,RdbRecoveryRepository:load(base+'/data/rdb/RdbRecoveryRepository.ets').RdbRecoveryRepository,RdbAttachmentLinks:load(base+'/data/rdb/RdbAttachmentLinks.ets').RdbAttachmentLinks,DEFAULT_BOOK_ID:'b1',DEFAULT_MONTHLY_BUDGET_MINOR:'250000',relationalStore:{RdbPredicates:Predicates},prepaidEntryContext:()=>undefined};
+ // Remaining production imports of LedgerWorkspace resolve to the real modules; explicit fakes above take precedence.
+ for(const node of tree.statements.filter(ts.isImportDeclaration)){const spec=node.moduleSpecifier.text,names=node.importClause?.namedBindings?.elements??[];if(!spec.startsWith('.'))continue;const mod=load(path.resolve(base+'/data/rdb',spec+'.ets'));for(const e of names)if(!(e.name.text in context))context[e.name.text]=mod[(e.propertyName??e.name).text];}
+ const constants=tree.statements.filter(ts.isVariableStatement).map(s=>s.getText(tree)).join('\n');
+ vm.runInNewContext(ts.transpileModule(constants+'\nclass LedgerWorkspace {static ACTIVE_BOOK_KEY="active_book_id";'+methods+'}exports.Workspace=LedgerWorkspace;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,context);
  const workspace=new context.exports.Workspace();Object.assign(workspace,{session,activeBookId:'b1',currency:currencyUnit('CNY')});
  const stat=new RdbStatisticsRepository(db);
  const before={snapshot:await workspace.snapshot('2026-11'),detail:await workspace.entryDetail('a'),stats:await stat.snapshot('b1','2026-11-01','2026-12-01','expense','day'),search:await RdbLedgerSearch.search(db,'b1','餐饮')};
@@ -87,11 +94,11 @@ try {
  await assert.rejects(repo.updateExpense(new ExpenseRecord(cmd),3),/CATEGORY_UNAVAILABLE/);
  assert.deepEqual(await rpc({op:'query',sql:'SELECT * FROM v_account_balances ORDER BY account_id'}),balances);
  // Install genuine migration markers and execute the production version-chain validation.
- const schemas=['Review','Transfer','SpendingNature','BudgetNature','Recovery','NatureColor','Multicurrency','Prepaid','AccountDetails','BookCover','BookSettings','BookDeletion','CategoryDeletion'];
- const markers=['schema_checksum','transfer_schema_checksum','spending_nature_schema_checksum','budget_nature_schema_checksum','recovery_schema_checksum','nature_color_schema_checksum','multicurrency_schema_checksum','prepaid_schema_checksum','account_details_schema_checksum','book_cover_schema_checksum','book_settings_schema_checksum','book_deletion_schema_checksum','category_deletion_schema_checksum'];
+ const schemas=['Review','Transfer','SpendingNature','BudgetNature','Recovery','NatureColor','Multicurrency','Prepaid','AccountDetails','BookCover','BookSettings','BookDeletion','CategoryDeletion',...SCHEMAS_AFTER_V13];
+ const markers=['schema_checksum','transfer_schema_checksum','spending_nature_schema_checksum','budget_nature_schema_checksum','recovery_schema_checksum','nature_color_schema_checksum','multicurrency_schema_checksum','prepaid_schema_checksum','account_details_schema_checksum','book_cover_schema_checksum','book_settings_schema_checksum','book_deletion_schema_checksum','category_deletion_schema_checksum',...SCHEMAS_AFTER_V13.map(n=>n.replace(/[A-Z]/g,(c,i)=>(i?'_':'')+c.toLowerCase())+'_schema_checksum')];
  await db.executeSql('DELETE FROM schema_migrations');
  for(let i=0;i<schemas.length;i++){const schema=load(base+'/data/rdb/'+schemas[i]+'Schema.ets'),hash=Object.entries(schema).find(([key])=>key.endsWith('_SCHEMA_SHA256'))[1];await db.insert('schema_migrations',{version:i+1,checksum:hash,applied_at_ms:1});await db.executeSql('INSERT OR REPLACE INTO db_meta(key,value) VALUES(?,?)',[markers[i],hash]);}
- const {CategoryDeletionMigration}=load(base+'/data/rdb/CategoryDeletionMigration.ets');assert.equal(await CategoryDeletionMigration.status(db),13);
+ const {CategoryDeletionMigration}=load(base+'/data/rdb/CategoryDeletionMigration.ets');assert.equal(await CategoryDeletionMigration.status(db),27);
  const checksum=load(base+'/data/rdb/CategoryDeletionSchema.ets').CATEGORY_DELETION_SCHEMA_SHA256;assert.equal(checksum,crypto.createHash('sha256').update(fs.readFileSync(root+'/docs/database/schema-v13-category-deletion.sql')).digest('hex'));
  // Historical resource icons must remain in complete-backup resource enumeration.
  const iconPath='icons/'+ 'a'.repeat(64)+'.svg';
@@ -101,7 +108,6 @@ try {
  const {LocalLedgerBackup}=load(base+'/data/rdb/LocalLedgerBackup.ets');
  assert((await LocalLedgerBackup.resources(db)).some(ref=>ref.path===iconPath));
  for(const c of load(base+'/core/money/Currencies.ets').BUILTIN_CURRENCIES){await db.executeSql('INSERT OR IGNORE INTO currencies(id,code,name,symbol,minor_unit,valid_from,source_version) VALUES(?,?,?,?,?,?,?)',[c.code,c.code,c.name,c.symbol,c.scale,'2026-01-01','host-fixture']);}
- await load(base+'/data/rdb/PrepaidCleanupMigration.ets').PrepaidCleanupMigration.upgradeCandidate(db);
  await LocalLedgerBackup.check(db);
  // Prepaid blocker is a stable app error, before any native DELETE/RAISE error can lose its text.
  await db.insert('categories',{id:'blocked-category',book_id:'b1',kind:'expense',name:'预付分类',name_key:'预付分类',created_at_ms:1,updated_at_ms:1});
@@ -127,9 +133,9 @@ try {
  const pageSource=fs.readFileSync(base+'/components/CategoryManagementPage.ets','utf8');
  const pageTree=ts.createSourceFile('page.ts',pageSource.replace('export struct','class'),ts.ScriptTarget.Latest,true),pageClass=pageTree.statements.find(ts.isClassDeclaration);
  const handler=pageClass.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(pageTree)==='remove').getText(pageTree);
- const uiContext={exports:{},$r:x=>x};vm.runInNewContext(ts.transpileModule('class Page{'+handler+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,uiContext);
+ const uiContext={exports:{},$r:x=>x,I18nText:hostI18nText,SeedNames:load(base+'/utils/SeedNames.ets').SeedNames,setTimeout,Error,Edge:{Bottom:'bottom'}};vm.runInNewContext(ts.transpileModule('class Page{'+handler+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,uiContext);
  let answer=0,calls=0,fail=false;const page=new uiContext.exports.Page();
- Object.assign(page,{interactionLocked:()=>false,workspace:{async deleteCategory(id,revision){calls++;assert.equal(id,'cat');assert.equal(revision,4);if(fail)throw Error('CATEGORY_HAS_BUDGET');},async categories(){return[];}},getUIContext:()=>({getPromptAction:()=>({showDialog:async()=>({index:answer})})})});
+ Object.assign(page,{interactionLocked:()=>false,scroller:{scrollEdge(){}},workspace:{async deleteCategory(id,revision){calls++;assert.equal(id,'cat');assert.equal(revision,4);if(fail)throw Error('CATEGORY_HAS_BUDGET');},async categories(){return[];}},getUIContext:()=>({getPromptAction:()=>({showDialog:async()=>({index:answer})})})});
  page.remove({id:'cat',revision:4,name:'分类'});await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,0);assert.equal(page.busy,false);
  answer=1;page.remove({id:'cat',revision:4,name:'分类'});await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,1);assert.equal(page.busy,false);
  fail=true;page.remove({id:'cat',revision:4,name:'分类'});await new Promise(resolve=>setImmediate(resolve));assert(page.error.includes('预算'));assert.equal(page.busy,false);
@@ -149,7 +155,7 @@ try {
  const categoryRoute=indexSource.slice(indexSource.indexOf('private categoryManagementPage()'),indexSource.indexOf('private tagManagementPage()'));
  assert(categoryRoute.includes('onOpenPrepaid:'));assert(categoryRoute.includes('Visibility.Hidden'));assert(categoryRoute.includes('this.prepaidPage()'));
  assert(pageSource.includes("id('category-prepaid-' + reference.projectId)"));
- const refresh=pageSource.slice(pageSource.indexOf("Button('刷新分类'"),pageSource.indexOf("id('category-refresh')"));assert(refresh.includes('ButtonType.Capsule'));assert(refresh.includes('xq_brand'));assert(refresh.includes('xq_font_on_primary'));
+ const refresh=pageSource.slice(pageSource.indexOf("Button($r('app.string.catmgmt_42')"),pageSource.indexOf("id('category-refresh')"));assert(refresh.includes('ButtonType.Capsule'));assert(refresh.includes('xq_brand'));assert(refresh.includes('xq_font_on_primary'));
  assert(!pageSource.includes('category-toggle-archive'));assert(pageSource.includes('category-delete-'));
- console.log('PASS production category delete: exact balances, unchanged snapshot/detail/search/statistics/CSV, no new picker option, history edit/reclassify, revision/last-category guards V14 backup validation/resource icons, UI confirmation and status chain (separate SQLite reader/writer, host only)');
+ console.log('PASS production category delete: exact balances, unchanged snapshot/detail/search/statistics/CSV, no new picker option, history edit/reclassify, revision/last-category guards, V27 backup validation/resource icons, UI confirmation and status chain (separate SQLite reader/writer, host only)');
 }finally{worker.stdin.end();await new Promise(resolve=>worker.on('exit',resolve));fs.rmSync(temp,{recursive:true,force:true});}

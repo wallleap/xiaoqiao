@@ -1,10 +1,11 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 /** Host-side breakpoint and content-width checks; does not replace device layout QA. */
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const module = { exports: {} };
 const source = fs.readFileSync('entry/src/main/ets/presentation/layout/AdaptiveGrid.ets', 'utf8');
 const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;

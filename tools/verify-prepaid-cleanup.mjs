@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH, HOST_KITS, hostResource, hostText, hostI18nText } from './host-env.mjs';
 /** Production deletion orchestration against separate SQLite reader/writer; no device or native package/filesystem runtime. */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,10 +9,10 @@ import crypto from 'node:crypto';
 import {spawn,spawnSync} from 'node:child_process';
 import readline from 'node:readline';
 import {createRequire} from 'node:module';
-const require=createRequire(import.meta.url),ts=require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const require=createRequire(import.meta.url),ts=require(TYPESCRIPT_PATH);
 const root=path.resolve(import.meta.dirname,'..'),base=root+'/entry/src/main/ets',cache=new Map();
 class Predicates{constructor(table){this.table=table;this.where=[];this.args=[];}equalTo(k,v){this.where.push(k+'=?');this.args.push(v);return this;}isNull(k){this.where.push(k+' IS NULL');return this;}}
-function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;vm.runInThisContext(`(function(require,module,exports){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:{},m,m.exports);return m.exports;}
+function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;vm.runInThisContext(`(function(require,module,exports,$r){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:(HOST_KITS[id]??{}),m,m.exports,hostResource);return m.exports;}
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'xq-book-delete-'));
 const fixture=spawnSync('python3',['-c',`
 import sys,sqlite3
@@ -95,12 +96,12 @@ try {
  // Actual UI handler: cancel is a no-op; final versus ordinary confirmation text and API authorization differ.
  const src=fs.readFileSync(base+'/components/PrepaidPage.ets','utf8');const tree=ts.createSourceFile('page.ts',src.replace('export struct','class'),ts.ScriptTarget.Latest,true);
  const cls=tree.statements.find(ts.isClassDeclaration);const method=n=>cls.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(tree)===n).getText(tree);
- const ctx={exports:{},$r:x=>x};vm.runInNewContext(ts.transpileModule('class Page{'+method('undo')+method('deleteEmptyProject')+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,ctx);
+ const ctx={exports:{},$r:x=>x,I18nText:hostI18nText};vm.runInNewContext(ts.transpileModule('class Page{'+method('undo')+method('deleteEmptyProject')+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,ctx);
  let answer=0,dialog,calls=0,deleted=0,emptyCalls=0;
  const page=new ctx.exports.Page();Object.assign(page,{active:true,working:false,loading:false,detail:{project:{id:'ui',name:'游戏',revision:3,currencyId:'CNY'},events:[{id:'ufund',kind:'fund',amountMinor:'100'}]},setWorking(v){this.working=v;},label:()=> '预付',money:()=> '1.00',errorText:e=>e.message,projectDeleted:async()=>{deleted++;},reload:async()=>{},onChanged:async()=>{},getUIContext:()=>({getPromptAction:()=>({showDialog:async d=>{dialog=d;return {index:answer};}})}),workspace:{undoPrepaid:async(id,event,revision,confirmed)=>{calls++;assert.equal(confirmed,page.detail.events.length===1);return confirmed;},deleteEmptyPrepaid:async()=>{emptyCalls++;}}});
- await page.undo();assert.equal(calls,0);assert.equal(page.working,false);assert(dialog.message.includes('最后一条有效流水'));assert(dialog.message.includes('同时删除'));assert.equal(dialog.buttons[1].text,'撤销并删除项目');
+ await page.undo();assert.equal(calls,0);assert.equal(page.working,false);assert(dialog.message.includes('最后一条有效流水'));assert(dialog.message.includes('同时删除'));assert.equal(hostText(dialog.buttons[1].text),'撤销并删除项目');
  answer=1;await page.undo();assert.equal(calls,1);assert.equal(deleted,1);
- page.detail.events.unshift({id:'older'});await page.undo();assert.equal(calls,2);assert.equal(deleted,1);assert.equal(dialog.title,'撤销最近一条流水？');
+ page.detail.events.unshift({id:'older'});await page.undo();assert.equal(calls,2);assert.equal(deleted,1);assert.equal(hostText(dialog.title),'撤销最近一条流水？');
  page.detail.events=[];answer=0;await page.deleteEmptyProject();assert.equal(emptyCalls,0);answer=1;await page.deleteEmptyProject();assert.equal(emptyCalls,1);assert.equal(deleted,2);
  console.log('PASS V14 production migration, separate-reader/writer final undo cleanup, draft race rollback, explicit empty deletion, exact balances, category reference cleanup and UI confirmation/cancel paths (host only)');
 }finally{worker.stdin.end();await new Promise(resolve=>worker.on('exit',resolve));fs.rmSync(temp,{recursive:true,force:true});}

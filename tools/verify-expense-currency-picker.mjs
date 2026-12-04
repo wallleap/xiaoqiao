@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 /** Host tests of production amount policy and extracted editor event handlers; no native UI runtime. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -5,7 +6,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const base = path.resolve(import.meta.dirname, '../entry/src/main/ets');
 const strings = JSON.parse(fs.readFileSync(path.resolve(base, '../resources/base/element/string.json'), 'utf8')).string;
 const localizedStrings = new Map(strings.map(({ name, value }) => [name, value]));

@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 /** Production flow pagination and page state against an isolated, in-memory SQLite fixture. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import vm from 'node:vm';
 
-const ts = createRequire(import.meta.url)('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = createRequire(import.meta.url)(TYPESCRIPT_PATH);
 const root = new URL('../entry/src/main/ets/', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 let language = 'zh-Hans';

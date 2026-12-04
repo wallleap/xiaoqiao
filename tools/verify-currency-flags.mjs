@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 /** Offline verification of every imported SVG, license, currency mapping and resource reference. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,7 +7,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const root = path.resolve(import.meta.dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(root+'/tools/currency-flags/catalog.json'));
 assert.equal(manifest.files.length, 542);

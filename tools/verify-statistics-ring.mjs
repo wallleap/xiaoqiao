@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 /** Host checks for the production ring geometry, selection, and label placement. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const source = readFileSync(new URL('../entry/src/main/ets/components/StatisticsPage.ets', import.meta.url), 'utf8');
 const constants = source.match(/^const RING_.*;$/gm).join('\n');
 const palette = source.match(/const RING_COLORS: CategoryRingColor\[\] = \[[\s\S]*?\n\];/)[0];

@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 /** Production deletion orchestration against separate SQLite reader/writer; no device or native package/filesystem runtime. */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,7 +9,7 @@ import crypto from 'node:crypto';
 import {spawn,spawnSync} from 'node:child_process';
 import readline from 'node:readline';
 import {createRequire} from 'node:module';
-const require=createRequire(import.meta.url),ts=require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const require=createRequire(import.meta.url),ts=require(TYPESCRIPT_PATH);
 const appValues=new Map();globalThis.AppStorage={setOrCreate:(key,value)=>appValues.set(key,value)};globalThis.$r=name=>({id:name});
 const root=path.resolve(import.meta.dirname,'..'),base=root+'/entry/src/main/ets',cache=new Map();
 class Predicates{constructor(table){this.table=table;this.where=[];this.args=[];}equalTo(k,v){this.where.push(k+'=?');this.args.push(v);return this;}isNull(k){this.where.push(k+' IS NULL');return this;}}

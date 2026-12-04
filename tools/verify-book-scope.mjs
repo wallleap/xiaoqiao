@@ -1,10 +1,11 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const ets = new URL('../entry/src/main/ets/', import.meta.url);
 function source(file) {
   return ts.createSourceFile(file + '.ts', readFileSync(new URL(file, ets), 'utf8').replace('struct Index', 'class Index'),

@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 /** Host coverage for production CSV header detection, platform routing and bundled assets. */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import vm from 'node:vm';
 
-const ts = createRequire(import.meta.url)('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = createRequire(import.meta.url)(TYPESCRIPT_PATH);
 const src = new URL('../entry/src/main/', import.meta.url);
 const read = path => readFileSync(new URL(path, src), 'utf8');
 const parser = read('ets/data/exchange/LedgerCsvImport.ets');

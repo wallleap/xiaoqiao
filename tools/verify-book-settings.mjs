@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH, hostResource, hostContext } from './host-env.mjs';
 /** Production cycle, currency, repository and snapshot checks; temporary host SQLite only. */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,14 +10,14 @@ import readline from 'node:readline';
 import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const root = path.resolve(import.meta.dirname, '..'), base = root + '/entry/src/main/ets';
 const cache = new Map();
 function load(file) {
  file = path.resolve(file); if (cache.has(file)) return cache.get(file).exports;
  const module = { exports: {} }; cache.set(file, module);
  const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
- vm.runInThisContext(`(function(require,module,exports){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:{},module,module.exports);
+ vm.runInThisContext(`(function(require,module,exports,$r){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:{},module,module.exports,hostResource);
  return module.exports;
 }
 const generated = load(base+'/data/rdb/BookSettingsSchema.ets');
@@ -42,6 +43,7 @@ for(let day=1;day<=31;day++) for(let month=1;month<=12;month++) {
 }
 const feb=currentRange('month',new Date(2024,1,29,12),'','',31);
 assert.equal(feb.startDate,'2024-02-29');assert.equal(shiftedRange('month',feb,1,31).startDate,'2024-03-31');
+load(base+'/utils/I18nText.ets').I18nText.initialize(hostContext);
 const { billCalendarDays,trimBillDecimal,compactBillAmount }=load(base+'/presentation/ledger/BillCalendar.ets');
 const cells=billCalendarDays('2026-11',25).filter(c=>c.inMonth);
 assert.equal(cells.length,30);assert.equal(cells[0].date,'2026-11-25');assert.equal(cells.at(-1).date,'2026-12-24');
@@ -50,9 +52,10 @@ assert.equal(compactBillAmount('100000',0,'JPY'),'10万');
 // Execute page navigation handlers: management is routed, selection remains a Sheet, and busy saves block return.
 const indexSource=fs.readFileSync(base+'/pages/Index.ets','utf8');
 const indexTree=ts.createSourceFile('index.ts',indexSource.replace('struct Index','class Index'),ts.ScriptTarget.Latest,true);
-const indexClass=indexTree.statements.find(ts.isClassDeclaration);
-const indexMethods=['openBookSheet','beginCreateBook','beginEditBook','backFromBookManagement','prepareBookSelectionMaterial','loadBookSelectionMaterial','selectionSheetOptions'].map(name=>indexClass.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(indexTree)===name).getText(indexTree)).join('\n');
-const indexContext={exports:{},SheetSize:{LARGE:'large'},SheetKeyboardAvoidMode:{TRANSLATE_AND_RESIZE:'resize',TRANSLATE_AND_SCROLL:'scroll'},$r:name=>name};
+const indexClass=indexTree.statements.find(s=>ts.isClassDeclaration(s)&&s.name?.text==='Index');
+const indexMethods=['openBookSheet','measureBookBottomInset','beginCreateBook','beginEditBook','backFromBookManagement','prepareBookSelectionMaterial','loadBookSelectionMaterial','selectionSheetOptions'].map(name=>indexClass.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(indexTree)===name).getText(indexTree)).join('\n');
+const indexContext={exports:{},SheetSize:{LARGE:'large'},SheetKeyboardAvoidMode:{TRANSLATE_AND_RESIZE:'resize',TRANSLATE_AND_SCROLL:'scroll'},$r:name=>name,
+ deviceInfo:{apiAvailable:()=>true},applyPopupMaterial:(options,material)=>{if(material!==undefined)options.systemMaterial=material;}};
 vm.runInNewContext(ts.transpileModule('class Page{'+indexMethods+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,indexContext);
 const index=new indexContext.exports.Page();let reloads=0;
 Object.assign(index,{workspace:{books:async()=>[]},bookScroller:{scrollTo(){}},getUIContext:()=>({getFocusController:()=>({clearFocus(){}})}),loadLedger:()=>{reloads++;},notify(){}});
@@ -64,11 +67,12 @@ index.backFromBookManagement();assert.equal(index.showBookManagement,false);asse
 await index.openBookSheet(false);assert.equal(index.showSelection,true);assert.equal(index.showBookManagement,false);
 index.beginEditBook({id:'b',name:'book',currencyId:'USD',monthStartDay:25});assert.equal(index.showSelection,false);assert.equal(index.showBookManagement,true);assert.equal(index.bookMonthStartDay,25);
 const pageBuilder=indexSource.slice(indexSource.indexOf('private bookManagementPage()'),indexSource.indexOf('private bookSheet()'));
-assert.match(pageBuilder,/HdsNavigation\(\) \{\s*Scroll\(this.bookScroller\)/);
+assert.match(pageBuilder,/HdsNavigation\(\) \{\s*(?:Column\(\) \{\s*)?Scroll\(this.bookScroller\)/);
 assert.match(pageBuilder,/enableComponentSafeArea: true/);assert.match(pageBuilder,/bindToScrollable\(\[this.bookScroller\]\)/);
 const categoryPage=fs.readFileSync(base+'/components/CategoryManagementPage.ets','utf8');
-function titleStyle(text){const start=text.indexOf('style:',text.indexOf('.titleBar(')),begin=text.indexOf('{',start);let level=0;for(let i=begin;i<text.length;i++){if(text[i]==='{')level++;else if(text[i]==='}'&&--level===0)return text.slice(begin,i+1).replace(/\s+/g,'');}throw Error('Missing title style');}
-assert.equal(titleStyle(pageBuilder),titleStyle(categoryPage));
+function titleStyle(text,bar=text.indexOf('.titleBar(')){const start=text.indexOf('style:',bar),begin=text.indexOf('{',start);let level=0;for(let i=begin;i<text.length;i++){if(text[i]==='{')level++;else if(text[i]==='}'&&--level===0)return text.slice(begin,i+1).replace(/\s+/g,'');}throw Error('Missing title style');}
+// Compare with the category page's back-navigable title bar (the first one is its menu-only root).
+assert.equal(titleStyle(pageBuilder),titleStyle(categoryPage,categoryPage.lastIndexOf('.titleBar(')));
 for(const api of ['ignoreLayoutSafeArea','expandSafeArea']){const expression=new RegExp('\\.'+api+'\\([^\\n]+');assert.equal(pageBuilder.match(expression)[0].split('.id(')[0],categoryPage.match(expression)[0]);}
 assert(!/backgroundStyle|maskExtraHeight|blurRadius|dynamicHideTitleBar/.test(pageBuilder));
 assert.match(indexSource,/this.bookManagement \? \$r\('app.color.xq_app_surface_card'\) : \$r\('app.color.xq_exchange_currency_card_background'\)/);
@@ -78,24 +82,23 @@ index.materialReady=true;index.filterMaterials={menu:{interactive:true}};index.b
 bookOptions=index.selectionSheetOptions();assert.equal(bookOptions.systemMaterial,index.bookSelectionMaterial);assert.equal(bookOptions.height,340);
 index.selectionKind=1;assert.equal(index.selectionSheetOptions().systemMaterial,index.filterMaterials.menu);
 const bookSheetBuilder=indexSource.slice(indexSource.indexOf('private bookSheet()'),indexSource.indexOf('private filterSheet()'));
-assert.match(bookSheetBuilder,/padding\(\{ left: 16, right: 16, top: 20, bottom: 16 \}\)/);assert.match(bookSheetBuilder,/minHeight: 40/);assert.match(bookSheetBuilder,/right: 48/);
+// Sheet root keeps 16 vp sides and extends the list end by the measured gesture area; HDS modal title owns the close action.
+assert.match(bookSheetBuilder,/padding\(\{ left: 16, right: 16, top: 12, bottom: 16 \+ this.bookBottomInset \}\)/);
+assert.match(bookSheetBuilder,/titleMode\(HdsNavigationTitleMode.MODAL\)/);assert.match(bookSheetBuilder,/sys.symbol.xmark/);
+assert.match(bookSheetBuilder,/bindToScrollable\(\[this.bookSheetScroller\]\)/);assert.match(bookSheetBuilder,/IMMERSIVE_GRADIENT_BLUR/);
 assert.match(bookSheetBuilder,/NestedScrollMode.SELF_ONLY/);
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'xq-book-settings-'));
 const fixture=spawnSync('python3',['-c',`
 import sys,sqlite3
 sys.path.insert(0,sys.argv[1]+'/docs/database')
-from verify_book_settings import BookSettingsTests
-f=BookSettingsTests();f.setUp();f.migrate()
-from verify_account_details import statements
-f.db.execute('BEGIN')
-for schema in ['BookDeletionSchema.ets','CategoryDeletionSchema.ets']:
- for sql in statements(schema):f.db.execute(sql)
-f.db.execute('COMMIT')
+# Production snapshot queries target the current schema, so build the fixture through the full V27 chain.
+from verify_recurring_amount_segments import RecurringAmountSegmentTests
+f=RecurringAmountSegmentTests();f.setUp();f.migrate();f.helper=f.fixture.h
 f.db.execute("UPDATE books SET base_currency_id='USD',month_start_day=25 WHERE id='b2'")
 for i,date in enumerate(['2026-11-24','2026-11-25','2026-12-24','2026-12-25']):
  f.helper.tx(id='t'+str(i),book_id='b2',category_id='b2expense',currency_id='USD',book_currency_id='USD',gross_minor=100*(i+1),paid_minor=100*(i+1),book_minor=100*(i+1),include_in_assets=0,occurred_local_date=date)
  f.db.execute("UPDATE transactions SET posting_state='posted' WHERE id=?",('t'+str(i),))
-f.db.execute("INSERT INTO db_meta(key,value) VALUES('active_book_id','b2')")
+f.db.execute("INSERT OR REPLACE INTO db_meta(key,value) VALUES('active_book_id','b2')")
 db=sqlite3.connect(sys.argv[2]);f.db.backup(db);db.close();f.doCleanups()
 `,root,temp+'/ledger.db'],{encoding:'utf8'});assert.equal(fixture.status,0,fixture.stderr);
 const worker=spawn('python3',['-u','-c',`
@@ -125,8 +128,9 @@ try {
  const names=['snapshot','readBookSettings','books','createBook','updateBook','activeBookFromMeta','saveActiveBook','setMonthlyBudget','setBudgetNatureAmount'];
  const methods=names.map(n=>cls.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(tree)===n).getText(tree)).join('\n');
  const context={exports:{},currencyUnit,Money,MonthlyBudget,ValidatedLedgerBook,DEFAULT_BOOK_ID:'b1',DEFAULT_MONTHLY_BUDGET_MINOR:'250000',LEDGER_USAGE_ROWS_SQL:load(base+'/data/rdb/LedgerUsageQuery.ets').LEDGER_USAGE_ROWS_SQL,
-  RdbFxSnapshots:{read:async()=>undefined},prepaidEntryContext:()=>undefined,util:{generateRandomUUID:()=>crypto.randomUUID()},relationalStore:{RdbPredicates:Predicates}};
- vm.runInNewContext(ts.transpileModule('class LedgerWorkspace {static ACTIVE_BOOK_KEY="active_book_id";'+methods+'}\nexports.Workspace=LedgerWorkspace;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,context);
+  SeedNames:load(base+'/utils/SeedNames.ets').SeedNames,LedgerDatabase:load(base+'/data/rdb/LedgerDatabase.ets').LedgerDatabase,RdbFxSnapshots:{read:async()=>undefined},prepaidEntryContext:()=>undefined,util:{generateRandomUUID:()=>crypto.randomUUID()},relationalStore:{RdbPredicates:Predicates}};
+ const constants=tree.statements.filter(ts.isVariableStatement).map(s=>s.getText(tree)).join('\n');
+ vm.runInNewContext(ts.transpileModule(constants+'\nclass LedgerWorkspace {static ACTIVE_BOOK_KEY="active_book_id";'+methods+'}\nexports.Workspace=LedgerWorkspace;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,context);
  const workspace=new context.exports.Workspace();workspace.session=session;workspace.activeBookId='b2';workspace.currency=currencyUnit('CNY');
  let result=await workspace.snapshot('2026-11');
  assert.equal(result.currencyId,'USD');assert.equal(result.periodStart,'2026-11-25');assert.equal(result.periodEndExclusive,'2026-12-25');

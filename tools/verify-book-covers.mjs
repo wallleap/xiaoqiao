@@ -1,3 +1,4 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 /** Execute production validation and book CRUD methods without HarmonyOS/device access. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,7 +7,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 const root = path.resolve(import.meta.dirname, '..');
 const base = path.join(root, 'entry/src/main/ets');
 const cache = new Map();
@@ -47,7 +48,10 @@ const methods = ['books', 'createBook', 'updateBook'].map(name => cls.members.fi
 const code = ts.transpileModule('class Books {' + methods + '}\nexports.Books=Books;', { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 class Predicates { equalTo() { return this; } isNull() { return this; } }
 const { LEDGER_USAGE_ROWS_SQL } = load(base + '/data/rdb/LedgerUsageQuery.ets');
-const context = { exports: {}, LEDGER_USAGE_ROWS_SQL, ValidatedLedgerBook, DEFAULT_BOOK_ID: 'default', util: { generateRandomUUID: () => 'category' }, relationalStore: { RdbPredicates: Predicates } };
+const seeded = [];
+const context = { exports: {}, LEDGER_USAGE_ROWS_SQL, ValidatedLedgerBook, DEFAULT_BOOK_ID: 'default',
+  LedgerDatabase: { seedNewBookCatalogs: async (_db, bookId) => { seeded.push(bookId); } },
+  currencyUnit: load(base + '/core/money/Currencies.ets').currencyUnit, util: { generateRandomUUID: () => 'category' }, relationalStore: { RdbPredicates: Predicates } };
 vm.runInNewContext(code, context);
 function rows(values = []) { let i = -1; return { get rowCount() { return values.length; }, goToFirstRow() { i = 0; return !!values.length; }, goToNextRow() { return ++i < values.length; }, getString(n) { return String(values[i][n]); }, getLong(n) { return Number(values[i][n]); }, isColumnNull(n) { return values[i][n] == null; }, close() {} }; }
 const book = new context.exports.Books();
@@ -67,7 +71,7 @@ book.session = { read: fn => fn(db), write: fn => fn(db) };
 book.activeBookFromMeta = async () => 'b'; book.saveActiveBook = async () => {};
 let result = await book.books(); assert.equal(result[0].coverPalette, 'lagoon'); assert.equal(result[0].coverIcon, 'lucide_plane1'); assert.equal(result[0].entryCount, '27');
 await book.createBook('旅行', 'b', { coverPalette: 'mist', coverIcon: 'lucide_plane1' });
-assert.equal(inserts[0].values.cover_palette, 'mist'); assert.equal(inserts[0].values.cover_icon, 'lucide_plane1');
+assert.equal(inserts[0].values.cover_palette, 'mist'); assert.equal(inserts[0].values.cover_icon, 'lucide_plane1'); assert.deepEqual(seeded, ['b']);
 await book.updateBook('b', '旅行改名', 3, { coverPalette: 'rose', coverIcon: 'lucide_heart1' });
 assert.equal(updates.at(-1).cover_palette, 'rose'); assert.equal(updates.at(-1).revision, 4);
 await book.updateBook('b', '仅改名', 4); assert(!Object.hasOwn(updates.at(-1), 'cover_palette'));

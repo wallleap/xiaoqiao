@@ -1,9 +1,10 @@
+import { TYPESCRIPT_PATH } from './host-env.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 
 function isRawStringResource(node) {
   if (ts.isCallExpression(node)) {

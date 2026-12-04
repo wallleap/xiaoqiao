@@ -1,12 +1,15 @@
+import { TYPESCRIPT_PATH, hostResource, hostI18nText } from './host-env.mjs';
 /** Host-only production logic tests. Never launches mail, accesses clipboard, or touches device data. */
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ts = require('/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js');
+const ts = require(TYPESCRIPT_PATH);
 function execute(source, globals = {}) {
-  const context = { exports: {}, ...globals };
+  // Production modules resolve labels through I18nText; the host table supplies the zh-Hans text.
+  const context = { exports: {}, $r: hostResource, I18nText: hostI18nText,
+    require: id => { assert.match(id, /\/I18nText$/); return { I18nText: hostI18nText }; }, ...globals };
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   vm.runInNewContext(code, context);
   return context.exports;
