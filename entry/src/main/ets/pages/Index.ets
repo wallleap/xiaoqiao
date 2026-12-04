@@ -4,12 +4,10 @@ import { AccountSortPage } from '../components/AccountSortPage';
 import { SupportPage } from '../components/SupportPage';
 import { SupportPageKind } from '../presentation/support/SupportContent';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
-import { CurrencyFlagBadge } from '../components/CurrencyFlagBadge';
-import { enabledCurrencies } from '../core/money/CurrencySettings';
 import { ExchangeRatesPage } from '../components/ExchangeRatesPage';
 import { BookCoverBadge } from '../components/BookCoverBadge';
-import { BookCoverPicker } from '../components/BookCoverPicker';
-import { SearchField } from '../components/FormFieldContainer';
+import { BookList } from '../components/BookList';
+import { BookManagementPage, confirmArchiveBook } from '../components/BookManagementPage';
 import { LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS } from '../domain/model/LedgerAttachment';
 import { CategoryIconBadge } from '../components/CategoryIconBadge';
 import { AccountAvatar } from '../components/AccountAvatar';
@@ -18,7 +16,7 @@ import { MascotIllustration } from '../components/MascotIllustration';
 import { LedgerLoadingSkeleton } from '../components/LedgerLoadingSkeleton';
 import { BillDetailsPage } from '../components/BillDetailsPage';
 import { PrepaidPage } from '../components/PrepaidPage';
-import { currencyUnit, currencyDefinition, CurrencyDefinition } from '../core/money/Currencies';
+import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { ChipGroup, ChipSize, window } from '@kit.ArkUI';
@@ -60,7 +58,6 @@ import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { ApiInfo } from '../utils/ApiInfo';
-import { util } from '@kit.ArkTS';
 import { FilterMaterials } from '../presentation/materials/FilterMaterials';
 import { LedgerDatabase } from '../data/rdb/LedgerDatabase';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
@@ -215,13 +212,17 @@ struct Index {
   @State @Watch('syncRecordSource') private keyword: string = '';
   @State private showSelection: boolean = false;
   @State private selectionKind: number = 0;
-  @State private bookManagement: boolean = false;
+
   @State private showBookManagement: boolean = false;
-  @State private archivedBooksExpanded: boolean = false;
+  /** 账本管理页打开时的初始编辑目标：新建或编辑指定账本；均为空时显示列表。 */
+  private bookManagementCreate: boolean = false;
+  private bookManagementStart: LedgerBook | undefined = undefined;
+  private bookManagementBackHandler: () => boolean = () => false;
+
   @State private bookBottomInset: number = 0;
-  private readonly bookScroller: Scroller = new Scroller();
+
   private readonly bookSheetScroller: Scroller = new Scroller();
-  private readonly bookCurrencyScroller: Scroller = new Scroller();
+
   private readonly filterSheetScroller: Scroller = new Scroller();
   private readonly budgetSheetScroller: Scroller = new Scroller();
   @State private showMonthSheet: boolean = false;
@@ -234,18 +235,9 @@ struct Index {
   @State @Watch('syncRecordSource') private selectedTagIds: string[] = [];
   @State private pendingTagIds: string[] = [];
   @State private books: LedgerBook[] = [];
-  @State private bookName: string = '';
-  @State private bookCurrencyId: string = 'CNY';
-  @State private bookCurrencySearch: string = '';
-  @State private showBookCurrencySheet: boolean = false;
-  @State private bookNameFocused: boolean = false;
-  @State private bookMonthStartDay: number = 1;
-  @State private bookPalette: string = 'butter';
-  @State private bookIcon: string = 'lucide_notebook_text1';
-  @State private editingBook: LedgerBook | undefined = undefined;
-  @State private bookEditing: boolean = false;
+
   @State private bookBusy: boolean = false;
-  @State private bookError: string = '';
+
   @State private viewportWidth: number = 390;
   @State private bodyViewportHeight: number = 0;
   @State private headerScrolled: boolean = false;
@@ -538,25 +530,40 @@ struct Index {
   }
 
   private async openBookSheet(management: boolean = false): Promise<void> {
-    this.bookManagement = management;
-    this.archivedBooksExpanded = false;
-    await this.measureBookBottomInset();
-    if (!management) { await this.prepareBookSelectionMaterial(); }
+    if (!management) {
+      await this.measureBookBottomInset();
+      await this.prepareBookSelectionMaterial();
+    }
     if (this.preview) {
       this.books = [{ id: 'preview-book', name: I18nText.get($r('app.string.idx_8')), revision: 1, archived: false }];
-      this.selectionKind = 0; this.bookEditing = false; this.editingBook = undefined;
-      this.bookError = ''; this.showSelection = !management; this.showBookManagement = management;
+      this.showBookList(management);
       return;
     }
     if (this.workspace === undefined || this.loading) { this.notify(I18nText.get($r('app.string.idx_9'))); return; }
-    this.selectionKind = 0;
-    this.bookEditing = false;
-    this.editingBook = undefined;
-    this.bookError = '';
     try {
       this.books = await this.workspace.books();
-      this.showSelection = !management; this.showBookManagement = management;
+      this.showBookList(management);
     } catch (_) { this.notify(I18nText.get($r('app.string.idx_10'))); }
+  }
+
+  private showBookList(management: boolean): void {
+    if (management) { this.openBookManagement(false, undefined); return; }
+    this.selectionKind = 0;
+    this.showSelection = true;
+  }
+
+  private openBookManagement(create: boolean, book: LedgerBook | undefined): void {
+    this.bookManagementCreate = create;
+    this.bookManagementStart = book;
+    this.showSelection = false;
+    this.showBookManagement = true;
+  }
+
+  private closeBookManagement(): void {
+    this.showBookManagement = false;
+    this.bookManagementCreate = false;
+    this.bookManagementStart = undefined;
+    this.loadLedger();
   }
 
   private async measureBookBottomInset(): Promise<void> {
@@ -585,160 +592,46 @@ struct Index {
 
   private beginCreateBook(): void {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_11'))); return; }
-    if (this.showBookManagement) { this.bookScroller.scrollTo({ xOffset: 0, yOffset: 0 }); }
-    this.showSelection = false; this.showBookManagement = true; this.bookManagement = true;
-    this.bookEditing = true;
-    this.editingBook = undefined;
-    this.bookName = '';
-    this.bookCurrencyId = 'CNY'; this.bookMonthStartDay = 1;
-    this.bookPalette = 'butter'; this.bookIcon = 'lucide_notebook_text1';
-    this.bookError = '';
+    this.openBookManagement(true, undefined);
   }
 
   private beginEditBook(book: LedgerBook): void {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_11'))); return; }
-    if (this.showBookManagement) { this.bookScroller.scrollTo({ xOffset: 0, yOffset: 0 }); }
-    this.showSelection = false; this.showBookManagement = true; this.bookManagement = true;
-    this.bookEditing = true;
-    this.editingBook = book;
-    this.bookName = book.name;
-    this.bookCurrencyId = book.currencyId || 'CNY'; this.bookMonthStartDay = book.monthStartDay || 1;
-    this.bookPalette = book.coverPalette || 'butter'; this.bookIcon = book.coverIcon || 'lucide_notebook_text1';
-    this.bookError = '';
+    this.openBookManagement(false, book);
   }
 
-  private backFromBookManagement(): void {
-    if (this.bookBusy) { return; }
-    this.getUIContext().getFocusController().clearFocus();
-    if (this.bookEditing) { this.bookEditing = false; this.editingBook = undefined; this.bookError = ''; }
-    else { this.showBookManagement = false; this.bookManagement = false; this.loadLedger(); }
-  }
-
-  private pickBookSetting(currency: boolean): void {
-    if (this.bookBusy || (currency && this.editingBook?.currencyLocked)) { return; }
-    if (currency) { this.bookCurrencySearch = ''; this.showBookCurrencySheet = true; return; }
-    const days: string[] = []; for (let day = 1; day <= 31; day++) { days.push(I18nText.get($r('app.string.idx_12')) + day.toString() + I18nText.get($r('app.string.idx_13'))); }
-    this.getUIContext().showTextPickerDialog({ range: days,
-      selected: this.bookMonthStartDay - 1,
-      selectedTextStyle: { color: $r('app.color.xq_brand') }, acceptButtonStyle: { fontColor: $r('app.color.xq_brand') },
-      onAccept: (result: TextPickerResult) => {
-        const index = typeof result.index === 'number' ? result.index : result.index[0];
-        if (index >= 0 && index < 31) { this.bookMonthStartDay = index + 1; }
-      } });
-  }
-
-  private bookCurrencyChoices(): CurrencyDefinition[] {
-    const keyword = this.bookCurrencySearch.trim().toLowerCase();
-    return enabledCurrencies(this.bookCurrencyId).filter((item: CurrencyDefinition) => !keyword || (item.code + ' ' + item.name).toLowerCase().includes(keyword));
-  }
-
-  private bookCurrencySheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: '75%', showClose: false, dragBar: false,
-      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
-    if (ApiInfo.isLightSenseApiAvailable() && this.materialReady && !this.forceLegacyMaterials && this.bookSelectionMaterial !== undefined) {
-      applyPopupMaterial(options, this.bookSelectionMaterial);
-    } else {
-      options.backgroundColor = $r('app.color.xq_app_surface_page');
-    }
-    return options;
-  }
-
-  private applyBookCurrency(currency: CurrencyDefinition): void {
-    if (this.bookBusy || this.editingBook?.currencyLocked) { return; }
-    this.bookCurrencyId = currency.code;
-    this.bookError = '';
-    this.showBookCurrencySheet = false;
-  }
-
-  private async switchBook(book: LedgerBook): Promise<void> {
-    if (this.preview) { this.showSelection = false; return; }
-    if (this.bookBusy || book.archived || this.workspace === undefined) { return; }
+  /** 切换活跃账本；返回 false 表示切换失败（由调用方提示）。 */
+  private async switchBook(book: LedgerBook): Promise<boolean> {
+    if (this.preview) { this.showSelection = false; return true; }
+    if (this.bookBusy || book.archived || this.workspace === undefined) { return true; }
     if (this.ledger !== undefined && this.ledger.bookId === book.id) {
-      this.showSelection = false; return;
+      this.showSelection = false; return true;
     }
     this.bookBusy = true;
     try {
       await this.workspace.selectBook(book.id);
       await this.loadLedger();
       this.showSelection = false;
+      return true;
     } catch (error) {
       Diag.error('Index.switchBook', error as Error);
-      this.bookError = I18nText.get($r('app.string.idx_14'));
+      return false;
     }
     finally { this.bookBusy = false; }
   }
 
-  private async saveBook(): Promise<void> {
+  /** 账本选择 Sheet 长按归档／恢复；管理页内的同一操作由 BookManagementPage 处理。 */
+  private async archiveBook(book: LedgerBook): Promise<void> {
+    if (this.preview) { this.notify(I18nText.get($r('app.string.idx_11'))); return; }
     const workspace = this.workspace;
     if (this.bookBusy || workspace === undefined) { return; }
-    const name = this.bookName.trim();
-    if (name.length === 0) { this.bookError = I18nText.get($r('app.string.idx_15')); return; }
-    if (name.length > 40) { this.bookError = I18nText.get($r('app.string.idx_16')); return; }
-    this.bookBusy = true;
-    this.bookError = '';
     try {
-      if (this.editingBook === undefined) {
-        await workspace.createBook(name, util.generateRandomUUID(), { coverPalette: this.bookPalette, coverIcon: this.bookIcon, currencyId: this.bookCurrencyId, monthStartDay: this.bookMonthStartDay });
-      } else {
-        await workspace.updateBook(this.editingBook.id, name, this.editingBook.revision, { coverPalette: this.bookPalette, coverIcon: this.bookIcon, currencyId: this.bookCurrencyId, monthStartDay: this.bookMonthStartDay });
-      }
-      if (this.editingBook !== undefined && this.editingBook.id === this.ledger?.bookId) {
-        this.selectedMonth = MonthlyBudget.monthForDate(this.todayText(), this.bookMonthStartDay);
-      }
-      await this.loadLedger();
-      this.bookEditing = false;
-      this.editingBook = undefined;
-      this.bookName = '';
-    } catch (error) {
-      const code = (error as Error).message;
-      this.bookError = code === 'LEDGER_BOOK_NAME_EXISTS' ? I18nText.get($r('app.string.idx_17')) :
-        code.includes('book currency is in use') ? I18nText.get($r('app.string.idx_18')) :
-        code === 'LEDGER_BOOK_CHANGED' ? I18nText.get($r('app.string.idx_19')) : I18nText.get($r('app.string.idx_20'));
-    } finally { this.bookBusy = false; }
-  }
-
-  private async deleteBook(book: LedgerBook): Promise<void> {
-    const workspace = this.workspace;
-    if (!book.archived || this.bookBusy || this.preview || workspace === undefined) { return; }
-    this.bookBusy = true; this.bookError = '';
-    try {
-      const answer = await this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.idx_21'),
-        message: '“' + book.name + I18nText.get($r('app.string.idx_22')) + (book.entryCount || '0') + I18nText.get($r('app.string.idx_23')),
-        buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') }, { text: $r('app.string.idx_24'), color: $r('app.color.xq_warning') }] });
-      if (answer.index !== 1) { return; }
-      const result = await workspace.deleteArchivedBook(book.id, book.revision);
-      this.books = await workspace.books();
-      await this.loadLedger();
-      this.notify(result.cleanupPending ? I18nText.get($r('app.string.idx_25')) : I18nText.get($r('app.string.idx_26')));
-    } catch (error) {
-      const code = (error as Error).message;
-      this.bookError = code.includes('BOOK_DELETE_PREPAID_OPEN') ? I18nText.get($r('app.string.idx_27')) :
-        code.includes('BOOK_DELETE_CHANGED') || code.includes('BOOK_DELETE_UNAVAILABLE') ? I18nText.get($r('app.string.idx_28')) :
-        I18nText.get($r('app.string.idx_29'));
-    } finally { this.bookBusy = false; }
-  }
-
-  private archiveBook(book: LedgerBook): void {
-    if (this.preview) { this.notify(I18nText.get($r('app.string.idx_11'))); return; }
-    if (this.bookBusy || this.workspace === undefined) { return; }
-    const archive = !book.archived;
-    this.getUIContext().getPromptAction().showDialog({
-      title: archive ? $r('app.string.idx_30') : $r('app.string.idx_31'),
-      message: I18nText.format(archive ? $r('app.string.idx_archive_confirm') : $r('app.string.idx_restore_confirm'), book.name),
-      buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') },
-        { text: archive ? $r('app.string.nature_10') : $r('app.string.nature_11'), color: $r('app.color.xq_font_emphasize') }]
-    }).then(async (result) => {
-      if (result.index !== 1 || this.workspace === undefined) { return; }
-      this.bookBusy = true; this.bookError = '';
-      try {
-        await this.workspace.archiveBook(book.id, book.revision, archive);
-        this.books = await this.workspace.books();
-        if (archive && this.ledger?.bookId === book.id) { await this.loadLedger(); }
-        this.notify(archive ? I18nText.get($r('app.string.idx_32')) : I18nText.get($r('app.string.backup_16')));
-      } catch (error) {
-        this.bookError = (error as Error).message === 'LAST_ACTIVE_LEDGER_BOOK' ? I18nText.get($r('app.string.idx_33')) : I18nText.get($r('app.string.idx_34'));
-      } finally { this.bookBusy = false; }
-    }).catch(() => {});
+      const books = await confirmArchiveBook(this.getUIContext(), workspace, book, (busy: boolean) => { this.bookBusy = busy; });
+      if (books === undefined) { return; }
+      this.books = books;
+      if (!book.archived && this.ledger?.bookId === book.id) { await this.loadLedger(); }
+      this.notify(!book.archived ? I18nText.get($r('app.string.idx_32')) : I18nText.get($r('app.string.backup_16')));
+    } catch (error) { this.notify((error as Error).message); }
   }
 
   private showRecoveryError(): void {
@@ -1619,7 +1512,7 @@ struct Index {
   onBackPress(): boolean {
     if (this.showAccountSort) { if (!this.accountSortBackHandler()) { this.showAccountSort = false; } return true; }
     if (this.supportPage !== '') { if (!this.supportBackHandler()) { this.supportPage = ''; } return true; }
-    if (this.showBookManagement) { this.backFromBookManagement(); return true; }
+    if (this.showBookManagement) { if (!this.bookManagementBackHandler()) { this.closeBookManagement(); } return true; }
     if (this.showSettings) { if (!this.settingsBackHandler()) { this.showSettings = false; } return true; }
     if (this.showExchangeRates) { this.showExchangeRates = false; return true; }
     if (this.showPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
@@ -2704,7 +2597,7 @@ struct Index {
   }
 
   private selectionSheetOptions(): SheetOptions {
-    const bookHeight: number | SheetSize = this.bookEditing ? SheetSize.LARGE : Math.min(620, 340 + Math.max(0, this.books.length - 1) * (this.bookManagement ? 112 : 68));
+    const bookHeight: number = Math.min(620, 340 + Math.max(0, this.books.length - 1) * 68);
     const options: SheetOptions = {
       height: this.selectionKind === 0 ? bookHeight : this.selectionKind === 2 ? 360 : 600,
       showClose: false,
@@ -2730,305 +2623,35 @@ struct Index {
   }
 
   @Builder
-  private bookContextMenu(book: LedgerBook) {
-    Menu() {
-      MenuItem({ content: $r('app.string.idx_109') }).enabled(!this.bookBusy && !this.preview && !this.bookEditing)
-        .id('ledger-book-edit-' + book.id).onClick(() => { this.beginEditBook(book); })
-      MenuItem({ content: book.archived ? $r('app.string.acctedit_35') : $r('app.string.idx_110') }).enabled(!this.bookBusy && !this.preview && !this.bookEditing)
-        .id('ledger-book-archive-' + book.id).onClick(() => { this.archiveBook(book); })
-      if (book.archived && this.bookManagement) {
-        MenuItem({ content: $r('app.string.idx_24') }).contentFontColor($r('app.color.xq_warning')).enabled(!this.bookBusy && !this.preview && !this.bookEditing)
-          .id('ledger-book-delete-' + book.id).onClick(() => { this.deleteBook(book); })
-      }
-    }
-  }
-
-  @Builder
-  private bookRow(book: LedgerBook) {
-    Column({ space: 12 }) {
-      Row({ space: 16 }) {
-      BookCoverBadge({ paletteKey: book.coverPalette || 'butter', iconKey: book.coverIcon || 'lucide_notebook_text1',
-        current: !book.archived && book.id === this.ledger?.bookId, coverWidth: book.archived ? 36 : 46 }).opacity(book.archived ? 0.65 : 1)
-      Column({ space: 6 }) {
-        Text(SeedNames.book(book.id, book.name)).fontSize(book.archived ? '14fp' : '16fp').fontWeight(FontWeight.Medium).maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor(book.archived ? $r('app.color.xq_font_secondary') : $r('app.color.xq_font_primary')).width('100%')
-        Text(I18nText.get($r('app.string.idx_111')) + (book.entryCount || '0') + I18nText.get($r('app.string.idx_112'))).fontSize('12fp')
-          .fontColor($r('app.color.xq_font_secondary')).width('100%')
-      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      if (book.archived) {
-        Text($r('app.string.accounts_3')).fontSize('10fp').fontColor($r('app.color.xq_font_secondary'))
-          .padding({ left: 6, right: 6, top: 3, bottom: 3 }).borderRadius(6).backgroundColor($r('app.color.xq_app_surface_card'))
-      }
-      if (!book.archived && this.ledger?.bookId === book.id) {
-        Image($r('app.media.lucide_check1')).width(22).height(22).draggable(false)
-          .fillColor($r('app.color.xq_font_emphasize')).accessibilityText($r('app.string.stat_8'))
-      }
-      }.width('100%')
-      if (this.bookManagement) {
-        Row({ space: 8 }) {
-          Blank()
-          Button($r('app.string.catmgmt_33'), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
-            .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(book.archived ? $r('app.color.xq_app_surface_card') : $r('app.color.xq_app_surface_keyboard'))
-            .enabled(!this.bookBusy && !this.preview && !this.bookEditing).id('ledger-book-edit-button-' + book.id)
-            .onClick(() => { this.beginEditBook(book); })
-          Button(book.archived ? $r('app.string.acctedit_35') : $r('app.string.nature_10'), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
-            .fontColor($r('app.color.xq_font_secondary')).backgroundColor(book.archived ? $r('app.color.xq_app_surface_card') : $r('app.color.xq_app_surface_keyboard'))
-            .enabled(!this.bookBusy && !this.preview && !this.bookEditing).id('ledger-book-archive-button-' + book.id)
-            .onClick(() => { this.archiveBook(book); })
-          if (book.archived) {
-            Button($r('app.string.catmgmt_13'), { type: ButtonType.Capsule, stateEffect: false }).height(32).fontSize('12fp')
-              .fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
-              .enabled(!this.bookBusy && !this.preview && !this.bookEditing).id('ledger-book-delete-button-' + book.id)
-              .onClick(() => { this.deleteBook(book); })
-          }
-        }.width('100%')
-      }
-    }.width('100%').padding(this.bookManagement ? 16 : 12).borderRadius(this.bookManagement ? 16 : 14).backgroundColor(book.archived ? $r('app.color.xq_app_surface_keyboard') : this.bookManagement ? $r('app.color.xq_app_surface_card') : $r('app.color.xq_exchange_currency_card_background'))
-      .id('ledger-book-row-' + book.id)
-      .onClick(() => { if (!book.archived && !this.bookEditing) { this.switchBook(book); } })
-      .bindContextMenu(() => { this.bookContextMenu(book); }, ResponseType.LongPress, this.bookContextMenuOptions())
-  }
-
-  @Builder
-  private bookEditorForm() {
-    Column({ space: 20 }) {
-      Column({ space: 8 }) {
-        Text($r('app.string.idx_113')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-        TextInput({ text: this.bookName, placeholder: $r('app.string.idx_114') }).height(48).fontSize('14fp').placeholderFont({ size: '14fp' })
-          .maxLength(40).fontColor($r('app.color.xq_font_primary')).placeholderColor($r('app.color.xq_font_tertiary'))
-          .caretColor($r('app.color.xq_brand')).backgroundColor($r('app.color.xq_app_surface_card'))
-          .padding({ left: 14, right: 14 })
-          .border({ width: 1, color: this.bookNameFocused ? $r('app.color.xq_brand') : $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-          .enabled(!this.bookBusy).id('ledger-book-name').onChange((value: string) => { this.bookName = value; this.bookError = ''; })
-          .onFocus(() => { this.bookNameFocused = true; }).onBlur(() => { this.bookNameFocused = false; })
-          .onSubmit(() => { this.saveBook(); })
-      }.width('100%')
-      Column({ space: 8 }) {
-        Text($r('app.string.idx_115')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-        Row({ space: 10 }) {
-          CurrencyFlagBadge({ currencyCode: this.bookCurrencyId, flagWidth: 28 })
-          Text(this.bookCurrencyId + ' · ' + SeedNames.currency(this.bookCurrencyId, currencyDefinition(this.bookCurrencyId).name)).fontSize('14fp')
-            .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-          Image(this.editingBook?.currencyLocked ? $r('app.media.lucide_lock_keyhole1') : $r('app.media.lucide_chevron_down1')).draggable(false)
-            .width(18).height(18).fillColor($r('app.color.xq_icon_secondary'))
-        }.width('100%').constraintSize({ minHeight: 48 }).padding({ left: 14, right: 14, top: 10, bottom: 10 })
-          .backgroundColor(this.editingBook?.currencyLocked ? $r('app.color.xq_app_surface_keyboard') : $r('app.color.xq_app_surface_card'))
-          .border({ width: 1, color: this.editingBook?.currencyLocked ? $r('app.color.xq_exchange_form_readonly_border') : $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-          .enabled(!this.bookBusy).onClick(() => { this.pickBookSetting(true); }).id('book-currency-setting')
-          .accessibilityText(I18nText.get($r('app.string.idx_116')) + this.bookCurrencyId + I18nText.get(this.editingBook?.currencyLocked ? $r('app.string.idx_117') : $r('app.string.idx_118')))
-        Text(this.editingBook?.currencyLocked ? $r('app.string.idx_119') : $r('app.string.idx_120'))
-          .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      }.width('100%')
-      Column({ space: 8 }) {
-        Text($r('app.string.idx_121')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-        Button({ type: ButtonType.Normal, stateEffect: false }) {
-          Row({ space: 10 }) {
-            Text(I18nText.get($r('app.string.idx_12')) + this.bookMonthStartDay.toString() + I18nText.get($r('app.string.idx_13'))).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-            Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
-          }.width('100%')
-        }.width('100%').constraintSize({ minHeight: 48 }).padding(14)
-          .backgroundColor($r('app.color.xq_app_surface_card'))
-          .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-          .enabled(!this.bookBusy).onClick(() => { this.pickBookSetting(false); }).id('book-month-start-setting')
-        Text($r('app.string.idx_122'))
-          .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      }.width('100%')
-      BookCoverPicker({ paletteKey: $bookPalette, iconKey: $bookIcon, disabled: this.bookBusy,
-        currentBook: this.editingBook !== undefined && this.editingBook.id === this.ledger?.bookId })
-    }.width('100%').alignItems(HorizontalAlign.Start).id('ledger-book-editor-form')
-  }
-
-  @Builder
-  private bookEditorFooter() {
-    Row({ space: 12 }) {
-      Button($r('app.string.calib_9'), { type: ButtonType.Capsule, stateEffect: false }).layoutWeight(1).height(44).fontSize('14fp')
-        .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
-        .enabled(!this.bookBusy).onClick(() => { this.backFromBookManagement(); })
-      Button(this.bookBusy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule, stateEffect: false }).layoutWeight(1).height(44).fontSize('14fp')
-        .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.bookBusy)
-        .id('ledger-book-save').onClick(() => { this.saveBook(); })
-    }.width('100%').constraintSize({ maxWidth: 640 })
-      .padding({ left: 16, right: 16, top: 12, bottom: 8 })
-      .zIndex(1)
-  }
-
-  private bookContextMenuOptions(): ContextMenuOptions {
-    const options: ContextMenuOptions = {
-      preview: MenuPreviewMode.IMAGE, previewBorderRadius: 16, borderRadius: 20, mask: true
-    };
-    if (this.materialReady && !this.forceLegacyMaterials) {
-      applyPopupMaterial(options, this.filterMaterials?.menu);
-    }
-    return options;
-  }
-
-  @Builder
-  private bookListContent() {
-    Column({ space: this.bookManagement ? 12 : 8 }) {
-      ForEach(this.books.filter((book: LedgerBook) => !book.archived), (book: LedgerBook) => {
-        this.bookRow(book)
-      }, (book: LedgerBook) => book.id)
-      if (!this.bookManagement) {
-        Button({ type: ButtonType.Normal, stateEffect: false }) {
-          Row({ space: 8 }) {
-            Image($r('app.media.lucide_plus1')).width(20).height(20).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
-            Text($r('app.string.idx_123')).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-          }.justifyContent(FlexAlign.Center)
-        }.width('100%').height(48).borderRadius(14).backgroundColor($r('app.color.xq_exchange_currency_card_background'))
-          .enabled(!this.bookBusy && !this.preview).id('ledger-book-new').onClick(() => { this.beginCreateBook(); })
-      }
-      if (this.bookManagement && this.books.some((book: LedgerBook) => book.archived)) {
-        Column() {
-          Button({ type: ButtonType.Normal, stateEffect: false }) {
-            Row({ space: 8 }) {
-              Text($r('app.string.accounts_3')).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-              Text(this.books.filter((book: LedgerBook) => book.archived).length.toString())
-                .fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
-              Image($r('app.media.lucide_chevron_down1')).width(18).height(18).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
-                .rotate({ angle: this.archivedBooksExpanded ? 180 : 0 })
-            }.width('100%').padding({ left: 16, right: 16 }).alignItems(VerticalAlign.Center)
-          }.width('100%').height(56).backgroundColor(Color.Transparent)
-            .id('ledger-book-archive-toggle').accessibilityText(this.archivedBooksExpanded ? $r('app.string.idx_124') : $r('app.string.idx_125'))
-            .onClick(() => {
-              this.getUIContext().animateTo({ duration: 260, curve: Curve.EaseInOut }, () => {
-                this.archivedBooksExpanded = !this.archivedBooksExpanded;
-              });
-            })
-          if (this.archivedBooksExpanded) {
-            Column({ space: 8 }) {
-              ForEach(this.books.filter((book: LedgerBook) => book.archived), (book: LedgerBook) => { this.bookRow(book) }, (book: LedgerBook) => book.id)
-            }.width('100%').padding({ left: 8, right: 8, bottom: 8 })
-              .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: -8 })))
-          }
-        }.width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
-          .id('ledger-book-archive-card')
-      }
-    }.width('100%')
-  }
-
-  @Builder
-  private bookListFooter() {
-    Row() {
-      Button({ type: ButtonType.Normal, stateEffect: false }) {
-        Row({ space: 8 }) {
-          Image($r('app.media.lucide_plus1')).width(20).height(20).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
-          Text($r('app.string.idx_123')).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-        }.justifyContent(FlexAlign.Center)
-      }.width('100%').height(48).borderRadius(14).backgroundColor($r('app.color.xq_app_surface_card'))
-        .enabled(!this.bookBusy && !this.preview).id('ledger-book-management-new').onClick(() => { this.beginCreateBook(); })
-    }.width('100%').constraintSize({ maxWidth: 640 })
-      .padding({ left: 16, right: 16, top: 12, bottom: 8 })
-      .zIndex(1)
-  }
-
-  @Builder
-  private bookCurrencySearchBar() {
-    Row() {
-      SearchField({ value: this.bookCurrencySearch, placeholder: I18nText.get($r('app.string.curr_17')),
-        material: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
-        fieldId: 'book-currency-search', onChange: (value: string) => { this.bookCurrencySearch = value; } })
-    }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
-  }
-  @Builder
-  private bookCurrencySheet() {
-    HdsNavigation() {
-      List({ space: 8, scroller: this.bookCurrencyScroller }) {
-        if (this.bookCurrencyChoices().length === 0) {
-          ListItem() {
-            Text($r('app.string.fx_11')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
-          }
-        }
-        ForEach(this.bookCurrencyChoices(), (currency: CurrencyDefinition) => {
-          ListItem() {
-            Button({ type: ButtonType.Normal, stateEffect: true }) {
-              Row({ space: 12 }) {
-                CurrencyFlagBadge({ currencyCode: currency.code, flagWidth: 32 })
-                Column({ space: 4 }) {
-                  Text(SeedNames.currency(currency.code, currency.name)).fontSize('15fp')
-                    .fontWeight(this.bookCurrencyId === currency.code ? FontWeight.Medium : FontWeight.Regular)
-                    .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-                  Text(currency.code).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
-                }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-                if (this.bookCurrencyId === currency.code) {
-                  Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand')).draggable(false)
-                }
-              }.width('100%').constraintSize({ minHeight: 40 })
-            }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 })
-              .backgroundColor($r('app.color.xq_exchange_currency_card_background')).borderRadius(14)
-              .enabled(!this.bookBusy).accessibilityText(SeedNames.currency(currency.code, currency.name) + ' ' + currency.code +
-                (this.bookCurrencyId === currency.code ? I18nText.get($r('app.string.editor_26')) : ''))
-              .id('book-currency-' + currency.code).onClick(() => { this.applyBookCurrency(currency); })
-          }
-        }, (currency: CurrencyDefinition) => currency.code)
-      }.width('100%').height('100%').padding({ left: 16, right: 16 })
-        .clip(false).cachedCount(3, true)
-        .contentStartOffset(12).contentEndOffset(16 + this.bookBottomInset)
-        .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-        .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
-        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
-      .titleBar({
-        enableComponentSafeArea: true,
-        content: {
-          title: { mainTitle: $r('app.string.editor_25') },
-          menu: {
-            value: [{
-              content: {
-                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
-                action: (): void => { this.showBookCurrencySheet = false; }
-              }
-            }]
-          },
-          bottomBuilder: { builder: (): void => { this.bookCurrencySearchBar(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
-          divider: { showType: DividerShowType.OFF }
-        },
-        style: {
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
-          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
-        }
-      })
-      .bindToScrollable([this.bookCurrencyScroller])
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-  }
-
-  @Builder
   private bookManagementPage() {
-    HdsNavigation() {
-      Column() {
-        Scroll(this.bookScroller) {
-          Column({ space: 16 }) {
-          if (this.bookEditing) { this.bookEditorForm() }
-          else { this.bookListContent() }
-          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
-        }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
-          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-        if (this.bookError.length > 0) {
-          Text(this.bookError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').constraintSize({ maxWidth: 640 })
-            .padding({ left: 16, right: 16, bottom: 8 }).id('ledger-book-error')
-        }
-        if (this.bookEditing) { this.bookEditorFooter() } else { this.bookListFooter() }
-      }.width('100%').height('100%')
-    }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
-      .titleBar({ enableComponentSafeArea: true,
-        content: { title: { mainTitle: this.bookEditing ? (this.editingBook === undefined ? $r('app.string.idx_126') : $r('app.string.idx_109')) : $r('app.string.idx_127') },
-          backIcon: { action: () => { this.backFromBookManagement(); } }, divider: { showType: DividerShowType.OFF } },
-        style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
-          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
-      .bindToScrollable([this.bookScroller]).systemBarStyle({ statusBarContentColor: this.primaryStatusBarColor() }, { statusBarContentColor: this.primaryStatusBarColor() })
-      .backgroundColor($r('app.color.xq_app_surface_page'))
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]).id('book-management-page')
-      .bindSheet($$this.showBookCurrencySheet, this.bookCurrencySheet(), this.bookCurrencySheetOptions())
+    BookManagementPage({ workspace: this.workspace, preview: this.preview, currentBookId: this.ledger?.bookId || '',
+      books: $books, busy: $bookBusy, startCreate: this.bookManagementCreate, startBook: this.bookManagementStart,
+      menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+      searchMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
+      currencySheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.bookSelectionMaterial : undefined,
+      statusBarColor: this.primaryStatusBarColor(),
+      onClose: () => { this.closeBookManagement(); },
+      onSelect: (book: LedgerBook): Promise<boolean> => this.switchBook(book),
+      onChanged: (): Promise<void> => this.loadLedger(),
+      onSaved: async (editedCurrent: boolean, monthStartDay: number): Promise<void> => {
+        if (editedCurrent) { this.selectedMonth = MonthlyBudget.monthForDate(this.todayText(), monthStartDay); }
+        await this.loadLedger();
+      },
+      notify: (message: string) => { this.notify(message); },
+      onRegisterBack: (handler: () => boolean) => { this.bookManagementBackHandler = handler; } })
   }
 
   @Builder
   private bookSheet() {
     HdsNavigation() {
-      Scroll(this.bookSheetScroller) { this.bookListContent() }.width('100%').align(Alignment.Top)
+      Scroll(this.bookSheetScroller) {
+        BookList({ books: this.books, currentBookId: this.ledger?.bookId || '', management: false, busy: this.bookBusy,
+          preview: this.preview, menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+          onSelect: (book: LedgerBook) => { this.switchBook(book); },
+          onCreate: () => { this.beginCreateBook(); },
+          onEdit: (book: LedgerBook) => { this.beginEditBook(book); },
+          onArchive: (book: LedgerBook) => { this.archiveBook(book); } })
+      }.width('100%').align(Alignment.Top)
         .padding({ left: 16, right: 16, top: 12, bottom: 16 + this.bookBottomInset })
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })

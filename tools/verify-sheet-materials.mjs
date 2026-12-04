@@ -50,7 +50,7 @@ const scrollSheets = [
   ['StatisticsPage', 'customSheet', 'customSheetScroller'],
   ['StatisticsPage', 'entriesSheet', 'entriesSheetScroller'],
   ['TagManagementPage', 'editorSheet', 'editorScroller'],
-  ['Index', 'bookCurrencySheet', 'bookCurrencyScroller'],
+  ['BookManagementPage', 'currencySheet', 'currencyScroller'],
   ['Index', 'bookSheet', 'bookSheetScroller'],
   ['Index', 'filterSheet', 'filterSheetScroller'],
   ['Index', 'budgetSheet', 'budgetSheetScroller']
@@ -101,7 +101,7 @@ assert.match(method(importPage, 'genericImportSheet'), /\.height\('100%'\)\.alig
 for (const [file, search, title, material] of [
   ['ExpenseEditor', 'currencyPickerSearchBar', 'currencyPicker', 'this.chipMaterial'],
   ['ExpenseEditor', 'tagPickerSearchBar', 'tagPicker', 'this.chipMaterial'],
-  ['Index', 'bookCurrencySearchBar', 'bookCurrencySheet', 'this.filterMaterials?.searchControl'],
+  ['BookManagementPage', 'currencySearchBar', 'currencySheet', 'this.searchMaterial'],
   ['ExchangeRatesPage', 'baseSheetSearchBar', 'baseCurrencySheet', 'this.searchMaterial'],
   ['CurrencyManagerSheet', 'sheetSearchBar', 'sheetTitleBarContent', 'this.searchMaterial']
 ]) {
@@ -109,6 +109,8 @@ for (const [file, search, title, material] of [
   assert.ok(method(source, search).includes(material), `${file}.${search}`);
   assert.match(method(source, title), new RegExp(`bottomBuilder[^\\n]+this\\.${search}\\(\\)`), title);
 }
+// The book currency search keeps the home filter search material, now handed to BookManagementPage by Index.
+assert.ok(read('Index').includes('searchMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined'));
 const searchField = read('FormFieldContainer').split('export struct SearchField')[1];
 assert.match(method(searchField, 'build'), /if \(deviceInfo\.apiAvailable\('26\.0\.0'\)\) \{\s+if \(this\.material !== undefined\)/);
 assert.match(method(searchField, 'build'), /else \{\s+this\.plainSearch\(\)/);

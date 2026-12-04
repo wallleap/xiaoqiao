@@ -63,15 +63,16 @@ try{
  failRemove=false;assert.equal(await service.cleanup(),false);assert.deepEqual(removed,[{kind:'images',file:'images/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png'}]);
  assert.equal((await db.querySql('SELECT * FROM book_deletion_files')).rowCount,0);
  // Real UI handler: cancellation and direct confirmed deletion without a file picker.
- const source=fs.readFileSync(base+'/pages/Index.ets','utf8'),tree=ts.createSourceFile('index.ts',source.replace('struct Index','class Index'),ts.ScriptTarget.Latest,true),cls=tree.statements.find(s=>ts.isClassDeclaration(s)&&s.name?.text==='Index');
+ // Deletion lives in the book management page component (Index routes to it).
+ const source=fs.readFileSync(base+'/components/BookManagementPage.ets','utf8'),tree=ts.createSourceFile('book.ts',source.replace('export struct BookManagementPage','class BookManagementPage'),ts.ScriptTarget.Latest,true),cls=tree.statements.find(s=>ts.isClassDeclaration(s)&&s.name?.text==='BookManagementPage');
  const method=cls.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(tree)==='deleteBook').getText(tree);
  let answer=0,calls=0,dialogs=0;
- const context={exports:{},$r:x=>x,I18nText:{get:hostText}};
+ const context={exports:{},$r:x=>x,I18nText:{get:hostText},Diag:{error(){}}};
  vm.runInNewContext(ts.transpileModule('class Page{'+method+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,context);
- const p=new context.exports.Page();Object.assign(p,{workspace:{deleteArchivedBook:async(...args)=>{calls++;assert.deepEqual(args,['archived',1]);return{cleanupPending:false};},books:async()=>[]},getUIContext:()=>({getHostContext:()=>({}),getPromptAction:()=>({showDialog:async()=>{dialogs++;return{index:answer};}})}),todayText:()=> '2026-11-21',loadLedger:async()=>{},notify:()=>{}});
+ const p=new context.exports.Page();Object.assign(p,{workspace:{deleteArchivedBook:async(...args)=>{calls++;assert.deepEqual(args,['archived',1]);return{cleanupPending:false};},books:async()=>[]},getUIContext:()=>({getHostContext:()=>({}),getPromptAction:()=>({showDialog:async()=>{dialogs++;return{index:answer};}})}),busy:false,onChanged:async()=>{},notify:()=>{}});
  await p.deleteBook({id:'active',archived:false});assert.equal(dialogs,0);
- await p.deleteBook({id:'archived',revision:1,archived:true});assert.equal(calls,0);assert.equal(p.bookBusy,false);
- answer=1;await p.deleteBook({id:'archived',revision:1,archived:true});assert.equal(calls,1);assert.equal(p.bookBusy,false);
+ await p.deleteBook({id:'archived',revision:1,archived:true});assert.equal(calls,0);assert.equal(p.busy,false);
+ answer=1;await p.deleteBook({id:'archived',revision:1,archived:true});assert.equal(calls,1);assert.equal(p.busy,false);
  assert(!method.includes('picker'));assert(!method.includes('备份后删除'));
  console.log('PASS production delete repository: no-backup direct deletion, revision guard, physical removal, exact balances, cleanup retry and UI archived/cancel gating (host only)');
 }finally{worker.stdin.end();await new Promise(resolve=>worker.on('exit',resolve));fs.rmSync(temp,{recursive:true,force:true});}

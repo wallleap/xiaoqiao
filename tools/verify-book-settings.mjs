@@ -53,30 +53,45 @@ assert.equal(compactBillAmount('100000',0,'JPY'),'10万');
 const indexSource=fs.readFileSync(base+'/pages/Index.ets','utf8');
 const indexTree=ts.createSourceFile('index.ts',indexSource.replace('struct Index','class Index'),ts.ScriptTarget.Latest,true);
 const indexClass=indexTree.statements.find(s=>ts.isClassDeclaration(s)&&s.name?.text==='Index');
-const indexMethods=['openBookSheet','measureBookBottomInset','beginCreateBook','beginEditBook','backFromBookManagement','prepareBookSelectionMaterial','loadBookSelectionMaterial','selectionSheetOptions'].map(name=>indexClass.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(indexTree)===name).getText(indexTree)).join('\n');
+const indexMethods=['openBookSheet','measureBookBottomInset','showBookList','openBookManagement','closeBookManagement','beginCreateBook','beginEditBook','prepareBookSelectionMaterial','loadBookSelectionMaterial','selectionSheetOptions'].map(name=>indexClass.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(indexTree)===name).getText(indexTree)).join('\n');
 const indexContext={exports:{},SheetSize:{LARGE:'large'},SheetKeyboardAvoidMode:{TRANSLATE_AND_RESIZE:'resize',TRANSLATE_AND_SCROLL:'scroll'},$r:name=>name,
  deviceInfo:{apiAvailable:()=>true},applyPopupMaterial:(options,material)=>{if(material!==undefined)options.systemMaterial=material;}};
 vm.runInNewContext(ts.transpileModule('class Page{'+indexMethods+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,indexContext);
 const index=new indexContext.exports.Page();let reloads=0;
-Object.assign(index,{workspace:{books:async()=>[]},bookScroller:{scrollTo(){}},getUIContext:()=>({getFocusController:()=>({clearFocus(){}})}),loadLedger:()=>{reloads++;},notify(){}});
+Object.assign(index,{workspace:{books:async()=>[]},getUIContext:()=>({getFocusController:()=>({clearFocus(){}})}),loadLedger:()=>{reloads++;},notify(){}});
 await index.openBookSheet(true);assert.equal(index.showBookManagement,true);assert.equal(index.showSelection,false);
-index.beginCreateBook();assert.equal(index.bookEditing,true);assert.equal(index.bookCurrencyId,'CNY');
-index.bookBusy=true;index.backFromBookManagement();assert.equal(index.bookEditing,true);
-index.bookBusy=false;index.backFromBookManagement();assert.equal(index.bookEditing,false);assert.equal(index.showBookManagement,true);
-index.backFromBookManagement();assert.equal(index.showBookManagement,false);assert.equal(reloads,1);
+assert.equal(index.bookManagementCreate,false);assert.equal(index.bookManagementStart,undefined);
+index.beginCreateBook();assert.equal(index.bookManagementCreate,true);assert.equal(index.showBookManagement,true);
+index.closeBookManagement();assert.equal(index.showBookManagement,false);assert.equal(index.bookManagementCreate,false);assert.equal(reloads,1);
 await index.openBookSheet(false);assert.equal(index.showSelection,true);assert.equal(index.showBookManagement,false);
-index.beginEditBook({id:'b',name:'book',currencyId:'USD',monthStartDay:25});assert.equal(index.showSelection,false);assert.equal(index.showBookManagement,true);assert.equal(index.bookMonthStartDay,25);
-const pageBuilder=indexSource.slice(indexSource.indexOf('private bookManagementPage()'),indexSource.indexOf('private bookSheet()'));
-assert.match(pageBuilder,/HdsNavigation\(\) \{\s*(?:Column\(\) \{\s*)?Scroll\(this.bookScroller\)/);
-assert.match(pageBuilder,/enableComponentSafeArea: true/);assert.match(pageBuilder,/bindToScrollable\(\[this.bookScroller\]\)/);
+const editTarget={id:'b',name:'book',currencyId:'USD',monthStartDay:25};
+index.beginEditBook(editTarget);assert.equal(index.showSelection,false);assert.equal(index.showBookManagement,true);assert.equal(index.bookManagementStart,editTarget);
+// The routed page component owns the editor state and its back rules.
+const bookPageSource=fs.readFileSync(base+'/components/BookManagementPage.ets','utf8');
+const bookPageTree=ts.createSourceFile('book.ts',bookPageSource.replace('export struct BookManagementPage','class BookManagementPage'),ts.ScriptTarget.Latest,true);
+const bookPageClass=bookPageTree.statements.find(s=>ts.isClassDeclaration(s)&&s.name?.text==='BookManagementPage');
+const bookPageMethods=['aboutToAppear','aboutToDisappear','measureBottomInset','beginCreate','beginEdit','back'].map(name=>bookPageClass.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(bookPageTree)===name).getText(bookPageTree)).join('\n');
+const bookPageContext={exports:{},window:{getLastWindow:async()=>{throw Error('no window');}}};
+vm.runInNewContext(ts.transpileModule('class BookPage{'+bookPageMethods+'}exports.BookPage=BookPage;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,bookPageContext);
+let closes=0;
+const bookPage=state=>Object.assign(new bookPageContext.exports.BookPage(),{busy:false,editing:false,preview:false,scroller:{scrollTo(){}},
+ getUIContext:()=>({getFocusController:()=>({clearFocus(){}}),getHostContext:()=>({})}),onClose:()=>{closes++;},onRegisterBack(){},notify(){}},state);
+const creating=bookPage({startCreate:true});creating.aboutToAppear();assert.equal(creating.editing,true);assert.equal(creating.currencyId,'CNY');
+creating.busy=true;creating.back();assert.equal(creating.editing,true);
+creating.busy=false;creating.back();assert.equal(creating.editing,false);assert.equal(closes,0);
+creating.back();assert.equal(closes,1);
+const editing=bookPage({startBook:editTarget});editing.aboutToAppear();assert.equal(editing.editing,true);assert.equal(editing.monthStartDay,25);assert.equal(editing.currencyId,'USD');
+const pageBuilder=bookPageSource.slice(bookPageSource.indexOf('  build() {'));
+assert.match(pageBuilder,/HdsNavigation\(\) \{\s*(?:Column\(\) \{\s*)?Scroll\(this.scroller\)/);
+assert.match(pageBuilder,/enableComponentSafeArea: true/);assert.match(pageBuilder,/bindToScrollable\(\[this.scroller\]\)/);
 const categoryPage=fs.readFileSync(base+'/components/CategoryManagementPage.ets','utf8');
 function titleStyle(text,bar=text.indexOf('.titleBar(')){const start=text.indexOf('style:',bar),begin=text.indexOf('{',start);let level=0;for(let i=begin;i<text.length;i++){if(text[i]==='{')level++;else if(text[i]==='}'&&--level===0)return text.slice(begin,i+1).replace(/\s+/g,'');}throw Error('Missing title style');}
 // Compare with the category page's back-navigable title bar (the first one is its menu-only root).
 assert.equal(titleStyle(pageBuilder),titleStyle(categoryPage,categoryPage.lastIndexOf('.titleBar(')));
 for(const api of ['ignoreLayoutSafeArea','expandSafeArea']){const expression=new RegExp('\\.'+api+'\\([^\\n]+');assert.equal(pageBuilder.match(expression)[0].split('.id(')[0],categoryPage.match(expression)[0]);}
 assert(!/backgroundStyle|maskExtraHeight|blurRadius|dynamicHideTitleBar/.test(pageBuilder));
-assert.match(indexSource,/this.bookManagement \? \$r\('app.color.xq_app_surface_card'\) : \$r\('app.color.xq_exchange_currency_card_background'\)/);
-index.selectionKind=0;index.bookEditing=false;index.books=[{id:'b'}];index.bookManagement=false;
+assert.match(fs.readFileSync(base+'/components/BookList.ets','utf8'),/this.management \? \$r\('app.color.xq_app_surface_card'\) : \$r\('app.color.xq_exchange_currency_card_background'\)/);
+index.selectionKind=0;index.books=[{id:'b'}];
 let bookOptions=index.selectionSheetOptions();assert.equal(bookOptions.height,340);assert.equal(bookOptions.backgroundColor,'app.color.xq_app_surface_page');
 index.materialReady=true;index.filterMaterials={menu:{interactive:true}};index.bookSelectionMaterial={interactive:false};
 bookOptions=index.selectionSheetOptions();assert.equal(bookOptions.systemMaterial,index.bookSelectionMaterial);assert.equal(bookOptions.height,340);
