@@ -1,0 +1,160 @@
+import { HdsNavigation, HdsNavigationTitleMode, HdsNavigationMenuItemOptions, hdsMaterial, DividerShowType,
+  ScrollEffectType, IconStyleMode, TextStyleMode } from '@kit.UIDesignKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
+import { I18nText } from '../utils/I18nText';
+
+/** 当年只能选到本月，此后年份不可选；month 为 0 起始。 */
+export function ledgerMonthSelectable(year: number, month: number): boolean {
+  const now = new Date();
+  const last = year < now.getFullYear() ? 11 : year === now.getFullYear() ? now.getMonth() : -1;
+  return month >= 0 && month <= last;
+}
+
+/** 首页账单月份选择 Sheet 内容：按年翻页的 12 个月网格，支持左右滑动切换年份。 */
+@Component
+export struct LedgerMonthPicker {
+  /** 当前账单月份，格式 YYYY-MM。 */
+  @Prop selectedMonth: string = '';
+  /** 今天所在的账单月份；与 selectedMonth 不同时显示“本月”快捷项。 */
+  @Prop currentMonth: string = '';
+  initialYear: number = new Date().getFullYear();
+  onPick: (year: number, month: number) => void = () => {};
+  onClose: () => void = () => {};
+  @State private year: number = new Date().getFullYear();
+  private readonly scroller: Scroller = new Scroller();
+
+  aboutToAppear(): void { this.year = this.initialYear; }
+
+  private label(month: number): Resource {
+    switch (month) {
+      case 0: return $r('app.string.acctdetail_26');
+      case 1: return $r('app.string.acctdetail_27');
+      case 2: return $r('app.string.acctdetail_28');
+      case 3: return $r('app.string.acctdetail_29');
+      case 4: return $r('app.string.acctdetail_30');
+      case 5: return $r('app.string.acctdetail_31');
+      case 6: return $r('app.string.acctdetail_32');
+      case 7: return $r('app.string.acctdetail_33');
+      case 8: return $r('app.string.acctdetail_34');
+      case 9: return $r('app.string.acctdetail_35');
+      case 10: return $r('app.string.acctdetail_36');
+      default: return $r('app.string.acctdetail_37');
+    }
+  }
+
+  private selected(year: number, month: number): boolean {
+    return this.selectedMonth === year.toString() + '-' + (month + 1).toString().padStart(2, '0');
+  }
+
+  private shiftYear(step: number): void {
+    const next = this.year + step;
+    if (next < 1900 || next > new Date().getFullYear()) { return; }
+    this.year = next;
+  }
+
+  private menu(): HdsNavigationMenuItemOptions[] {
+    const items: HdsNavigationMenuItemOptions[] = [];
+    if (this.selectedMonth !== this.currentMonth) {
+      items.push({
+        content: {
+          label: $r('app.string.acctdetail_24'), type: TextStyleMode.NORMAL,
+          action: (): void => {
+            const now = new Date();
+            this.onPick(now.getFullYear(), now.getMonth());
+          }
+        }
+      });
+    }
+    items.push({
+      content: {
+        icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+        action: (): void => { this.onClose(); }
+      }
+    });
+    return items;
+  }
+
+  @Builder
+  private header() {
+    Row() {
+      Row({ space: 12 }) {
+        Button({ type: ButtonType.Normal }) {
+          Image($r('app.media.lucide_arrow_left1')).width(18).height(18).draggable(false)
+            .fillColor($r('app.color.xq_icon_secondary'))
+        }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
+          .backgroundColor(Color.Transparent)
+          .enabled(this.year > 1900).opacity(this.year > 1900 ? 1 : 0.35)
+          .accessibilityText($r('app.string.bill_23'))
+          .onClick(() => { this.shiftYear(-1); })
+        Text(I18nText.yearTitle(this.year)).fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_primary')).flexShrink(1).textAlign(TextAlign.Center)
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        Button({ type: ButtonType.Normal }) {
+          Image($r('app.media.lucide_arrow_right1')).width(18).height(18).draggable(false)
+            .fillColor($r('app.color.xq_icon_secondary'))
+        }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
+          .backgroundColor(Color.Transparent)
+          .enabled(this.year < new Date().getFullYear())
+          .opacity(this.year < new Date().getFullYear() ? 1 : 0.35)
+          .accessibilityText($r('app.string.bill_24'))
+          .onClick(() => { this.shiftYear(1); })
+      }.constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
+    }.width('100%').height(40).justifyContent(FlexAlign.Center)
+  }
+
+  @Builder
+  private grid() {
+    Column({ space: 4 }) {
+      ForEach([0, 1, 2, 3], (rowIndex: number) => {
+        Row() {
+          ForEach([0, 1, 2], (colIndex: number) => {
+            Text(this.label(rowIndex * 3 + colIndex)).fontSize('14fp').layoutWeight(1)
+              .textAlign(TextAlign.Center).height(40).borderRadius(12)
+              .backgroundColor(this.selected(this.year, rowIndex * 3 + colIndex) ?
+                $r('app.color.xq_brand') : Color.Transparent)
+              .fontColor(this.selected(this.year, rowIndex * 3 + colIndex) ?
+                $r('app.color.xq_font_on_primary') :
+                ledgerMonthSelectable(this.year, rowIndex * 3 + colIndex) ?
+                  $r('app.color.xq_font_primary') : $r('app.color.xq_font_tertiary'))
+              .enabled(ledgerMonthSelectable(this.year, rowIndex * 3 + colIndex))
+              .onClick(() => { this.onPick(this.year, rowIndex * 3 + colIndex); })
+          }, (colIndex: number) => '' + colIndex)
+        }.width('100%').height(44)
+      }, (rowIndex: number) => '' + rowIndex)
+    }.width('100%')
+      .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
+        .onActionEnd((event: GestureEvent) => {
+          if (event.offsetX <= -28) { this.shiftYear(1); }
+          else if (event.offsetX >= 28) { this.shiftYear(-1); }
+        }))
+  }
+
+  build() {
+    HdsNavigation() {
+      Scroll(this.scroller) {
+        Column({ space: 12 }) {
+          this.header()
+          this.grid()
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.idx_138') },
+          menu: {
+            value: this.menu()
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.scroller])
+  }
+}

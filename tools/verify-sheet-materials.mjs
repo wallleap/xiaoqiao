@@ -52,7 +52,7 @@ const scrollSheets = [
   ['TagManagementPage', 'editorSheet', 'editorScroller'],
   ['BookManagementPage', 'currencySheet', 'currencyScroller'],
   ['Index', 'bookSheet', 'bookSheetScroller'],
-  ['Index', 'filterSheet', 'filterSheetScroller'],
+  ['LedgerFilterSheet', 'build', 'scroller'],
   ['Index', 'budgetSheet', 'budgetSheetScroller']
 ];
 

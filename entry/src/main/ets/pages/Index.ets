@@ -7,6 +7,8 @@ import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } f
 import { ExchangeRatesPage } from '../components/ExchangeRatesPage';
 import { BookCoverBadge } from '../components/BookCoverBadge';
 import { BookList } from '../components/BookList';
+import { LedgerMonthPicker, ledgerMonthSelectable } from '../components/LedgerMonthPicker';
+import { LedgerFilterSheet } from '../components/LedgerFilterSheet';
 import { BookManagementPage, confirmArchiveBook } from '../components/BookManagementPage';
 import { LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS } from '../domain/model/LedgerAttachment';
 import { CategoryIconBadge } from '../components/CategoryIconBadge';
@@ -21,8 +23,7 @@ import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { ChipGroup, ChipSize, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
-  HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode, TextStyleMode,
-  HdsNavigationMenuItemOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
+  HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountsPage } from '../components/AccountsPage';
 import { AccountDetailPage } from '../components/AccountDetailPage';
@@ -68,7 +69,6 @@ import { MonthlyBudget, BudgetProgress, DEFAULT_MONTHLY_BUDGET_MINOR } from '../
 import { Money } from '../core/money/Money';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { LedgerEntry, LedgerKind, DailyTotals, displayAmount, filterEntries, previewEntries, presentEntry, dailyTotals, isToday, navigationHandoff } from '../presentation/ledger/LedgerOverview';
-import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
@@ -223,11 +223,11 @@ struct Index {
 
   private readonly bookSheetScroller: Scroller = new Scroller();
 
-  private readonly filterSheetScroller: Scroller = new Scroller();
   private readonly budgetSheetScroller: Scroller = new Scroller();
   @State private showMonthSheet: boolean = false;
-  @State private monthPickerYear: number = new Date().getFullYear();
-  private readonly monthSheetScroller: Scroller = new Scroller();
+  /** 打开月份 Sheet 时定位的年份。 */
+  private monthPickerYear: number = new Date().getFullYear();
+
   private bookSelectionMaterial: SystemUiMaterial | undefined = undefined;
   private preparingBookSelectionMaterial: Promise<void> | undefined = undefined;
   @State @Watch('syncRecordSource') private account: string = '';
@@ -1712,45 +1712,8 @@ struct Index {
     this.showMonthSheet = true;
   }
 
-  private monthGridLabel(month: number): Resource {
-    switch (month) {
-      case 0: return $r('app.string.acctdetail_26');
-      case 1: return $r('app.string.acctdetail_27');
-      case 2: return $r('app.string.acctdetail_28');
-      case 3: return $r('app.string.acctdetail_29');
-      case 4: return $r('app.string.acctdetail_30');
-      case 5: return $r('app.string.acctdetail_31');
-      case 6: return $r('app.string.acctdetail_32');
-      case 7: return $r('app.string.acctdetail_33');
-      case 8: return $r('app.string.acctdetail_34');
-      case 9: return $r('app.string.acctdetail_35');
-      case 10: return $r('app.string.acctdetail_36');
-      default: return $r('app.string.acctdetail_37');
-    }
-  }
-
-  /** 该年份可选的最后一个月（0 基）：本年截止到本月，往年 12 个月，未来年份不可选。 */
-  private lastSelectableMonth(year: number): number {
-    const now = new Date();
-    return year < now.getFullYear() ? 11 : year === now.getFullYear() ? now.getMonth() : -1;
-  }
-
-  private monthSelectable(year: number, month: number): boolean {
-    return month >= 0 && month <= this.lastSelectableMonth(year);
-  }
-
-  private monthSelected(year: number, month: number): boolean {
-    return this.selectedMonth === year.toString() + '-' + (month + 1).toString().padStart(2, '0');
-  }
-
-  private shiftMonthPickerYear(step: number): void {
-    const next = this.monthPickerYear + step;
-    if (next < 1900 || next > new Date().getFullYear()) { return; }
-    this.monthPickerYear = next;
-  }
-
   private applyLedgerMonth(year: number, month: number): void {
-    if (!this.monthSelectable(year, month)) { return; }
+    if (!ledgerMonthSelectable(year, month)) { return; }
     const key = year.toString() + '-' + (month + 1).toString().padStart(2, '0');
     this.showMonthSheet = false;
     if (key === this.selectedMonth || this.loading || this.bookBusy || this.backupBusy) { return; }
@@ -1766,29 +1729,6 @@ struct Index {
     return MonthlyBudget.monthForDate(this.todayText(), startDay);
   }
 
-  /** 「回到本月」仅在当前账期不是本月时出现，关闭入口始终最右。 */
-  private monthSheetMenu(): HdsNavigationMenuItemOptions[] {
-    const items: HdsNavigationMenuItemOptions[] = [];
-    if (this.selectedMonth !== this.currentMonthKey()) {
-      items.push({
-        content: {
-          label: $r('app.string.acctdetail_24'), type: TextStyleMode.NORMAL,
-          action: (): void => {
-            const now = new Date();
-            this.applyLedgerMonth(now.getFullYear(), now.getMonth());
-          }
-        }
-      });
-    }
-    items.push({
-      content: {
-        icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
-        action: (): void => { this.showMonthSheet = false; }
-      }
-    });
-    return items;
-  }
-
   private monthSheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 352, showClose: false };
     if (ApiInfo.isLightSenseApiAvailable() && this.materialReady && !this.forceLegacyMaterials &&
@@ -1801,88 +1741,10 @@ struct Index {
   }
 
   @Builder
-  private monthPickerHeader() {
-    Row() {
-      Row({ space: 12 }) {
-        Button({ type: ButtonType.Normal }) {
-          Image($r('app.media.lucide_arrow_left1')).width(18).height(18).draggable(false)
-            .fillColor($r('app.color.xq_icon_secondary'))
-        }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
-          .backgroundColor(Color.Transparent)
-          .enabled(this.monthPickerYear > 1900).opacity(this.monthPickerYear > 1900 ? 1 : 0.35)
-          .accessibilityText($r('app.string.bill_23'))
-          .onClick(() => { this.shiftMonthPickerYear(-1); })
-        Text(I18nText.yearTitle(this.monthPickerYear)).fontSize('14fp').fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.xq_font_primary')).flexShrink(1).textAlign(TextAlign.Center)
-          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        Button({ type: ButtonType.Normal }) {
-          Image($r('app.media.lucide_arrow_right1')).width(18).height(18).draggable(false)
-            .fillColor($r('app.color.xq_icon_secondary'))
-        }.width(40).height(40).padding(0).borderRadius(10).flexShrink(0)
-          .backgroundColor(Color.Transparent)
-          .enabled(this.monthPickerYear < new Date().getFullYear())
-          .opacity(this.monthPickerYear < new Date().getFullYear() ? 1 : 0.35)
-          .accessibilityText($r('app.string.bill_24'))
-          .onClick(() => { this.shiftMonthPickerYear(1); })
-      }.constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
-    }.width('100%').height(40).justifyContent(FlexAlign.Center)
-  }
-
-  @Builder
-  private monthPickerGrid() {
-    Column({ space: 4 }) {
-      ForEach([0, 1, 2, 3], (rowIndex: number) => {
-        Row() {
-          ForEach([0, 1, 2], (colIndex: number) => {
-            Text(this.monthGridLabel(rowIndex * 3 + colIndex)).fontSize('14fp').layoutWeight(1)
-              .textAlign(TextAlign.Center).height(40).borderRadius(12)
-              .backgroundColor(this.monthSelected(this.monthPickerYear, rowIndex * 3 + colIndex) ?
-                $r('app.color.xq_brand') : Color.Transparent)
-              .fontColor(this.monthSelected(this.monthPickerYear, rowIndex * 3 + colIndex) ?
-                $r('app.color.xq_font_on_primary') :
-                this.monthSelectable(this.monthPickerYear, rowIndex * 3 + colIndex) ?
-                  $r('app.color.xq_font_primary') : $r('app.color.xq_font_tertiary'))
-              .enabled(this.monthSelectable(this.monthPickerYear, rowIndex * 3 + colIndex))
-              .onClick(() => { this.applyLedgerMonth(this.monthPickerYear, rowIndex * 3 + colIndex); })
-          }, (colIndex: number) => '' + colIndex)
-        }.width('100%').height(44)
-      }, (rowIndex: number) => '' + rowIndex)
-    }.width('100%')
-      .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
-        .onActionEnd((event: GestureEvent) => {
-          if (event.offsetX <= -28) { this.shiftMonthPickerYear(1); }
-          else if (event.offsetX >= 28) { this.shiftMonthPickerYear(-1); }
-        }))
-  }
-
-  @Builder
   private monthPickerSheet() {
-    HdsNavigation() {
-      Scroll(this.monthSheetScroller) {
-        Column({ space: 12 }) {
-          this.monthPickerHeader()
-          this.monthPickerGrid()
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
-      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
-        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
-    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
-      .titleBar({
-        enableComponentSafeArea: true,
-        content: {
-          title: { mainTitle: $r('app.string.idx_138') },
-          menu: {
-            value: this.monthSheetMenu()
-          },
-          divider: { showType: DividerShowType.OFF }
-        },
-        style: {
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
-          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
-          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
-        }
-      })
-      .bindToScrollable([this.monthSheetScroller])
+    LedgerMonthPicker({ selectedMonth: this.selectedMonth, currentMonth: this.currentMonthKey(), initialYear: this.monthPickerYear,
+      onPick: (year: number, month: number) => { this.applyLedgerMonth(year, month); },
+      onClose: () => { this.showMonthSheet = false; } })
   }
 
   private navigationMonthLabel(): string {
@@ -2291,11 +2153,6 @@ struct Index {
     this.showSelection = true;
   }
 
-  private togglePendingTag(id: string): void {
-    this.pendingTagIds = this.pendingTagIds.includes(id) ?
-      this.pendingTagIds.filter((value: string) => value !== id) : [...this.pendingTagIds, id];
-  }
-
   private selectKind(selected: number[]): void {
     if (selected.length !== 1) { return; }
     const next = selected[0] === 1 ? LedgerKind.Expense : selected[0] === 2 ? LedgerKind.Income : LedgerKind.All;
@@ -2684,78 +2541,14 @@ struct Index {
 
   @Builder
   private filterSheet() {
-    HdsNavigation() {
-      Column({ space: 20 }) {
-        Scroll(this.filterSheetScroller) {
-          Column({ space: 16 }) {
-            Text($r('app.string.detail_7')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-            ForEach(this.preview ? ['', $r('app.string.idx_129'), $r('app.string.idx_130')] :
-              ['', ...(this.ledger?.accounts.map((item) => item.name) || [])], (name: string) => {
-              Row() {
-                Text(name.length > 0 ? name : $r('app.string.export_4')).fontSize('16fp').layoutWeight(1)
-                Radio({ value: name, group: 'account' })
-                  .radioStyle({ checkedBackgroundColor: $r('app.color.xq_brand'), indicatorColor: Color.White })
-                  .checked(this.pendingAccount === name)
-                  .onChange((checked: boolean) => { if (checked) { this.pendingAccount = name; } })
-              }.width('100%').height(44).onClick(() => { this.pendingAccount = name; })
-            }, (name: string) => name)
-            if (!this.preview) {
-              Text($r('app.string.detail_34')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-              if ((this.ledger?.tags || []).length === 0) {
-                Text($r('app.string.idx_131')).fontSize('12fp')
-                  .fontColor($r('app.color.xq_font_tertiary')).width('100%')
-              } else {
-                Flex({ wrap: FlexWrap.Wrap }) {
-                  ForEach(this.ledger?.tags || [], (tag: TagChoice) => {
-                    Button('#' + tag.name, { type: ButtonType.Capsule }).height(36).fontSize('13fp')
-                      .fontColor(tagTextColor(tag.colorKey)).backgroundColor(tagBackground(tag.colorKey))
-                      .border({ width: this.pendingTagIds.includes(tag.id) ? 1.5 : 0,
-                        color: this.pendingTagIds.includes(tag.id) ? tagTextColor(tag.colorKey) : Color.Transparent })
-                      .margin({ right: 8, bottom: 8 }).id('ledger-tag-filter-' + tag.id)
-                      .onClick(() => { this.togglePendingTag(tag.id); })
-                  }, (tag: TagChoice) => tag.id)
-                }.width('100%')
-                Text($r('app.string.idx_132')).fontSize('12fp')
-                  .fontColor($r('app.color.xq_font_tertiary')).width('100%')
-              }
-            }
-          }.width('100%')
-        }.layoutWeight(1).width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
-        Row({ space: 12 }) {
-          Button($r('app.string.idx_133')).layoutWeight(1).height(48)
-            .backgroundColor($r('app.color.xq_app_surface_page')).fontColor($r('app.color.xq_font_primary'))
-            .onClick(() => { this.pendingAccount = ''; this.pendingTagIds = []; })
-          Button($r('app.string.fxfield_1')).layoutWeight(1).height(48).backgroundColor($r('app.color.xq_brand')).fontColor(Color.White)
-            .onClick(() => {
-              this.account = this.pendingAccount;
-              this.selectedTagIds = this.pendingTagIds.slice();
-              this.showSelection = false;
-            })
-        }.width('100%')
-      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).id('ledger-filter-sheet')
-    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
-      .titleBar({
-        enableComponentSafeArea: true,
-        content: {
-          title: { mainTitle: $r('app.string.idx_100') },
-          menu: {
-            value: [{
-              content: {
-                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
-                action: (): void => { this.showSelection = false; }
-              }
-            }]
-          },
-          divider: { showType: DividerShowType.OFF }
-        },
-        style: {
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
-          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
-        }
-      })
-      .bindToScrollable([this.filterSheetScroller])
+    LedgerFilterSheet({ preview: this.preview, accountNames: this.ledger?.accounts.map((item: LedgerAccount) => item.name) || [],
+      tags: this.ledger?.tags || [], pendingAccount: $pendingAccount, pendingTagIds: $pendingTagIds,
+      onApply: () => {
+        this.account = this.pendingAccount;
+        this.selectedTagIds = this.pendingTagIds.slice();
+        this.showSelection = false;
+      },
+      onClose: () => { this.showSelection = false; } })
   }
 
   @Builder
