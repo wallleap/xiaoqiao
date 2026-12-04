@@ -33,7 +33,9 @@
 
 ## 工作区核实
 
-- `entry/src/main/ets/pages/Index.ets`仍为Hello World；P0 新增持久层骨架但未接入页面或应用启动。
+以下为 P0 设计阶段（2026-11-02）的核实记录。
+
+- 当时 `entry/src/main/ets/pages/Index.ets` 仍为 Hello World，P0 新增的持久层骨架未接入页面或应用启动。现已替换为正式首页，并通过 LedgerDatabase／LedgerWorkspace 读写账本，见[账目首页](../development/ledger-home.md)。
 - `build-profile.json5`：targetSdkVersion为26.0.0，compatibleSdkVersion为6.1.1(24)。未修改。
 - 已读本机SDK的`@ohos.data.relationalStore.d.ts`，其中包含事务、backup/restore、INTEGER安全读取相关接口声明。类型声明核实不等于设备联调。
 - 初次设计时尚未初始化 Git；随后已按用户要求完成初始化提交。P0 开始前工作区无未提交改动。
