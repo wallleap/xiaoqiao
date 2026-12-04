@@ -483,6 +483,7 @@ export struct EntryDetailPage {
     if (this.entry !== undefined && this.entry.kind === 'expense' && this.entry.canEdit) {
       ForEach([this.entry], (item: EntryDetail) => {
         ExpenseRecoveryPanel({ entry: item, workspace: this.workspace, accounts: this.accounts,
+          sheetMaterial: this.menuMaterial,
           onChanged: this.onRecoveryChanged, controller: this.recoveryController,
           onBusyChange: (busy: boolean) => { this.recoveryWorking = busy; } })
       }, (item: EntryDetail) => item.id + ':' + item.revision)

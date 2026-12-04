@@ -7,6 +7,8 @@ import { validManualRate } from '../core/money/CurrencySettings';
 import { ExchangeRate } from '../core/money/ExchangeRate';
 import { OfficialExchangeRates } from '../data/exchange/OfficialExchangeRates';
 import { util } from '@kit.ArkTS';
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { EntryDetail } from '../domain/model/EntryDetail';
 import { LedgerAccount } from '../domain/model/LedgerSnapshot';
 import { ExpenseRecovery, RecoveryCommand, RecoveryKind, recoveryError } from '../domain/model/ExpenseRecovery';
@@ -21,6 +23,7 @@ import { I18nText } from '../utils/I18nText';
 import { InlineFieldLabel } from './FormFieldContainer';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 
 export type RecoveryMenuAction = RecoveryKind | 'togglePending';
 
@@ -39,12 +42,14 @@ export struct ExpenseRecoveryPanel {
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
   @Require @Prop entry: EntryDetail;
+  @Prop sheetMaterial: SystemUiMaterial | undefined = undefined;
   accounts: LedgerAccount[] = [];
   workspace: LedgerWorkspace | undefined = undefined;
   onChanged: () => Promise<void> = async () => {};
   controller: ExpenseRecoveryController | undefined = undefined;
   onBusyChange: (busy: boolean) => void = () => {};
   @State private showForm: boolean = false;
+  @State private formBottomInset: number = 0;
   @State @Watch('workingChanged') private working: boolean = false;
   @State private kind: RecoveryKind = 'refund';
   @State private amountText: string = '';
@@ -65,6 +70,7 @@ export struct ExpenseRecoveryPanel {
   private lineAllocationsEdited: boolean = false;
   private memberRefundsEdited: boolean = false;
   private active: boolean = false;
+  private formInsetRequest: number = 0;
   private readonly formScroller: Scroller = new Scroller();
   private readonly amountController: TextInputController = new TextInputController();
   private readonly noteController: TextInputController = new TextInputController();
@@ -403,6 +409,8 @@ export struct ExpenseRecoveryPanel {
       }
     }
     this.memberRefundError = '';
+    this.formBottomInset = 0;
+    this.formInsetRequest++;
     this.showForm = true;
   }
 
@@ -652,6 +660,41 @@ export struct ExpenseRecoveryPanel {
     finally { this.working = false; }
   }
 
+  private async measureFormBottomInset(): Promise<void> {
+    if (!this.active || !this.showForm) { return; }
+    const request = ++this.formInsetRequest;
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) {
+      Diag.error('ExpenseRecoveryPanel.measureFormBottomInset', error);
+    }
+    if (request === this.formInsetRequest && this.active && this.showForm) {
+      this.formBottomInset = inset;
+    }
+  }
+
+  private formSheetOptions(): SheetOptions {
+    const options: SheetOptions = {
+      height: '85%', showClose: false,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.RESIZE_ONLY,
+      onAppear: () => { this.measureFormBottomInset(); },
+      shouldDismiss: (action: SheetDismiss) => {
+        if (!this.working) { this.stopInputs(); action.dismiss(); }
+      }
+    };
+    if (this.sheetMaterial !== undefined) {
+      applyPopupMaterial(options, this.sheetMaterial);
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_card');
+    }
+    return options;
+  }
+
   @Builder
   private typeOption(kind: RecoveryKind, label: string) {
     Button(label, { type: ButtonType.Capsule }).layoutWeight(1).height(36).fontSize('14fp')
@@ -678,15 +721,18 @@ export struct ExpenseRecoveryPanel {
           }.padding(4).width('100%').borderRadius(24).backgroundColor($r('app.color.xq_app_surface_page'))
           Column({ space: 8 }) {
             Text(I18nText.get($r('app.string.recovery_12')) + this.entry.currencyCode).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+              .padding({ left: 8, right: 8 })
             MoneyAmountField({ value: this.amountText, fieldId: 'recovery-amount', currency: currencyUnit(this.entry.currencyId),
               currencySymbol: this.entry.currencySymbol, symbolSize: 22,
               controller: this.amountController, fontSize: '36fp', fontFamily: 'XiaoQiaoDINBold', fieldHeight: 60,
               placeholder: '0.00', disabled: this.working,
               onChange: () => { this.onAmountDraftChanged(); } })
+              .padding({ left: 8, right: 8 })
             Row({ space: 8 }) {
               Text(this.kind === 'refund' ? $r('app.string.recovery_hint_refund', this.entry.currencyCode, this.decimal(this.available().toString())) :
                 $r('app.string.recovery_hint_reimburse', this.entry.currencyCode, this.decimal(this.available().toString())))
                 .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+                .padding({ left: 8 })
               Button($r('app.string.recovery_13'), { type: ButtonType.Capsule }).height(32).padding({ left: 10, right: 10 }).fontSize('12fp')
                 .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
                 .onClick(() => { this.amountText = this.decimal(this.available().toString()); this.onAmountDraftChanged(); })
@@ -711,6 +757,7 @@ export struct ExpenseRecoveryPanel {
             }
             if (this.amountError.length > 0) {
               Text(this.amountError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').id('recovery-amount-error')
+                .padding({ left: 8, right: 8 })
             }
           }.width('100%').padding({ top: 4, bottom: 4 })
           if (this.explicitLines().length > 1) {
@@ -745,7 +792,7 @@ export struct ExpenseRecoveryPanel {
                   .id('recovery-line-allocation-error')
               }
             }.width('100%').padding(12).borderRadius(14)
-              .backgroundColor($r('app.color.xq_app_surface_card'))
+              .backgroundColor($r('app.color.xq_exchange_form_panel_background'))
               .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
               .id('recovery-line-allocations')
           }
@@ -781,7 +828,7 @@ export struct ExpenseRecoveryPanel {
                   .id('recovery-member-refund-error')
               }
             }.width('100%').padding(12).borderRadius(14)
-              .backgroundColor($r('app.color.xq_app_surface_card'))
+              .backgroundColor($r('app.color.xq_exchange_form_panel_background'))
               .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
               .id('recovery-member-refunds')
           }
@@ -805,9 +852,12 @@ export struct ExpenseRecoveryPanel {
               this.chevron()
             }.width('100%').constraintSize({ minHeight: 56 }).onClick(() => { this.pickDateTime(); })
               .accessibilityText($r('app.string.recovery_19')).id('recovery-date')
-          }.padding({ left: 14, right: 14 }).width('100%').borderRadius(14).backgroundColor($r('app.color.xq_app_surface_page'))
+          }.padding({ left: 12, right: 12 }).width('100%').borderRadius(14)
+            .backgroundColor($r('app.color.xq_exchange_form_panel_background'))
+            .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
           Row({ space: 12 }) {
             InlineFieldLabel({ label: I18nText.get($r('app.string.detail_39')) })
+              .margin({ left: 8 })
             TextInput({ text: this.noteText, placeholder: $r('app.string.recovery_20'), controller: this.noteController })
               .layoutWeight(1).height(48).fontSize('14fp').placeholderFont({ size: '14fp' }).maxLength(500).fontColor($r('app.color.xq_font_primary'))
               .padding({ left: 14, right: 14 }).caretColor($r('app.color.xq_brand'))
@@ -818,8 +868,10 @@ export struct ExpenseRecoveryPanel {
           Text(this.editing?.balanceMode === 'preserve' ? $r('app.string.recovery_21') :
             $r('app.string.recovery_22'))
             .fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
+            .padding({ left: 8, right: 8 })
         }.width('100%').padding({ bottom: 16 }).enabled(!this.working)
-        }.layoutWeight(1).width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+        }.layoutWeight(1).width('100%').align(Alignment.Top)
+          .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
           .onAppear(() => { this.formScroller.scrollTo({ xOffset: 0, yOffset: 0 }); })
         Column({ space: 8 }) {
           if (this.formError.length > 0) {
@@ -827,15 +879,19 @@ export struct ExpenseRecoveryPanel {
           }
           Button(this.working ? $r('app.string.accksort_9') : this.editing === undefined ? I18nText.get($r('app.string.recovery_23')) + this.kindLabel() : $r('app.string.editor_109'), { type: ButtonType.Capsule })
             .height(48).width('100%').fontSize('16fp').fontWeight(FontWeight.Medium)
-            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working)
+            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.working)
             .onClick(() => { this.save(); }).id('recovery-save')
           if (this.editing !== undefined) {
             Button(I18nText.get($r('app.string.recovery_24')) + this.kindLabel(), { type: ButtonType.Capsule }).height(36).width('100%').fontSize('13fp')
               .fontColor($r('app.color.xq_warning')).backgroundColor(Color.Transparent).enabled(!this.working)
               .onClick(() => { const item = this.editing; if (item !== undefined) { this.remove(item); } }).id('recovery-delete')
           }
-        }.width('100%').padding({ top: 12 })
-      }.padding({ left: 16, right: 16, top: 12, bottom: 16 }).width('100%').height('100%')
+        }.width('100%').padding({ top: 12 }).margin({ bottom: 16 + this.formBottomInset })
+      }.padding({ left: 16, right: 16, top: 12 }).width('100%').height('100%')
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+        .onAreaChange((previous: Area, current: Area) => {
+          if (previous.width !== current.width || previous.height !== current.height) { this.measureFormBottomInset(); }
+        })
         .onDisAppear(() => { this.stopInputs(); })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
@@ -894,9 +950,6 @@ export struct ExpenseRecoveryPanel {
     }.width('100%').padding({ top: this.summaryVisible() || (this.entry.recoveries || []).length > 0 ? 16 : 0,
       bottom: (this.entry.recoveries || []).length > 0 ? 12 : 0 }).enabled(!this.working && this.workspace !== undefined)
       .id('expense-recovery-panel')
-      .bindSheet($$this.showForm, this.form(), { height: '85%', showClose: false,
-        keyboardAvoidMode: SheetKeyboardAvoidMode.RESIZE_ONLY,
-        shouldDismiss: (action: SheetDismiss) => { if (!this.working) { this.stopInputs(); action.dismiss(); } },
-        backgroundColor: $r('app.color.xq_app_surface_card') })
+      .bindSheet($$this.showForm, this.form(), this.formSheetOptions())
   }
 }

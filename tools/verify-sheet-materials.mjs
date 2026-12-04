@@ -85,6 +85,15 @@ checkScrollTitle(method(manager, 'build'), 'CurrencyManagerSheet', branches.map(
 for (const [name, scroller] of branches) checkScroller(method(manager, name), scroller, name);
 assert.match(method(read('EntryDetailPage'), 'attachmentPreview'),
   /enableScrollEffect: false, scrollEffectType: ScrollEffectType\.IMMERSIVE_GRADIENT_BLUR/);
+assert.match(method(read('EntryDetailPage'), 'recoveryPanel'),
+  /ExpenseRecoveryPanel\(\{[\s\S]+sheetMaterial: this\.menuMaterial/);
+const recoveryPanel = read('ExpenseRecoveryPanel');
+const recoveryForm = method(recoveryPanel, 'form');
+assert.match(method(recoveryPanel, 'formSheetOptions'), /applyPopupMaterial\(options, this\.sheetMaterial\)/);
+assert.match(recoveryForm, /\.margin\(\{ bottom: 16 \+ this\.formBottomInset \}\)/);
+assert.match(recoveryForm, /\.expandSafeArea\(\[SafeAreaType\.SYSTEM\], \[SafeAreaEdge\.BOTTOM\]\)/);
+assert.match(recoveryForm, /recovery_12[^\n]+\n\s+\.padding\(\{ left: 8, right: 8 \}\)/);
+assert.match(recoveryForm, /recovery_22[^\n]+\n[^\n]+\n\s+\.padding\(\{ left: 8, right: 8 \}\)/);
 const importPage = read('LedgerImportPage');
 assert.match(method(importPage, 'genericImportSheetOptions'), /height: 300,/);
 assert.match(method(importPage, 'genericImportSheet'), /\.height\('100%'\)\.align\(Alignment\.Top\)/);
