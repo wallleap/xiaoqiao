@@ -139,6 +139,7 @@ struct Index {
   @StorageProp('ledgerScrollPreview') @Watch('syncRecordSource') private scrollPreview: boolean = false;
   @StorageProp('ledgerForceLegacyMaterials') private forceLegacyMaterials: boolean = false;
   @State private selectedTab: number = 0;
+  @State private bookSheetArchivedExpanded: boolean = false;
   @State private backupBusy: boolean = false;
   @State private showSpendingNatures: boolean = false;
   @State private showBudgetPage: boolean = false;
@@ -625,13 +626,15 @@ struct Index {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_11'))); return; }
     const workspace = this.workspace;
     if (this.bookBusy || workspace === undefined) { return; }
+    this.bookBusy = true;
     try {
-      const books = await confirmArchiveBook(this.getUIContext(), workspace, book, (busy: boolean) => { this.bookBusy = busy; });
+      const books = await confirmArchiveBook(this.getUIContext(), workspace, book);
       if (books === undefined) { return; }
       this.books = books;
       if (!book.archived && this.ledger?.bookId === book.id) { await this.loadLedger(); }
       this.notify(!book.archived ? I18nText.get($r('app.string.idx_32')) : I18nText.get($r('app.string.backup_16')));
     } catch (error) { this.notify((error as Error).message); }
+    finally { this.bookBusy = false; }
   }
 
   private showRecoveryError(): void {
@@ -2503,7 +2506,7 @@ struct Index {
     HdsNavigation() {
       Scroll(this.bookSheetScroller) {
         BookList({ books: this.books, currentBookId: this.ledger?.bookId || '', management: false, busy: this.bookBusy,
-          preview: this.preview, menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+          preview: this.preview, archivedExpanded: $bookSheetArchivedExpanded, menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
           onSelect: (book: LedgerBook) => { this.switchBook(book); },
           onCreate: () => { this.beginCreateBook(); },
           onEdit: (book: LedgerBook) => { this.beginEditBook(book); },

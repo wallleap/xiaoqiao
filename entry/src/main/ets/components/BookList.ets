@@ -20,7 +20,8 @@ export struct BookList {
   onEdit: (book: LedgerBook) => void = () => {};
   onArchive: (book: LedgerBook) => void = () => {};
   onDelete: (book: LedgerBook) => void = () => {};
-  @State private archivedExpanded: boolean = false;
+  /** 归档区展开状态由调用方持有，避免编辑返回后组件重建丢失。 */
+  @Link archivedExpanded: boolean;
 
   private actionsEnabled(): boolean { return !this.busy && !this.preview && !this.editing; }
 

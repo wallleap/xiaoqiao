@@ -18,9 +18,8 @@ import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
 import { Diag } from '../data/Diag';
 
-/** 归档／恢复账本：确认后执行并返回最新账本列表；取消返回 undefined，失败抛出可直接展示的提示。 */
-export async function confirmArchiveBook(ui: UIContext, workspace: LedgerWorkspace, book: LedgerBook,
-  setBusy: (busy: boolean) => void): Promise<LedgerBook[] | undefined> {
+/** 归档／恢复账本：确认后执行并返回最新账本列表；取消返回 undefined，失败抛出可直接展示的提示。忙碌状态由调用方持有到列表更新与账本刷新完成。 */
+export async function confirmArchiveBook(ui: UIContext, workspace: LedgerWorkspace, book: LedgerBook): Promise<LedgerBook[] | undefined> {
   const archive = !book.archived;
   try {
     const result = await ui.getPromptAction().showDialog({
@@ -35,14 +34,13 @@ export async function confirmArchiveBook(ui: UIContext, workspace: LedgerWorkspa
     Diag.error('BookManagementPage.confirmArchiveBook.dialog', error as Error);
     return undefined;
   }
-  setBusy(true);
   try {
     await workspace.archiveBook(book.id, book.revision, archive);
     return await workspace.books();
   } catch (error) {
     Diag.error('BookManagementPage.confirmArchiveBook', error as Error);
     throw new Error((error as Error).message === 'LAST_ACTIVE_LEDGER_BOOK' ? I18nText.get($r('app.string.idx_33')) : I18nText.get($r('app.string.idx_34')));
-  } finally { setBusy(false); }
+  }
 }
 
 /** 账本管理子页面：账本列表、新建／编辑表单、归档与删除。由首页按路由显示。 */
@@ -68,6 +66,7 @@ export struct BookManagementPage {
   notify: (message: string) => void = () => {};
   onRegisterBack: (handler: () => boolean) => void = () => {};
   @State private editing: boolean = false;
+  @State private archivedExpanded: boolean = false;
   @State private editingBook: LedgerBook | undefined = undefined;
   @State private name: string = '';
   @State private nameFocused: boolean = false;
@@ -225,13 +224,15 @@ export struct BookManagementPage {
     const workspace = this.workspace;
     if (this.busy || workspace === undefined) { return; }
     this.error = '';
+    this.busy = true;
     try {
-      const books = await confirmArchiveBook(this.getUIContext(), workspace, book, (busy: boolean) => { this.busy = busy; });
+      const books = await confirmArchiveBook(this.getUIContext(), workspace, book);
       if (books === undefined) { return; }
       this.books = books;
       if (!book.archived && this.currentBookId === book.id) { await this.onChanged(); }
       this.notify(!book.archived ? I18nText.get($r('app.string.idx_32')) : I18nText.get($r('app.string.backup_16')));
     } catch (error) { this.error = (error as Error).message; }
+    finally { this.busy = false; }
   }
 
   @Builder
@@ -393,7 +394,7 @@ export struct BookManagementPage {
           if (this.editing) { this.editorForm() }
           else {
             BookList({ books: this.books, currentBookId: this.currentBookId, management: true, busy: this.busy,
-              editing: this.editing, preview: this.preview, menuMaterial: this.menuMaterial,
+              editing: this.editing, preview: this.preview, menuMaterial: this.menuMaterial, archivedExpanded: $archivedExpanded,
               onSelect: (book: LedgerBook) => { this.select(book); },
               onCreate: () => { this.beginCreate(); },
               onEdit: (book: LedgerBook) => { this.beginEdit(book); },
