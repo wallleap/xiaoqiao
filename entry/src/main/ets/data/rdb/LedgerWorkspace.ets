@@ -70,7 +70,8 @@ import { BackupFiles } from '../backup/BackupFiles';
 import { Diag } from '../Diag';
 import { LedgerScope } from './LedgerScope';
 import { LedgerImportStore } from './LedgerImportStore';
-import { scanLedgerAttachments } from '../attachcloud/AttachmentCloudService';
+import { scanLedgerAttachments, AttachmentCloudService } from '../attachcloud/AttachmentCloudService';
+import { AttachmentCloudSettings } from '../attachcloud/AttachmentCloudSettings';
 import { ScanEntry } from '../attachcloud/AttachmentCloudPipeline';
 import { LedgerRecurringStore } from './LedgerRecurringStore';
 import { LedgerInstallmentStore } from './LedgerInstallmentStore';
@@ -138,6 +139,7 @@ export class LedgerWorkspace {
 
   private constructor(context: common.Context, name: string, store: relationalStore.RdbStore) {
     OfficialExchangeRates.initialize(context);
+    this.context = context;
     this.store = store;
     this.session = RdbSession.forStore(store);
     this.currencySettings = new RdbCurrencySettings(this.session);
@@ -190,6 +192,42 @@ export class LedgerWorkspace {
     }
   }
 
+  private readonly context: common.Context;
+  private cloudKickRunning: boolean = false;
+  private cloudKickAgain: boolean = false;
+
+  /**
+   * Post-commit hook for attachment-bearing writes. Fire-and-forget: cloud upload must never
+   * block, delay or fail bookkeeping, so every failure degrades to a Diag line and the local
+   * original simply stays in place. Concurrent commits coalesce into one trailing scan.
+   */
+  private notifyAttachmentsCommitted(): void {
+    this.cloudKickAgain = true;
+    if (this.cloudKickRunning) { return; }
+    this.cloudKickRunning = true;
+    this.cloudKickLoop()
+      .catch((error) => { Diag.error('LedgerWorkspace.cloudKickLoop', error as Error); })
+      .finally(() => { this.cloudKickRunning = false; });
+  }
+
+  private async cloudKickLoop(): Promise<void> {
+    while (this.cloudKickAgain) {
+      this.cloudKickAgain = false;
+      try {
+        AttachmentCloudSettings.initialize(this.context);
+      } catch (_) { continue; }
+      if (!AttachmentCloudSettings.current().autoUpload) { continue; }
+      try {
+        const service = new AttachmentCloudService(this.context);
+        const entries = await this.scanCloudAttachments();
+        await service.scanAndEnqueue(entries, this.backup.resources);
+        await service.drain(entries, this.backup.resources);
+      } catch (error) {
+        Diag.error('LedgerWorkspace.cloudKickLoop.drain', error as Error);
+      }
+    }
+  }
+
   /** Content-addressed scan of ready attachments for the cloud upload queue. */
   async scanCloudAttachments(): Promise<ScanEntry[]> {
     return this.session.read((db: relationalStore.RdbStore): Promise<ScanEntry[]> => scanLedgerAttachments(db));
@@ -216,6 +254,7 @@ export class LedgerWorkspace {
   async saveExpense(command: ExpenseCommand): Promise<void> {
     await this.validateAttachmentFiles(command.attachments);
     await this.writer.execute(command);
+    if ((command.attachments ?? []).length > 0) { this.notifyAttachmentsCommitted(); }
   }
 
   bookId(): string { return this.activeBookId; }
@@ -592,6 +631,7 @@ export class LedgerWorkspace {
             .equalTo('revision', revision).equalTo('posting_state', 'posted').isNull('deleted_at_ms'));
         if (changed !== 1) { throw new Error('ENTRY_IMAGES_CHANGED'); }
       });
+      if (attachments.length > 0) { this.notifyAttachmentsCommitted(); }
     } catch (error) {
       Diag.error('LedgerWorkspace.appendEntryAttachments', error as Error);
       for (const draft of drafts) {
@@ -917,6 +957,7 @@ export class LedgerWorkspace {
   async updateExpense(command: ExpenseCommand, expectedRevision: number): Promise<void> {
     await this.validateAttachmentFiles(command.attachments);
     await this.updater.execute(command, expectedRevision);
+    if ((command.attachments ?? []).length > 0) { this.notifyAttachmentsCommitted(); }
   }
 
   async prepaidProjects(): Promise<PrepaidProject[]> { return new RdbPrepaidRepository(this.store).list(this.activeBookId); }
