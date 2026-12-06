@@ -4591,10 +4591,6 @@
       "value": "Could not read the connection details. Please re-enter and save them."
     },
     {
-      "name": "webdav_2",
-      "value": "Connection details removed"
-    },
-    {
       "name": "webdav_3",
       "value": "Connection details saved"
     },
@@ -4641,10 +4637,6 @@
     {
       "name": "webdav_14",
       "value": "Upload current book backup"
-    },
-    {
-      "name": "webdav_15",
-      "value": "Remove connection details"
     },
     {
       "name": "webdavc_1",

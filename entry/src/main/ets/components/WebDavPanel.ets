@@ -9,7 +9,7 @@ import { I18nText } from '../utils/I18nText';
 @Component
 export struct WebDavPanel {
   getBackup: () => LedgerBackupPackage | undefined = () => undefined;
-  @Prop canOperate: boolean = false;
+  @Prop @Watch('maybeAutoList') canOperate: boolean = false;
   onBusy: (busy: boolean) => void = () => {};
   onPreview: (preview: LocalBackupPreview | undefined) => void = () => {};
   @State private endpoint: string = '';
@@ -19,8 +19,8 @@ export struct WebDavPanel {
   @State private message: string = '';
   @State private error: boolean = false;
   @State private loading: boolean = true;
-  @State private saved: boolean = false;
   @State private focusedField: string = '';
+  private autoListPending: boolean = false;
   private readonly credentials: DavCredentials = new DavCredentials();
 
   private fieldBorder(key: string): ResourceColor {
@@ -32,10 +32,19 @@ export struct WebDavPanel {
     try {
       const value = await this.credentials.load();
       if (value !== undefined) {
-        this.endpoint = value.endpoint; this.username = value.username; this.password = value.password; this.saved = true;
+        this.endpoint = value.endpoint; this.username = value.username; this.password = value.password;
+        this.autoListPending = true;
       }
     } catch (_) { this.message = I18nText.get($r('app.string.webdav_1')); this.error = true; }
     finally { this.loading = false; }
+    this.maybeAutoList();
+  }
+
+  // Saved connections are verified automatically on entry: list backups once the form is operable.
+  private maybeAutoList(): void {
+    if (!this.autoListPending || !this.canOperate || this.loading) { return; }
+    this.autoListPending = false;
+    this.run('list');
   }
   private changed(): void { this.files = []; this.message = ''; }
   private config(): DavConfig { return normalizedDav({ endpoint: this.endpoint, username: this.username, password: this.password }); }
@@ -44,20 +53,19 @@ export struct WebDavPanel {
     if (!this.canOperate || this.loading || local === undefined) { return; }
     this.onBusy(true); this.loading = true; this.message = ''; this.error = false;
     try {
-      if (action === 'forget') {
-        await this.credentials.remove(); this.endpoint = ''; this.username = ''; this.password = ''; this.files = []; this.saved = false;
-        this.message = I18nText.get($r('app.string.webdav_2')); return;
-      }
       const config = this.config();
       if (action === 'save') {
-        await this.credentials.save(config); this.endpoint = config.endpoint; this.saved = true; this.files = [];
+        await this.credentials.save(config); this.endpoint = config.endpoint; this.files = [];
         this.message = I18nText.get($r('app.string.webdav_3')); return;
       }
       const service = new WebDavBackup(this.getUIContext().getHostContext() as common.Context, local, config);
       if (action === 'list') {
         this.files = await service.list(); this.message = this.files.length === 0 ? I18nText.get($r('app.string.webdav_4')) : I18nText.format($r('app.string.webdav_files_found'), this.files.length);
       } else if (action === 'upload') {
-        await service.upload(); this.message = I18nText.get($r('app.string.webdav_5')); this.files = [];
+        await service.upload();
+        // Refresh the listing right away so the new backup shows up without a manual retest.
+        this.files = await service.list();
+        this.message = I18nText.get($r('app.string.webdav_5'));
       } else if (file !== undefined) {
         this.onPreview(undefined); await local.discard();
         this.onPreview(await service.prepare(file)); this.message = I18nText.get($r('app.string.webdav_6'));
@@ -102,10 +110,6 @@ export struct WebDavPanel {
       Button($r('app.string.webdav_14')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
         .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White).enabled(this.canOperate && !this.loading)
         .id('dav-upload').onClick(() => { this.run('upload'); })
-      if (this.saved) {
-        Button($r('app.string.webdav_15')).fontSize('14fp').backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_secondary'))
-          .enabled(this.canOperate && !this.loading).id('dav-forget').onClick(() => { this.run('forget'); })
-      }
       ForEach(this.files, (file: DavFile) => {
         Button() {
           Column({ space: 4 }) {

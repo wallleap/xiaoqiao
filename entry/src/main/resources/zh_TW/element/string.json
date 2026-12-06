@@ -4591,10 +4591,6 @@
       "value": "無法讀取連線資訊，請重新填寫並儲存。"
     },
     {
-      "name": "webdav_2",
-      "value": "連線資訊已移除"
-    },
-    {
       "name": "webdav_3",
       "value": "連線資訊已儲存"
     },
@@ -4641,10 +4637,6 @@
     {
       "name": "webdav_14",
       "value": "上傳當前帳本備份"
-    },
-    {
-      "name": "webdav_15",
-      "value": "移除連線資訊"
     },
     {
       "name": "webdavc_1",

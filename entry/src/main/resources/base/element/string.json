@@ -4591,10 +4591,6 @@
       "value": "无法读取连接信息，请重新填写并保存。"
     },
     {
-      "name": "webdav_2",
-      "value": "连接信息已移除"
-    },
-    {
       "name": "webdav_3",
       "value": "连接信息已保存"
     },
@@ -4641,10 +4637,6 @@
     {
       "name": "webdav_14",
       "value": "上传当前账本备份"
-    },
-    {
-      "name": "webdav_15",
-      "value": "移除连接信息"
     },
     {
       "name": "webdavc_1",
