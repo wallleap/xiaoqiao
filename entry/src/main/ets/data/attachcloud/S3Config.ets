@@ -17,6 +17,13 @@ export interface S3Config {
   accessKeyId: string;
   secretAccessKey: string;
   sessionToken: string;
+  /**
+   * Optional download acceleration domain fronting the bucket (https host[:port], no path).
+   * Reads are unsigned: every object is immutable ciphertext pinned by hash, so the transport
+   * needs no trust. Writes, probes and listings always go to the signed origin. The field never
+   * joins the configuration id — the canonical object location is the bucket, not the cache.
+   */
+  cdnDomain: string;
 }
 
 /** Non-secret fields only; this is what preferences may persist. */
@@ -28,6 +35,7 @@ export interface S3PublicConfig {
   prefix: string;
   pathStyle: boolean;
   accessKeyId: string;
+  cdnDomain: string;
 }
 
 const HOST_RE: RegExp = /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/;
@@ -75,9 +83,15 @@ export function validateConfig(input: S3Config): S3Config {
   if (!KEY_ID_RE.test(input.accessKeyId)) { throw new Error('S3_ACCESS_KEY'); }
   if (input.secretAccessKey.length < 8 || input.secretAccessKey.length > 256 || /[\r\n]/.test(input.secretAccessKey)) { throw new Error('S3_SECRET_KEY'); }
   if (input.sessionToken.length > 2048 || /[\r\n]/.test(input.sessionToken)) { throw new Error('S3_SESSION_TOKEN'); }
+  let cdn = '';
+  const cdnInput = typeof input.cdnDomain === 'string' ? input.cdnDomain.trim() : '';
+  if (cdnInput.length > 0) {
+    const parts = parseEndpoint(cdnInput);
+    cdn = 'https://' + parts.host + (parts.port === 443 ? '' : ':' + parts.port.toString());
+  }
   return { id: input.id, endpoint: 'https://' + endpoint.host + (endpoint.port === 443 ? '' : ':' + endpoint.port.toString()),
     region: region, bucket: bucket, prefix: prefix, pathStyle: input.pathStyle === true,
-    accessKeyId: input.accessKeyId, secretAccessKey: input.secretAccessKey, sessionToken: input.sessionToken };
+    accessKeyId: input.accessKeyId, secretAccessKey: input.secretAccessKey, sessionToken: input.sessionToken, cdnDomain: cdn };
 }
 
 export async function deriveConfigId(primitives: CryptoPrimitives, endpoint: string, region: string, bucket: string, prefix: string): Promise<string> {
@@ -87,10 +101,20 @@ export async function deriveConfigId(primitives: CryptoPrimitives, endpoint: str
 
 export function publicConfig(config: S3Config): S3PublicConfig {
   return { id: config.id, endpoint: config.endpoint, region: config.region, bucket: config.bucket,
-    prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId };
+    prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId, cdnDomain: config.cdnDomain };
 }
 
 export interface S3ObjectLocation { url: string; host: string; path: string; }
+
+/** CDN read location: object keys hang off the domain root, matching the standard bucket-fronting setup. */
+export function cdnObjectUrl(config: S3Config, objectKey: string): S3ObjectLocation {
+  if (config.cdnDomain.length === 0) { throw new Error('S3_CDN_UNSET'); }
+  if (!/^[0-9a-f]{64}$/.test(objectKey)) { throw new Error('S3_OBJECT_KEY'); }
+  const endpoint = parseEndpoint(config.cdnDomain);
+  const port = endpoint.port === 443 ? '' : ':' + endpoint.port.toString();
+  const path = '/' + config.prefix + objectKey;
+  return { url: 'https://' + endpoint.host + port + path, host: endpoint.host + port, path: path };
+}
 
 /** Wire location of an object: virtual-hosted or path style, both ending in a strict https URL. */
 export function objectUrl(config: S3Config, objectKey: string): S3ObjectLocation {

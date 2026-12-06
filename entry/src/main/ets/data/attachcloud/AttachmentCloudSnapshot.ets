@@ -26,7 +26,8 @@ export function copySnapshot(source: CloudSettingsSnapshot): CloudSettingsSnapsh
 /** Copy helper for the public config record; secrets never pass through here. */
 export function copyPublicConfig(config: S3PublicConfig): S3PublicConfig {
   return { id: config.id, endpoint: config.endpoint, region: config.region, bucket: config.bucket,
-    prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId };
+    prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId,
+    cdnDomain: typeof config.cdnDomain === 'string' ? config.cdnDomain : '' };
 }
 
 export function emptySnapshot(): CloudSettingsSnapshot {
@@ -48,6 +49,7 @@ export function parseSnapshot(raw: string): CloudSettingsSnapshot {
     const config = value.customConfigs[id];
     if (!/^[0-9a-f]{16}$/.test(id) || config.id !== id || typeof config.endpoint !== 'string' ||
       typeof config.bucket !== 'string' || typeof config.region !== 'string') { throw new Error('CLOUD_SETTINGS'); }
+    if (typeof config.cdnDomain !== 'string') { config.cdnDomain = ''; }
   }
   return value;
 }

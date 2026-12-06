@@ -1,5 +1,5 @@
 import { CryptoPrimitives, hex } from './CryptoPrimitives';
-import { S3Config, objectUrl } from './S3Config';
+import { S3Config, objectUrl, cdnObjectUrl } from './S3Config';
 import { signRequest, CanonicalInput } from './S3Signing';
 
 export const S3_MAX_BYTES: number = 32 * 1024 * 1024;
@@ -70,6 +70,17 @@ export class S3Client {
   }
 
   async getObject(config: S3Config, objectKey: string): Promise<Uint8Array> {
+    if (config.cdnDomain.length > 0) {
+      // Unsigned accelerated read: integrity comes from hash pinning and GCM, never the transport.
+      const location = cdnObjectUrl(config, objectKey);
+      let response: S3Response;
+      try { response = await this.transport.send(location.url, 'GET', [], null, S3_MAX_BYTES); }
+      catch (error) { throw new Error('S3_NETWORK'); }
+      if (response.status === 404) { throw new Error('S3_NOT_FOUND'); }
+      if (response.status < 200 || response.status >= 300) { throw new Error('S3_HTTP_' + response.status.toString()); }
+      if (response.body.byteLength === 0) { throw new Error('S3_EMPTY'); }
+      return new Uint8Array(response.body);
+    }
     const response = await this.execute(config, 'GET', objectKey, [], null, S3_MAX_BYTES);
     if (response.body.byteLength === 0) { throw new Error('S3_EMPTY'); }
     return new Uint8Array(response.body);

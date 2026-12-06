@@ -59,6 +59,7 @@ xl/media/<sha256>.png|jpg|webp
 2026-12-06，附件可选加密上传到用户自定义 S3，本地原件在校验通过后回收。
 
 - 设置入口：我的 → 设置 → 图片附件云存储。「自动上传附件」开关、存储位置 Sheet（小巧云服务暂未开放 / 自定义 S3）、队列计数与失败重试、恢复密钥入口均在同一子页面。
+- 下载加速域名（可选）：自定义 S3 高级选项中可配置 CDN 域名（https host[:port]，无路径）。配置后 GET 下载走 CDN 且不签名，PUT/HEAD/测试连接始终直连源站签名。安全性不依赖传输层：对象是一写不变的密文，下载后 SHA-256 哈希钉扎加 GCM 认证双重校验，CDN 篡改必然失败。对象路径假定为 CDN 域名根直下 `前缀+对象键`（标准的桶前置回源形态）。`cdnDomain` 不参与配置 ID 派生——对象的权威位置是桶，缓存只是读取层。
 - 加密格式：`data/attachcloud/AttachmentCrypto.ets`，版本化容器 `[version][nonce][ciphertext||tag]`，AES-256-GCM，AAD 绑定版本与内容哈希；每个附件的密钥由恢复密钥经 HKDF-SHA256 派生，对象键为 `HMAC(恢复密钥, 内容哈希)` 的确定性 hex——换机后凭恢复密钥可重建全部远端定位，库外状态库丢失只损失重试进度。
 - 恢复密钥首次启用时生成，用户确认离线抄写后工作副本存入系统 Asset Store（DEVICE_UNLOCKED，不同步）；自定义 S3 凭据同样入 Asset Store 并按配置 ID 保管，公开字段（endpoint/region/bucket/前缀/寻址）存 preferences。
 - 上传管线（`AttachmentCloudPipeline`）：加密 → 上传 → 回下载解密校验逐字节一致 → 才回收本地原件；任一步失败保留原件并标记 failed。队列记录在账本数据库之外的 `filesDir/attachment_cloud.json`（哈希为键，账本恢复不受影响），崩溃后 uploading 复位为 pending 续传。

@@ -83,7 +83,8 @@ class DeviceObjectPort implements CloudObjectPort {
     if (secret === undefined) { throw new Error('CLOUD_CREDENTIALS'); }
     return validateConfig({ id: publicConfig.id, endpoint: publicConfig.endpoint, region: publicConfig.region,
       bucket: publicConfig.bucket, prefix: publicConfig.prefix, pathStyle: publicConfig.pathStyle,
-      accessKeyId: secret.accessKeyId, secretAccessKey: secret.secretAccessKey, sessionToken: secret.sessionToken });
+      accessKeyId: secret.accessKeyId, secretAccessKey: secret.secretAccessKey, sessionToken: secret.sessionToken,
+      cdnDomain: typeof publicConfig.cdnDomain === 'string' ? publicConfig.cdnDomain : '' });
   }
   async put(target: string, objectKey: string, ciphertext: Uint8Array): Promise<void> {
     await this.client.putObject(await this.resolve(target), objectKey, ciphertext);

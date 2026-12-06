@@ -8431,6 +8431,14 @@
     {
       "name": "attachment_cloud_failed",
       "value": "Cloud attachment download failed, check the network and retry"
+    },
+    {
+      "name": "s3_cdn_domain",
+      "value": "Download acceleration domain (optional, https://cdn…)"
+    },
+    {
+      "name": "s3_cdn_hint",
+      "value": "With a CDN configured, downloads accelerate through the cache while uploads still go direct, objects stay end-to-end encrypted"
     }
   ]
 }

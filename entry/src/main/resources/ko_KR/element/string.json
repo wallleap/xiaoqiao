@@ -8431,6 +8431,14 @@
     {
       "name": "attachment_cloud_failed",
       "value": "클라우드 첨부 파일 다운로드 실패，네트워크 확인 후 재시도하세요"
+    },
+    {
+      "name": "s3_cdn_domain",
+      "value": "다운로드 가속 도메인(선택, https://cdn…)"
+    },
+    {
+      "name": "s3_cdn_hint",
+      "value": "CDN을 구성하면 다운로드가 가속되고 업로드는 계속 직접 연결됩니다，객체는 항상 종단 간 암호화됩니다"
     }
   ]
 }

@@ -120,6 +120,44 @@ test('configuration id depends only on the addressing tuple, never credentials',
   assert.match(a, /^[0-9a-f]{16}$/);
 });
 
+test('cdn reads are unsigned and hit the acceleration domain with the object path', async () => {
+  const { calls, transport } = capture(200, new Uint8Array([1, 2]).buffer);
+  const client = new S3Client(nodePrimitives, transport, clock);
+  const config = makeConfig({ cdnDomain: 'https://cdn.example.com' });
+  const bytes = await client.getObject(config, KEY);
+  assert.equal(calls[0].target, 'https://cdn.example.com/xq/' + KEY);
+  assert.equal(calls[0].headers['authorization'], undefined, 'cdn reads must not carry signatures');
+  assert.equal(bytes.length, 2);
+});
+
+test('uploads and probes bypass the cdn and stay signed against the origin', async () => {
+  const { calls, transport } = capture();
+  const client = new S3Client(nodePrimitives, transport, clock);
+  const config = makeConfig({ cdnDomain: 'https://cdn.example.com' });
+  await client.putObject(config, KEY, new Uint8Array([1]));
+  await client.headObject(config, KEY);
+  await client.testConnection(config);
+  for (const call of calls) {
+    assert.ok(!call.target.includes('cdn.example.com'), 'writes and probes never use the cache domain');
+    assert.match(call.headers['authorization'], /^AWS4-HMAC-SHA256 /);
+  }
+});
+
+test('cdn domain validation follows endpoint rules and normalizes', () => {
+  assert.throws(() => makeConfig({ cdnDomain: 'http://cdn.example.com' }), /S3_ENDPOINT/);
+  assert.throws(() => makeConfig({ cdnDomain: 'https://cdn.example.com/path' }), /S3_ENDPOINT/);
+  assert.equal(makeConfig({ cdnDomain: 'https://CDN.Example.com/' }).cdnDomain, 'https://cdn.example.com');
+  assert.equal(makeConfig({}).cdnDomain, '', 'missing cdn domain normalizes to empty');
+  assert.equal(makeConfig({ cdnDomain: 'https://cdn.example.com:8443' }).cdnDomain, 'https://cdn.example.com:8443');
+});
+
+test('cdn port carries into the object url when non-default', async () => {
+  const { calls, transport } = capture(200, new Uint8Array([1]).buffer);
+  const client = new S3Client(nodePrimitives, transport, clock);
+  await client.getObject(makeConfig({ cdnDomain: 'https://cdn.example.com:8443' }), KEY);
+  assert.equal(calls[0].target, 'https://cdn.example.com:8443/xq/' + KEY);
+});
+
 test('connection probe is a read-only bounded listing request', async () => {
   const { calls, transport } = capture();
   const client = new S3Client(nodePrimitives, transport, clock);

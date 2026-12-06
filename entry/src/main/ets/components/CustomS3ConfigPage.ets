@@ -24,6 +24,7 @@ export struct CustomS3ConfigPage {
   @State private secretAccessKey: string = '';
   @State private prefix: string = '';
   @State private sessionToken: string = '';
+  @State private cdnDomain: string = '';
   @State private pathStyle: boolean = false;
   @State private advanced: boolean = false;
   @State private busy: boolean = false;
@@ -40,6 +41,7 @@ export struct CustomS3ConfigPage {
     if (active !== undefined) {
       this.endpoint = active.endpoint; this.region = active.region; this.bucket = active.bucket;
       this.prefix = active.prefix; this.pathStyle = active.pathStyle; this.accessKeyId = active.accessKeyId;
+      this.cdnDomain = typeof active.cdnDomain === 'string' ? active.cdnDomain : '';
       const context = this.getUIContext().getHostContext() as common.Context;
       if (context !== undefined) {
         new AttachmentCloudCredentials().loadS3Secret(active.id).then((secret) => {
@@ -60,7 +62,7 @@ export struct CustomS3ConfigPage {
   private buildConfig(): S3Config {
     return validateConfig({ id: '', endpoint: this.endpoint, region: this.region, bucket: this.bucket,
       prefix: this.prefix, pathStyle: this.pathStyle, accessKeyId: this.accessKeyId,
-      secretAccessKey: this.secretAccessKey, sessionToken: this.sessionToken });
+      secretAccessKey: this.secretAccessKey, sessionToken: this.sessionToken, cdnDomain: this.cdnDomain });
   }
 
   private validationMessage(code: string): string {
@@ -100,7 +102,7 @@ export struct CustomS3ConfigPage {
         const id = await deriveConfigId(new DeviceCryptoPrimitives(), config.endpoint, config.region, config.bucket, config.prefix);
         const finalConfig: S3Config = { id: id, endpoint: config.endpoint, region: config.region, bucket: config.bucket,
           prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId,
-          secretAccessKey: config.secretAccessKey, sessionToken: config.sessionToken };
+          secretAccessKey: config.secretAccessKey, sessionToken: config.sessionToken, cdnDomain: config.cdnDomain };
         const credentials = new AttachmentCloudCredentials();
         await credentials.saveS3Secret(id, { accessKeyId: finalConfig.accessKeyId,
           secretAccessKey: finalConfig.secretAccessKey, sessionToken: finalConfig.sessionToken });
@@ -165,6 +167,8 @@ export struct CustomS3ConfigPage {
             if (this.advanced) {
               this.field('prefix', $r('app.string.s3_prefix'), this.prefix, false, 256, (value: string) => { this.prefix = value; })
               this.field('session-token', $r('app.string.s3_session_token'), this.sessionToken, true, 2048, (value: string) => { this.sessionToken = value; })
+              this.field('cdn-domain', $r('app.string.s3_cdn_domain'), this.cdnDomain, false, 512, (value: string) => { this.cdnDomain = value; })
+              Text($r('app.string.s3_cdn_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%').padding({ left: 4, right: 4 })
               Row() {
                 Text($r('app.string.s3_path_style')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
                 Blank()

@@ -8431,6 +8431,14 @@
     {
       "name": "attachment_cloud_failed",
       "value": "雲端附件下載失敗，請檢查網路後重試"
+    },
+    {
+      "name": "s3_cdn_domain",
+      "value": "下載加速網域（可選，https://cdn…）"
+    },
+    {
+      "name": "s3_cdn_hint",
+      "value": "設定後下載經 CDN 加速，上傳仍直連源站，物件始終保持端到端加密"
     }
   ]
 }
