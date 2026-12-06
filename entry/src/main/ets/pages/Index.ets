@@ -34,6 +34,8 @@ import { LocalBackupPage, MyOperationCounts } from '../components/LocalBackupPag
 import { BackupRestorePage } from '../components/BackupRestorePage';
 import { HuaweiCloudPage } from '../components/HuaweiCloudPage';
 import { MemberCenterPage } from '../components/MemberCenterPage';
+import { LocalBackupRestorePage } from '../components/LocalBackupRestorePage';
+import { WebDavBackupPage } from '../components/WebDavBackupPage';
 import { MembershipStore } from '../data/membership/MembershipStore';
 import { SettingsPage } from '../components/SettingsPage';
 import { SpendingNaturePage } from '../components/SpendingNaturePage';
@@ -185,6 +187,8 @@ struct Index {
   @State private prepaidBusy: boolean = false;
   private prepaidBackHandler: () => boolean = () => false;
   @State private showBackupRestore: boolean = false;
+  @State private showWebDavBackup: boolean = false;
+  @State private showLocalBackupRestore: boolean = false;
   private settingsBackHandler: () => boolean = () => false;
   private memberCenterBackHandler: () => boolean = () => false;
   @State private showSettings: boolean = false;
@@ -1026,11 +1030,38 @@ struct Index {
   @Builder
   private backupRestorePage() {
     BackupRestorePage({
+      onClose: () => { this.showBackupRestore = false; },
+      onOpenHuaweiCloud: () => { this.showHuaweiCloud = true; },
+      onOpenWebDav: () => { this.showWebDavBackup = true; },
+      onOpenLocalBackup: () => { this.showLocalBackupRestore = true; }
+    })
+  }
+
+  @Builder
+  private localBackupRestorePage() {
+    LocalBackupRestorePage({
       getBackup: () => this.workspace?.backup,
       ready: !this.preview && !this.loading && !this.deleting && this.loadError.length === 0 && this.ledger !== undefined,
       onBusy: (busy: boolean) => { this.backupBusy = busy; },
-      onClose: () => { if (!this.backupBusy) { this.showBackupRestore = false; } },
-      onOpenHuaweiCloud: () => { this.showHuaweiCloud = true; },
+      onClose: () => { if (!this.backupBusy) { this.showLocalBackupRestore = false; } },
+      onRecoveryRequired: () => { this.showRecoveryError(); },
+      onRestored: async (): Promise<boolean> => {
+        this.kind = LedgerKind.All;
+        this.account = ''; this.selectedTagIds = []; this.keyword = '';
+        await this.workspace?.currencySettings.load();
+        await this.loadLedger();
+        return this.loadError.length === 0 && this.accountError.length === 0;
+      }
+    })
+  }
+
+  @Builder
+  private webDavBackupPage() {
+    WebDavBackupPage({
+      getBackup: () => this.workspace?.backup,
+      ready: !this.preview && !this.loading && !this.deleting && this.loadError.length === 0 && this.ledger !== undefined,
+      onBusy: (busy: boolean) => { this.backupBusy = busy; },
+      onClose: () => { if (!this.backupBusy) { this.showWebDavBackup = false; } },
       onRecoveryRequired: () => { this.showRecoveryError(); },
       onRestored: async (): Promise<boolean> => {
         this.kind = LedgerKind.All;
@@ -1524,6 +1555,8 @@ struct Index {
     if (this.showPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
     if (this.showHuaweiCloud) { if (!this.backupBusy) { this.showHuaweiCloud = false; } return true; }
     if (this.showMemberCenter) { if (!this.memberCenterBackHandler()) { this.closeMemberCenter(); } return true; }
+    if (this.showWebDavBackup) { if (!this.backupBusy) { this.showWebDavBackup = false; } return true; }
+    if (this.showLocalBackupRestore) { if (!this.backupBusy) { this.showLocalBackupRestore = false; } return true; }
     if (this.showBackupRestore) { if (!this.backupBusy) { this.showBackupRestore = false; } return true; }
     if (this.showBudgetPage) { this.showBudgetPage = false; this.loadLedger(); return true; }
     if (this.showCategories) {
@@ -2752,7 +2785,8 @@ struct Index {
   private subpageOpen(): boolean {
     return this.showAccountSort || this.supportPage !== '' || this.showExpense || this.showBookManagement ||
       this.showBudgetPage || this.showCategories || this.showTags || this.showShareManage || this.showLedgerImport || this.showLedgerExport ||
-      this.showHuaweiCloud || this.showMemberCenter || this.showPrepaid || this.showExchangeRates || this.showBackupRestore || this.showSettings ||
+      this.showHuaweiCloud || this.showMemberCenter || this.showPrepaid || this.showExchangeRates || this.showBackupRestore ||
+      this.showWebDavBackup || this.showLocalBackupRestore || this.showSettings ||
       this.showSpendingNatures || (this.showAccountEditor && !this.showAccountDetail) || this.showAccountDetail ||
       this.showBillDetails || this.showRecurrenceManage || this.showRecurrenceEdit ||
       this.showInstallmentManage || this.showInstallmentDetail || this.showInstallmentEdit;
@@ -2849,6 +2883,8 @@ struct Index {
           searchMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
           sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
       }
+      else if (this.showWebDavBackup) { this.webDavBackupPage() }
+      else if (this.showLocalBackupRestore) { this.localBackupRestorePage() }
       else if (this.showBackupRestore) { this.backupRestorePage() }
       else if (this.showSettings) {
         SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },

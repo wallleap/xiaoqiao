@@ -117,6 +117,8 @@ export default function localLedgerBackupTest() {
       if (await driver.findComponent(ON.id('local-backup-page')) === null) {
         await (await driver.findComponent(ON.id('ledger-tab-4'))).click();
       }
+      await (await driver.waitForComponent(ON.id('my-backup-restore'), 5000)).click();
+      await (await driver.waitForComponent(ON.id('backup-entry-local'), 5000)).click();
       const select = await driver.waitForComponent(ON.id('local-backup-select'), 5000);
       expect(select !== null).assertTrue();
       expect(await select.isEnabled()).assertTrue();

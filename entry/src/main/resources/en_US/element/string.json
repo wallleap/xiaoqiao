@@ -70,15 +70,15 @@
     },
     {
       "name": "my_login_incomplete",
-      "value": "Sign-in didn't finish. Please try again later."
+      "value": "Authorization didn't finish. Please try again later."
     },
     {
       "name": "my_login_cancelled",
-      "value": "Sign-in cancelled"
+      "value": "Authorization cancelled"
     },
     {
       "name": "my_login_identity_failed",
-      "value": "App identity verification failed. Huawei account sign-in is unavailable."
+      "value": "App identity verification failed; authorization is temporarily unavailable"
     },
     {
       "name": "my_login_network_unavailable",
@@ -214,7 +214,7 @@
     },
     {
       "name": "my_sign_in_huawei",
-      "value": "Sign in with Huawei ID"
+      "value": "Authorize HUAWEI ID"
     },
     {
       "name": "my_usage_error_retry",
@@ -945,8 +945,20 @@
       "value": "Book restored. Some pages failed to load. Please go back and retry."
     },
     {
-      "name": "backup_18",
-      "value": "HUAWEI ID and cloud backup"
+      "name": "backup_entry_cloud",
+      "value": "Huawei Cloud sync and backup"
+    },
+    {
+      "name": "backup_entry_cloud_desc",
+      "value": "Sync and back up your book to HUAWEI Cloud"
+    },
+    {
+      "name": "backup_entry_webdav_desc",
+      "value": "Back up to your own WebDAV server"
+    },
+    {
+      "name": "backup_entry_local_desc",
+      "value": "Export and restore backup files on this device"
     },
     {
       "name": "backup_19",
@@ -2652,7 +2664,7 @@
     },
     {
       "name": "cloud_2",
-      "value": "Could not verify the HUAWEI ID. Please sign in again"
+      "value": "Could not verify the HUAWEI ID. Please authorize again"
     },
     {
       "name": "cloud_3",
@@ -2716,11 +2728,11 @@
     },
     {
       "name": "cloud_18",
-      "value": "Sign-in cancelled"
+      "value": "Authorization cancelled"
     },
     {
       "name": "cloud_19",
-      "value": "App identity verification failed; HUAWEI ID sign-in is temporarily unavailable"
+      "value": "App identity verification failed; authorization is temporarily unavailable"
     },
     {
       "name": "cloud_20",
@@ -2728,7 +2740,7 @@
     },
     {
       "name": "cloud_21",
-      "value": "Cloud is not ready. Please sign in to the system HUAWEI ID and enable sync for this app"
+      "value": "Cloud is not ready. Please enable sync for this app in the system Cloud settings"
     },
     {
       "name": "cloud_22",
@@ -2748,7 +2760,7 @@
     },
     {
       "name": "cloud_26",
-      "value": "Failed: the file system denied access. Directory access errors can still occur after sync is enabled; check the cloud directory mount or file permissions"
+      "value": "Failed: the file system denied access; directory access errors can still occur after sync is enabled, so check the cloud directory mount or file permissions"
     },
     {
       "name": "cloud_27",
@@ -2757,10 +2769,6 @@
     {
       "name": "cloud_28",
       "value": "Failed: insufficient storage on the device"
-    },
-    {
-      "name": "cloud_29",
-      "value": "Failed: cannot connect to the system cloud sync service. Please retry later"
     },
     {
       "name": "cloud_30",
@@ -2804,7 +2812,7 @@
     },
     {
       "name": "cloud_40",
-      "value": "Writes the full book, accounts, categories, notes and image attachments to the Cloud of the current HUAWEI ID. The backup package has no separate password. Please confirm the device is signed in to your account."
+      "value": "Writes the full book, accounts, categories, notes and image attachments to the Cloud of the current HUAWEI ID. The backup package has no separate password. Please confirm the device is signed in to your account"
     },
     {
       "name": "cloud_41",
@@ -2824,7 +2832,7 @@
     },
     {
       "name": "cloud_45",
-      "value": " MiB\nDeletion will sync to the cloud and other devices and cannot be undone in this app. The current book and other backups are not affected."
+      "value": " MiB\nDeletion will sync to the cloud and other devices and cannot be undone in this app. The current book and other backups are not affected"
     },
     {
       "name": "cloud_46",
@@ -2848,7 +2856,7 @@
     },
     {
       "name": "cloud_51",
-      "value": "Current local data will be replaced and a pre-restore copy will be kept. Entries from multiple devices are not merged automatically."
+      "value": "Current local data will be replaced and a pre-restore copy will be kept. Entries from multiple devices are not merged automatically"
     },
     {
       "name": "cloud_52",
@@ -2867,24 +2875,24 @@
       "value": "Go to Settings → HUAWEI ID → Cloud and enable sync for this app"
     },
     {
+      "name": "cloud_sync_guide",
+      "value": "If syncing is paused or not working, tap \"Open Cloud settings\", find 小巧记账 in the app list, then turn its switch off and back on"
+    },
+    {
       "name": "cloud_56",
       "value": "No records yet"
     },
     {
       "name": "cloud_57",
-      "value": "Sign in and authorize"
+      "value": "Authorize HUAWEI ID"
     },
     {
       "name": "cloud_58",
-      "value": "Back up to Cloud after signing in and authorizing"
+      "value": "Back up to Cloud after authorizing"
     },
     {
       "name": "cloud_59",
-      "value": "Sign in to back up and restore the book. You can keep tracking and use local backup without signing in."
-    },
-    {
-      "name": "cloud_60",
-      "value": "The HUAWEI ID sign-in component is not supported on this device. Local backup remains available."
+      "value": "Authorize to back up and restore the book. You can keep tracking and use local backup without authorization"
     },
     {
       "name": "cloud_61",
@@ -2916,7 +2924,7 @@
     },
     {
       "name": "cloud_68",
-      "value": "Records come from the cloud directory; a successful file write does not mean the upload is complete. Check the system sync status."
+      "value": "Records come from the cloud directory; a successful file write does not mean the upload is complete, so check the system sync status"
     },
     {
       "name": "cloud_69",
@@ -2943,16 +2951,16 @@
       "value": "Restore book"
     },
     {
-      "name": "cloud_75",
-      "value": "Revoke authorization"
-    },
-    {
       "name": "cloud_76",
-      "value": "Cloud backups contain the full book and attachments; entries from multiple devices are not merged automatically. Revoking authorization removes this app's access to cloud backup and you will need to authorize again next time; it does not sign out the system HUAWEI ID or delete existing backups."
+      "value": "Cloud backups contain the full book and attachments; entries from multiple devices are not merged automatically"
     },
     {
       "name": "cloud_77",
-      "value": "Signing in does not create a backup automatically; backup actions require your confirmation."
+      "value": "Authorizing does not create a backup automatically; backup actions require your confirmation"
+    },
+    {
+      "name": "cloud_78",
+      "value": "Authorize now"
     },
     {
       "name": "export_1",
@@ -5528,11 +5536,11 @@
     },
     {
       "name": "supportct_1",
-      "value": "Can I track expenses without signing in?"
+      "value": "Can I track expenses without authorizing a HUAWEI ID?"
     },
     {
       "name": "supportct_2",
-      "value": "Yes. Daily tracking, books, accounts, budgets and local backup work without signing in. The HUAWEI ID is used for cloud backup and does not replace the local book."
+      "value": "Yes. Daily tracking, books, accounts, budgets and local backup work without authorization. HUAWEI ID authorization is only used for cloud backup and does not replace the local book."
     },
     {
       "name": "supportct_3",

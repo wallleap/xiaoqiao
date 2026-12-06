@@ -144,9 +144,9 @@ export default function webDavTest() {
       const driver = Driver.create(); await driver.waitForComponent(ON.id('ledger-tab-4'), 10000);
       await (await driver.findComponent(ON.id('ledger-tab-4'))).click();
       await driver.waitForComponent(ON.id('local-backup-page'), 5000);
-      const page = await (await driver.findComponent(ON.id('local-backup-page'))).getBounds();
-      await driver.swipe(page.right - 100, page.bottom - 600,
-        page.right - 100, page.top + 300, 800);
+      await (await driver.waitForComponent(ON.id('my-backup-restore'), 5000)).click();
+      await (await driver.waitForComponent(ON.id('backup-entry-webdav'), 5000)).click();
+      await driver.waitForComponent(ON.id('webdav-backup-page'), 5000);
       const host = (await delegator.getCurrentTopAbility()).context;
       expect(await driver.findComponent(ON.id('dav-upload')) !== null).assertTrue();
       expect(await driver.waitForComponent(ON.id('dav-upload').enabled(true), 5000) !== null).assertTrue();
