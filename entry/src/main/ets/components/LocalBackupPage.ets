@@ -40,6 +40,7 @@ export struct LocalBackupPage {
   @State private avatarUri: string = '';
   @State private avatarFailed: boolean = false;
   @State private loginBusy: boolean = false;
+  @State private revokeBusy: boolean = false;
   private appeared: boolean = false;
   private personalRequest: number = 0;
 
@@ -53,6 +54,7 @@ export struct LocalBackupPage {
   onOpenImport: () => void = () => {};
   onOpenExport: () => void = () => {};
   onOpenHuaweiCloud: () => void = () => {};
+  onOpenMembership: () => void = () => {};
   onOpenSettings: () => void = () => {};
   onOpenSupport: (kind: SupportPageKind, offset: number) => void = () => {};
   supportReturnOffset: number = 0;
@@ -117,6 +119,12 @@ export struct LocalBackupPage {
     this.loginBusy = true;
     try {
       HuaweiAccountConnection.initialize(host);
+      try {
+        // Revoke any stale grant first so the system consent sheet for avatar/nickname is shown again.
+        const cancel = new authentication.HuaweiIDProvider().createCancelAuthorizationRequest();
+        cancel.state = util.generateRandomUUID();
+        await new authentication.AuthenticationController(host).executeRequest(cancel);
+      } catch (cancelError) { Diag.error('LocalBackupPage.login.cancelAuthorization', cancelError); }
       const request = new authentication.HuaweiIDProvider().createLoginWithHuaweiIDRequest();
       request.forceLogin = true;
       request.state = util.generateRandomUUID();
@@ -247,6 +255,37 @@ export struct LocalBackupPage {
       .accessibilityText(this.paidEdition ? $r('app.string.my_member_center_acc') : $r('app.string.my_open_membership_acc'))
   }
 
+  // Once signed in, the whole header leads to the member center; cloud backup is reached from there.
+  private openAccountEntry(): void {
+    if (this.connected) { this.onOpenMembership(); } else { this.login(); }
+  }
+
+  private toast(res: Resource): void {
+    try { this.getUIContext().getPromptAction().showToast({ message: this.resString(res) }); }
+    catch (error) { Diag.error('LocalBackupPage.toast', error); }
+  }
+
+  private async revokeAuthorization(): Promise<void> {
+    if (this.busy || this.loginBusy || this.revokeBusy) { return; }
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return; }
+    this.revokeBusy = true;
+    try {
+      const request = new authentication.HuaweiIDProvider().createCancelAuthorizationRequest();
+      request.state = util.generateRandomUUID();
+      const response = await new authentication.AuthenticationController(host).executeRequest(request) as authentication.CancelAuthorizationResponse;
+      if (response.state !== request.state) { throw new Error('ACCOUNT_REVOKE_STATE_MISMATCH'); }
+      HuaweiAccountConnection.disconnect();
+      if (this.appeared) {
+        this.connected = false; this.nickName = ''; this.avatarUri = ''; this.avatarFailed = false;
+        this.toast($r('app.string.cloud_11'));
+      }
+    } catch (error) {
+      Diag.error('LocalBackupPage.revokeAuthorization', error);
+      if (this.appeared) { this.toast($r('app.string.cloud_12')); }
+    } finally { this.revokeBusy = false; }
+  }
+
   // The avatar row's rest position and the scroll viewport top are both window-global vp values,
   // so their difference is the scroll offset at which the avatar row bottom crosses the bar bottom.
   private refreshHeaderCollapse(): void {
@@ -263,6 +302,11 @@ export struct LocalBackupPage {
           .onError(() => { this.avatarFailed = true; })
       } else {
         Image($r('app.media.mascot_profile_avatar')).width(size).height(size).objectFit(ImageFit.Cover).draggable(false)
+      }
+      if (this.loginBusy) {
+        // Immediate tap feedback while the system authorization sheet is still opening.
+        Column().width(size).height(size).backgroundColor('#59000000')
+        LoadingProgress().width(size * 0.45).height(size * 0.45).color(Color.White)
       }
     }.width(size).height(size).borderRadius(size / 2).clip(true)
       .accessibilityLevel('no-hide-descendants')
@@ -307,8 +351,8 @@ export struct LocalBackupPage {
           }
         }.margin({ left: 16, right: 64 }).alignItems(VerticalAlign.Center)
           .enabled(!this.busy && !this.loginBusy)
-          .onClick(() => { if (this.connected) { this.onOpenHuaweiCloud(); } else { this.login(); } })
-          .accessibilityText(this.connected ? $r('app.string.my_view_account_cloud') : $r('app.string.my_sign_in_huawei'))
+          .onClick(() => { this.openAccountEntry(); })
+          .accessibilityText(this.connected ? $r('app.string.my_member_center_acc') : $r('app.string.my_sign_in_huawei'))
           .id('my-compact-profile')
       }.width('100%')
         .transition(TransitionEffect.OPACITY.animation({ duration: 180, curve: Curve.Friction }))
@@ -329,21 +373,21 @@ export struct LocalBackupPage {
           if (this.connected) {
             this.memberBadge()
           } else {
-            Text(this.loginBusy ? $r('app.string.my_signing_in') : $r('app.string.my_tap_to_sign_in')).fontSize('12fp')
-              .fontColor($r('app.color.xq_font_secondary')).maxLines(2)
+            Text($r('app.string.my_tap_to_sign_in')).fontSize('12fp')
+              .fontColor($r('app.color.xq_font_secondary')).maxLines(2).width('100%')
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         Image($r('app.media.lucide_chevron_right1')).width(20).height(20).flexShrink(0).draggable(false)
           .fillColor($r('app.color.xq_icon_tertiary'))
       }.width('100%').alignItems(VerticalAlign.Center).enabled(!this.busy && !this.loginBusy)
-        .onClick(() => { if (this.connected) { this.onOpenHuaweiCloud(); } else { this.login(); } }).id('my-account-header')
+        .onClick(() => { this.openAccountEntry(); }).id('my-account-header')
         .onAreaChange((_oldArea: Area, area: Area) => {
           // Rest-position capture: globalPosition plus the live offset reconstructs the unscrolled bottom.
           this.avatarRestBottomGlobal = Number(area.globalPosition.y) + Number(area.height) +
             this.scroller.currentOffset().yOffset;
           this.refreshHeaderCollapse();
         })
-        .accessibilityText(this.connected ? $r('app.string.my_view_account_cloud') : $r('app.string.my_sign_in_huawei'))
+        .accessibilityText(this.connected ? $r('app.string.my_member_center_acc') : $r('app.string.my_sign_in_huawei'))
       Row() {
         this.personalStat(0)
         Divider().vertical(true).height(28).color($r('app.color.xq_app_divider_subtle'))
@@ -581,6 +625,14 @@ export struct LocalBackupPage {
             this.shortcuts()
             this.navigationCells()
             this.supportCells()
+            if (this.connected) {
+              Button($r('app.string.my_revoke_huawei')).width('100%').height(44).type(ButtonType.Capsule)
+                .fontSize('14fp').fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
+                .enabled(!this.busy && !this.loginBusy && !this.revokeBusy)
+                .accessibilityText($r('app.string.my_revoke_huawei'))
+                .onClick(() => { this.revokeAuthorization(); })
+            }
           }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 128 })
         }.id('settings-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })

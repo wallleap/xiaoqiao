@@ -33,6 +33,8 @@ import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { LocalBackupPage, MyOperationCounts } from '../components/LocalBackupPage';
 import { BackupRestorePage } from '../components/BackupRestorePage';
 import { HuaweiCloudPage } from '../components/HuaweiCloudPage';
+import { MemberCenterPage } from '../components/MemberCenterPage';
+import { MembershipStore } from '../data/membership/MembershipStore';
 import { SettingsPage } from '../components/SettingsPage';
 import { SpendingNaturePage } from '../components/SpendingNaturePage';
 import { BudgetPage } from '../components/BudgetPage';
@@ -166,6 +168,8 @@ struct Index {
   private ledgerImportBackHandler: () => boolean = () => false;
   @State private showLedgerExport: boolean = false;
   @State private showHuaweiCloud: boolean = false;
+  @State private showMemberCenter: boolean = false;
+  @State private isMember: boolean = false;
   @State private prepaidProjectId: string = '';
   private prepaidInitialAction: string = '';
   @State private categoryPrepaidRefresh: number = 0;
@@ -182,6 +186,7 @@ struct Index {
   private prepaidBackHandler: () => boolean = () => false;
   @State private showBackupRestore: boolean = false;
   private settingsBackHandler: () => boolean = () => false;
+  private memberCenterBackHandler: () => boolean = () => false;
   @State private showSettings: boolean = false;
   @State private showAccountSort: boolean = false;
   private accountSortBackHandler: () => boolean = () => false;
@@ -408,6 +413,10 @@ struct Index {
   }
 
   aboutToAppear(): void {
+    try {
+      const host = this.getUIContext().getHostContext();
+      if (host !== undefined) { MembershipStore.initialize(host); this.isMember = MembershipStore.isMember(); }
+    } catch (error) { Diag.error('Index.membership', error); }
     const fonts = this.getUIContext().getFont();
     fonts.registerFont({ familyName: 'YouSheBiaoTiHei',
       familySrc: $rawfile('fonts/YouSheBiaoTiHei.ttf') });
@@ -1033,6 +1042,19 @@ struct Index {
     })
   }
 
+  private closeMemberCenter(): void {
+    this.showMemberCenter = false;
+    this.isMember = MembershipStore.isMember();
+  }
+
+  @Builder
+  private memberCenterPage() {
+    MemberCenterPage({
+      onClose: () => { this.closeMemberCenter(); },
+      onRegisterBack: (handler: () => boolean) => { this.memberCenterBackHandler = handler; }
+    })
+  }
+
   @Builder
   private huaweiCloudPage() {
     HuaweiCloudPage({
@@ -1501,6 +1523,7 @@ struct Index {
     if (this.showExchangeRates) { this.showExchangeRates = false; return true; }
     if (this.showPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
     if (this.showHuaweiCloud) { if (!this.backupBusy) { this.showHuaweiCloud = false; } return true; }
+    if (this.showMemberCenter) { if (!this.memberCenterBackHandler()) { this.closeMemberCenter(); } return true; }
     if (this.showBackupRestore) { if (!this.backupBusy) { this.showBackupRestore = false; } return true; }
     if (this.showBudgetPage) { this.showBudgetPage = false; this.loadLedger(); return true; }
     if (this.showCategories) {
@@ -2684,6 +2707,8 @@ struct Index {
           onOpenExport: () => { this.showLedgerExport = true; },
           onOpenBackupRestore: () => { this.showBackupRestore = true; },
           onOpenHuaweiCloud: () => { this.showHuaweiCloud = true; },
+          onOpenMembership: () => { this.showMemberCenter = true; },
+          paidEdition: this.isMember,
           onOpenSettings: () => { this.showSettings = true; },
           supportReturnOffset: this.supportReturnOffset,
           onSupportScrollRestored: () => { this.supportReturnOffset = 0; },
@@ -2727,7 +2752,7 @@ struct Index {
   private subpageOpen(): boolean {
     return this.showAccountSort || this.supportPage !== '' || this.showExpense || this.showBookManagement ||
       this.showBudgetPage || this.showCategories || this.showTags || this.showShareManage || this.showLedgerImport || this.showLedgerExport ||
-      this.showHuaweiCloud || this.showPrepaid || this.showExchangeRates || this.showBackupRestore || this.showSettings ||
+      this.showHuaweiCloud || this.showMemberCenter || this.showPrepaid || this.showExchangeRates || this.showBackupRestore || this.showSettings ||
       this.showSpendingNatures || (this.showAccountEditor && !this.showAccountDetail) || this.showAccountDetail ||
       this.showBillDetails || this.showRecurrenceManage || this.showRecurrenceEdit ||
       this.showInstallmentManage || this.showInstallmentDetail || this.showInstallmentEdit;
@@ -2815,6 +2840,7 @@ struct Index {
       else if (this.showInstallmentEdit) { this.installmentEditPage() }
       else if (this.showLedgerImport) { this.ledgerImportPage() }
       else if (this.showLedgerExport) { this.ledgerExportPage() }
+      else if (this.showMemberCenter) { this.memberCenterPage() }
       else if (this.showHuaweiCloud) { this.huaweiCloudPage() }
       else if (this.showPrepaid) { this.prepaidPage() }
       else if (this.showExchangeRates) {

@@ -113,20 +113,100 @@
       "value": "VIP、会員登録"
     },
     {
+      "name": "my_revoke_huawei",
+      "value": "HUAWEI アカウントの認可を取り消す"
+    },
+    {
+      "name": "member_brand",
+      "value": "小巧会員"
+    },
+    {
+      "name": "member_status_active",
+      "value": "会員有効中"
+    },
+    {
+      "name": "member_status_inactive",
+      "value": "現在会員未開通"
+    },
+    {
+      "name": "member_section_benefits",
+      "value": "会員特典"
+    },
+    {
+      "name": "member_section_base",
+      "value": "基本機能"
+    },
+    {
+      "name": "member_benefit_cloud_sync_title",
+      "value": "HUAWEI Cloud 同期とバックアップ"
+    },
+    {
+      "name": "member_benefit_cloud_sync_desc",
+      "value": "家計簿を HUAWEI Cloud に自動同期し、複数端末で利用できます"
+    },
+    {
+      "name": "member_benefit_cloud_attachments_title",
+      "value": "画像・添付ファイルのクラウド保存"
+    },
+    {
+      "name": "member_benefit_cloud_attachments_desc",
+      "value": "レシートなどの画像添付をクラウドにアップロードし、機種変更時も失われません"
+    },
+    {
+      "name": "member_base_entries_title",
+      "value": "記帳と複数家計簿"
+    },
+    {
+      "name": "member_base_entries_desc",
+      "value": "マルチ通貨記帳、複数家計簿、口座管理"
+    },
+    {
+      "name": "member_base_planning_title",
+      "value": "予算と計画"
+    },
+    {
+      "name": "member_base_planning_desc",
+      "value": "予算、周期記帳、分割払い、割り勘、立替精算"
+    },
+    {
+      "name": "member_base_tools_title",
+      "value": "統計とツール"
+    },
+    {
+      "name": "member_base_tools_desc",
+      "value": "明細、統計分析、カスタムタグ、為替換算"
+    },
+    {
+      "name": "member_base_local_backup_title",
+      "value": "インポート・エクスポートとローカルバックアップ"
+    },
+    {
+      "name": "member_base_local_backup_desc",
+      "value": "明細の入出力、ローカルバックアップと復元"
+    },
+    {
+      "name": "member_cta_activate",
+      "value": "会員を開通"
+    },
+    {
+      "name": "member_cta_deactivate",
+      "value": "会員を解除"
+    },
+    {
+      "name": "member_footer_note",
+      "value": "記帳の基本機能は無料で、会員登録は不要です。会員は付加価値サービスです。現在のバージョンは決済未対応のため、開通操作はローカルに状態を記録するだけです。正式な課金開始後は HUAWEI 決済に接続します。"
+    },
+    {
       "name": "my_huawei_account_user",
       "value": "HUAWEI アカウントのユーザー"
     },
     {
       "name": "my_not_signed_in",
-      "value": "未ログイン"
-    },
-    {
-      "name": "my_signing_in",
-      "value": "ログイン中…"
+      "value": "小巧ユーザー"
     },
     {
       "name": "my_tap_to_sign_in",
-      "value": "タップして HUAWEI アカウントでログイン"
+      "value": "タップして HUAWEI アカウントのアイコンとニックネームの使用を許可"
     },
     {
       "name": "my_view_account_cloud",
@@ -2608,11 +2688,11 @@
     },
     {
       "name": "cloud_11",
-      "value": "ログアウトしました"
+      "value": "認可を取り消しました"
     },
     {
       "name": "cloud_12",
-      "value": "ログアウトが完了していません。もう一度お試しください"
+      "value": "認可の取り消しが完了していません。もう一度お試しください"
     },
     {
       "name": "cloud_13",
@@ -2792,11 +2872,11 @@
     },
     {
       "name": "cloud_57",
-      "value": "HUAWEI アカウントでログイン"
+      "value": "ログインして認可"
     },
     {
       "name": "cloud_58",
-      "value": "接続してクラウドスペースへバックアップ"
+      "value": "ログイン・認可後にクラウドスペースへバックアップ"
     },
     {
       "name": "cloud_59",
@@ -2864,11 +2944,11 @@
     },
     {
       "name": "cloud_75",
-      "value": "ログアウト"
+      "value": "認可を取り消す"
     },
     {
       "name": "cloud_76",
-      "value": "クラウドバックアップには完全な帳簿と添付ファイルが含まれ、複数端末の記録は自動的に統合されません。ログアウトするとこのアプリの HUAWEI アカウント認可が取り消され、次回ログイン時に再度同意が必要です。システムの HUAWEI アカウントからはログアウトせず、既存のバックアップも削除されません。"
+      "value": "クラウドバックアップには完全な帳簿と添付ファイルが含まれ、複数端末の記録は自動的に統合されません。認可を取り消すとこのアプリはクラウドバックアップを利用できなくなり、次回利用時に再度認可が必要です。システムの HUAWEI アカウントからはログアウトせず、既存のバックアップも削除されません。"
     },
     {
       "name": "cloud_77",

@@ -113,20 +113,100 @@
       "value": "VIP, 멤버십 가입"
     },
     {
+      "name": "my_revoke_huawei",
+      "value": "HUAWEI 계정 권한 철회"
+    },
+    {
+      "name": "member_brand",
+      "value": "小巧 멤버십"
+    },
+    {
+      "name": "member_status_active",
+      "value": "멤버십 활성 상태"
+    },
+    {
+      "name": "member_status_inactive",
+      "value": "현재 멤버십 미개통"
+    },
+    {
+      "name": "member_section_benefits",
+      "value": "멤버십 혜택"
+    },
+    {
+      "name": "member_section_base",
+      "value": "기본 기능"
+    },
+    {
+      "name": "member_benefit_cloud_sync_title",
+      "value": "HUAWEI Cloud 동기화 및 백업"
+    },
+    {
+      "name": "member_benefit_cloud_sync_desc",
+      "value": "가계부를 HUAWEI Cloud에 자동 동기화하여 여러 기기에서 사용할 수 있습니다"
+    },
+    {
+      "name": "member_benefit_cloud_attachments_title",
+      "value": "사진/첨부 파일 클라우드 저장"
+    },
+    {
+      "name": "member_benefit_cloud_attachments_desc",
+      "value": "영수증 등 이미지 첨부 파일을 클라우드에 업로드하여 기기 변경 시에도 유지됩니다"
+    },
+    {
+      "name": "member_base_entries_title",
+      "value": "가계부 작성 및 다중 가계부"
+    },
+    {
+      "name": "member_base_entries_desc",
+      "value": "다중 통화 기록, 다중 가계부 및 계좌 관리"
+    },
+    {
+      "name": "member_base_planning_title",
+      "value": "예산 및 계획"
+    },
+    {
+      "name": "member_base_planning_desc",
+      "value": "예산, 주기 기록, 할부, 공동 분담, 정산 예정"
+    },
+    {
+      "name": "member_base_tools_title",
+      "value": "통계 및 도구"
+    },
+    {
+      "name": "member_base_tools_desc",
+      "value": "내역, 통계 분석, 사용자 지정 태그, 환율 변환"
+    },
+    {
+      "name": "member_base_local_backup_title",
+      "value": "가져오기/내보내기 및 로컬 백업"
+    },
+    {
+      "name": "member_base_local_backup_desc",
+      "value": "내역 가져오기/내보내기, 로컬 백업 및 복원"
+    },
+    {
+      "name": "member_cta_activate",
+      "value": "멤버십 개통"
+    },
+    {
+      "name": "member_cta_deactivate",
+      "value": "멤버십 해제"
+    },
+    {
+      "name": "member_footer_note",
+      "value": "가계부 기본 기능은 무료로 제공되며 멤버십이 필요하지 않습니다. 멤버십은 부가 서비스입니다. 현재 버전은 결제가 연동되지 않아 개통은 로컬 상태만 기록하며, 정식 과금 출시 후 HUAWEI 결제가 연동됩니다."
+    },
+    {
       "name": "my_huawei_account_user",
       "value": "HUAWEI 계정 사용자"
     },
     {
       "name": "my_not_signed_in",
-      "value": "로그인되지 않음"
-    },
-    {
-      "name": "my_signing_in",
-      "value": "로그인 중…"
+      "value": "小巧 사용자"
     },
     {
       "name": "my_tap_to_sign_in",
-      "value": "탭하여 HUAWEI 계정으로 로그인"
+      "value": "탭하여 HUAWEI 계정 프로필 사진과 닉네임 사용 허용"
     },
     {
       "name": "my_view_account_cloud",
@@ -2608,11 +2688,11 @@
     },
     {
       "name": "cloud_11",
-      "value": "로그아웃되었습니다"
+      "value": "권한이 철회되었습니다"
     },
     {
       "name": "cloud_12",
-      "value": "로그아웃이 완료되지 않았습니다. 다시 시도해 주세요"
+      "value": "권한 철회가 완료되지 않았습니다. 다시 시도해 주세요"
     },
     {
       "name": "cloud_13",
@@ -2792,11 +2872,11 @@
     },
     {
       "name": "cloud_57",
-      "value": "HUAWEI 계정 로그인"
+      "value": "로그인 및 권한 허용"
     },
     {
       "name": "cloud_58",
-      "value": "연결하여 클라우드 공간에 백업"
+      "value": "로그인 및 권한 허용 후 클라우드 공간에 백업"
     },
     {
       "name": "cloud_59",
@@ -2864,11 +2944,11 @@
     },
     {
       "name": "cloud_75",
-      "value": "로그아웃"
+      "value": "권한 철회"
     },
     {
       "name": "cloud_76",
-      "value": "클라우드 백업에는 전체 가계부와 첨부 파일이 포함되며, 여러 기기의 거래는 자동으로 병합되지 않습니다. 로그아웃하면 이 앱의 HUAWEI 계정 권한이 취소되어 다음 로그인 시 다시 동의해야 합니다. 시스템 HUAWEI 계정에서는 로그아웃되지 않고, 기존 백업도 삭제되지 않습니다."
+      "value": "클라우드 백업에는 전체 가계부와 첨부 파일이 포함되며, 여러 기기의 거래는 자동으로 병합되지 않습니다. 권한을 철회하면 이 앱은 클라우드 백업을 사용할 수 없게 되며 다음 사용 시 다시 권한을 허용해야 합니다. 시스템 HUAWEI 계정에서는 로그아웃되지 않고, 기존 백업도 삭제되지 않습니다."
     },
     {
       "name": "cloud_77",
