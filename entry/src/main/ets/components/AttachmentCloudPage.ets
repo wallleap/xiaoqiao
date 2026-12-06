@@ -7,6 +7,7 @@ import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { AttachmentCloudService } from '../data/attachcloud/AttachmentCloudService';
 import { AttachmentCloudSettings } from '../data/attachcloud/AttachmentCloudSettings';
+import { copySnapshot } from '../data/attachcloud/AttachmentCloudSnapshot';
 import { AttachmentCloudCredentials } from '../data/attachcloud/AttachmentCloudCredentials';
 import { CustomS3ConfigPage } from './CustomS3ConfigPage';
 import { Diag } from '../data/Diag';
@@ -84,7 +85,7 @@ export struct AttachmentCloudPage {
   private async toggleAuto(value: boolean): Promise<void> {
     if (this.busy) { return; }
     if (!value) {
-      AttachmentCloudSettings.update((snapshot) => ({ ...snapshot, autoUpload: false }));
+      AttachmentCloudSettings.update((snapshot) => { const next = copySnapshot(snapshot); next.autoUpload = false; return next; });
       this.autoUpload = false;
       this.feedback(I18nText.get($r('app.string.acl_disabled')));
       return;
@@ -111,7 +112,7 @@ export struct AttachmentCloudPage {
   }
 
   private enableNow(): void {
-    AttachmentCloudSettings.update((snapshot) => ({ ...snapshot, autoUpload: true }));
+    AttachmentCloudSettings.update((snapshot) => { const next = copySnapshot(snapshot); next.autoUpload = true; return next; });
     this.autoUpload = true;
     this.feedback(I18nText.get($r('app.string.acl_enabled')));
     this.busy = true;
@@ -168,7 +169,7 @@ export struct AttachmentCloudPage {
     this.showTargetSheet = false;
     const snapshot = AttachmentCloudSettings.current();
     if (snapshot.customConfigId.length > 0 && snapshot.customConfigs[snapshot.customConfigId] !== undefined) {
-      AttachmentCloudSettings.update((current) => ({ ...current, target: 'custom' }));
+      AttachmentCloudSettings.update((current) => { const next = copySnapshot(current); next.target = 'custom'; return next; });
       this.refresh();
     } else {
       this.showS3 = true;

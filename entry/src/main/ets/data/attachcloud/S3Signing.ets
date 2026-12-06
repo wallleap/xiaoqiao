@@ -63,7 +63,9 @@ export interface CanonicalInput {
   payloadSha256: string;
 }
 
-export async function canonicalRequest(primitives: CryptoPrimitives, input: CanonicalInput): Promise<{ text: string; signedHeaders: string; hash: string }> {
+export interface CanonicalResult { text: string; signedHeaders: string; hash: string; }
+
+export async function canonicalRequest(primitives: CryptoPrimitives, input: CanonicalInput): Promise<CanonicalResult> {
   const sorted: Array<[string, string]> = input.headers
     .map((pair: [string, string]): [string, string] => [pair[0].toLowerCase(), canonicalHeaderValue(pair[1])])
     .sort((a: [string, string], b: [string, string]) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);

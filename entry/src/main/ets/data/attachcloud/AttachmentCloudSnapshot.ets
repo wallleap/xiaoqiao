@@ -16,6 +16,19 @@ export interface CloudSettingsSnapshot {
   customConfigs: Record<string, S3PublicConfig>;
 }
 
+/** Explicit copy: ArkTS forbids object spread, and callers mutate the copy before persisting. */
+export function copySnapshot(source: CloudSettingsSnapshot): CloudSettingsSnapshot {
+  const configs: Record<string, S3PublicConfig> = {};
+  for (const id of Object.keys(source.customConfigs)) { configs[id] = source.customConfigs[id]; }
+  return { autoUpload: source.autoUpload, target: source.target, customConfigId: source.customConfigId, customConfigs: configs };
+}
+
+/** Copy helper for the public config record; secrets never pass through here. */
+export function copyPublicConfig(config: S3PublicConfig): S3PublicConfig {
+  return { id: config.id, endpoint: config.endpoint, region: config.region, bucket: config.bucket,
+    prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId };
+}
+
 export function emptySnapshot(): CloudSettingsSnapshot {
   return { autoUpload: false, target: 'hosted', customConfigId: '', customConfigs: {} };
 }

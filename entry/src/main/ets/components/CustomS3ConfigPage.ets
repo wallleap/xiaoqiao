@@ -8,6 +8,7 @@ import { NativeS3Transport } from '../data/attachcloud/NativeS3Transport';
 import { DeviceCryptoPrimitives } from '../data/attachcloud/DeviceCryptoPrimitives';
 import { AttachmentCloudCredentials } from '../data/attachcloud/AttachmentCloudCredentials';
 import { AttachmentCloudSettings } from '../data/attachcloud/AttachmentCloudSettings';
+import { copySnapshot, copyPublicConfig } from '../data/attachcloud/AttachmentCloudSnapshot';
 import { Diag } from '../data/Diag';
 
 /** Custom S3 configuration subpage: validates, probes read-only, then saves secrets to the
@@ -97,14 +98,18 @@ export struct CustomS3ConfigPage {
         const client = new S3Client(new DeviceCryptoPrimitives(), new NativeS3Transport(), () => new Date());
         await client.testConnection(config);
         const id = await deriveConfigId(new DeviceCryptoPrimitives(), config.endpoint, config.region, config.bucket, config.prefix);
-        const finalConfig: S3Config = { ...config, id: id };
+        const finalConfig: S3Config = { id: id, endpoint: config.endpoint, region: config.region, bucket: config.bucket,
+          prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId,
+          secretAccessKey: config.secretAccessKey, sessionToken: config.sessionToken };
         const credentials = new AttachmentCloudCredentials();
         await credentials.saveS3Secret(id, { accessKeyId: finalConfig.accessKeyId,
           secretAccessKey: finalConfig.secretAccessKey, sessionToken: finalConfig.sessionToken });
         AttachmentCloudSettings.update((snapshot) => {
-          const configs: Record<string, S3PublicConfig> = { ...snapshot.customConfigs };
-          configs[id] = publicConfig(finalConfig);
-          return { ...snapshot, customConfigs: configs, customConfigId: id, target: 'custom' };
+          const next = copySnapshot(snapshot);
+          next.customConfigs[id] = copyPublicConfig(publicConfig(finalConfig));
+          next.customConfigId = id;
+          next.target = 'custom';
+          return next;
         });
         this.feedback(I18nText.get($r('app.string.s3_saved')), false);
         this.onEnabled();

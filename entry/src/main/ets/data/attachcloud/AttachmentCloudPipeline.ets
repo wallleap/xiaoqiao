@@ -27,8 +27,8 @@ export interface ScanEntry { hash: string; relativePath: string; byteSize: numbe
 export interface PipelinePorts {
   files: AttachmentFilePort;
   objects: CloudObjectPort;
-  recoveryKeyBytes: () => Promise<Uint8Array>;
-  nowMs: () => number;
+  recoveryKeyBytes(): Promise<Uint8Array>;
+  nowMs(): number;
 }
 
 export function scanDedupe(entries: ScanEntry[]): ScanEntry[] {
@@ -82,8 +82,10 @@ export async function uploadOne(primitives: CryptoPrimitives, ports: PipelinePor
 }
 
 /** Serial queue drain; restarted apps resume through the uploading→pending recovery first. */
+export interface DrainResult { uploaded: number; failed: number; }
+
 export async function drainQueue(primitives: CryptoPrimitives, ports: PipelinePorts, store: AttachmentCloudStore,
-  pathOf: (hash: string) => string | undefined): Promise<{ uploaded: number; failed: number }> {
+  pathOf: (hash: string) => string | undefined): Promise<DrainResult> {
   await store.update((doc) => recoverAfterRestart(doc, ports.nowMs()));
   let uploaded = 0, failed = 0;
   for (;;) {

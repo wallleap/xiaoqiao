@@ -90,8 +90,10 @@ export function publicConfig(config: S3Config): S3PublicConfig {
     prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId };
 }
 
+export interface S3ObjectLocation { url: string; host: string; path: string; }
+
 /** Wire location of an object: virtual-hosted or path style, both ending in a strict https URL. */
-export function objectUrl(config: S3Config, objectKey: string): { url: string; host: string; path: string } {
+export function objectUrl(config: S3Config, objectKey: string): S3ObjectLocation {
   if (!/^[0-9a-f]{64}$/.test(objectKey)) { throw new Error('S3_OBJECT_KEY'); }
   const endpoint = parseEndpoint(config.endpoint);
   const port = endpoint.port === 443 ? '' : ':' + endpoint.port.toString();

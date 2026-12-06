@@ -8,16 +8,17 @@ import { CryptoPrimitives, unhex, hex } from './CryptoPrimitives';
 import { formatRecoveryKey, parseRecoveryKey, RECOVERY_KEY_BYTES } from './AttachmentCrypto';
 import { DeviceCryptoPrimitives } from './DeviceCryptoPrimitives';
 import { AttachmentCloudStore, CloudStorePersistence, AttachmentCloudDocument, AttachmentCloudRecord,
-  findRecord, counts } from './AttachmentCloudStore';
+  AttachmentCloudCounts, findRecord, counts } from './AttachmentCloudStore';
 import { AttachmentCloudCredentials } from './AttachmentCloudCredentials';
 import { AttachmentCloudSettings } from './AttachmentCloudSettings';
-import { CloudSettingsSnapshot } from './AttachmentCloudSnapshot';
-import { PipelinePorts, ScanEntry, drainQueue, enqueueWithKeys, downloadOne, uploadOne } from './AttachmentCloudPipeline';
+import { PipelinePorts, ScanEntry, DrainResult, drainQueue, enqueueWithKeys, downloadOne,
+  AttachmentFilePort, CloudObjectPort } from './AttachmentCloudPipeline';
+import { materializeForPreview, resolveAttachment, ReadLayerPorts, ReadLayerFilePort,
+  ResolvedAttachment, MaterializedAttachment, DownloadOnlyFilePort } from './AttachmentReadLayer';
 import { S3Client } from './S3Client';
 import { NativeS3Transport } from './NativeS3Transport';
 import { S3Config, validateConfig } from './S3Config';
 import { LedgerResources } from '../backup/LedgerResources';
-import { materializeForPreview, resolveAttachment, ReadLayerPorts } from './AttachmentReadLayer';
 
 /**
  * Device composition root for attachment cloud storage. All policy lives in the pure modules;
@@ -50,7 +51,7 @@ class FilePersistence implements CloudStorePersistence {
 }
 
 /** Plaintext files under the active ledger's resource root. */
-class DeviceFilePort {
+class DeviceFilePort implements AttachmentFilePort {
   private readonly root: string;
   constructor(resources: LedgerResources) { this.root = resources.root; }
   async readPlaintext(relativePath: string): Promise<Uint8Array> {
@@ -67,7 +68,7 @@ class DeviceFilePort {
 }
 
 /** Resolves each record's target to its configuration and secrets at call time. */
-class DeviceObjectPort {
+class DeviceObjectPort implements CloudObjectPort {
   private readonly client: S3Client;
   private readonly credentials: AttachmentCloudCredentials;
   constructor(client: S3Client, credentials: AttachmentCloudCredentials) {
@@ -92,6 +93,51 @@ class DeviceObjectPort {
   }
 }
 
+class DeviceReadFilePort implements ReadLayerFilePort {
+  async exists(path: string): Promise<boolean> {
+    try { return await fs.access(path); } catch (_) { return false; }
+  }
+  async read(path: string): Promise<Uint8Array> {
+    return new Uint8Array(await BackupFiles.read(path));
+  }
+  async write(path: string, data: Uint8Array): Promise<void> {
+    await BackupFiles.write(path, data.buffer as ArrayBuffer);
+  }
+}
+
+/** Recovery key access shared by every port bundle; the Asset Store copy is the only source. */
+class RecoveryKeySource {
+  private readonly credentials: AttachmentCloudCredentials;
+  constructor(credentials: AttachmentCloudCredentials) { this.credentials = credentials; }
+  async keyBytes(): Promise<Uint8Array> {
+    const keyHex = await this.credentials.loadRecoveryKey();
+    if (keyHex === undefined) { throw new Error('CLOUD_RECOVERY_KEY'); }
+    return unhex(keyHex);
+  }
+}
+
+class ServicePipelinePorts implements PipelinePorts {
+  readonly files: AttachmentFilePort;
+  readonly objects: CloudObjectPort;
+  private readonly keys: RecoveryKeySource;
+  constructor(files: AttachmentFilePort, objects: CloudObjectPort, keys: RecoveryKeySource) {
+    this.files = files; this.objects = objects; this.keys = keys;
+  }
+  recoveryKeyBytes(): Promise<Uint8Array> { return this.keys.keyBytes(); }
+  nowMs(): number { return Date.now(); }
+}
+
+class ServiceReadLayerPorts implements ReadLayerPorts {
+  readonly files: ReadLayerFilePort = new DeviceReadFilePort();
+  readonly cacheDir: string;
+  readonly objects: CloudObjectPort;
+  private readonly keys: RecoveryKeySource;
+  constructor(cacheDir: string, objects: CloudObjectPort, keys: RecoveryKeySource) {
+    this.cacheDir = cacheDir; this.objects = objects; this.keys = keys;
+  }
+  recoveryKeyBytes(): Promise<Uint8Array> { return this.keys.keyBytes(); }
+}
+
 /** Scans the ledger database for attachments referenced by any transaction. */
 export async function scanLedgerAttachments(db: relationalStore.RdbStore): Promise<ScanEntry[]> {
   const rows = await db.querySql('SELECT content_sha256,relative_path,byte_size FROM attachments ' +
@@ -111,12 +157,14 @@ export class AttachmentCloudService {
   private readonly primitives: CryptoPrimitives;
   private readonly credentials: AttachmentCloudCredentials;
   private readonly client: S3Client;
+  private readonly keys: RecoveryKeySource;
   private loaded: boolean = false;
 
   constructor(context: common.Context) {
     this.primitives = new DeviceCryptoPrimitives();
     this.credentials = new AttachmentCloudCredentials();
     this.client = new S3Client(this.primitives, new NativeS3Transport(), () => new Date());
+    this.keys = new RecoveryKeySource(this.credentials);
     this.store = new AttachmentCloudStore(new FilePersistence(context));
   }
 
@@ -125,15 +173,12 @@ export class AttachmentCloudService {
   }
 
   private ports(resources: LedgerResources): PipelinePorts {
-    const files = new DeviceFilePort(resources);
-    const objects = new DeviceObjectPort(this.client, this.credentials);
-    return { files: files, objects: objects,
-      recoveryKeyBytes: async (): Promise<Uint8Array> => {
-        const keyHex = await this.credentials.loadRecoveryKey();
-        if (keyHex === undefined) { throw new Error('CLOUD_RECOVERY_KEY'); }
-        return unhex(keyHex);
-      },
-      nowMs: () => Date.now() };
+    return new ServicePipelinePorts(new DeviceFilePort(resources), new DeviceObjectPort(this.client, this.credentials), this.keys);
+  }
+
+  private readLayerPorts(context: common.Context): ReadLayerPorts {
+    return new ServiceReadLayerPorts(context.cacheDir + '/attachment_cache',
+      new DeviceObjectPort(this.client, this.credentials), this.keys);
   }
 
   async document(): Promise<AttachmentCloudDocument> {
@@ -141,7 +186,7 @@ export class AttachmentCloudService {
     return this.store.current();
   }
 
-  async counts(): Promise<{ pending: number; failed: number; uploaded: number }> {
+  async counts(): Promise<AttachmentCloudCounts> {
     await this.ensureLoaded();
     return counts(this.store.current());
   }
@@ -156,7 +201,7 @@ export class AttachmentCloudService {
   }
 
   /** Drain the queue serially; the caller decides when (after commit, on settings retry, on enable). */
-  async drain(entries: ScanEntry[], resources: LedgerResources): Promise<{ uploaded: number; failed: number }> {
+  async drain(entries: ScanEntry[], resources: LedgerResources): Promise<DrainResult> {
     await this.ensureLoaded();
     const paths = new Map<string, string>();
     for (const entry of entries) { if (!paths.has(entry.hash)) { paths.set(entry.hash, entry.relativePath); } }
@@ -172,17 +217,8 @@ export class AttachmentCloudService {
   async download(record: AttachmentCloudRecord): Promise<Uint8Array> {
     await this.ensureLoaded();
     try {
-      // The file port is unused by downloads; bind a throwaway root-less port through the smallest surface.
-      const objects = new DeviceObjectPort(this.client, this.credentials);
-      const ports: PipelinePorts = { files: { readPlaintext: (): Promise<Uint8Array> => Promise.reject(new Error('CLOUD_FILE_MISSING')),
-          deletePlaintext: (): Promise<void> => Promise.resolve() },
-        objects: objects,
-        recoveryKeyBytes: async (): Promise<Uint8Array> => {
-          const keyHex = await this.credentials.loadRecoveryKey();
-          if (keyHex === undefined) { throw new Error('CLOUD_RECOVERY_KEY'); }
-          return unhex(keyHex);
-        },
-        nowMs: () => Date.now() };
+      const ports: PipelinePorts = new ServicePipelinePorts(new DownloadOnlyFilePort(),
+        new DeviceObjectPort(this.client, this.credentials), this.keys);
       return await downloadOne(this.primitives, ports, record);
     } catch (error) {
       Diag.error('AttachmentCloudService.download', error);
@@ -190,34 +226,11 @@ export class AttachmentCloudService {
     }
   }
 
-  private readLayerPorts(context: common.Context): ReadLayerPorts {
-    const objects = new DeviceObjectPort(this.client, this.credentials);
-    return {
-      files: {
-        exists: async (path: string): Promise<boolean> => {
-          try { return await fs.access(path); } catch (_) { return false; }
-        },
-        read: async (path: string): Promise<Uint8Array> => new Uint8Array(await BackupFiles.read(path)),
-        write: async (path: string, data: Uint8Array): Promise<void> => {
-          await BackupFiles.write(path, data.buffer as ArrayBuffer);
-        },
-      },
-      cacheDir: context.cacheDir + '/attachment_cache',
-      objects: objects,
-      recoveryKeyBytes: async (): Promise<Uint8Array> => {
-        const keyHex = await this.credentials.loadRecoveryKey();
-        if (keyHex === undefined) { throw new Error('CLOUD_RECOVERY_KEY'); }
-        return unhex(keyHex);
-      },
-    };
-  }
-
   /**
    * Plaintext materialisation for preview and export: local original wins, otherwise a verified
-   * cloud download lands in the content-keyed cache. Never throws past Diag for missing setup —
-   * callers get typed CLOUD_* errors for UI mapping.
+   * cloud download lands in the content-keyed cache. Callers get typed CLOUD_* errors for UI mapping.
    */
-  async materialize(context: common.Context, sha256: string, localPath: string): Promise<{ path: string; fromCloud: boolean }> {
+  async materialize(context: common.Context, sha256: string, localPath: string): Promise<MaterializedAttachment> {
     await this.ensureLoaded();
     try {
       const ports = this.readLayerPorts(context);
@@ -233,7 +246,7 @@ export class AttachmentCloudService {
   async resolveBytes(context: common.Context, sha256: string, localPath: string): Promise<Uint8Array> {
     await this.ensureLoaded();
     try {
-      const resolved = await resolveAttachment(this.primitives, this.readLayerPorts(context), this.store, sha256, localPath);
+      const resolved: ResolvedAttachment = await resolveAttachment(this.primitives, this.readLayerPorts(context), this.store, sha256, localPath);
       return resolved.bytes;
     } catch (error) {
       Diag.error('AttachmentCloudService.resolveBytes', error);

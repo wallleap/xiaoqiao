@@ -43,8 +43,17 @@ export const CLOUD_DOCUMENT_VERSION: number = 1;
 const MAX_ERROR_LENGTH: number = 200;
 const HEX64: RegExp = /^[0-9a-f]{64}$/;
 
+export interface AttachmentCloudCounts { pending: number; failed: number; uploaded: number; }
+
+function copyRecord(record: AttachmentCloudRecord): AttachmentCloudRecord {
+  return { hash: record.hash, state: record.state, target: record.target, targetKind: record.targetKind,
+    objectKey: record.objectKey, plainBytes: record.plainBytes, cipherBytes: record.cipherBytes,
+    cipherSha256: record.cipherSha256, attempts: record.attempts, lastError: record.lastError,
+    createdMs: record.createdMs, updatedMs: record.updatedMs, localRecycled: record.localRecycled };
+}
+
 function clone(document: AttachmentCloudDocument): AttachmentCloudDocument {
-  return { version: document.version, records: document.records.map((record: AttachmentCloudRecord) => ({ ...record })) };
+  return { version: document.version, records: document.records.map((record: AttachmentCloudRecord) => copyRecord(record)) };
 }
 
 export function emptyDocument(): AttachmentCloudDocument {
@@ -158,7 +167,7 @@ export function pendingRecords(document: AttachmentCloudDocument): AttachmentClo
   return document.records.filter((record: AttachmentCloudRecord) => record.state === 'pending');
 }
 
-export function counts(document: AttachmentCloudDocument): { pending: number; failed: number; uploaded: number } {
+export function counts(document: AttachmentCloudDocument): AttachmentCloudCounts {
   let pending = 0, failed = 0, uploaded = 0;
   for (const record of document.records) {
     if (record.state === 'pending' || record.state === 'uploading') { pending++; }

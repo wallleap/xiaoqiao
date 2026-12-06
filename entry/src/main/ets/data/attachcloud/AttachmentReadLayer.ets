@@ -1,6 +1,6 @@
 import { CryptoPrimitives, hex } from './CryptoPrimitives';
 import { AttachmentCloudStore, AttachmentCloudRecord, findRecord } from './AttachmentCloudStore';
-import { downloadOne, PipelinePorts } from './AttachmentCloudPipeline';
+import { downloadOne, PipelinePorts, CloudObjectPort, AttachmentFilePort } from './AttachmentCloudPipeline';
 
 /**
  * Unified attachment read layer. Every consumer of attachment plaintext — detail preview,
@@ -19,8 +19,8 @@ export interface ReadLayerPorts {
   files: ReadLayerFilePort;
   /** Cache directory for cloud-fetched plaintext, e.g. context.cacheDir + '/attachment_cache'. */
   cacheDir: string;
-  objects: PipelinePorts['objects'];
-  recoveryKeyBytes: () => Promise<Uint8Array>;
+  objects: CloudObjectPort;
+  recoveryKeyBytes(): Promise<Uint8Array>;
 }
 
 async function sha256Hex(primitives: CryptoPrimitives, data: Uint8Array): Promise<string> {
@@ -37,8 +37,17 @@ function cachePath(cacheDir: string, sha256: string): string {
  * Resolve plaintext for one attachment. Returns the bytes and whether they came from the cloud.
  * `localPath` is the ledger resource location; when missing, the store record must exist and be uploaded.
  */
+export interface ResolvedAttachment { bytes: Uint8Array; fromCloud: boolean; }
+export interface MaterializedAttachment { path: string; fromCloud: boolean; }
+
+/** Download-only file port: downloads never read or recycle plaintext through this surface. */
+export class DownloadOnlyFilePort implements AttachmentFilePort {
+  async readPlaintext(relativePath: string): Promise<Uint8Array> { return Promise.reject(new Error('CLOUD_FILE_MISSING')); }
+  async deletePlaintext(relativePath: string): Promise<void> { return Promise.resolve(); }
+}
+
 export async function resolveAttachment(primitives: CryptoPrimitives, ports: ReadLayerPorts,
-  store: AttachmentCloudStore, sha256: string, localPath: string): Promise<{ bytes: Uint8Array; fromCloud: boolean }> {
+  store: AttachmentCloudStore, sha256: string, localPath: string): Promise<ResolvedAttachment> {
   if (!/^[0-9a-f]{64}$/.test(sha256)) { throw new Error('CLOUD_HASH'); }
   if (await ports.files.exists(localPath)) {
     const bytes = await ports.files.read(localPath);
@@ -47,8 +56,7 @@ export async function resolveAttachment(primitives: CryptoPrimitives, ports: Rea
   }
   const record = findRecord(store.current(), sha256);
   if (record === undefined || record.state !== 'uploaded') { throw new Error('CLOUD_UNAVAILABLE'); }
-  const pipelinePorts: PipelinePorts = { files: { readPlaintext: (): Promise<Uint8Array> => Promise.reject(new Error('CLOUD_FILE_MISSING')),
-      deletePlaintext: (): Promise<void> => Promise.resolve() },
+  const pipelinePorts: PipelinePorts = { files: new DownloadOnlyFilePort(),
     objects: ports.objects, recoveryKeyBytes: ports.recoveryKeyBytes, nowMs: () => Date.now() };
   const bytes = await downloadOne(primitives, pipelinePorts, record);
   if (bytes.byteLength !== record.plainBytes) { throw new Error('CLOUD_TAMPERED'); }
@@ -61,7 +69,7 @@ export async function resolveAttachment(primitives: CryptoPrimitives, ports: Rea
  * concurrent readers of the same attachment share one copy.
  */
 export async function materializeForPreview(primitives: CryptoPrimitives, ports: ReadLayerPorts,
-  store: AttachmentCloudStore, sha256: string, localPath: string): Promise<{ path: string; fromCloud: boolean }> {
+  store: AttachmentCloudStore, sha256: string, localPath: string): Promise<MaterializedAttachment> {
   if (await ports.files.exists(localPath)) { return { path: localPath, fromCloud: false }; }
   const target = cachePath(ports.cacheDir, sha256);
   if (await ports.files.exists(target)) {

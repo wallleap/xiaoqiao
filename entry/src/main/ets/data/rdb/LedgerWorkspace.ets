@@ -206,7 +206,7 @@ export class LedgerWorkspace {
     if (this.cloudKickRunning) { return; }
     this.cloudKickRunning = true;
     this.cloudKickLoop()
-      .catch((error) => { Diag.error('LedgerWorkspace.cloudKickLoop', error as Error); })
+      .catch((error: Object) => { Diag.error('LedgerWorkspace.cloudKickLoop', error as Error); })
       .finally(() => { this.cloudKickRunning = false; });
   }
 
