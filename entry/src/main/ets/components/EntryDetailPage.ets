@@ -16,7 +16,8 @@ import { ExpenseSharePanel } from './ExpenseSharePanel';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerAccount } from '../domain/model/LedgerSnapshot';
 import { EntryLocationMap } from './EntryLocationMap';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode,
+  TextStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { ApiInfo } from '../utils/ApiInfo';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
@@ -32,6 +33,11 @@ import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { LedgerAttachment, MAX_LEDGER_ATTACHMENTS, attachmentSizeLabel } from '../domain/model/LedgerAttachment';
 import { I18nText } from '../utils/I18nText';
 import { AttachmentAddButton } from './AttachmentAddButton';
+
+interface AttachmentThumbnail {
+  originalPath: string;
+  path: string;
+}
 
 @Component
 export struct EntryDetailPage {
@@ -70,7 +76,12 @@ export struct EntryDetailPage {
   private installmentRequest: number = 0;
   @State private showAttachmentPreview: boolean = false;
   @State private previewAttachment: LedgerAttachment | undefined = undefined;
+  @State private previewSource: string = '';
+  private previewRequest: number = 0;
   @State private failedAttachmentPaths: string[] = [];
+  @State private attachmentThumbnails: AttachmentThumbnail[] = [];
+  @State private loadingThumbnailPaths: string[] = [];
+  private readonly attachmentRequests: Map<string, Promise<LedgerAttachment>> = new Map();
   @State private previewFailed: boolean = false;
   @State private pdfError: string = '';
   @State private attachmentNotice: string = '';
@@ -306,23 +317,28 @@ export struct EntryDetailPage {
                 Text(attachmentSizeLabel(attachment.bytes)).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary'))
               }.width('100%').height('100%').justifyContent(FlexAlign.Center)
                 .accessibilityText($r('app.string.attachment_pdf_tile'))
+            } else if (this.loadingThumbnailPaths.includes(attachment.filePath)) {
+              LoadingProgress().width(22).height(22).color($r('app.color.xq_brand'))
+                .accessibilityText($r('app.string.attachment_cloud_downloading'))
             } else if (this.failedAttachmentPaths.includes(attachment.filePath)) {
               Text($r('app.string.detail_12')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
             } else {
-              Image('file://' + attachment.filePath).width('100%').height('100%').objectFit(ImageFit.Cover).draggable(false)
-                .onError(() => { this.failedAttachmentPaths = [...this.failedAttachmentPaths, attachment.filePath]; })
+              Image('file://' + this.attachmentThumbnailPath(attachment.filePath))
+                .width('100%').height('100%').objectFit(ImageFit.Cover).draggable(false)
+                .onError(() => { this.loadAttachmentThumbnail(attachment); })
             }
           }.width(84).height(84).borderRadius(8).clip(true)
             .backgroundColor($r('app.color.xq_app_surface_page'))
             .id('entry-attachment-' + attachment.id)
+            .bindContextMenu(() => { this.attachmentLinkMenu(attachment); }, ResponseType.LongPress)
             .onClick(() => {
-              this.prepareAttachment(attachment).then((prepared: LedgerAttachment | undefined) => {
-                if (prepared === undefined) { return; }
-                if (prepared.mimeType === 'application/pdf') { this.openPdfAttachment(prepared); return; }
-                this.previewFailed = false;
-                this.previewAttachment = prepared;
-                this.showAttachmentPreview = true;
-              });
+              if (attachment.mimeType === 'application/pdf') {
+                this.prepareAttachment(attachment).then((prepared: LedgerAttachment | undefined) => {
+                  if (prepared !== undefined) { this.openPdfAttachment(prepared); }
+                });
+                return;
+              }
+              this.openImagePreview(attachment);
             })
         }, (attachment: LedgerAttachment) => attachment.id)
         if ((this.entry?.attachments || []).length < MAX_LEDGER_ATTACHMENTS) {
@@ -335,25 +351,137 @@ export struct EntryDetailPage {
       .edgeEffect(EdgeEffect.Spring).id('entry-detail-attachments')
   }
 
-  /**
-   * Local-first plaintext resolution through the cloud read layer: originals open directly,
-   * recycled attachments are downloaded, decrypted and hash-verified into the shared cache.
-   * Anything the layer cannot resolve stays a user-visible retryable notice, never a crash.
-   */
+  @Builder
+  private attachmentLinkMenu(attachment: LedgerAttachment) {
+    Menu() {
+      MenuItem({ content: $r('app.string.attachment_copy_link') })
+        .contentFontColor($r('app.color.xq_font_emphasize'))
+        .onClick(() => { this.copyAttachmentLink(attachment); })
+    }
+  }
+
+  private async copyAttachmentLink(attachment: LedgerAttachment): Promise<void> {
+    try {
+      const url = await this.publicAttachmentLink(attachment.sha256);
+      if (url.length === 0) {
+        this.getUIContext().getPromptAction().showToast({ message: $r('app.string.attachment_public_link_unavailable') });
+        return;
+      }
+      await pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, url));
+      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.attachment_link_copied') });
+    } catch (error) {
+      Diag.error('EntryDetailPage.copyAttachmentLink', error);
+      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.attachment_copy_link_failed') });
+    }
+  }
+
+  private async publicAttachmentLink(hash: string): Promise<string> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) { throw new Error('PREVIEW_CONTEXT'); }
+    const links = await new AttachmentCloudService(context).publicLinks([hash]);
+    return links.get(hash) ?? '';
+  }
+
+  private async openImagePreview(attachment: LedgerAttachment): Promise<void> {
+    const request = ++this.previewRequest;
+    this.previewAttachment = attachment;
+    this.previewSource = '';
+    this.previewFailed = false;
+    this.showAttachmentPreview = true;
+
+    let url = '';
+    try { url = await this.publicAttachmentLink(attachment.sha256); }
+    catch (error) { Diag.error('EntryDetailPage.openImagePreview', error as Error); }
+    if (!this.showAttachmentPreview || request !== this.previewRequest) { return; }
+    if (url.length > 0) {
+      this.previewSource = url;
+      return;
+    }
+    await this.loadImagePreviewFile(attachment, request);
+  }
+
+  private async loadImagePreviewFile(attachment: LedgerAttachment, request: number): Promise<void> {
+    this.previewSource = '';
+    try {
+      const resolved = await this.materializeAttachment(attachment);
+      if (!this.showAttachmentPreview || request !== this.previewRequest) { return; }
+      this.showAttachmentThumbnail(attachment.filePath, resolved.filePath);
+      this.previewSource = 'file://' + resolved.filePath;
+    } catch (error) {
+      Diag.error('EntryDetailPage.loadImagePreviewFile', error as Error);
+      if (this.showAttachmentPreview && request === this.previewRequest) { this.previewFailed = true; }
+    }
+  }
+
+  private async imagePreviewFailed(): Promise<void> {
+    const attachment = this.previewAttachment;
+    if (!this.showAttachmentPreview || attachment === undefined || this.previewSource.length === 0) { return; }
+    if (this.previewSource.startsWith('https://')) {
+      await this.loadImagePreviewFile(attachment, this.previewRequest);
+    } else {
+      this.previewFailed = true;
+    }
+  }
+
+  private async materializeAttachment(attachment: LedgerAttachment): Promise<LedgerAttachment> {
+    const pending = this.attachmentRequests.get(attachment.filePath);
+    if (pending !== undefined) { return pending; }
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) { throw new Error('PREVIEW_CONTEXT'); }
+    const service = new AttachmentCloudService(context);
+    const request = service.materialize(context, attachment.sha256, attachment.filePath).then((resolved): LedgerAttachment => {
+      if (resolved.path === attachment.filePath) { return attachment; }
+      return { id: attachment.id, relativePath: attachment.relativePath, sha256: attachment.sha256,
+        bytes: attachment.bytes, mimeType: attachment.mimeType, filePath: resolved.path };
+    });
+    this.attachmentRequests.set(attachment.filePath, request);
+    try { return await request; }
+    finally { this.attachmentRequests.delete(attachment.filePath); }
+  }
+
+  private attachmentThumbnailPath(originalPath: string): string {
+    return this.attachmentThumbnails.find((item: AttachmentThumbnail) => item.originalPath === originalPath)?.path ?? originalPath;
+  }
+
+  private showAttachmentThumbnail(originalPath: string, resolvedPath: string): void {
+    if (resolvedPath !== this.attachmentThumbnailPath(originalPath)) {
+      const thumbnail: AttachmentThumbnail = { originalPath: originalPath, path: resolvedPath };
+      this.attachmentThumbnails = [...this.attachmentThumbnails.filter((item: AttachmentThumbnail) => item.originalPath !== originalPath), thumbnail];
+    }
+    this.failedAttachmentPaths = this.failedAttachmentPaths.filter((path: string) => path !== originalPath);
+  }
+
+  /** A recycled original is resolved through the verified cache used by file previews. */
+  private async loadAttachmentThumbnail(attachment: LedgerAttachment): Promise<void> {
+    const originalPath = attachment.filePath;
+    if (this.loadingThumbnailPaths.includes(originalPath) || this.failedAttachmentPaths.includes(originalPath)) { return; }
+    const failedPath = this.attachmentThumbnailPath(originalPath);
+    this.loadingThumbnailPaths = [...this.loadingThumbnailPaths, originalPath];
+    try {
+      const resolved = await this.materializeAttachment(attachment);
+      if (resolved.filePath !== failedPath) {
+        this.showAttachmentThumbnail(originalPath, resolved.filePath);
+      } else {
+        this.failedAttachmentPaths = [...this.failedAttachmentPaths, originalPath];
+      }
+    } catch (error) {
+      Diag.error('EntryDetailPage.loadAttachmentThumbnail', error as Error);
+      this.failedAttachmentPaths = [...this.failedAttachmentPaths, originalPath];
+    } finally {
+      this.loadingThumbnailPaths = this.loadingThumbnailPaths.filter((path: string) => path !== originalPath);
+    }
+  }
+
   private async prepareAttachment(attachment: LedgerAttachment): Promise<LedgerAttachment | undefined> {
     if (this.attachmentFetching) { return undefined; }
     this.attachmentFetching = true;
     this.attachmentNotice = '';
     try {
-      const context = this.getUIContext().getHostContext();
-      if (context === undefined) { throw new Error('PREVIEW_CONTEXT'); }
-      const service = new AttachmentCloudService(context);
       this.attachmentNotice = I18nText.get($r('app.string.attachment_cloud_downloading'));
-      const resolved = await service.materialize(context, attachment.sha256, attachment.filePath);
+      const resolved = await this.materializeAttachment(attachment);
       this.attachmentNotice = '';
-      if (resolved.path === attachment.filePath) { return attachment; }
-      return { id: attachment.id, relativePath: attachment.relativePath, sha256: attachment.sha256,
-        bytes: attachment.bytes, mimeType: attachment.mimeType, filePath: resolved.path };
+      if (attachment.mimeType !== 'application/pdf') { this.showAttachmentThumbnail(attachment.filePath, resolved.filePath); }
+      return resolved;
     } catch (error) {
       Diag.error('EntryDetailPage.prepareAttachment', error as Error);
       this.attachmentNotice = I18nText.get($r('app.string.attachment_cloud_failed'));
@@ -551,11 +679,16 @@ export struct EntryDetailPage {
           if (this.previewFailed) {
             Text($r('app.string.detail_13'))
               .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).layoutWeight(1)
+          } else if (this.previewSource.length === 0) {
+            Row() {
+              LoadingProgress().width(24).height(24).color($r('app.color.xq_brand'))
+                .accessibilityText($r('app.string.attachment_cloud_downloading'))
+            }.width('100%').layoutWeight(1).justifyContent(FlexAlign.Center)
           } else {
-            Image('file://' + this.previewAttachment.filePath).width('100%').layoutWeight(1).draggable(false)
+            Image(this.previewSource).width('100%').layoutWeight(1).draggable(false)
               .objectFit(ImageFit.Contain).backgroundColor($r('app.color.xq_app_surface_page'))
               .borderRadius(16).id('entry-attachment-preview-image')
-              .onError(() => { this.previewFailed = true; })
+              .onError(() => { this.imagePreviewFailed(); })
           }
         }
       }.width('100%').height('100%')
@@ -567,6 +700,15 @@ export struct EntryDetailPage {
           menu: {
             value: [{
               content: {
+                icon: $r('app.string.attachment_copy_link'), label: $r('app.string.attachment_copy_link'),
+                type: TextStyleMode.NORMAL,
+                action: (): void => {
+                  const attachment = this.previewAttachment;
+                  if (attachment !== undefined) { this.copyAttachmentLink(attachment); }
+                }
+              }
+            }, {
+              content: {
                 icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
                 action: (): void => { this.showAttachmentPreview = false; }
               }
@@ -575,8 +717,10 @@ export struct EntryDetailPage {
           divider: { showType: DividerShowType.OFF }
         },
         style: {
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
-          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            menuStyle: { iconColor: $r('app.color.xq_icon_primary'), textColor: $r('app.color.xq_font_emphasize') } } },
           systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
           scrollEffectOpts: { enableScrollEffect: false, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
         }

@@ -16,7 +16,7 @@ import { materializeForPreview, resolveAttachment, ReadLayerPorts, ReadLayerFile
   ResolvedAttachment, MaterializedAttachment, DownloadOnlyFilePort } from './AttachmentReadLayer';
 import { S3Client } from './S3Client';
 import { NativeS3Transport } from './NativeS3Transport';
-import { S3Config, validateConfig } from './S3Config';
+import { S3Config, publicAttachmentUrl, validateConfig } from './S3Config';
 import { LedgerResources } from '../backup/LedgerResources';
 
 /**
@@ -70,8 +70,10 @@ class DeviceFilePort implements AttachmentFilePort {
 class DeviceObjectPort implements CloudObjectPort {
   private readonly client: S3Client;
   private readonly credentials: AttachmentCloudCredentials;
-  constructor(client: S3Client, credentials: AttachmentCloudCredentials) {
+  private readonly readFromOrigin: boolean;
+  constructor(client: S3Client, credentials: AttachmentCloudCredentials, readFromOrigin: boolean = false) {
     this.client = client; this.credentials = credentials;
+    this.readFromOrigin = readFromOrigin;
   }
   private async resolve(target: string): Promise<S3Config> {
     if (target === 'hosted') { throw new Error('CLOUD_HOSTED_UNAVAILABLE'); }
@@ -83,13 +85,18 @@ class DeviceObjectPort implements CloudObjectPort {
     return validateConfig({ id: publicConfig.id, endpoint: publicConfig.endpoint, region: publicConfig.region,
       bucket: publicConfig.bucket, prefix: publicConfig.prefix, pathStyle: publicConfig.pathStyle,
       accessKeyId: secret.accessKeyId, secretAccessKey: secret.secretAccessKey, sessionToken: secret.sessionToken,
-      cdnDomain: typeof publicConfig.cdnDomain === 'string' ? publicConfig.cdnDomain : '' });
+      cdnDomain: typeof publicConfig.cdnDomain === 'string' ? publicConfig.cdnDomain : '',
+      cdnAccessKey: publicConfig.sharePublicLinks === true ? '' : secret.cdnAccessKey,
+      sharePublicLinks: publicConfig.sharePublicLinks });
   }
-  async put(target: string, objectKey: string, ciphertext: Uint8Array): Promise<void> {
-    await this.client.putObject(await this.resolve(target), objectKey, ciphertext);
+  async put(target: string, objectKey: string, bytes: Uint8Array, contentType: string): Promise<void> {
+    await this.client.putObject(await this.resolve(target), objectKey, bytes, contentType);
   }
   async get(target: string, objectKey: string): Promise<Uint8Array> {
-    return this.client.getObject(await this.resolve(target), objectKey);
+    const config = await this.resolve(target);
+    if (this.readFromOrigin) { return this.client.getOriginObject(config, objectKey); }
+    // Plaintext attachments use their SHA-256 as the object key.
+    return this.client.getObject(config, objectKey, objectKey);
   }
 }
 
@@ -145,9 +152,11 @@ export class AttachmentCloudService {
   private loaded: boolean = false;
 
   constructor(context: common.Context) {
-    this.primitives = new DeviceCryptoPrimitives();
+    const primitives = new DeviceCryptoPrimitives();
+    this.primitives = primitives;
     this.credentials = new AttachmentCloudCredentials();
-    this.client = new S3Client(this.primitives, new NativeS3Transport(), () => new Date());
+    this.client = new S3Client(primitives, new NativeS3Transport(), () => new Date(),
+      (data: Uint8Array): Promise<Uint8Array> => primitives.md5(data));
     this.store = new AttachmentCloudStore(new FilePersistence(context));
   }
 
@@ -156,7 +165,7 @@ export class AttachmentCloudService {
   }
 
   private ports(resources: LedgerResources): PipelinePorts {
-    return new ServicePipelinePorts(new DeviceFilePort(resources), new DeviceObjectPort(this.client, this.credentials));
+    return new ServicePipelinePorts(new DeviceFilePort(resources), new DeviceObjectPort(this.client, this.credentials, true));
   }
 
   private readLayerPorts(context: common.Context): ReadLayerPorts {
@@ -240,5 +249,21 @@ export class AttachmentCloudService {
   async recordFor(hash: string): Promise<AttachmentCloudRecord | undefined> {
     await this.ensureLoaded();
     return findRecord(this.store.current(), hash);
+  }
+
+  async publicLinks(hashes: string[]): Promise<Map<string, string>> {
+    const links = new Map<string, string>();
+    if (hashes.length === 0) { return links; }
+    await this.ensureLoaded();
+    const pending = new Set<string>(hashes);
+    const configs = AttachmentCloudSettings.current().customConfigs;
+    for (const record of this.store.current().records) {
+      if (record.targetKind !== 'custom' || record.state !== 'uploaded' || !pending.has(record.hash)) { continue; }
+      const config = configs[record.target];
+      if (config === undefined) { continue; }
+      const url = publicAttachmentUrl(config, record.objectKey);
+      if (url.length > 0) { links.set(record.hash, url); }
+    }
+    return links;
   }
 }

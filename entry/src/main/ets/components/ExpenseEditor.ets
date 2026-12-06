@@ -6,6 +6,7 @@ import { CurrencySwitchAmounts, prepareCurrencySwitch } from '../presentation/le
 import { enabledCurrencies } from '../core/money/CurrencySettings';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { AttachmentAddButton } from './AttachmentAddButton';
+import { LedgerImageThumbnail } from './LedgerImageThumbnail';
 import { AccountAvatar } from './AccountAvatar';
 import { PrepaidEventCommand } from '../domain/model/Prepaid';
 import { CurrencyDefinition, currencyUnit, currencyDefinition, crossRate } from '../core/money/Currencies';
@@ -2002,9 +2003,8 @@ export struct ExpenseEditor {
               }.width('100%').height('100%').justifyContent(FlexAlign.Center)
                 .accessibilityText($r('app.string.attachment_pdf_tile'))
             } else {
-              Image('file://' + attachment.filePath).width('100%').height('100%').draggable(false)
-                .objectFit(ImageFit.Cover).backgroundColor($r('app.color.xq_app_surface_page'))
-                .accessibilityText($r('app.string.editor_70'))
+              LedgerImageThumbnail({ localPath: attachment.filePath, sha256: attachment.sha256,
+                edgeLength: 84, imageLabel: $r('app.string.editor_70') })
             }
             Button({ type: ButtonType.Circle }) {
               Image($r('app.media.lucide_x1')).width(14).height(14).fillColor(Color.White).draggable(false)

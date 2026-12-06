@@ -8437,12 +8437,48 @@
       "value": "Download acceleration domain (optional, https://cdn…)"
     },
     {
+      "name": "s3_cdn_access_key",
+      "value": "CDN signing key (optional, Alibaba Cloud Type A)"
+    },
+    {
+      "name": "s3_cdn_access_key_error",
+      "value": "Enter a CDN domain and a signing key with 16 to 128 letters or digits"
+    },
+    {
       "name": "s3_cdn_hint",
       "value": "With a CDN configured, downloads accelerate through the cache while uploads still go direct; integrity is enforced by content-hash verification"
     },
     {
       "name": "acl_last_error",
       "value": "Last error: %1$s"
+    },
+    {
+      "name": "s3_public_links",
+      "value": "Offer public attachment links"
+    },
+    {
+      "name": "s3_public_links_hint",
+      "value": "Enable anonymous read access to the attachment directory first. Anyone with the link can view the file"
+    },
+    {
+      "name": "attachment_copy_link",
+      "value": "Copy attachment link"
+    },
+    {
+      "name": "attachment_public_link_unavailable",
+      "value": "Upload the attachment and enable public links first"
+    },
+    {
+      "name": "attachment_link_copied",
+      "value": "Attachment link copied"
+    },
+    {
+      "name": "attachment_copy_link_failed",
+      "value": "Could not copy the link. Try again"
+    },
+    {
+      "name": "exportcol_attachment_links",
+      "value": "Attachment links"
     }
   ]
 }

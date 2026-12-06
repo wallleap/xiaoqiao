@@ -20,7 +20,7 @@ export interface AttachmentFilePort {
 
 export interface CloudObjectPort {
   /** Resolved for the record's target. */
-  put(target: string, objectKey: string, bytes: Uint8Array): Promise<void>;
+  put(target: string, objectKey: string, bytes: Uint8Array, contentType: string): Promise<void>;
   get(target: string, objectKey: string): Promise<Uint8Array>;
 }
 
@@ -45,6 +45,14 @@ async function sha256Hex(primitives: CryptoPrimitives, data: Uint8Array): Promis
   return hex(await primitives.sha256(data));
 }
 
+function attachmentContentType(relativePath: string): string {
+  if (relativePath.endsWith('.jpg') || relativePath.endsWith('.jpeg')) { return 'image/jpeg'; }
+  if (relativePath.endsWith('.png')) { return 'image/png'; }
+  if (relativePath.endsWith('.webp')) { return 'image/webp'; }
+  if (relativePath.endsWith('.pdf')) { return 'application/pdf'; }
+  return 'application/octet-stream';
+}
+
 /** One attachment through upload → round-trip verify → recycle. Never throws past the store update. */
 export async function uploadOne(primitives: CryptoPrimitives, ports: PipelinePorts, store: AttachmentCloudStore,
   record: AttachmentCloudRecord, relativePath: string): Promise<UploadState> {
@@ -56,7 +64,7 @@ export async function uploadOne(primitives: CryptoPrimitives, ports: PipelinePor
     if (await sha256Hex(primitives, plaintext) !== record.hash) { throw new Error('CLOUD_CORRUPT'); }
     // Round-trip verification: only bytes that read back with the exact content hash earn the upload.
     // The stored object IS the plaintext, so its hash equals the content hash recorded at scan time.
-    await ports.objects.put(record.target, record.objectKey, plaintext);
+    await ports.objects.put(record.target, record.objectKey, plaintext, attachmentContentType(relativePath));
     const fetched = await ports.objects.get(record.target, record.objectKey);
     if (fetched.byteLength !== plaintext.byteLength || await sha256Hex(primitives, fetched) !== record.hash) {
       throw new Error('CLOUD_VERIFY');

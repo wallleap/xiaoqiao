@@ -11,7 +11,8 @@ import { createLoader, ETS_BASE } from './host-loader.mjs';
 
 const load = createLoader();
 const { S3Client, amzDateOf } = load(ETS_BASE + '/data/attachcloud/S3Client.ets');
-const { validateConfig, deriveConfigId, validatePrefix, objectUrl } = load(ETS_BASE + '/data/attachcloud/S3Config.ets');
+const { validateConfig, deriveConfigId, validatePrefix, objectUrl, publicConfig, publicAttachmentUrl } =
+  load(ETS_BASE + '/data/attachcloud/S3Config.ets');
 
 const nodePrimitives = {
   async sha256(data) { return new Uint8Array(createHash('sha256').update(data).digest()); },
@@ -33,6 +34,34 @@ function makeConfig(overrides = {}) {
   });
 }
 
+test('public attachment links require opt-in and never include credentials or signatures', () => {
+  assert.equal(publicAttachmentUrl(publicConfig(makeConfig()), KEY), '');
+  const cdn = publicConfig(makeConfig({ cdnDomain: 'https://static.example.com/', sharePublicLinks: true }));
+  assert.equal(publicAttachmentUrl(cdn, KEY), 'https://static.example.com/xq/' + KEY);
+  const origin = publicConfig(makeConfig({ pathStyle: true, sharePublicLinks: true }));
+  assert.equal(publicAttachmentUrl(origin, KEY), 'https://s3.example.com/my-bucket/xq/' + KEY);
+  assert.equal(publicAttachmentUrl({ ...origin, prefix: '../' }, KEY), '');
+  assert.throws(() => makeConfig({ cdnDomain: 'https://static.example.com', sharePublicLinks: true,
+    cdnAccessKey: 'abcd1234abcd1234' }), /S3_CDN_ACCESS_KEY/);
+});
+
+test('CSV and XLSX emit only known public links when the link column is selected', () => {
+  const { exportLedgerCsv } = load(ETS_BASE + '/data/exchange/LedgerCsvExport.ets');
+  const loadXlsx = createLoader({ '@kit.CoreFileKit': {}, '@kit.ArkTS': {}, '@kit.CryptoArchitectureKit': {} });
+  const { ledgerWorksheetXml } = loadXlsx(ETS_BASE + '/data/exchange/LedgerXlsxExport.ets');
+  const second = 'cd'.repeat(32);
+  const unpublished = 'ef'.repeat(32);
+  const snapshot = { entries: [{ attachments: [{ sha256: KEY }, { sha256: unpublished }, { sha256: second }] }] };
+  const firstUrl = 'https://static.example.com/xq/' + KEY;
+  const secondUrl = 'https://static.example.com/xq/' + second;
+  const links = new Map([[KEY, firstUrl], [second, secondUrl]]);
+  const values = firstUrl + '\n' + secondUrl;
+  assert.equal(exportLedgerCsv(snapshot, ['attachmentLinks'], links), '\uFEFF"附件链接"\r\n"' + values + '"\r\n');
+  assert.ok(ledgerWorksheetXml(snapshot, ['attachmentLinks'], links).includes('<t>' + values + '</t>'));
+  assert.ok(!exportLedgerCsv(snapshot, ['attachments'], links).includes(firstUrl));
+  assert.ok(!ledgerWorksheetXml(snapshot, ['attachments'], links).includes(firstUrl));
+});
+
 function capture(status = 200, body = new ArrayBuffer(0)) {
   const calls = [];
   return {
@@ -52,7 +81,7 @@ test('amz date formats in UTC regardless of local timezone', () => {
 test('virtual-hosted PUT signs host, content sha256 and date with correct scope', async () => {
   const { calls, transport } = capture();
   const client = new S3Client(nodePrimitives, transport, clock);
-  await client.putObject(makeConfig(), KEY, new Uint8Array([1, 2, 3]));
+  await client.putObject(makeConfig(), KEY, new Uint8Array([1, 2, 3]), 'image/jpeg');
   const call = calls[0];
   assert.equal(call.method, 'PUT');
   assert.equal(call.target, 'https://my-bucket.s3.example.com/xq/' + KEY);
@@ -60,8 +89,9 @@ test('virtual-hosted PUT signs host, content sha256 and date with correct scope'
   const expectedSha = createHash('sha256').update(new Uint8Array([1, 2, 3])).digest('hex');
   assert.equal(call.headers['x-amz-content-sha256'], expectedSha);
   assert.equal(call.headers['x-amz-date'], '20250102T030405Z');
+  assert.equal(call.headers['content-type'], 'image/jpeg');
   assert.match(call.headers['authorization'],
-    /^AWS4-HMAC-SHA256 Credential=AKIDTESTEXAMPLE\/20250102\/cn-test-1\/s3\/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=[0-9a-f]{64}$/);
+    /^AWS4-HMAC-SHA256 Credential=AKIDTESTEXAMPLE\/20250102\/cn-test-1\/s3\/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature=[0-9a-f]{64}$/);
   assert.equal(call.hasBody, true);
 });
 
@@ -71,6 +101,20 @@ test('path-style addressing places the bucket in the path', async () => {
   await client.putObject(makeConfig({ pathStyle: true }), KEY, new Uint8Array([9]));
   assert.equal(calls[0].target, 'https://s3.example.com/my-bucket/xq/' + KEY);
   assert.equal(calls[0].headers['host'], 's3.example.com');
+});
+
+test('OSS S3-compatible uploads explicitly request private ACL in the signed PUT', async () => {
+  const { calls, transport } = capture();
+  const client = new S3Client(nodePrimitives, transport, clock);
+  const config = makeConfig({ endpoint: 'https://s3.oss-cn-hangzhou.aliyuncs.com',
+    region: 'cn-hangzhou', bucket: 'wallleap', prefix: 'xiaoqiao/attachments/' });
+  await client.putObject(config, KEY, new Uint8Array([1, 2, 3]));
+  assert.equal(calls[0].target, 'https://wallleap.s3.oss-cn-hangzhou.aliyuncs.com/xiaoqiao/attachments/' + KEY);
+  assert.equal(calls[0].headers['x-amz-acl'], 'private');
+  assert.match(calls[0].headers.authorization, /SignedHeaders=content-type;host;x-amz-acl;x-amz-content-sha256;x-amz-date,/);
+
+  await client.headObject(config, KEY);
+  assert.equal(calls[1].headers['x-amz-acl'], undefined);
 });
 
 test('non-default port appears in host header and url', () => {
@@ -128,20 +172,53 @@ test('configuration id depends only on the addressing tuple, never credentials',
 });
 
 test('cdn reads are unsigned and hit the acceleration domain with the object path', async () => {
-  const { calls, transport } = capture(200, new Uint8Array([1, 2]).buffer);
+  const payload = new Uint8Array([1, 2]);
+  const hash = createHash('sha256').update(payload).digest('hex');
+  const { calls, transport } = capture(200, payload.buffer);
   const client = new S3Client(nodePrimitives, transport, clock);
   const config = makeConfig({ cdnDomain: 'https://cdn.example.com' });
-  const bytes = await client.getObject(config, KEY);
-  assert.equal(calls[0].target, 'https://cdn.example.com/xq/' + KEY);
+  const bytes = await client.getObject(config, hash, hash);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].target, 'https://cdn.example.com/xq/' + hash);
   assert.equal(calls[0].headers['authorization'], undefined, 'cdn reads must not carry signatures');
-  assert.equal(bytes.length, 2);
+  assert.deepEqual(bytes, payload);
 });
 
-test('uploads and probes bypass the cdn and stay signed against the origin', async () => {
-  const { calls, transport } = capture();
+test('attachment downloads fall back to the signed origin when the CDN cannot return verified bytes', async () => {
+  const payload = new Uint8Array([1, 2]);
+  const hash = createHash('sha256').update(payload).digest('hex');
+  for (const edgeResponse of [
+    { status: 403, body: new ArrayBuffer(0) },
+    { status: 404, body: new ArrayBuffer(0) },
+    { status: 200, body: new ArrayBuffer(0) },
+    { status: 200, body: new Uint8Array([9, 9]).buffer },
+    new Error('CDN timeout'),
+  ]) {
+    const calls = [];
+    const client = new S3Client(nodePrimitives, { async send(target, method, headers) {
+      calls.push({ target, method, headers: Object.fromEntries(headers) });
+      if (calls.length !== 1) { return { status: 200, body: payload.buffer }; }
+      if (edgeResponse instanceof Error) { throw edgeResponse; }
+      return edgeResponse;
+    } }, clock);
+    const config = makeConfig({ cdnDomain: 'https://cdn.example.com' });
+    assert.deepEqual(await client.getObject(config, hash, hash), payload);
+    assert.deepEqual(calls.map(call => call.target), [
+      'https://cdn.example.com/xq/' + hash, 'https://my-bucket.s3.example.com/xq/' + hash,
+    ]);
+    assert.equal(calls[0].headers.authorization, undefined);
+    assert.match(calls[1].headers.authorization, /^AWS4-HMAC-SHA256 /);
+  }
+});
+
+test('uploads, upload read-back and probes bypass the cdn and stay signed against the origin', async () => {
+  const { calls, transport } = capture(200, new Uint8Array([1]).buffer);
   const client = new S3Client(nodePrimitives, transport, clock);
   const config = makeConfig({ cdnDomain: 'https://cdn.example.com' });
   await client.putObject(config, KEY, new Uint8Array([1]));
+  assert.deepEqual(await client.getOriginObject(config, KEY), new Uint8Array([1]));
+  assert.equal(calls[1].target, calls[0].target, 'read-back must reach the same object as the PUT');
+  assert.equal(calls[1].method, 'GET');
   await client.headObject(config, KEY);
   await client.testConnection(config);
   for (const call of calls) {
@@ -156,6 +233,26 @@ test('cdn domain validation follows endpoint rules and normalizes', () => {
   assert.equal(makeConfig({ cdnDomain: 'https://CDN.Example.com/' }).cdnDomain, 'https://cdn.example.com');
   assert.equal(makeConfig({}).cdnDomain, '', 'missing cdn domain normalizes to empty');
   assert.equal(makeConfig({ cdnDomain: 'https://cdn.example.com:8443' }).cdnDomain, 'https://cdn.example.com:8443');
+});
+
+test('Alibaba Type A signs only CDN requests and keeps the key out of public configuration', async () => {
+  const { calls, transport } = capture(200, new Uint8Array([1]).buffer);
+  const client = new S3Client(nodePrimitives, transport, () => new Date(1444435200 * 1000),
+    async data => new Uint8Array(createHash('md5').update(data).digest()));
+  const key = 'aliyuncdnexp1234';
+  const config = makeConfig({ cdnDomain: 'https://cdn.example.com', cdnAccessKey: key, prefix: 'video/standard/' });
+  const objectPath = '/video/standard/' + KEY;
+  const expected = createHash('md5').update(objectPath + '-1444435200-0-0-' + key).digest('hex');
+  await client.getObject(config, KEY);
+  await client.getOriginObject(config, KEY);
+  assert.equal(calls[0].target, 'https://cdn.example.com' + objectPath + '?auth_key=1444435200-0-0-' + expected);
+  assert.equal(calls[0].headers.authorization, undefined);
+  assert.ok(!calls[0].target.includes(key));
+  assert.ok(!calls[1].target.includes('auth_key='));
+  const { publicConfig } = load(ETS_BASE + '/data/attachcloud/S3Config.ets');
+  assert.ok(!JSON.stringify(publicConfig(config)).includes(key));
+  assert.throws(() => makeConfig({ cdnAccessKey: key }), /S3_CDN_ACCESS_KEY/);
+  assert.throws(() => makeConfig({ cdnDomain: 'https://cdn.example.com', cdnAccessKey: 'too-short' }), /S3_CDN_ACCESS_KEY/);
 });
 
 test('cdn port carries into the object url when non-default', async () => {

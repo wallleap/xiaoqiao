@@ -8,7 +8,9 @@ import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { ApiInfo } from '../utils/ApiInfo';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { BackupFiles } from '../data/backup/BackupFiles';
-import { exportLedgerCsv, filterLedgerEntries, LEDGER_EXPORT_COLUMNS,
+import { AttachmentCloudService } from '../data/attachcloud/AttachmentCloudService';
+import { Diag } from '../data/Diag';
+import { DEFAULT_LEDGER_EXPORT_KEYS, exportLedgerCsv, filterLedgerEntries, LEDGER_EXPORT_COLUMNS,
   LedgerExportColumn, LedgerImportSourceValue } from '../data/exchange/LedgerCsvExport';
 import { LedgerXlsxExport } from '../data/exchange/LedgerXlsxExport';
 import { LedgerAttachmentZipExport } from '../data/exchange/LedgerAttachmentZipExport';
@@ -55,7 +57,7 @@ export struct LedgerExportPage {
   @State private busy: boolean = false;
   @State private message: string = '';
   @State private error: boolean = false;
-  @State private selectedExportKeys: string[] = LEDGER_EXPORT_COLUMNS.map((column) => column.key);
+  @State private selectedExportKeys: string[] = DEFAULT_LEDGER_EXPORT_KEYS.slice();
   private readonly scroller: Scroller = new Scroller();
   private readonly bookSheetScroller: Scroller = new Scroller();
   private readonly accountSheetScroller: Scroller = new Scroller();
@@ -736,6 +738,21 @@ export struct LedgerExportPage {
     });
   }
 
+  private async exportAttachmentLinks(snapshot: LedgerSnapshot, context: common.Context):
+    Promise<Map<string, string> | undefined> {
+    if (!this.selectedExportKeys.includes('attachmentLinks')) { return undefined; }
+    const hashes: string[] = [];
+    for (const entry of snapshot.entries) {
+      for (const attachment of entry.attachments || []) { hashes.push(attachment.sha256); }
+    }
+    try {
+      return await new AttachmentCloudService(context).publicLinks(hashes);
+    } catch (error) {
+      Diag.error('LedgerExportPage.exportAttachmentLinks', error);
+      throw error as Error;
+    }
+  }
+
   private async exportCsv(): Promise<void> {
     const exportSnapshot = this.exportSnapshot;
     if (this.busy || exportSnapshot === undefined) { return; }
@@ -749,7 +766,9 @@ export struct LedgerExportPage {
       const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
       const destinations = await pickerInstance.save(options);
       if (destinations.length === 0) { return; }
-      await BackupFiles.writeText(destinations[0], exportLedgerCsv(exportSnapshot, this.selectedExportKeys));
+      const context = this.getUIContext().getHostContext() as common.Context;
+      const links = await this.exportAttachmentLinks(exportSnapshot, context);
+      await BackupFiles.writeText(destinations[0], exportLedgerCsv(exportSnapshot, this.selectedExportKeys, links));
       this.message = I18nText.format($r('app.string.export_done'), exportSnapshot.entries.length);
     } catch (_) {
       this.message = I18nText.get($r('app.string.export_5'));
@@ -770,8 +789,9 @@ export struct LedgerExportPage {
       const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
       const destinations = await pickerInstance.save(options);
       if (destinations.length === 0) { return; }
-      await LedgerXlsxExport.exportTo(destinations[0], exportSnapshot,
-        this.getUIContext().getHostContext() as common.Context, this.selectedExportKeys);
+      const context = this.getUIContext().getHostContext() as common.Context;
+      const links = await this.exportAttachmentLinks(exportSnapshot, context);
+      await LedgerXlsxExport.exportTo(destinations[0], exportSnapshot, context, this.selectedExportKeys, links);
       this.message = I18nText.format($r('app.string.export_done'), exportSnapshot.entries.length);
     } catch (_) {
       this.message = I18nText.get($r('app.string.export_6'));
@@ -794,9 +814,10 @@ export struct LedgerExportPage {
       const pickerInstance = new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.UIAbilityContext);
       const destinations = await pickerInstance.save(options);
       if (destinations.length === 0) { return; }
+      const context = this.getUIContext().getHostContext() as common.Context;
+      const links = await this.exportAttachmentLinks(exportSnapshot, context);
       await LedgerAttachmentZipExport.exportTo(destinations[0], exportSnapshot,
-        exportLedgerCsv(exportSnapshot, this.selectedExportKeys), workspace.backup.resources.root,
-        this.getUIContext().getHostContext() as common.Context);
+        exportLedgerCsv(exportSnapshot, this.selectedExportKeys, links), workspace.backup.resources.root, context);
       this.message = I18nText.format($r('app.string.export_done_attachments'), exportSnapshot.entries.length, this.exportAttachmentCount());
     } catch (_) {
       this.message = I18nText.get($r('app.string.export_7'));
@@ -830,6 +851,7 @@ export struct LedgerExportPage {
       'pendingReimbursement': $r('app.string.exportcol_pendingReimbursement'),
       'voucherType': $r('app.string.exportcol_voucherType'), 'voucherNumber': $r('app.string.exportcol_voucherNumber'),
       'pdfAttachments': $r('app.string.exportcol_pdfCount'),
+      'attachmentLinks': $r('app.string.exportcol_attachment_links'),
       'id': $r('app.string.exportcol_id')
     };
     return labels[key] ?? $r('app.string.exportcol_id');

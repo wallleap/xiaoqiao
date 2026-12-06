@@ -3,7 +3,7 @@ import { util } from '@kit.ArkTS';
 import { LedgerSnapshot, SavedLedgerEntry } from '../../domain/model/LedgerSnapshot';
 import { BackupFileInfo, BackupFiles } from '../backup/BackupFiles';
 import { BackupZip } from '../backup/BackupZip';
-import { LEDGER_EXPORT_COLUMNS, ledgerExportValue } from './LedgerCsvExport';
+import { DEFAULT_LEDGER_EXPORT_KEYS, LEDGER_EXPORT_COLUMNS, ledgerExportValue } from './LedgerCsvExport';
 import { CurrencyUnit } from '../../core/money/CurrencyUnit';
 import { Money } from '../../core/money/Money';
 
@@ -39,14 +39,14 @@ function columnRef(column: number): string {
 }
 
 export function ledgerWorksheetXml(snapshot: LedgerSnapshot,
-  selectedKeys: string[] = LEDGER_EXPORT_COLUMNS.map((column) => column.key)): string {
+  selectedKeys: string[] = DEFAULT_LEDGER_EXPORT_KEYS, attachmentLinks?: Map<string, string>): string {
   const columns = LEDGER_EXPORT_COLUMNS.filter((column) => selectedKeys.includes(column.key));
   const rows: string[] = [];
   rows.push('<row r="1">' + columns.map((column, index: number) =>
     `<c r="${columnRef(index)}1" t="inlineStr" s="1"><is><t>${xml(column.label)}</t></is></c>`).join('') + '</row>');
   snapshot.entries.forEach((entry: SavedLedgerEntry, rowIndex: number) => {
     rows.push(`<row r="${rowIndex + 2}">` + columns.map((column, index: number) =>
-      cell(ledgerExportValue(entry, column.key), index, rowIndex + 2,
+      cell(ledgerExportValue(entry, column.key, attachmentLinks), index, rowIndex + 2,
         ['gross', 'discount', 'paid', 'fee', 'coupon'].includes(column.key))).join('') + '</row>');
   });
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -100,8 +100,8 @@ const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
 
 export class LedgerXlsxExport {
   static async exportTo(uri: string, snapshot: LedgerSnapshot, context: common.Context,
-    selectedKeys: string[] = LEDGER_EXPORT_COLUMNS.map((column) => column.key)): Promise<void> {
-    await LedgerXlsxExport.writeWorksheet(uri, context, ledgerWorksheetXml(snapshot, selectedKeys));
+    selectedKeys: string[] = DEFAULT_LEDGER_EXPORT_KEYS, attachmentLinks?: Map<string, string>): Promise<void> {
+    await LedgerXlsxExport.writeWorksheet(uri, context, ledgerWorksheetXml(snapshot, selectedKeys, attachmentLinks));
   }
 
   static async exportImportTemplate(uri: string, headers: string[], context: common.Context): Promise<void> {

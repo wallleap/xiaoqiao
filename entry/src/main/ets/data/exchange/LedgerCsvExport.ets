@@ -29,9 +29,13 @@ export const LEDGER_EXPORT_COLUMNS: LedgerExportColumn[] = [
   { key: 'attachments', label: '附件数' }, { key: 'sourcePlatform', label: '来源平台' },
   { key: 'sourceId', label: '原始交易单号' }, { key: 'expectedReimbursement', label: '预计报销金额' },
   { key: 'pendingReimbursement', label: '待报销金额' }, { key: 'voucherType', label: '凭证类型' },
-  { key: 'voucherNumber', label: '凭证号' }, { key: 'pdfAttachments', label: 'PDF 附件数' }, { key: 'id', label: '账目ID' }
+  { key: 'voucherNumber', label: '凭证号' }, { key: 'pdfAttachments', label: 'PDF 附件数' }, { key: 'id', label: '账目ID' },
+  { key: 'attachmentLinks', label: '附件链接' }
 ];
-export const LEDGER_CSV_HEADERS: string[] = LEDGER_EXPORT_COLUMNS.map((column) => column.label);
+export const DEFAULT_LEDGER_EXPORT_KEYS: string[] = LEDGER_EXPORT_COLUMNS
+  .filter((column) => column.key !== 'attachmentLinks').map((column) => column.key);
+export const LEDGER_CSV_HEADERS: string[] = LEDGER_EXPORT_COLUMNS
+  .filter((column) => DEFAULT_LEDGER_EXPORT_KEYS.includes(column.key)).map((column) => column.label);
 
 function csvCell(value: string): string {
   return '"' + value.replace(/"/g, '""') + '"';
@@ -62,7 +66,7 @@ export function pendingReimbursementMinor(entry: SavedLedgerEntry): string | und
   return pending.toString();
 }
 
-export function ledgerExportValue(entry: SavedLedgerEntry, key: string): string {
+export function ledgerExportValue(entry: SavedLedgerEntry, key: string, attachmentLinks?: Map<string, string>): string {
   switch (key) {
     case 'date': return entry.date;
     case 'time': return time(entry);
@@ -95,6 +99,8 @@ export function ledgerExportValue(entry: SavedLedgerEntry, key: string): string 
     case 'feeBudget': return entry.transfer ? (entry.feeInBudget === false ? '否' : '是') : '';
     case 'tags': return (entry.tagNames || []).join('|');
     case 'attachments': return String((entry.attachments || []).length);
+    case 'attachmentLinks': return attachmentLinks === undefined ? '' : (entry.attachments || [])
+      .map((attachment) => attachmentLinks.get(attachment.sha256) ?? '').filter((url: string) => url.length > 0).join('\n');
     case 'sourcePlatform': return entry.sourceProvider || '';
     case 'sourceId': return entry.sourceId || '';
     case 'expectedReimbursement': return entry.expectedReimbursementMinor === undefined ? '' :
@@ -126,13 +132,13 @@ export function filterLedgerEntries(entries: SavedLedgerEntry[], kind: string = 
 
 /** RFC 4180-style UTF-8 CSV with BOM for spreadsheet and Excel compatibility. */
 export function exportLedgerCsv(snapshot: LedgerSnapshot,
-  selectedKeys: string[] = LEDGER_EXPORT_COLUMNS.map((column) => column.key)): string {
+  selectedKeys: string[] = DEFAULT_LEDGER_EXPORT_KEYS, attachmentLinks?: Map<string, string>): string {
   const selected = LEDGER_EXPORT_COLUMNS.filter((column) => selectedKeys.includes(column.key));
   if (selected.length === 0) { throw new Error('EXPORT_NO_FIELDS'); }
   const lines: string[] = [selected.map((column) => csvCell(column.label)).join(',')];
   for (const entry of snapshot.entries) {
     if (entry.prepaidId) { continue; }
-    lines.push(selected.map((column) => csvCell(ledgerExportValue(entry, column.key))).join(','));
+    lines.push(selected.map((column) => csvCell(ledgerExportValue(entry, column.key, attachmentLinks))).join(','));
   }
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }

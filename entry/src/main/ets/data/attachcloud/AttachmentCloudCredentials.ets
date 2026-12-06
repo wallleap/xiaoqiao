@@ -13,6 +13,7 @@ export interface S3Secret {
   accessKeyId: string;
   secretAccessKey: string;
   sessionToken: string;
+  cdnAccessKey?: string;
 }
 
 function encode(text: string): Uint8Array { return new util.TextEncoder().encodeInto(text); }
@@ -67,7 +68,8 @@ export class AttachmentCloudCredentials {
     const raw = await get(S3_PREFIX + configId);
     if (raw === undefined) { return undefined; }
     const value = JSON.parse(raw) as S3Secret;
-    if (typeof value.accessKeyId !== 'string' || typeof value.secretAccessKey !== 'string' || typeof value.sessionToken !== 'string') {
+    if (typeof value.accessKeyId !== 'string' || typeof value.secretAccessKey !== 'string' || typeof value.sessionToken !== 'string' ||
+      (value.cdnAccessKey !== undefined && typeof value.cdnAccessKey !== 'string')) {
       throw new Error('CLOUD_CREDENTIALS');
     }
     return value;

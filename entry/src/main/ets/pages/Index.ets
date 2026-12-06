@@ -14,6 +14,7 @@ import { LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS } from '../domain/model/L
 import { CategoryIconBadge } from '../components/CategoryIconBadge';
 import { AccountAvatar } from '../components/AccountAvatar';
 import { LedgerSearchPage } from '../components/LedgerSearchPage';
+import { LedgerImageThumbnail } from '../components/LedgerImageThumbnail';
 import { MascotIllustration } from '../components/MascotIllustration';
 import { LedgerLoadingSkeleton } from '../components/LedgerLoadingSkeleton';
 import { BillDetailsPage } from '../components/BillDetailsPage';
@@ -274,7 +275,6 @@ struct Index {
   private detailRequest: number = 0;
   @State private savingExpense: boolean = false;
   @State private selectedMonth: string = '';
-  @State private failedThumbnailPaths: string[] = [];
   @State private budgetInput: string = '';
   private readonly budgetController: TextInputController = new TextInputController();
   @State private budgetError: string = '';
@@ -2091,24 +2091,16 @@ struct Index {
             Stack() {
               if (attachment.mimeType === 'application/pdf') {
                 Image($r('app.media.attachment_pdf_icon')).width(36).height(36).draggable(false)
-              } else if (this.failedThumbnailPaths.includes(attachment.relativePath)) {
-                Image($r('app.media.lucide_image_off1')).width(20).height(20).draggable(false)
-                  .fillColor($r('app.color.xq_icon_tertiary'))
               } else {
-                Image('file://' + this.workspace!.backup.resources.root + '/' + attachment.relativePath).draggable(false)
-                  .width(52).height(52).objectFit(ImageFit.Cover)
-                  .onError(() => {
-                    if (!this.failedThumbnailPaths.includes(attachment.relativePath)) {
-                      this.failedThumbnailPaths = [...this.failedThumbnailPaths, attachment.relativePath];
-                    }
-                  })
+                LedgerImageThumbnail({ localPath: this.workspace!.backup.resources.root + '/' + attachment.relativePath,
+                  sha256: attachment.sha256 })
               }
             }.width(52).height(52).borderRadius(8).clip(true)
               .backgroundColor($r('app.color.xq_ledger_account_capsule_background'))
               .accessibilityText(attachment.mimeType === 'application/pdf' ?
                 $r('app.string.attachment_pdf_tile') : $r('app.string.idx_93'))
               .id('ledger-thumbnail-' + entry.id + '-' + attachment.sha256)
-          }, (attachment: LedgerAttachmentDraft) => attachment.sha256)
+          }, (attachment: LedgerAttachmentDraft) => this.workspace!.backup.resources.root + '/' + attachment.relativePath)
         }
       }.align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
         .width('100%').height(52).margin({ top: 2, bottom: 8 })

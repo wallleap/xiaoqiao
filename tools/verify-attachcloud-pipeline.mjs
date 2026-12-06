@@ -37,7 +37,7 @@ function sha256hex(data) { return createHash('sha256').update(data).digest('hex'
 function fixture() {
   const files = new Map();
   const objects = new Map();
-  const behavior = { failPut: false };
+  const behavior = { failPut: false, contentType: undefined };
   const writes = [];
   const persistence = { async read() { return writes[writes.length - 1] ?? ''; }, async write(c) { writes.push(c); } };
   const cloudStore = new AttachmentCloudStore(persistence);
@@ -48,7 +48,11 @@ function fixture() {
       async deletePlaintext(path) { files.delete(path); },
     },
     objects: {
-      async put(target, key, data) { if (behavior.failPut) throw new Error('S3_NETWORK'); objects.set(target + '/' + key, new Uint8Array(data)); },
+      async put(target, key, data, contentType) {
+        if (behavior.failPut) throw new Error('S3_NETWORK');
+        behavior.contentType = contentType;
+        objects.set(target + '/' + key, new Uint8Array(data));
+      },
       async get(target, key) { const data = objects.get(target + '/' + key); if (!data) throw new Error('S3_NOT_FOUND'); return data; },
     },
     nowMs: () => now++,
@@ -68,7 +72,7 @@ async function seedEntry(fx, content, path = 'att/a.bin') {
 
 test('happy path: upload verifies round-trip then recycles the local original', async () => {
   const fx = fixture();
-  const { hash, path, bytes } = await seedEntry(fx, 'receipt image bytes');
+  const { hash, path, bytes } = await seedEntry(fx, 'receipt image bytes', 'images/test.jpg');
   const record = findRecord(fx.cloudStore.current(), hash);
   const state = await uploadOne(nodePrimitives, fx.ports, fx.cloudStore, record, path);
   assert.equal(state, 'uploaded');
@@ -78,6 +82,7 @@ test('happy path: upload verifies round-trip then recycles the local original', 
   assert.equal(fx.files.has(path), false, 'original recycled after verification');
   const objectKey = [...fx.objects.keys()][0].split('/')[1];
   assert.equal(objectKey, hash, 'content-addressed plaintext: object key is the content hash');
+  assert.equal(fx.behavior.contentType, 'image/jpeg');
   const stored = [...fx.objects.values()][0];
   assert.deepEqual([...stored], [...bytes], 'stored object is the plaintext itself');
   const plain = await downloadOne(nodePrimitives, fx.ports, after);

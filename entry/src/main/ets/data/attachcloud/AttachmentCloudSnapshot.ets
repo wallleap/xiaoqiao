@@ -27,7 +27,8 @@ export function copySnapshot(source: CloudSettingsSnapshot): CloudSettingsSnapsh
 export function copyPublicConfig(config: S3PublicConfig): S3PublicConfig {
   return { id: config.id, endpoint: config.endpoint, region: config.region, bucket: config.bucket,
     prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId,
-    cdnDomain: typeof config.cdnDomain === 'string' ? config.cdnDomain : '' };
+    cdnDomain: typeof config.cdnDomain === 'string' ? config.cdnDomain : '',
+    sharePublicLinks: config.sharePublicLinks === true };
 }
 
 export function emptySnapshot(): CloudSettingsSnapshot {

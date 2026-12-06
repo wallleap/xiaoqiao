@@ -16,6 +16,30 @@ const { hkdfSha256, deriveAttachmentKey, deriveObjectKey, encryptAttachment, dec
   formatRecoveryKey, parseRecoveryKey, RECOVERY_KEY_BYTES } = load(ETS_BASE + '/data/attachcloud/AttachmentCrypto.ets');
 const { unhex, hex, utf8 } = load(ETS_BASE + '/data/attachcloud/CryptoPrimitives.ets');
 
+test('device SHA-256 digests an empty request without passing empty data to native update', async () => {
+  const loadDevice = createLoader({
+    '@kit.CryptoArchitectureKit': { cryptoFramework: {
+      createMd(algorithm) {
+        assert.equal(algorithm, 'SHA256');
+        const hash = createHash('sha256');
+        return {
+          async update({ data }) {
+            assert.ok(data.byteLength > 0, 'empty input must skip native digest update');
+            hash.update(data);
+          },
+          async digest() { return { data: new Uint8Array(hash.digest()) }; },
+        };
+      },
+    } },
+  });
+  const { DeviceCryptoPrimitives } = loadDevice(ETS_BASE + '/data/attachcloud/DeviceCryptoPrimitives.ets');
+  const device = new DeviceCryptoPrimitives();
+  assert.equal(hex(await device.sha256(new Uint8Array(0))),
+    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  assert.equal(hex(await device.sha256(utf8('abc'))),
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+});
+
 /** node:crypto binding of the production primitives contract. */
 const nodePrimitives = {
   async sha256(data) { return new Uint8Array(createHash('sha256').update(data).digest()); },

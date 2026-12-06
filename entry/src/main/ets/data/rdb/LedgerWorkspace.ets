@@ -65,7 +65,7 @@ import { CsvColumnMapping } from '../exchange/LedgerCsvImport';
 import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportProfile,
   ImportProfileOptions } from '../exchange/ImportProfile';
 import { LedgerAttachment, LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS, validateAttachmentDrafts } from '../../domain/model/LedgerAttachment';
-import { RdbAttachmentLinks } from './RdbAttachmentLinks';
+import { RdbAttachmentLinks, StoredAttachmentRecord } from './RdbAttachmentLinks';
 import { BackupFiles } from '../backup/BackupFiles';
 import { Diag } from '../Diag';
 import { LedgerScope } from './LedgerScope';
@@ -659,8 +659,16 @@ export class LedgerWorkspace {
     }
   }
 
-  private async validateAttachmentFiles(attachments: LedgerAttachmentDraft[] | undefined): Promise<void> {
-    for (const attachment of attachments || []) {
+  private async validateAttachmentFiles(attachments: LedgerAttachmentDraft[] | undefined,
+    editingTransactionId?: string): Promise<void> {
+    if (attachments === undefined || attachments.length === 0) { return; }
+    // A retained link may already be cloud-only. New links still need validated local bytes.
+    const retained: StoredAttachmentRecord[] = editingTransactionId === undefined ? [] : await this.session.read(
+      (db: relationalStore.RdbStore) => RdbAttachmentLinks.load(db, editingTransactionId));
+    for (const attachment of attachments) {
+      if (retained.some((existing: StoredAttachmentRecord) => existing.sha256 === attachment.sha256 &&
+        existing.relativePath === attachment.relativePath && existing.mimeType === attachment.mimeType &&
+        existing.bytes === attachment.bytes)) { continue; }
       const path = this.backup.resources.root + '/' + attachment.relativePath;
       await LedgerResources.validate(attachment.relativePath, path);
       const info = await BackupFiles.info(path, attachment.relativePath);
@@ -955,7 +963,7 @@ export class LedgerWorkspace {
   }
 
   async updateExpense(command: ExpenseCommand, expectedRevision: number): Promise<void> {
-    await this.validateAttachmentFiles(command.attachments);
+    await this.validateAttachmentFiles(command.attachments, command.id);
     await this.updater.execute(command, expectedRevision);
     if ((command.attachments ?? []).length > 0) { this.notifyAttachmentsCommitted(); }
   }
@@ -1035,7 +1043,7 @@ export class LedgerWorkspace {
     await this.transfer.save(command);
   }
   async updateTransfer(command: TransferCommand, revision: number): Promise<void> {
-    await this.validateAttachmentFiles(command.attachments);
+    await this.validateAttachmentFiles(command.attachments, command.id);
     await this.transfer.update(command, revision);
   }
 
@@ -1044,7 +1052,7 @@ export class LedgerWorkspace {
     await this.income.save(command);
   }
   async updateIncome(command: IncomeCommand, revision: number): Promise<void> {
-    await this.validateAttachmentFiles(command.attachments);
+    await this.validateAttachmentFiles(command.attachments, command.id);
     await this.income.update(command, revision);
   }
 

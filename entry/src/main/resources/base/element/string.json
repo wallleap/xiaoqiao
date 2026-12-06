@@ -8437,12 +8437,48 @@
       "value": "下载加速域名（可选，https://cdn…）"
     },
     {
+      "name": "s3_cdn_access_key",
+      "value": "CDN 鉴权 Key（选填，阿里云方式 A）"
+    },
+    {
+      "name": "s3_cdn_access_key_error",
+      "value": "请输入 16 至 128 位字母或数字的 CDN 鉴权 Key，并填写加速域名"
+    },
+    {
       "name": "s3_cdn_hint",
       "value": "配置后下载经 CDN 加速，上传仍直连源站；完整性由内容哈希校验保证"
     },
     {
       "name": "acl_last_error",
       "value": "最近错误：%1$s"
+    },
+    {
+      "name": "s3_public_links",
+      "value": "提供公开附件链接"
+    },
+    {
+      "name": "s3_public_links_hint",
+      "value": "请先在存储服务中开启附件目录的匿名读取，任何拿到链接的人都能查看"
+    },
+    {
+      "name": "attachment_copy_link",
+      "value": "复制附件链接"
+    },
+    {
+      "name": "attachment_public_link_unavailable",
+      "value": "暂无公开链接，请先上传附件并启用公开链接"
+    },
+    {
+      "name": "attachment_link_copied",
+      "value": "已复制附件链接"
+    },
+    {
+      "name": "attachment_copy_link_failed",
+      "value": "复制链接失败，请重试"
+    },
+    {
+      "name": "exportcol_attachment_links",
+      "value": "附件链接"
     }
   ]
 }

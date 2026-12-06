@@ -8437,12 +8437,48 @@
       "value": "ダウンロード加速ドメイン（任意，https://cdn…）"
     },
     {
+      "name": "s3_cdn_access_key",
+      "value": "CDN 署名キー（任意、Alibaba Cloud 方式 A）"
+    },
+    {
+      "name": "s3_cdn_access_key_error",
+      "value": "CDN ドメインと、半角英数字 16〜128 文字の署名キーを入力してください"
+    },
+    {
       "name": "s3_cdn_hint",
       "value": "CDN を設定するとダウンロードが加速され，アップロードは引き続き直結です。完全性はコンテンツハッシュ検証で保証されます"
     },
     {
       "name": "acl_last_error",
       "value": "最近のエラー：%1$s"
+    },
+    {
+      "name": "s3_public_links",
+      "value": "添付ファイルの公開リンクを使う"
+    },
+    {
+      "name": "s3_public_links_hint",
+      "value": "ストレージで添付フォルダの匿名読み取りを先に許可してください、リンクを知っている人は誰でも閲覧できます"
+    },
+    {
+      "name": "attachment_copy_link",
+      "value": "添付リンクをコピー"
+    },
+    {
+      "name": "attachment_public_link_unavailable",
+      "value": "添付ファイルをアップロードして公開リンクを有効にしてください"
+    },
+    {
+      "name": "attachment_link_copied",
+      "value": "添付リンクをコピーしました"
+    },
+    {
+      "name": "attachment_copy_link_failed",
+      "value": "リンクをコピーできませんでした、もう一度お試しください"
+    },
+    {
+      "name": "exportcol_attachment_links",
+      "value": "添付リンク"
     }
   ]
 }

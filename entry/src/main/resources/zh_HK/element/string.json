@@ -8437,12 +8437,48 @@
       "value": "下載加速網域（可選，https://cdn…）"
     },
     {
+      "name": "s3_cdn_access_key",
+      "value": "CDN 驗證金鑰（選填，阿里雲方式 A）"
+    },
+    {
+      "name": "s3_cdn_access_key_error",
+      "value": "請輸入加速網域及由 16 至 128 個英文字母或數字組成的 CDN 驗證金鑰"
+    },
+    {
       "name": "s3_cdn_hint",
       "value": "設定後下載經 CDN 加速，上傳仍直連源站；完整性由內容雜湊校驗保證"
     },
     {
       "name": "acl_last_error",
       "value": "最近錯誤：%1$s"
+    },
+    {
+      "name": "s3_public_links",
+      "value": "提供公開附件連結"
+    },
+    {
+      "name": "s3_public_links_hint",
+      "value": "請先在儲存服務開啟附件目錄的匿名讀取，任何取得連結的人都可以查看"
+    },
+    {
+      "name": "attachment_copy_link",
+      "value": "複製附件連結"
+    },
+    {
+      "name": "attachment_public_link_unavailable",
+      "value": "暫無公開連結，請先上載附件並啟用公開連結"
+    },
+    {
+      "name": "attachment_link_copied",
+      "value": "已複製附件連結"
+    },
+    {
+      "name": "attachment_copy_link_failed",
+      "value": "複製連結失敗，請重試"
+    },
+    {
+      "name": "exportcol_attachment_links",
+      "value": "附件連結"
     }
   ]
 }

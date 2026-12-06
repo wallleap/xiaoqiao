@@ -1,4 +1,5 @@
 import { http } from '@kit.NetworkKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { Diag } from '../Diag';
 import { S3Response, S3Transport } from './S3Client';
 
@@ -19,7 +20,7 @@ export class NativeS3Transport implements S3Transport {
       if (result.byteLength > limit) { throw new Error('S3_SIZE'); }
       return { status: response.responseCode, body: result };
     } catch (error) {
-      Diag.error('NativeS3Transport.send', error);
+      Diag.error('NativeS3Transport.send', new Error('Network Kit ' + String((error as BusinessError).code)));
       throw error as Error;
     } finally { request.destroy(); }
   }

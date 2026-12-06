@@ -25,6 +25,8 @@ export struct CustomS3ConfigPage {
   @State private prefix: string = '';
   @State private sessionToken: string = '';
   @State private cdnDomain: string = '';
+  @State private cdnAccessKey: string = '';
+  @State private sharePublicLinks: boolean = false;
   @State private pathStyle: boolean = false;
   @State private advanced: boolean = false;
   @State private busy: boolean = false;
@@ -42,10 +44,14 @@ export struct CustomS3ConfigPage {
       this.endpoint = active.endpoint; this.region = active.region; this.bucket = active.bucket;
       this.prefix = active.prefix; this.pathStyle = active.pathStyle; this.accessKeyId = active.accessKeyId;
       this.cdnDomain = typeof active.cdnDomain === 'string' ? active.cdnDomain : '';
+      this.sharePublicLinks = active.sharePublicLinks === true;
       const context = this.getUIContext().getHostContext() as common.Context;
       if (context !== undefined) {
         new AttachmentCloudCredentials().loadS3Secret(active.id).then((secret) => {
-          if (secret !== undefined) { this.secretAccessKey = secret.secretAccessKey; this.sessionToken = secret.sessionToken; }
+          if (secret !== undefined) {
+            this.secretAccessKey = secret.secretAccessKey; this.sessionToken = secret.sessionToken;
+            if (this.cdnDomain === active.cdnDomain) { this.cdnAccessKey = secret.cdnAccessKey ?? ''; }
+          }
         }).catch(() => {});
       }
     }
@@ -62,13 +68,15 @@ export struct CustomS3ConfigPage {
   private buildConfig(): S3Config {
     return validateConfig({ id: '', endpoint: this.endpoint, region: this.region, bucket: this.bucket,
       prefix: this.prefix, pathStyle: this.pathStyle, accessKeyId: this.accessKeyId,
-      secretAccessKey: this.secretAccessKey, sessionToken: this.sessionToken, cdnDomain: this.cdnDomain });
+      secretAccessKey: this.secretAccessKey, sessionToken: this.sessionToken, cdnDomain: this.cdnDomain,
+      cdnAccessKey: this.sharePublicLinks ? '' : this.cdnAccessKey, sharePublicLinks: this.sharePublicLinks });
   }
 
   private validationMessage(code: string): string {
     const map: Record<string, string> = { 'S3_ENDPOINT': 's3_err_endpoint', 'S3_REGION': 's3_err_region', 'S3_BUCKET': 's3_err_bucket',
       'S3_ACCESS_KEY': 's3_err_access_key', 'S3_SECRET_KEY': 's3_err_secret_key', 'S3_PREFIX': 's3_err_prefix',
-      'S3_AUTH': 's3_err_auth', 'S3_NETWORK': 's3_err_network', 'S3_NOT_FOUND': 's3_err_bucket_missing' };
+      'S3_AUTH': 's3_err_auth', 'S3_NETWORK': 's3_err_network', 'S3_NOT_FOUND': 's3_err_bucket_missing',
+      'S3_CDN_ACCESS_KEY': 's3_cdn_access_key_error' };
     const http = /^S3_HTTP_([1-5][0-9]{2})(?:\/([A-Za-z]+))?$/.exec(code);
     if (http !== null) {
       const status = http[1];
@@ -116,10 +124,11 @@ export struct CustomS3ConfigPage {
         const id = await deriveConfigId(new DeviceCryptoPrimitives(), config.endpoint, config.region, config.bucket, config.prefix);
         const finalConfig: S3Config = { id: id, endpoint: config.endpoint, region: config.region, bucket: config.bucket,
           prefix: config.prefix, pathStyle: config.pathStyle, accessKeyId: config.accessKeyId,
-          secretAccessKey: config.secretAccessKey, sessionToken: config.sessionToken, cdnDomain: config.cdnDomain };
+          secretAccessKey: config.secretAccessKey, sessionToken: config.sessionToken, cdnDomain: config.cdnDomain,
+          cdnAccessKey: config.cdnAccessKey, sharePublicLinks: config.sharePublicLinks };
         const credentials = new AttachmentCloudCredentials();
         await credentials.saveS3Secret(id, { accessKeyId: finalConfig.accessKeyId,
-          secretAccessKey: finalConfig.secretAccessKey, sessionToken: finalConfig.sessionToken });
+          secretAccessKey: finalConfig.secretAccessKey, sessionToken: finalConfig.sessionToken, cdnAccessKey: finalConfig.cdnAccessKey });
         AttachmentCloudSettings.update((snapshot) => {
           const next = copySnapshot(snapshot);
           next.customConfigs[id] = copyPublicConfig(publicConfig(finalConfig));
@@ -217,8 +226,32 @@ export struct CustomS3ConfigPage {
                 .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
                 .border({ width: 1, color: this.fieldBorder('cdn-domain') })
                 .onFocus(() => { this.focusedField = 'cdn-domain'; }).onBlur(() => { this.focusedField = ''; })
-                .enabled(!this.busy).id('s3-cdn-domain').onChange((value: string) => { this.cdnDomain = value; })
+                .enabled(!this.busy).id('s3-cdn-domain').onChange((value: string) => {
+                  if (value !== this.cdnDomain) { this.cdnAccessKey = ''; }
+                  this.cdnDomain = value;
+                })
               Text($r('app.string.s3_cdn_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%').padding({ left: 4, right: 4 })
+              Row({ space: 8 }) {
+                Text($r('app.string.s3_public_links')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+                Toggle({ type: ToggleType.Switch, isOn: this.sharePublicLinks }).selectedColor($r('app.color.xq_brand'))
+                  .enabled(!this.busy).accessibilityText($r('app.string.s3_public_links')).id('s3-public-links')
+                  .onChange((value: boolean) => { this.sharePublicLinks = value; })
+              }.width('100%').constraintSize({ minHeight: 40 }).padding({ left: 4, right: 4 })
+              Text($r('app.string.s3_public_links_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+                .width('100%').padding({ left: 4, right: 4 })
+              if (this.cdnDomain.trim().length > 0 && !this.sharePublicLinks) {
+                Column({ space: 8 }) {
+                  Text($r('app.string.s3_cdn_access_key')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+                  TextInput({ text: this.cdnAccessKey }).maxLength(128).type(InputType.Password)
+                    .fontSize('14fp').height(48).padding({ left: 14, right: 14 })
+                    .fontColor($r('app.color.xq_font_primary')).caretColor($r('app.color.xq_brand'))
+                    .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
+                    .border({ width: 1, color: this.fieldBorder('cdn-access-key') })
+                    .onFocus(() => { this.focusedField = 'cdn-access-key'; }).onBlur(() => { this.focusedField = ''; })
+                    .accessibilityText($r('app.string.s3_cdn_access_key'))
+                    .enabled(!this.busy).id('s3-cdn-access-key').onChange((value: string) => { this.cdnAccessKey = value; })
+                }.width('100%').alignItems(HorizontalAlign.Start)
+              }
               Row() {
                 Text($r('app.string.s3_path_style')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
                 Blank()

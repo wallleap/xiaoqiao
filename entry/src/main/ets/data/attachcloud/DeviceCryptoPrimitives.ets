@@ -21,6 +21,17 @@ export class DeviceCryptoPrimitives implements CryptoPrimitives {
       throw new Error('CLOUD_CRYPTO');
     }
   }
+  /** Alibaba Cloud CDN Type A URL signing requires MD5. */
+  async md5(data: Uint8Array): Promise<Uint8Array> {
+    try {
+      const md = cryptoFramework.createMd('MD5');
+      await md.update(blob(data));
+      return (await md.digest()).data;
+    } catch (error) {
+      Diag.error('DeviceCryptoPrimitives.md5', error);
+      throw new Error('CLOUD_CRYPTO');
+    }
+  }
   async hmacSha256(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
     try {
       const mac = cryptoFramework.createMac('SHA256');
