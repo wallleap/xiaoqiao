@@ -1776,8 +1776,14 @@
       "name": "detail_39",
       "value": "메모"
     },
-    { "name": "detail_add_image", "value": "이미지 추가" },
-    { "name": "detail_image_preview", "value": "이미지 미리보기" },
+    {
+      "name": "detail_add_image",
+      "value": "이미지 추가"
+    },
+    {
+      "name": "detail_image_preview",
+      "value": "이미지 미리보기"
+    },
     {
       "name": "detail_40",
       "value": "거래를 불러오는 중…"
@@ -6738,18 +6744,54 @@
       "name": "acctdetail_22",
       "value": "기간 선택"
     },
-    { "name": "acctdetail_26", "value": "1월" },
-    { "name": "acctdetail_27", "value": "2월" },
-    { "name": "acctdetail_28", "value": "3월" },
-    { "name": "acctdetail_29", "value": "4월" },
-    { "name": "acctdetail_30", "value": "5월" },
-    { "name": "acctdetail_31", "value": "6월" },
-    { "name": "acctdetail_32", "value": "7월" },
-    { "name": "acctdetail_33", "value": "8월" },
-    { "name": "acctdetail_34", "value": "9월" },
-    { "name": "acctdetail_35", "value": "10월" },
-    { "name": "acctdetail_36", "value": "11월" },
-    { "name": "acctdetail_37", "value": "12월" },
+    {
+      "name": "acctdetail_26",
+      "value": "1월"
+    },
+    {
+      "name": "acctdetail_27",
+      "value": "2월"
+    },
+    {
+      "name": "acctdetail_28",
+      "value": "3월"
+    },
+    {
+      "name": "acctdetail_29",
+      "value": "4월"
+    },
+    {
+      "name": "acctdetail_30",
+      "value": "5월"
+    },
+    {
+      "name": "acctdetail_31",
+      "value": "6월"
+    },
+    {
+      "name": "acctdetail_32",
+      "value": "7월"
+    },
+    {
+      "name": "acctdetail_33",
+      "value": "8월"
+    },
+    {
+      "name": "acctdetail_34",
+      "value": "9월"
+    },
+    {
+      "name": "acctdetail_35",
+      "value": "10월"
+    },
+    {
+      "name": "acctdetail_36",
+      "value": "11월"
+    },
+    {
+      "name": "acctdetail_37",
+      "value": "12월"
+    },
     {
       "name": "acctdetail_38",
       "value": "개별 대조"
@@ -6846,30 +6888,102 @@
       "name": "acctdetail_61",
       "value": "대조"
     },
-    { "name": "settings_section_period", "value": "기간 설정" },
-    { "name": "settings_week_start", "value": "주 시작일" },
-    { "name": "settings_week_monday", "value": "월요일" },
-    { "name": "settings_week_tuesday", "value": "화요일" },
-    { "name": "settings_week_wednesday", "value": "수요일" },
-    { "name": "settings_week_thursday", "value": "목요일" },
-    { "name": "settings_week_friday", "value": "금요일" },
-    { "name": "settings_week_saturday", "value": "토요일" },
-    { "name": "settings_week_sunday", "value": "일요일" },
-    { "name": "common_1", "value": ". " },
-    { "name": "common_2", "value": ", " },
-    { "name": "common_3", "value": ", " },
-    { "name": "export_books_all", "value": "전체 장부" },
-    { "name": "export_books_count", "value": "%1$d개 장부 선택됨" },
-    { "name": "export_books_multiple", "value": "여러 장부" },
-    { "name": "export_range_month", "value": "이번 달" },
-    { "name": "export_range_last_month", "value": "지난달" },
-    { "name": "export_range_quarter", "value": "이번 분기" },
-    { "name": "export_range_year", "value": "올해" },
-    { "name": "export_select_all", "value": "전체 선택" },
-    { "name": "export_clear_all", "value": "전체 해제" },
-    { "name": "export_invert_selection", "value": "반전" },
-    { "name": "export_accounts_count", "value": "%1$d개 계좌 선택됨" },
-    { "name": "editor_currency_rate", "value": "환율 %1$s" },
+    {
+      "name": "settings_section_period",
+      "value": "기간 설정"
+    },
+    {
+      "name": "settings_week_start",
+      "value": "주 시작일"
+    },
+    {
+      "name": "settings_week_monday",
+      "value": "월요일"
+    },
+    {
+      "name": "settings_week_tuesday",
+      "value": "화요일"
+    },
+    {
+      "name": "settings_week_wednesday",
+      "value": "수요일"
+    },
+    {
+      "name": "settings_week_thursday",
+      "value": "목요일"
+    },
+    {
+      "name": "settings_week_friday",
+      "value": "금요일"
+    },
+    {
+      "name": "settings_week_saturday",
+      "value": "토요일"
+    },
+    {
+      "name": "settings_week_sunday",
+      "value": "일요일"
+    },
+    {
+      "name": "common_1",
+      "value": ". "
+    },
+    {
+      "name": "common_2",
+      "value": ", "
+    },
+    {
+      "name": "common_3",
+      "value": ", "
+    },
+    {
+      "name": "export_books_all",
+      "value": "전체 장부"
+    },
+    {
+      "name": "export_books_count",
+      "value": "%1$d개 장부 선택됨"
+    },
+    {
+      "name": "export_books_multiple",
+      "value": "여러 장부"
+    },
+    {
+      "name": "export_range_month",
+      "value": "이번 달"
+    },
+    {
+      "name": "export_range_last_month",
+      "value": "지난달"
+    },
+    {
+      "name": "export_range_quarter",
+      "value": "이번 분기"
+    },
+    {
+      "name": "export_range_year",
+      "value": "올해"
+    },
+    {
+      "name": "export_select_all",
+      "value": "전체 선택"
+    },
+    {
+      "name": "export_clear_all",
+      "value": "전체 해제"
+    },
+    {
+      "name": "export_invert_selection",
+      "value": "반전"
+    },
+    {
+      "name": "export_accounts_count",
+      "value": "%1$d개 계좌 선택됨"
+    },
+    {
+      "name": "editor_currency_rate",
+      "value": "환율 %1$s"
+    },
     {
       "name": "split_title",
       "value": "분류 나누기"
@@ -8081,6 +8195,114 @@
     {
       "name": "voucher_form_attachments",
       "value": "PDF 첨부"
+    },
+    {
+      "name": "s3_page_title",
+      "value": "사용자 지정 S3"
+    },
+    {
+      "name": "s3_intro",
+      "value": "S3 호환 객체 스토리지 연결 정보를 입력하세요，자격 증명은 기기의 시스템 자격 증명 저장소에만 보관됩니다"
+    },
+    {
+      "name": "s3_endpoint",
+      "value": "엔드포인트(https://…)"
+    },
+    {
+      "name": "s3_region",
+      "value": "리전"
+    },
+    {
+      "name": "s3_bucket",
+      "value": "버킷"
+    },
+    {
+      "name": "s3_access_key",
+      "value": "액세스 키 ID"
+    },
+    {
+      "name": "s3_secret_key",
+      "value": "비밀 액세스 키"
+    },
+    {
+      "name": "s3_advanced",
+      "value": "고급 옵션"
+    },
+    {
+      "name": "s3_prefix",
+      "value": "객체 접두사(선택, 예 xiaoqiao/)"
+    },
+    {
+      "name": "s3_session_token",
+      "value": "세션 토큰(선택)"
+    },
+    {
+      "name": "s3_path_style",
+      "value": "경로 스타일 주소 지정 사용"
+    },
+    {
+      "name": "s3_test",
+      "value": "연결 테스트"
+    },
+    {
+      "name": "s3_save",
+      "value": "저장하고 활성화"
+    },
+    {
+      "name": "s3_testing",
+      "value": "연결을 테스트하는 중"
+    },
+    {
+      "name": "s3_test_ok",
+      "value": "연결 성공，저장할 수 있습니다"
+    },
+    {
+      "name": "s3_saved",
+      "value": "저장되었습니다，새 업로드는 이 스토리지를 사용합니다"
+    },
+    {
+      "name": "s3_err_endpoint",
+      "value": "엔드포인트는 경로 없이 https://호스트[:포트] 형식이어야 합니다"
+    },
+    {
+      "name": "s3_err_region",
+      "value": "리전 형식이 올바르지 않습니다"
+    },
+    {
+      "name": "s3_err_bucket",
+      "value": "버킷 이름이 규칙에 맞지 않습니다"
+    },
+    {
+      "name": "s3_err_access_key",
+      "value": "액세스 키 ID 형식이 올바르지 않습니다"
+    },
+    {
+      "name": "s3_err_secret_key",
+      "value": "비밀 액세스 키 형식이 올바르지 않습니다"
+    },
+    {
+      "name": "s3_err_prefix",
+      "value": "접두사는 영숫자와 ._~- 만 포함할 수 있으며 / 로 끝나야 합니다"
+    },
+    {
+      "name": "s3_err_auth",
+      "value": "연결이 거부되었습니다，자격 증명과 권한을 확인하세요"
+    },
+    {
+      "name": "s3_err_bucket_missing",
+      "value": "버킷이 없거나 액세스할 수 없습니다"
+    },
+    {
+      "name": "s3_err_network",
+      "value": "네트워크에 연결할 수 없습니다，엔드포인트와 네트워크를 확인하세요"
+    },
+    {
+      "name": "s3_err_http",
+      "value": "연결 실패，설정을 확인하세요"
+    },
+    {
+      "name": "s3_err_save",
+      "value": "저장 실패，기존 설정은 변경되지 않았습니다"
     }
   ]
 }

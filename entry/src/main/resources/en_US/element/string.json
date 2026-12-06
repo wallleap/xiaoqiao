@@ -1776,8 +1776,14 @@
       "name": "detail_39",
       "value": "Note"
     },
-    { "name": "detail_add_image", "value": "Add image" },
-    { "name": "detail_image_preview", "value": "Image preview" },
+    {
+      "name": "detail_add_image",
+      "value": "Add image"
+    },
+    {
+      "name": "detail_image_preview",
+      "value": "Image preview"
+    },
     {
       "name": "detail_40",
       "value": "Loading entry…"
@@ -6738,18 +6744,54 @@
       "name": "acctdetail_22",
       "value": "Select period"
     },
-    { "name": "acctdetail_26", "value": "Jan" },
-    { "name": "acctdetail_27", "value": "Feb" },
-    { "name": "acctdetail_28", "value": "Mar" },
-    { "name": "acctdetail_29", "value": "Apr" },
-    { "name": "acctdetail_30", "value": "May" },
-    { "name": "acctdetail_31", "value": "Jun" },
-    { "name": "acctdetail_32", "value": "Jul" },
-    { "name": "acctdetail_33", "value": "Aug" },
-    { "name": "acctdetail_34", "value": "Sep" },
-    { "name": "acctdetail_35", "value": "Oct" },
-    { "name": "acctdetail_36", "value": "Nov" },
-    { "name": "acctdetail_37", "value": "Dec" },
+    {
+      "name": "acctdetail_26",
+      "value": "Jan"
+    },
+    {
+      "name": "acctdetail_27",
+      "value": "Feb"
+    },
+    {
+      "name": "acctdetail_28",
+      "value": "Mar"
+    },
+    {
+      "name": "acctdetail_29",
+      "value": "Apr"
+    },
+    {
+      "name": "acctdetail_30",
+      "value": "May"
+    },
+    {
+      "name": "acctdetail_31",
+      "value": "Jun"
+    },
+    {
+      "name": "acctdetail_32",
+      "value": "Jul"
+    },
+    {
+      "name": "acctdetail_33",
+      "value": "Aug"
+    },
+    {
+      "name": "acctdetail_34",
+      "value": "Sep"
+    },
+    {
+      "name": "acctdetail_35",
+      "value": "Oct"
+    },
+    {
+      "name": "acctdetail_36",
+      "value": "Nov"
+    },
+    {
+      "name": "acctdetail_37",
+      "value": "Dec"
+    },
     {
       "name": "acctdetail_38",
       "value": "Single reconciliation"
@@ -6846,30 +6888,102 @@
       "name": "acctdetail_61",
       "value": "Reconcile"
     },
-    { "name": "settings_section_period", "value": "Period" },
-    { "name": "settings_week_start", "value": "Week start day" },
-    { "name": "settings_week_monday", "value": "Monday" },
-    { "name": "settings_week_tuesday", "value": "Tuesday" },
-    { "name": "settings_week_wednesday", "value": "Wednesday" },
-    { "name": "settings_week_thursday", "value": "Thursday" },
-    { "name": "settings_week_friday", "value": "Friday" },
-    { "name": "settings_week_saturday", "value": "Saturday" },
-    { "name": "settings_week_sunday", "value": "Sunday" },
-    { "name": "common_1", "value": "; " },
-    { "name": "common_2", "value": ", " },
-    { "name": "common_3", "value": ", " },
-    { "name": "export_books_all", "value": "All books" },
-    { "name": "export_books_count", "value": "%1$d books selected" },
-    { "name": "export_books_multiple", "value": "Multiple books" },
-    { "name": "export_range_month", "value": "This month" },
-    { "name": "export_range_last_month", "value": "Last month" },
-    { "name": "export_range_quarter", "value": "This quarter" },
-    { "name": "export_range_year", "value": "This year" },
-    { "name": "export_select_all", "value": "Select all" },
-    { "name": "export_clear_all", "value": "Clear all" },
-    { "name": "export_invert_selection", "value": "Invert" },
-    { "name": "export_accounts_count", "value": "%1$d accounts selected" },
-    { "name": "editor_currency_rate", "value": "Rate %1$s" },
+    {
+      "name": "settings_section_period",
+      "value": "Period"
+    },
+    {
+      "name": "settings_week_start",
+      "value": "Week start day"
+    },
+    {
+      "name": "settings_week_monday",
+      "value": "Monday"
+    },
+    {
+      "name": "settings_week_tuesday",
+      "value": "Tuesday"
+    },
+    {
+      "name": "settings_week_wednesday",
+      "value": "Wednesday"
+    },
+    {
+      "name": "settings_week_thursday",
+      "value": "Thursday"
+    },
+    {
+      "name": "settings_week_friday",
+      "value": "Friday"
+    },
+    {
+      "name": "settings_week_saturday",
+      "value": "Saturday"
+    },
+    {
+      "name": "settings_week_sunday",
+      "value": "Sunday"
+    },
+    {
+      "name": "common_1",
+      "value": "; "
+    },
+    {
+      "name": "common_2",
+      "value": ", "
+    },
+    {
+      "name": "common_3",
+      "value": ", "
+    },
+    {
+      "name": "export_books_all",
+      "value": "All books"
+    },
+    {
+      "name": "export_books_count",
+      "value": "%1$d books selected"
+    },
+    {
+      "name": "export_books_multiple",
+      "value": "Multiple books"
+    },
+    {
+      "name": "export_range_month",
+      "value": "This month"
+    },
+    {
+      "name": "export_range_last_month",
+      "value": "Last month"
+    },
+    {
+      "name": "export_range_quarter",
+      "value": "This quarter"
+    },
+    {
+      "name": "export_range_year",
+      "value": "This year"
+    },
+    {
+      "name": "export_select_all",
+      "value": "Select all"
+    },
+    {
+      "name": "export_clear_all",
+      "value": "Clear all"
+    },
+    {
+      "name": "export_invert_selection",
+      "value": "Invert"
+    },
+    {
+      "name": "export_accounts_count",
+      "value": "%1$d accounts selected"
+    },
+    {
+      "name": "editor_currency_rate",
+      "value": "Rate %1$s"
+    },
     {
       "name": "split_title",
       "value": "Split categories"
@@ -8081,6 +8195,114 @@
     {
       "name": "voucher_form_attachments",
       "value": "PDF attachments"
+    },
+    {
+      "name": "s3_page_title",
+      "value": "Custom S3"
+    },
+    {
+      "name": "s3_intro",
+      "value": "Enter your S3-compatible object storage connection details, credentials stay in the on-device system credential store"
+    },
+    {
+      "name": "s3_endpoint",
+      "value": "Endpoint (https://…)"
+    },
+    {
+      "name": "s3_region",
+      "value": "Region"
+    },
+    {
+      "name": "s3_bucket",
+      "value": "Bucket"
+    },
+    {
+      "name": "s3_access_key",
+      "value": "Access Key ID"
+    },
+    {
+      "name": "s3_secret_key",
+      "value": "Secret Access Key"
+    },
+    {
+      "name": "s3_advanced",
+      "value": "Advanced options"
+    },
+    {
+      "name": "s3_prefix",
+      "value": "Object prefix (optional, e.g. xiaoqiao/)"
+    },
+    {
+      "name": "s3_session_token",
+      "value": "Session token (optional)"
+    },
+    {
+      "name": "s3_path_style",
+      "value": "Use path-style addressing"
+    },
+    {
+      "name": "s3_test",
+      "value": "Test connection"
+    },
+    {
+      "name": "s3_save",
+      "value": "Save and enable"
+    },
+    {
+      "name": "s3_testing",
+      "value": "Testing connection"
+    },
+    {
+      "name": "s3_test_ok",
+      "value": "Connection succeeded, ready to save"
+    },
+    {
+      "name": "s3_saved",
+      "value": "Saved, new uploads will use this storage"
+    },
+    {
+      "name": "s3_err_endpoint",
+      "value": "Endpoint must be https://host[:port] without a path"
+    },
+    {
+      "name": "s3_err_region",
+      "value": "Invalid region format"
+    },
+    {
+      "name": "s3_err_bucket",
+      "value": "Bucket name is invalid"
+    },
+    {
+      "name": "s3_err_access_key",
+      "value": "Invalid Access Key ID"
+    },
+    {
+      "name": "s3_err_secret_key",
+      "value": "Invalid Secret Access Key"
+    },
+    {
+      "name": "s3_err_prefix",
+      "value": "Prefix may only contain letters, digits and ._~- and must end with /"
+    },
+    {
+      "name": "s3_err_auth",
+      "value": "Connection refused, check credentials and permissions"
+    },
+    {
+      "name": "s3_err_bucket_missing",
+      "value": "Bucket does not exist or is not accessible"
+    },
+    {
+      "name": "s3_err_network",
+      "value": "Network unreachable, check the endpoint and connectivity"
+    },
+    {
+      "name": "s3_err_http",
+      "value": "Connection failed, check the configuration"
+    },
+    {
+      "name": "s3_err_save",
+      "value": "Save failed, the previous configuration is unchanged"
     }
   ]
 }

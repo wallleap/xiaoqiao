@@ -1776,8 +1776,14 @@
       "name": "detail_39",
       "value": "備註"
     },
-    { "name": "detail_add_image", "value": "新增圖片" },
-    { "name": "detail_image_preview", "value": "圖片預覽" },
+    {
+      "name": "detail_add_image",
+      "value": "新增圖片"
+    },
+    {
+      "name": "detail_image_preview",
+      "value": "圖片預覽"
+    },
     {
       "name": "detail_40",
       "value": "正在讀取帳目…"
@@ -6738,18 +6744,54 @@
       "name": "acctdetail_22",
       "value": "選擇時間範圍"
     },
-    { "name": "acctdetail_26", "value": "1月" },
-    { "name": "acctdetail_27", "value": "2月" },
-    { "name": "acctdetail_28", "value": "3月" },
-    { "name": "acctdetail_29", "value": "4月" },
-    { "name": "acctdetail_30", "value": "5月" },
-    { "name": "acctdetail_31", "value": "6月" },
-    { "name": "acctdetail_32", "value": "7月" },
-    { "name": "acctdetail_33", "value": "8月" },
-    { "name": "acctdetail_34", "value": "9月" },
-    { "name": "acctdetail_35", "value": "10月" },
-    { "name": "acctdetail_36", "value": "11月" },
-    { "name": "acctdetail_37", "value": "12月" },
+    {
+      "name": "acctdetail_26",
+      "value": "1月"
+    },
+    {
+      "name": "acctdetail_27",
+      "value": "2月"
+    },
+    {
+      "name": "acctdetail_28",
+      "value": "3月"
+    },
+    {
+      "name": "acctdetail_29",
+      "value": "4月"
+    },
+    {
+      "name": "acctdetail_30",
+      "value": "5月"
+    },
+    {
+      "name": "acctdetail_31",
+      "value": "6月"
+    },
+    {
+      "name": "acctdetail_32",
+      "value": "7月"
+    },
+    {
+      "name": "acctdetail_33",
+      "value": "8月"
+    },
+    {
+      "name": "acctdetail_34",
+      "value": "9月"
+    },
+    {
+      "name": "acctdetail_35",
+      "value": "10月"
+    },
+    {
+      "name": "acctdetail_36",
+      "value": "11月"
+    },
+    {
+      "name": "acctdetail_37",
+      "value": "12月"
+    },
     {
       "name": "acctdetail_38",
       "value": "單筆核對"
@@ -6846,30 +6888,102 @@
       "name": "acctdetail_61",
       "value": "核對"
     },
-    { "name": "settings_section_period", "value": "週期設定" },
-    { "name": "settings_week_start", "value": "週起始日" },
-    { "name": "settings_week_monday", "value": "週一" },
-    { "name": "settings_week_tuesday", "value": "週二" },
-    { "name": "settings_week_wednesday", "value": "週三" },
-    { "name": "settings_week_thursday", "value": "週四" },
-    { "name": "settings_week_friday", "value": "週五" },
-    { "name": "settings_week_saturday", "value": "週六" },
-    { "name": "settings_week_sunday", "value": "週日" },
-    { "name": "common_1", "value": "；" },
-    { "name": "common_2", "value": "，" },
-    { "name": "common_3", "value": "、" },
-    { "name": "export_books_all", "value": "全部帳本" },
-    { "name": "export_books_count", "value": "已選 %1$d 個帳本" },
-    { "name": "export_books_multiple", "value": "多個帳本" },
-    { "name": "export_range_month", "value": "本月" },
-    { "name": "export_range_last_month", "value": "上月" },
-    { "name": "export_range_quarter", "value": "本季度" },
-    { "name": "export_range_year", "value": "本年" },
-    { "name": "export_select_all", "value": "全選" },
-    { "name": "export_clear_all", "value": "取消全選" },
-    { "name": "export_invert_selection", "value": "反選" },
-    { "name": "export_accounts_count", "value": "已選 %1$d 個帳戶" },
-    { "name": "editor_currency_rate", "value": "匯率 %1$s" },
+    {
+      "name": "settings_section_period",
+      "value": "週期設定"
+    },
+    {
+      "name": "settings_week_start",
+      "value": "週起始日"
+    },
+    {
+      "name": "settings_week_monday",
+      "value": "週一"
+    },
+    {
+      "name": "settings_week_tuesday",
+      "value": "週二"
+    },
+    {
+      "name": "settings_week_wednesday",
+      "value": "週三"
+    },
+    {
+      "name": "settings_week_thursday",
+      "value": "週四"
+    },
+    {
+      "name": "settings_week_friday",
+      "value": "週五"
+    },
+    {
+      "name": "settings_week_saturday",
+      "value": "週六"
+    },
+    {
+      "name": "settings_week_sunday",
+      "value": "週日"
+    },
+    {
+      "name": "common_1",
+      "value": "；"
+    },
+    {
+      "name": "common_2",
+      "value": "，"
+    },
+    {
+      "name": "common_3",
+      "value": "、"
+    },
+    {
+      "name": "export_books_all",
+      "value": "全部帳本"
+    },
+    {
+      "name": "export_books_count",
+      "value": "已選 %1$d 個帳本"
+    },
+    {
+      "name": "export_books_multiple",
+      "value": "多個帳本"
+    },
+    {
+      "name": "export_range_month",
+      "value": "本月"
+    },
+    {
+      "name": "export_range_last_month",
+      "value": "上月"
+    },
+    {
+      "name": "export_range_quarter",
+      "value": "本季度"
+    },
+    {
+      "name": "export_range_year",
+      "value": "本年"
+    },
+    {
+      "name": "export_select_all",
+      "value": "全選"
+    },
+    {
+      "name": "export_clear_all",
+      "value": "取消全選"
+    },
+    {
+      "name": "export_invert_selection",
+      "value": "反選"
+    },
+    {
+      "name": "export_accounts_count",
+      "value": "已選 %1$d 個帳戶"
+    },
+    {
+      "name": "editor_currency_rate",
+      "value": "匯率 %1$s"
+    },
     {
       "name": "split_title",
       "value": "拆分類"
@@ -8081,6 +8195,114 @@
     {
       "name": "voucher_form_attachments",
       "value": "PDF 附件"
+    },
+    {
+      "name": "s3_page_title",
+      "value": "自訂 S3"
+    },
+    {
+      "name": "s3_intro",
+      "value": "填寫 S3 相容物件儲存的連線資訊，憑證只儲存在本機系統憑證儲存空間"
+    },
+    {
+      "name": "s3_endpoint",
+      "value": "Endpoint（https://…）"
+    },
+    {
+      "name": "s3_region",
+      "value": "Region"
+    },
+    {
+      "name": "s3_bucket",
+      "value": "Bucket"
+    },
+    {
+      "name": "s3_access_key",
+      "value": "Access Key ID"
+    },
+    {
+      "name": "s3_secret_key",
+      "value": "Secret Access Key"
+    },
+    {
+      "name": "s3_advanced",
+      "value": "進階選項"
+    },
+    {
+      "name": "s3_prefix",
+      "value": "物件前綴（可選，如 xiaoqiao/）"
+    },
+    {
+      "name": "s3_session_token",
+      "value": "Session Token（可選）"
+    },
+    {
+      "name": "s3_path_style",
+      "value": "使用路徑定址（Path Style）"
+    },
+    {
+      "name": "s3_test",
+      "value": "測試連線"
+    },
+    {
+      "name": "s3_save",
+      "value": "儲存並啟用"
+    },
+    {
+      "name": "s3_testing",
+      "value": "正在測試連線"
+    },
+    {
+      "name": "s3_test_ok",
+      "value": "連線成功，可以儲存"
+    },
+    {
+      "name": "s3_saved",
+      "value": "已儲存，新上傳的附件將使用此儲存"
+    },
+    {
+      "name": "s3_err_endpoint",
+      "value": "Endpoint 必須是 https://主機[:連接埠]，不能帶路徑"
+    },
+    {
+      "name": "s3_err_region",
+      "value": "Region 格式不正確"
+    },
+    {
+      "name": "s3_err_bucket",
+      "value": "Bucket 名稱不符合規範"
+    },
+    {
+      "name": "s3_err_access_key",
+      "value": "Access Key ID 格式不正確"
+    },
+    {
+      "name": "s3_err_secret_key",
+      "value": "Secret Access Key 格式不正確"
+    },
+    {
+      "name": "s3_err_prefix",
+      "value": "物件前綴只能包含字母數字與 ._~-，且需以 / 結尾"
+    },
+    {
+      "name": "s3_err_auth",
+      "value": "連線被拒絕，請檢查憑證和權限"
+    },
+    {
+      "name": "s3_err_bucket_missing",
+      "value": "桶不存在或無權存取"
+    },
+    {
+      "name": "s3_err_network",
+      "value": "網路不可達，請檢查 Endpoint 和網路"
+    },
+    {
+      "name": "s3_err_http",
+      "value": "連線失敗，請檢查設定"
+    },
+    {
+      "name": "s3_err_save",
+      "value": "儲存失敗，原設定未改動"
     }
   ]
 }

@@ -1776,8 +1776,14 @@
       "name": "detail_39",
       "value": "メモ"
     },
-    { "name": "detail_add_image", "value": "画像を追加" },
-    { "name": "detail_image_preview", "value": "画像プレビュー" },
+    {
+      "name": "detail_add_image",
+      "value": "画像を追加"
+    },
+    {
+      "name": "detail_image_preview",
+      "value": "画像プレビュー"
+    },
     {
       "name": "detail_40",
       "value": "記録を読み込み中…"
@@ -6738,18 +6744,54 @@
       "name": "acctdetail_22",
       "value": "期間を選択"
     },
-    { "name": "acctdetail_26", "value": "1月" },
-    { "name": "acctdetail_27", "value": "2月" },
-    { "name": "acctdetail_28", "value": "3月" },
-    { "name": "acctdetail_29", "value": "4月" },
-    { "name": "acctdetail_30", "value": "5月" },
-    { "name": "acctdetail_31", "value": "6月" },
-    { "name": "acctdetail_32", "value": "7月" },
-    { "name": "acctdetail_33", "value": "8月" },
-    { "name": "acctdetail_34", "value": "9月" },
-    { "name": "acctdetail_35", "value": "10月" },
-    { "name": "acctdetail_36", "value": "11月" },
-    { "name": "acctdetail_37", "value": "12月" },
+    {
+      "name": "acctdetail_26",
+      "value": "1月"
+    },
+    {
+      "name": "acctdetail_27",
+      "value": "2月"
+    },
+    {
+      "name": "acctdetail_28",
+      "value": "3月"
+    },
+    {
+      "name": "acctdetail_29",
+      "value": "4月"
+    },
+    {
+      "name": "acctdetail_30",
+      "value": "5月"
+    },
+    {
+      "name": "acctdetail_31",
+      "value": "6月"
+    },
+    {
+      "name": "acctdetail_32",
+      "value": "7月"
+    },
+    {
+      "name": "acctdetail_33",
+      "value": "8月"
+    },
+    {
+      "name": "acctdetail_34",
+      "value": "9月"
+    },
+    {
+      "name": "acctdetail_35",
+      "value": "10月"
+    },
+    {
+      "name": "acctdetail_36",
+      "value": "11月"
+    },
+    {
+      "name": "acctdetail_37",
+      "value": "12月"
+    },
     {
       "name": "acctdetail_38",
       "value": "個別照合"
@@ -6846,30 +6888,102 @@
       "name": "acctdetail_61",
       "value": "照合"
     },
-    { "name": "settings_section_period", "value": "期間設定" },
-    { "name": "settings_week_start", "value": "週の開始日" },
-    { "name": "settings_week_monday", "value": "月曜日" },
-    { "name": "settings_week_tuesday", "value": "火曜日" },
-    { "name": "settings_week_wednesday", "value": "水曜日" },
-    { "name": "settings_week_thursday", "value": "木曜日" },
-    { "name": "settings_week_friday", "value": "金曜日" },
-    { "name": "settings_week_saturday", "value": "土曜日" },
-    { "name": "settings_week_sunday", "value": "日曜日" },
-    { "name": "common_1", "value": "。" },
-    { "name": "common_2", "value": "。" },
-    { "name": "common_3", "value": "・" },
-    { "name": "export_books_all", "value": "すべての帳簿" },
-    { "name": "export_books_count", "value": "%1$d 冊の帳簿を選択中" },
-    { "name": "export_books_multiple", "value": "複数の帳簿" },
-    { "name": "export_range_month", "value": "今月" },
-    { "name": "export_range_last_month", "value": "先月" },
-    { "name": "export_range_quarter", "value": "今四半期" },
-    { "name": "export_range_year", "value": "今年" },
-    { "name": "export_select_all", "value": "すべて選択" },
-    { "name": "export_clear_all", "value": "すべて解除" },
-    { "name": "export_invert_selection", "value": "反転" },
-    { "name": "export_accounts_count", "value": "%1$d 件の口座を選択中" },
-    { "name": "editor_currency_rate", "value": "レート %1$s" },
+    {
+      "name": "settings_section_period",
+      "value": "期間設定"
+    },
+    {
+      "name": "settings_week_start",
+      "value": "週の開始日"
+    },
+    {
+      "name": "settings_week_monday",
+      "value": "月曜日"
+    },
+    {
+      "name": "settings_week_tuesday",
+      "value": "火曜日"
+    },
+    {
+      "name": "settings_week_wednesday",
+      "value": "水曜日"
+    },
+    {
+      "name": "settings_week_thursday",
+      "value": "木曜日"
+    },
+    {
+      "name": "settings_week_friday",
+      "value": "金曜日"
+    },
+    {
+      "name": "settings_week_saturday",
+      "value": "土曜日"
+    },
+    {
+      "name": "settings_week_sunday",
+      "value": "日曜日"
+    },
+    {
+      "name": "common_1",
+      "value": "。"
+    },
+    {
+      "name": "common_2",
+      "value": "。"
+    },
+    {
+      "name": "common_3",
+      "value": "・"
+    },
+    {
+      "name": "export_books_all",
+      "value": "すべての帳簿"
+    },
+    {
+      "name": "export_books_count",
+      "value": "%1$d 冊の帳簿を選択中"
+    },
+    {
+      "name": "export_books_multiple",
+      "value": "複数の帳簿"
+    },
+    {
+      "name": "export_range_month",
+      "value": "今月"
+    },
+    {
+      "name": "export_range_last_month",
+      "value": "先月"
+    },
+    {
+      "name": "export_range_quarter",
+      "value": "今四半期"
+    },
+    {
+      "name": "export_range_year",
+      "value": "今年"
+    },
+    {
+      "name": "export_select_all",
+      "value": "すべて選択"
+    },
+    {
+      "name": "export_clear_all",
+      "value": "すべて解除"
+    },
+    {
+      "name": "export_invert_selection",
+      "value": "反転"
+    },
+    {
+      "name": "export_accounts_count",
+      "value": "%1$d 件の口座を選択中"
+    },
+    {
+      "name": "editor_currency_rate",
+      "value": "レート %1$s"
+    },
     {
       "name": "split_title",
       "value": "カテゴリを分ける"
@@ -8081,6 +8195,114 @@
     {
       "name": "voucher_form_attachments",
       "value": "PDF 添付"
+    },
+    {
+      "name": "s3_page_title",
+      "value": "カスタム S3"
+    },
+    {
+      "name": "s3_intro",
+      "value": "S3 互換オブジェクトストレージの接続情報を入力します，認証情報は本機のシステム資格情報ストアにのみ保存されます"
+    },
+    {
+      "name": "s3_endpoint",
+      "value": "エンドポイント（https://…）"
+    },
+    {
+      "name": "s3_region",
+      "value": "リージョン"
+    },
+    {
+      "name": "s3_bucket",
+      "value": "バケット"
+    },
+    {
+      "name": "s3_access_key",
+      "value": "アクセスキー ID"
+    },
+    {
+      "name": "s3_secret_key",
+      "value": "シークレットアクセスキー"
+    },
+    {
+      "name": "s3_advanced",
+      "value": "詳細オプション"
+    },
+    {
+      "name": "s3_prefix",
+      "value": "オブジェクトプレフィックス（任意，例 xiaoqiao/）"
+    },
+    {
+      "name": "s3_session_token",
+      "value": "セッショントークン（任意）"
+    },
+    {
+      "name": "s3_path_style",
+      "value": "パススタイルのアドレス指定を使用"
+    },
+    {
+      "name": "s3_test",
+      "value": "接続をテスト"
+    },
+    {
+      "name": "s3_save",
+      "value": "保存して有効化"
+    },
+    {
+      "name": "s3_testing",
+      "value": "接続をテストしています"
+    },
+    {
+      "name": "s3_test_ok",
+      "value": "接続に成功しました，保存できます"
+    },
+    {
+      "name": "s3_saved",
+      "value": "保存しました，新しいアップロードはこのストレージを使用します"
+    },
+    {
+      "name": "s3_err_endpoint",
+      "value": "エンドポイントは https://ホスト[:ポート] 形式でパスを含められません"
+    },
+    {
+      "name": "s3_err_region",
+      "value": "リージョンの形式が正しくありません"
+    },
+    {
+      "name": "s3_err_bucket",
+      "value": "バケット名が規則に合いません"
+    },
+    {
+      "name": "s3_err_access_key",
+      "value": "アクセスキー ID の形式が正しくありません"
+    },
+    {
+      "name": "s3_err_secret_key",
+      "value": "シークレットアクセスキーの形式が正しくありません"
+    },
+    {
+      "name": "s3_err_prefix",
+      "value": "プレフィックスは英数字と ._~- のみで / で終わる必要があります"
+    },
+    {
+      "name": "s3_err_auth",
+      "value": "接続が拒否されました，認証情報と権限を確認してください"
+    },
+    {
+      "name": "s3_err_bucket_missing",
+      "value": "バケットが存在しないかアクセスできません"
+    },
+    {
+      "name": "s3_err_network",
+      "value": "ネットワークに接続できません，エンドポイントとネットワークを確認してください"
+    },
+    {
+      "name": "s3_err_http",
+      "value": "接続に失敗しました，設定を確認してください"
+    },
+    {
+      "name": "s3_err_save",
+      "value": "保存に失敗しました，元の設定は変更されていません"
     }
   ]
 }
