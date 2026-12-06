@@ -17,6 +17,7 @@ import { S3Client } from './S3Client';
 import { NativeS3Transport } from './NativeS3Transport';
 import { S3Config, validateConfig } from './S3Config';
 import { LedgerResources } from '../backup/LedgerResources';
+import { materializeForPreview, resolveAttachment, ReadLayerPorts } from './AttachmentReadLayer';
 
 /**
  * Device composition root for attachment cloud storage. All policy lives in the pure modules;
@@ -185,6 +186,57 @@ export class AttachmentCloudService {
       return await downloadOne(this.primitives, ports, record);
     } catch (error) {
       Diag.error('AttachmentCloudService.download', error);
+      throw error as Error;
+    }
+  }
+
+  private readLayerPorts(context: common.Context): ReadLayerPorts {
+    const objects = new DeviceObjectPort(this.client, this.credentials);
+    return {
+      files: {
+        exists: async (path: string): Promise<boolean> => {
+          try { return await fs.access(path); } catch (_) { return false; }
+        },
+        read: async (path: string): Promise<Uint8Array> => new Uint8Array(await BackupFiles.read(path)),
+        write: async (path: string, data: Uint8Array): Promise<void> => {
+          await BackupFiles.write(path, data.buffer as ArrayBuffer);
+        },
+      },
+      cacheDir: context.cacheDir + '/attachment_cache',
+      objects: objects,
+      recoveryKeyBytes: async (): Promise<Uint8Array> => {
+        const keyHex = await this.credentials.loadRecoveryKey();
+        if (keyHex === undefined) { throw new Error('CLOUD_RECOVERY_KEY'); }
+        return unhex(keyHex);
+      },
+    };
+  }
+
+  /**
+   * Plaintext materialisation for preview and export: local original wins, otherwise a verified
+   * cloud download lands in the content-keyed cache. Never throws past Diag for missing setup —
+   * callers get typed CLOUD_* errors for UI mapping.
+   */
+  async materialize(context: common.Context, sha256: string, localPath: string): Promise<{ path: string; fromCloud: boolean }> {
+    await this.ensureLoaded();
+    try {
+      const ports = this.readLayerPorts(context);
+      await BackupFiles.mkdir(ports.cacheDir);
+      return await materializeForPreview(this.primitives, ports, this.store, sha256, localPath);
+    } catch (error) {
+      Diag.error('AttachmentCloudService.materialize', error);
+      throw error as Error;
+    }
+  }
+
+  /** Raw plaintext resolution for export: bytes only, no cache side effects. */
+  async resolveBytes(context: common.Context, sha256: string, localPath: string): Promise<Uint8Array> {
+    await this.ensureLoaded();
+    try {
+      const resolved = await resolveAttachment(this.primitives, this.readLayerPorts(context), this.store, sha256, localPath);
+      return resolved.bytes;
+    } catch (error) {
+      Diag.error('AttachmentCloudService.resolveBytes', error);
       throw error as Error;
     }
   }

@@ -8423,6 +8423,14 @@
     {
       "name": "settings_section_storage",
       "value": "ストレージ"
+    },
+    {
+      "name": "attachment_cloud_downloading",
+      "value": "クラウドから添付をダウンロードしています"
+    },
+    {
+      "name": "attachment_cloud_failed",
+      "value": "クラウド添付のダウンロードに失敗しました，ネットワークを確認して再試行してください"
     }
   ]
 }

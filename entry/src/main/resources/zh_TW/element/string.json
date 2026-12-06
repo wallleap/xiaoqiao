@@ -8423,6 +8423,14 @@
     {
       "name": "settings_section_storage",
       "value": "儲存"
+    },
+    {
+      "name": "attachment_cloud_downloading",
+      "value": "正在從雲端下載附件"
+    },
+    {
+      "name": "attachment_cloud_failed",
+      "value": "雲端附件下載失敗，請檢查網路後重試"
     }
   ]
 }

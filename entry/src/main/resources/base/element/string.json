@@ -8423,6 +8423,14 @@
     {
       "name": "settings_section_storage",
       "value": "存储"
+    },
+    {
+      "name": "attachment_cloud_downloading",
+      "value": "正在从云端下载附件"
+    },
+    {
+      "name": "attachment_cloud_failed",
+      "value": "云端附件下载失败，请检查网络后重试"
     }
   ]
 }

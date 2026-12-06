@@ -8423,6 +8423,14 @@
     {
       "name": "settings_section_storage",
       "value": "스토리지"
+    },
+    {
+      "name": "attachment_cloud_downloading",
+      "value": "클라우드에서 첨부 파일 다운로드 중"
+    },
+    {
+      "name": "attachment_cloud_failed",
+      "value": "클라우드 첨부 파일 다운로드 실패，네트워크 확인 후 재시도하세요"
     }
   ]
 }

@@ -5,6 +5,7 @@ import { filePreview } from '@kit.PreviewKit';
 import { fileUri } from '@kit.CoreFileKit';
 import { Diag } from '../data/Diag';
 import { BackupFiles } from '../data/backup/BackupFiles';
+import { AttachmentCloudService } from '../data/attachcloud/AttachmentCloudService';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { AccountAvatar } from './AccountAvatar';
@@ -72,6 +73,8 @@ export struct EntryDetailPage {
   @State private failedAttachmentPaths: string[] = [];
   @State private previewFailed: boolean = false;
   @State private pdfError: string = '';
+  @State private attachmentNotice: string = '';
+  @State private attachmentFetching: boolean = false;
   private pdfOpening: boolean = false;
   private readonly scroller: Scroller = new Scroller();
 
@@ -313,10 +316,13 @@ export struct EntryDetailPage {
             .backgroundColor($r('app.color.xq_app_surface_page'))
             .id('entry-attachment-' + attachment.id)
             .onClick(() => {
-              if (attachment.mimeType === 'application/pdf') { this.openPdfAttachment(attachment); return; }
-              this.previewFailed = false;
-              this.previewAttachment = attachment;
-              this.showAttachmentPreview = true;
+              this.prepareAttachment(attachment).then((prepared: LedgerAttachment | undefined) => {
+                if (prepared === undefined) { return; }
+                if (prepared.mimeType === 'application/pdf') { this.openPdfAttachment(prepared); return; }
+                this.previewFailed = false;
+                this.previewAttachment = prepared;
+                this.showAttachmentPreview = true;
+              });
             })
         }, (attachment: LedgerAttachment) => attachment.id)
         if ((this.entry?.attachments || []).length < MAX_LEDGER_ATTACHMENTS) {
@@ -327,6 +333,32 @@ export struct EntryDetailPage {
       }
     }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring).id('entry-detail-attachments')
+  }
+
+  /**
+   * Local-first plaintext resolution through the cloud read layer: originals open directly,
+   * recycled attachments are downloaded, decrypted and hash-verified into the shared cache.
+   * Anything the layer cannot resolve stays a user-visible retryable notice, never a crash.
+   */
+  private async prepareAttachment(attachment: LedgerAttachment): Promise<LedgerAttachment | undefined> {
+    if (this.attachmentFetching) { return undefined; }
+    this.attachmentFetching = true;
+    this.attachmentNotice = '';
+    try {
+      const context = this.getUIContext().getHostContext();
+      if (context === undefined) { throw new Error('PREVIEW_CONTEXT'); }
+      const service = new AttachmentCloudService(context);
+      this.attachmentNotice = I18nText.get($r('app.string.attachment_cloud_downloading'));
+      const resolved = await service.materialize(context, attachment.sha256, attachment.filePath);
+      this.attachmentNotice = '';
+      if (resolved.path === attachment.filePath) { return attachment; }
+      return { id: attachment.id, relativePath: attachment.relativePath, sha256: attachment.sha256,
+        bytes: attachment.bytes, mimeType: attachment.mimeType, filePath: resolved.path };
+    } catch (error) {
+      Diag.error('EntryDetailPage.prepareAttachment', error as Error);
+      this.attachmentNotice = I18nText.get($r('app.string.attachment_cloud_failed'));
+      return undefined;
+    } finally { this.attachmentFetching = false; }
   }
 
   /** 系统 PDF 预览可能从 URI 取标题，使用缓存副本展示可读文件名。 */
@@ -417,6 +449,15 @@ export struct EntryDetailPage {
         }
         if (this.pdfError.length > 0) {
           Text(this.pdfError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+        }
+        if (this.attachmentNotice.length > 0) {
+          Row({ space: 6 }) {
+            if (this.attachmentFetching) {
+              LoadingProgress().width(14).height(14).color($r('app.color.xq_brand'))
+            }
+            Text(this.attachmentNotice).fontSize('12fp').layoutWeight(1)
+              .fontColor(this.attachmentFetching ? $r('app.color.xq_font_secondary') : $r('app.color.xq_warning'))
+          }.width('100%').id('entry-attachment-cloud-notice')
         }
       }.width('100%').alignItems(HorizontalAlign.Start)
         .id('entry-detail-note-section')

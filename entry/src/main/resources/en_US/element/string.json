@@ -8423,6 +8423,14 @@
     {
       "name": "settings_section_storage",
       "value": "Storage"
+    },
+    {
+      "name": "attachment_cloud_downloading",
+      "value": "Downloading attachment from cloud"
+    },
+    {
+      "name": "attachment_cloud_failed",
+      "value": "Cloud attachment download failed, check the network and retry"
     }
   ]
 }
