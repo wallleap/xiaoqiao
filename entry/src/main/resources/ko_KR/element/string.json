@@ -8303,6 +8303,126 @@
     {
       "name": "s3_err_save",
       "value": "저장 실패，기존 설정은 변경되지 않았습니다"
+    },
+    {
+      "name": "acl_page_title",
+      "value": "이미지 첨부 클라우드 스토리지"
+    },
+    {
+      "name": "acl_auto",
+      "value": "自動 업로드"
+    },
+    {
+      "name": "acl_auto_hint",
+      "value": "활성화하면 새 첨부 파일이 저장 후 암호화되어 업로드되고，검증 후에만 원본이 회수되며，실패 시 보존됩니다"
+    },
+    {
+      "name": "acl_target",
+      "value": "스토리지 위치"
+    },
+    {
+      "name": "acl_target_hosted",
+      "value": "Xiaoqiao 클라우드"
+    },
+    {
+      "name": "acl_target_custom",
+      "value": "사용자 지정 S3"
+    },
+    {
+      "name": "acl_target_none",
+      "value": "구성되지 않음"
+    },
+    {
+      "name": "acl_hosted_pending",
+      "value": "아직 사용할 수 없음"
+    },
+    {
+      "name": "acl_sheet_target",
+      "value": "스토리지 위치 선택"
+    },
+    {
+      "name": "acl_stats",
+      "value": "대기 %1$d，실패 %2$d，완료 %3$d"
+    },
+    {
+      "name": "acl_retry",
+      "value": "실패한 업로드 재시도"
+    },
+    {
+      "name": "acl_working",
+      "value": "처리 중"
+    },
+    {
+      "name": "acl_retry_done",
+      "value": "재시도 완료"
+    },
+    {
+      "name": "acl_key_entry",
+      "value": "복구 키"
+    },
+    {
+      "name": "acl_key_sheet_title",
+      "value": "복구 키를 오프라인으로 저장"
+    },
+    {
+      "name": "acl_key_hint",
+      "value": "이 키는 모든 클라우드 첨부 파일을 암호화하고 복호화합니다，분실하면 복구할 수 없으니 적어서 안전하게 보관하세요"
+    },
+    {
+      "name": "acl_key_confirmed",
+      "value": "오프라인으로 저장했습니다，업로드 시작"
+    },
+    {
+      "name": "acl_key_view",
+      "value": "복구 키 보기"
+    },
+    {
+      "name": "acl_key_view_hint",
+      "value": "주변이 안전한지 확인하고，스크린샷이나 공유를 하지 마세요"
+    },
+    {
+      "name": "acl_scan_hint",
+      "value": "활성화하면 기존 첨부 파일을 스캔하고 내용별 중복을 제거한 후 암호화하여 업로드합니다"
+    },
+    {
+      "name": "acl_s3_config",
+      "value": "사용자 지정 S3 구성"
+    },
+    {
+      "name": "acl_err_generic",
+      "value": "작업 실패，나중에 다시 시도하세요"
+    },
+    {
+      "name": "acl_err_no_target",
+      "value": "먼저 아래에서 사용자 지정 S3를 구성하세요"
+    },
+    {
+      "name": "acl_err_hosted",
+      "value": "Xiaoqiao 클라우드는 아직 사용할 수 없습니다，사용자 지정 S3를 사용하세요"
+    },
+    {
+      "name": "acl_enabled",
+      "value": "자동 업로드가 활성화되었습니다"
+    },
+    {
+      "name": "acl_disabled",
+      "value": "자동 업로드가 일시 중지되었습니다，업로드된 첨부 파일은 계속 읽을 수 있습니다"
+    },
+    {
+      "name": "settings_attach_cloud",
+      "value": "이미지 첨부 클라우드"
+    },
+    {
+      "name": "acl_close",
+      "value": "닫기"
+    },
+    {
+      "name": "acl_queue_hint",
+      "value": "업로드는 백그라운드에서 진행되며 재시작 후 자동으로 이어집니다"
+    },
+    {
+      "name": "settings_section_storage",
+      "value": "스토리지"
     }
   ]
 }

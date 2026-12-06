@@ -145,20 +145,18 @@ export class AttachmentCloudService {
     return counts(this.store.current());
   }
 
-  /** Queue every attachment referenced by the ledger that the cloud does not know yet. */
-  async scanAndEnqueue(db: relationalStore.RdbStore, resources: LedgerResources): Promise<number> {
+  /** Queue every scanned attachment the cloud does not know yet. */
+  async scanAndEnqueue(entries: ScanEntry[], resources: LedgerResources): Promise<number> {
     await this.ensureLoaded();
     const snapshot = AttachmentCloudSettings.current();
     const target = snapshot.target === 'custom' ? snapshot.customConfigId : 'hosted';
     if (target.length === 0) { throw new Error('CLOUD_CONFIG_MISSING'); }
-    const entries = await scanLedgerAttachments(db);
     return enqueueWithKeys(this.primitives, this.ports(resources), this.store, entries, target, snapshot.target);
   }
 
   /** Drain the queue serially; the caller decides when (after commit, on settings retry, on enable). */
-  async drain(db: relationalStore.RdbStore, resources: LedgerResources): Promise<{ uploaded: number; failed: number }> {
+  async drain(entries: ScanEntry[], resources: LedgerResources): Promise<{ uploaded: number; failed: number }> {
     await this.ensureLoaded();
-    const entries = await scanLedgerAttachments(db);
     const paths = new Map<string, string>();
     for (const entry of entries) { if (!paths.has(entry.hash)) { paths.set(entry.hash, entry.relativePath); } }
     try {

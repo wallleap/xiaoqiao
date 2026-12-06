@@ -8303,6 +8303,126 @@
     {
       "name": "s3_err_save",
       "value": "保存失败，原配置未改动"
+    },
+    {
+      "name": "acl_page_title",
+      "value": "图片附件云存储"
+    },
+    {
+      "name": "acl_auto",
+      "value": "自动上传附件"
+    },
+    {
+      "name": "acl_auto_hint",
+      "value": "开启后新附件在账目保存后加密上传，校验通过才回收本地原件，失败保留原件"
+    },
+    {
+      "name": "acl_target",
+      "value": "存储位置"
+    },
+    {
+      "name": "acl_target_hosted",
+      "value": "小巧云服务"
+    },
+    {
+      "name": "acl_target_custom",
+      "value": "自定义 S3"
+    },
+    {
+      "name": "acl_target_none",
+      "value": "未配置"
+    },
+    {
+      "name": "acl_hosted_pending",
+      "value": "暂未开放"
+    },
+    {
+      "name": "acl_sheet_target",
+      "value": "选择存储位置"
+    },
+    {
+      "name": "acl_stats",
+      "value": "待上传 %1$d，失败 %2$d，已上传 %3$d"
+    },
+    {
+      "name": "acl_retry",
+      "value": "重试失败上传"
+    },
+    {
+      "name": "acl_working",
+      "value": "正在处理"
+    },
+    {
+      "name": "acl_retry_done",
+      "value": "重试已完成"
+    },
+    {
+      "name": "acl_key_entry",
+      "value": "恢复密钥"
+    },
+    {
+      "name": "acl_key_sheet_title",
+      "value": "离线保存恢复密钥"
+    },
+    {
+      "name": "acl_key_hint",
+      "value": "密钥用于加密和解密你的全部云端附件，丢失后云端附件无法恢复，请抄写并妥善离线保存"
+    },
+    {
+      "name": "acl_key_confirmed",
+      "value": "我已离线保存，开始上传"
+    },
+    {
+      "name": "acl_key_view",
+      "value": "查看恢复密钥"
+    },
+    {
+      "name": "acl_key_view_hint",
+      "value": "请确认周围环境安全，不要截屏或分享"
+    },
+    {
+      "name": "acl_scan_hint",
+      "value": "开启时将扫描现有附件并按内容去重后分批加密上传"
+    },
+    {
+      "name": "acl_s3_config",
+      "value": "自定义 S3 配置"
+    },
+    {
+      "name": "acl_err_generic",
+      "value": "操作失败，请稍后重试"
+    },
+    {
+      "name": "acl_err_no_target",
+      "value": "请先在下方完成自定义 S3 配置"
+    },
+    {
+      "name": "acl_err_hosted",
+      "value": "小巧云服务暂未开放，请使用自定义 S3"
+    },
+    {
+      "name": "acl_enabled",
+      "value": "已开启自动上传"
+    },
+    {
+      "name": "acl_disabled",
+      "value": "已暂停自动上传，已上传的附件仍可读取"
+    },
+    {
+      "name": "settings_attach_cloud",
+      "value": "图片附件云存储"
+    },
+    {
+      "name": "acl_close",
+      "value": "关闭"
+    },
+    {
+      "name": "acl_queue_hint",
+      "value": "上传在后台进行，应用重启后自动继续"
+    },
+    {
+      "name": "settings_section_storage",
+      "value": "存储"
     }
   ]
 }

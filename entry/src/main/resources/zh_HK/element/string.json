@@ -8303,6 +8303,126 @@
     {
       "name": "s3_err_save",
       "value": "儲存失敗，原設定未改動"
+    },
+    {
+      "name": "acl_page_title",
+      "value": "圖片附件雲端儲存"
+    },
+    {
+      "name": "acl_auto",
+      "value": "自動上傳附件"
+    },
+    {
+      "name": "acl_auto_hint",
+      "value": "開啟後新附件在賬目儲存後加密上傳，校驗通過才回收本機原件，失敗保留原件"
+    },
+    {
+      "name": "acl_target",
+      "value": "儲存位置"
+    },
+    {
+      "name": "acl_target_hosted",
+      "value": "小巧雲服務"
+    },
+    {
+      "name": "acl_target_custom",
+      "value": "自訂 S3"
+    },
+    {
+      "name": "acl_target_none",
+      "value": "未設定"
+    },
+    {
+      "name": "acl_hosted_pending",
+      "value": "暫未開放"
+    },
+    {
+      "name": "acl_sheet_target",
+      "value": "選擇儲存位置"
+    },
+    {
+      "name": "acl_stats",
+      "value": "待上傳 %1$d，失敗 %2$d，已上傳 %3$d"
+    },
+    {
+      "name": "acl_retry",
+      "value": "重試失敗上傳"
+    },
+    {
+      "name": "acl_working",
+      "value": "正在處理"
+    },
+    {
+      "name": "acl_retry_done",
+      "value": "重試已完成"
+    },
+    {
+      "name": "acl_key_entry",
+      "value": "恢復密鑰"
+    },
+    {
+      "name": "acl_key_sheet_title",
+      "value": "離線儲存恢復密鑰"
+    },
+    {
+      "name": "acl_key_hint",
+      "value": "密鑰用於加密和解密你的全部雲端附件，遺失後雲端附件無法恢復，請抄寫並妥善離線儲存"
+    },
+    {
+      "name": "acl_key_confirmed",
+      "value": "我已離線儲存，開始上傳"
+    },
+    {
+      "name": "acl_key_view",
+      "value": "查看恢復密鑰"
+    },
+    {
+      "name": "acl_key_view_hint",
+      "value": "請確認周圍環境安全，不要截圖或分享"
+    },
+    {
+      "name": "acl_scan_hint",
+      "value": "開啟時將掃描現有附件並按內容去重後分批加密上傳"
+    },
+    {
+      "name": "acl_s3_config",
+      "value": "自訂 S3 設定"
+    },
+    {
+      "name": "acl_err_generic",
+      "value": "操作失敗，請稍後重試"
+    },
+    {
+      "name": "acl_err_no_target",
+      "value": "請先在下方完成自訂 S3 設定"
+    },
+    {
+      "name": "acl_err_hosted",
+      "value": "小巧雲服務暫未開放，請使用自訂 S3"
+    },
+    {
+      "name": "acl_enabled",
+      "value": "已開啟自動上傳"
+    },
+    {
+      "name": "acl_disabled",
+      "value": "已暫停自動上傳，已上傳的附件仍可讀取"
+    },
+    {
+      "name": "settings_attach_cloud",
+      "value": "圖片附件雲端儲存"
+    },
+    {
+      "name": "acl_close",
+      "value": "關閉"
+    },
+    {
+      "name": "acl_queue_hint",
+      "value": "上傳在背景進行，應用重啟後自動繼續"
+    },
+    {
+      "name": "settings_section_storage",
+      "value": "儲存"
     }
   ]
 }

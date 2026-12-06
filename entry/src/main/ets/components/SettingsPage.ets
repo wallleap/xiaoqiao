@@ -1,6 +1,7 @@
 import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TransactionColorsPage } from './TransactionColorsPage';
+import { AttachmentCloudPage } from './AttachmentCloudPage';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AppearanceMode, AppearanceSettings } from '../data/settings/AppearanceSettings';
@@ -16,7 +17,9 @@ export struct SettingsPage {
   onRegisterBack: (handler: () => boolean) => void = () => {};
   @State private showColors: boolean = false;
   @State private colorSaving: boolean = false;
+  @State private showAttachmentCloud: boolean = false;
   private navigateBack(): boolean {
+    if (this.showAttachmentCloud) { this.showAttachmentCloud = false; return true; }
     if (!this.showColors) { return false; }
     if (!this.colorSaving) { this.showColors = false; }
     return true;
@@ -254,6 +257,27 @@ export struct SettingsPage {
   }
 
   @Builder
+  private storageSection() {
+    Column({ space: 8 }) {
+      Text($r('app.string.settings_section_storage')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        .width('100%').padding({ left: 8, right: 8 })
+      Column() {
+        Button({ type: ButtonType.Normal }) {
+          Stack() {
+            this.cellFeedbackEdge()
+            Row({ space: 12 }) {
+              Text($r('app.string.settings_attach_cloud')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+              Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
+            }.width('100%').padding({ left: 16, right: 16 })
+          }.width('100%').height('100%')
+        }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
+          .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
+          .enabled(this.workspace !== undefined).onClick(() => { this.showAttachmentCloud = true; }).id('settings-attachment-cloud')
+      }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
+    }.width('100%')
+  }
+
+  @Builder
   private appearanceSection() {
     Column({ space: 8 }) {
       Text($r('app.string.settings_section_appearance')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
@@ -304,6 +328,7 @@ export struct SettingsPage {
           this.appearanceSection()
           this.periodSection()
           this.languageSection()
+          this.storageSection()
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
       }.id('settings-page-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
@@ -324,10 +349,15 @@ export struct SettingsPage {
   }
   build() {
     Stack() {
-      Column() { this.settingsContent() }.width('100%').height('100%').visibility(this.showColors ? Visibility.Hidden : Visibility.Visible)
+      Column() { this.settingsContent() }.width('100%').height('100%')
+        .visibility(this.showColors || this.showAttachmentCloud ? Visibility.Hidden : Visibility.Visible)
       if (this.showColors) {
         TransactionColorsPage({ workspace: this.workspace, onSaving: (saving: boolean) => { this.colorSaving = saving; },
           onClose: () => { if (!this.colorSaving) { this.showColors = false; } } })
+      }
+      if (this.showAttachmentCloud) {
+        AttachmentCloudPage({ workspace: this.workspace, menuMaterial: this.menuMaterial,
+          onClose: () => { this.showAttachmentCloud = false; } })
       }
     }.width('100%').height('100%')
   }

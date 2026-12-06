@@ -1,0 +1,357 @@
+import { common } from '@kit.AbilityKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { ImmersiveUtil } from '../utils/ImmersiveUtil';
+import { I18nText } from '../utils/I18nText';
+import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
+import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
+import { AttachmentCloudService } from '../data/attachcloud/AttachmentCloudService';
+import { AttachmentCloudSettings } from '../data/attachcloud/AttachmentCloudSettings';
+import { AttachmentCloudCredentials } from '../data/attachcloud/AttachmentCloudCredentials';
+import { CustomS3ConfigPage } from './CustomS3ConfigPage';
+import { Diag } from '../data/Diag';
+import { parseRecoveryKey, formatRecoveryKey } from '../data/attachcloud/AttachmentCrypto';
+
+/** Attachment cloud storage settings: auto-upload switch, storage target sheet, queue counts
+ * with retry, recovery key safekeeping flow and the custom S3 configuration subpage. */
+@Component
+export struct AttachmentCloudPage {
+  workspace: LedgerWorkspace | undefined = undefined;
+  menuMaterial: SystemUiMaterial | undefined = undefined;
+  onClose: () => void = () => {};
+  @State private autoUpload: boolean = false;
+  @State private targetLabel: string = '';
+  @State private configured: boolean = false;
+  @State private pending: number = 0;
+  @State private failed: number = 0;
+  @State private uploaded: number = 0;
+  @State private busy: boolean = false;
+  @State private message: string = '';
+  @State private error: boolean = false;
+  @State private showTargetSheet: boolean = false;
+  @State private showKeySheet: boolean = false;
+  @State private keyText: string = '';
+  @State private keyFirstEnable: boolean = true;
+  @State private showS3: boolean = false;
+  private service: AttachmentCloudService | undefined = undefined;
+  private readonly scroller: Scroller = new Scroller();
+
+  aboutToAppear(): void {
+    const host = this.getUIContext().getHostContext() as common.Context;
+    if (host === undefined) { return; }
+    try { AttachmentCloudSettings.initialize(host); } catch (_) { /* Already initialised. */ }
+    this.service = new AttachmentCloudService(host);
+    this.refresh();
+  }
+
+  private refresh(): void {
+    const snapshot = AttachmentCloudSettings.current();
+    this.autoUpload = snapshot.autoUpload;
+    const active = snapshot.customConfigId.length > 0 ? snapshot.customConfigs[snapshot.customConfigId] : undefined;
+    this.configured = active !== undefined;
+    this.targetLabel = snapshot.target === 'custom' && active !== undefined ? active.bucket :
+      snapshot.target === 'hosted' ? I18nText.get($r('app.string.acl_target_hosted')) : I18nText.get($r('app.string.acl_target_none'));
+    this.service?.counts().then((value) => {
+      this.pending = value.pending; this.failed = value.failed; this.uploaded = value.uploaded;
+    }).catch(() => {});
+  }
+
+  private feedback(message: string, error: boolean = false): void {
+    this.message = message; this.error = error;
+  }
+
+  private targetReady(): boolean {
+    const snapshot = AttachmentCloudSettings.current();
+    return snapshot.target === 'custom' && snapshot.customConfigId.length > 0 && snapshot.customConfigs[snapshot.customConfigId] !== undefined;
+  }
+
+  private async runQueue(): Promise<void> {
+    const service = this.service;
+    const workspace = this.workspace;
+    if (service === undefined || workspace === undefined) { return; }
+    try {
+      const entries = await workspace.scanCloudAttachments();
+      await service.scanAndEnqueue(entries, workspace.backup.resources);
+      const result = await service.drain(entries, workspace.backup.resources);
+      this.refresh();
+      if (result.failed > 0) { this.feedback(I18nText.get($r('app.string.acl_err_generic')), true); }
+    } catch (error) {
+      Diag.error('AttachmentCloudPage.runQueue', error);
+      this.feedback(I18nText.get($r('app.string.acl_err_generic')), true);
+    }
+  }
+
+  private async toggleAuto(value: boolean): Promise<void> {
+    if (this.busy) { return; }
+    if (!value) {
+      AttachmentCloudSettings.update((snapshot) => ({ ...snapshot, autoUpload: false }));
+      this.autoUpload = false;
+      this.feedback(I18nText.get($r('app.string.acl_disabled')));
+      return;
+    }
+    const snapshot = AttachmentCloudSettings.current();
+    if (snapshot.target === 'hosted') {
+      this.feedback(I18nText.get($r('app.string.acl_err_hosted')), true);
+      return;
+    }
+    if (!this.targetReady()) {
+      this.feedback(I18nText.get($r('app.string.acl_err_no_target')), true);
+      return;
+    }
+    const service = this.service;
+    if (service === undefined) { return; }
+    const hasKey = await service.hasRecoveryKey().catch(() => false);
+    if (!hasKey) {
+      this.keyText = await service.generateRecoveryKey();
+      this.keyFirstEnable = true;
+      this.showKeySheet = true;
+      return;
+    }
+    this.enableNow();
+  }
+
+  private enableNow(): void {
+    AttachmentCloudSettings.update((snapshot) => ({ ...snapshot, autoUpload: true }));
+    this.autoUpload = true;
+    this.feedback(I18nText.get($r('app.string.acl_enabled')));
+    this.busy = true;
+    this.runQueue().finally(() => { this.busy = false; });
+  }
+
+  private async confirmKey(): Promise<void> {
+    const service = this.service;
+    if (service === undefined) { return; }
+    try {
+      await service.confirmRecoveryKey(this.keyText);
+      this.showKeySheet = false;
+      this.enableNow();
+    } catch (error) {
+      Diag.error('AttachmentCloudPage.confirmKey', error);
+      this.feedback(I18nText.get($r('app.string.acl_err_generic')), true);
+    }
+  }
+
+  private async viewKey(): Promise<void> {
+    try {
+      const keyHex = await new AttachmentCloudCredentials().loadRecoveryKey();
+      if (keyHex === undefined) {
+        this.feedback(I18nText.get($r('app.string.acl_err_generic')), true);
+        return;
+      }
+      // Reuse the validated formatter: parse then re-render guarantees the grouped form.
+      this.keyText = formatRecoveryKey(parseRecoveryKey(keyHex));
+      this.keyFirstEnable = false;
+      this.showKeySheet = true;
+    } catch (error) {
+      Diag.error('AttachmentCloudPage.viewKey', error);
+      this.feedback(I18nText.get($r('app.string.acl_err_generic')), true);
+    }
+  }
+
+  private retry(): void {
+    if (this.busy || !this.autoUpload) { return; }
+    this.busy = true;
+    this.feedback(I18nText.get($r('app.string.acl_working')));
+    this.runQueue().then(() => {
+      this.service?.counts().then((value) => {
+        if (value.failed === 0) { this.feedback(I18nText.get($r('app.string.acl_retry_done'))); }
+      });
+    }).finally(() => { this.busy = false; });
+  }
+
+  private selectHosted(): void {
+    // Federation verification is still pending; the hosted target stays unavailable by design.
+    this.feedback(I18nText.get($r('app.string.acl_err_hosted')), true);
+  }
+
+  private selectCustom(): void {
+    this.showTargetSheet = false;
+    const snapshot = AttachmentCloudSettings.current();
+    if (snapshot.customConfigId.length > 0 && snapshot.customConfigs[snapshot.customConfigId] !== undefined) {
+      AttachmentCloudSettings.update((current) => ({ ...current, target: 'custom' }));
+      this.refresh();
+    } else {
+      this.showS3 = true;
+    }
+  }
+
+  private sheetOptions(): SheetOptions {
+    const options: SheetOptions = { height: SheetSize.FIT_CONTENT, showClose: false,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      if (this.menuMaterial !== undefined) { applyPopupMaterial(options, this.menuMaterial); }
+      else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_card');
+    }
+    return options;
+  }
+
+  @Builder
+  private targetSheet() {
+    Column({ space: 8 }) {
+      Text($r('app.string.acl_sheet_target')).fontSize('16fp').fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ left: 4, bottom: 8 })
+      Button({ type: ButtonType.Normal }) {
+        Row() {
+          Column({ space: 2 }) {
+            Text($r('app.string.acl_target_hosted')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+            Text($r('app.string.acl_hosted_pending')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+          }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+        }.width('100%').padding({ left: 16, right: 16 })
+      }.width('100%').height(56).padding(0).borderRadius(16)
+        .backgroundColor($r('app.color.xq_app_surface_page')).fontColor($r('app.color.xq_font_primary'))
+        .opacity(0.6).id('acl-target-hosted').onClick(() => { this.selectHosted(); })
+      Button({ type: ButtonType.Normal }) {
+        Row() {
+          Text($r('app.string.acl_target_custom')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+          Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
+        }.width('100%').padding({ left: 16, right: 16 })
+      }.width('100%').height(56).padding(0).borderRadius(16)
+        .backgroundColor($r('app.color.xq_app_surface_page')).fontColor($r('app.color.xq_font_primary'))
+        .id('acl-target-custom').onClick(() => { this.selectCustom(); })
+    }.width('100%').padding({ left: 16, right: 16, top: 8, bottom: 24 })
+  }
+
+  @Builder
+  private keySheet() {
+    Column({ space: 12 }) {
+      Text(this.keyFirstEnable ? $r('app.string.acl_key_sheet_title') : $r('app.string.acl_key_view'))
+        .fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
+      Text(this.keyFirstEnable ? $r('app.string.acl_key_hint') : $r('app.string.acl_key_view_hint'))
+        .fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+      Text(this.keyText).fontSize('15fp').fontColor($r('app.color.xq_font_primary')).fontWeight(FontWeight.Medium)
+        .width('100%').padding(16).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page'))
+        .textAlign(TextAlign.Center).id('acl-key-text')
+      if (this.keyFirstEnable) {
+        Button($r('app.string.acl_key_confirmed')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
+          .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White)
+          .id('acl-key-confirm').onClick(() => { this.confirmKey(); })
+      }
+      Button($r('app.string.acl_close')).width('100%').constraintSize({ minHeight: 44 }).fontSize('15fp')
+        .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_secondary'))
+        .id('acl-key-close').onClick(() => { this.showKeySheet = false; })
+    }.width('100%').padding({ left: 16, right: 16, top: 8, bottom: 24 }).alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  private cellContent(title: Resource, trailing: string, chevron: boolean) {
+    Row() {
+      Text(title).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+        .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (trailing.length > 0) {
+        Text(trailing).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      if (chevron) {
+        Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
+      }
+    }.width('100%').padding({ left: 16, right: 16 })
+  }
+
+  private statusBarColor(): string {
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return '#E5000000'; }
+    try {
+      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
+    } catch (_) {
+      return '#E5000000';
+    }
+  }
+
+  @Builder
+  private mainContent() {
+    HdsNavigation() {
+      Scroll(this.scroller) {
+        Column({ space: 16 }) {
+          Column({ space: 8 }) {
+            Column({ space: 12 }) {
+              Row() {
+                Text($r('app.string.acl_auto')).fontSize('15fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+                Toggle({ type: ToggleType.Switch, isOn: this.autoUpload }).enabled(!this.busy)
+                  .id('acl-auto-toggle').onChange((value: boolean) => { this.toggleAuto(value); })
+              }.width('100%')
+              Text($r('app.string.acl_auto_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
+            Text($r('app.string.acl_scan_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+              .width('100%').padding({ left: 8, right: 8 })
+          }.width('100%')
+          Column({ space: 8 }) {
+            Column() {
+              Button({ type: ButtonType.Normal }) {
+                this.cellContent($r('app.string.acl_target'), this.targetLabel, true)
+              }.width('100%').height(52).padding(0)
+                .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
+                .id('acl-target-cell').onClick(() => { this.showTargetSheet = true; })
+                .bindSheet($$this.showTargetSheet, this.targetSheet(), this.sheetOptions())
+              Row() {
+                Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+              }.width('100%').padding({ left: 16, right: 16 })
+              Button({ type: ButtonType.Normal }) {
+                this.cellContent($r('app.string.acl_s3_config'), '', true)
+              }.width('100%').height(52).padding(0)
+                .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
+                .id('acl-s3-config-cell').onClick(() => { this.showS3 = true; })
+              Row() {
+                Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+              }.width('100%').padding({ left: 16, right: 16 })
+              Button({ type: ButtonType.Normal }) {
+                this.cellContent($r('app.string.acl_key_entry'), '', true)
+              }.width('100%').height(52).padding(0)
+                .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
+                .id('acl-key-cell').onClick(() => { this.viewKey(); })
+                .bindSheet($$this.showKeySheet, this.keySheet(), this.sheetOptions())
+            }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
+          }.width('100%')
+          Column({ space: 12 }) {
+            Text(I18nText.format($r('app.string.acl_stats'), this.pending, this.failed, this.uploaded))
+              .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%').id('acl-stats')
+            if (this.failed > 0) {
+              Button($r('app.string.acl_retry')).width('100%').constraintSize({ minHeight: 44 }).fontSize('15fp')
+                .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White)
+                .enabled(!this.busy && this.autoUpload).id('acl-retry').onClick(() => { this.retry(); })
+            }
+            Text($r('app.string.acl_queue_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
+          }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
+            .alignItems(HorizontalAlign.Start)
+          if (this.busy) {
+            Row({ space: 8 }) {
+              LoadingProgress().width(20).height(20).color($r('app.color.xq_brand'))
+              Text($r('app.string.acl_working')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary'))
+            }.width('100%').padding({ left: 8 })
+          }
+          if (this.message.length > 0) {
+            Text(this.message).fontSize('14fp').width('100%').padding({ left: 8, right: 8 })
+              .fontColor(this.error ? $r('app.color.xq_warning') : $r('app.color.xq_confirm')).id('acl-feedback')
+          }
+        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
+      }.id('acl-scroll').width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+    }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
+      .titleBar({ enableComponentSafeArea: true,
+        content: { title: { mainTitle: $r('app.string.acl_page_title') }, divider: { showType: DividerShowType.OFF },
+          backIcon: { action: () => { if (!this.busy) { this.onClose(); } } } },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
+            backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
+      .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
+      .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM]).id('acl-page')
+  }
+
+  build() {
+    Stack() {
+      Column() { this.mainContent() }.width('100%').height('100%').visibility(this.showS3 ? Visibility.Hidden : Visibility.Visible)
+      if (this.showS3) {
+        CustomS3ConfigPage({
+          onClose: () => { this.showS3 = false; this.refresh(); },
+          onEnabled: () => { this.showS3 = false; this.refresh(); }
+        })
+      }
+    }.width('100%').height('100%')
+  }
+}

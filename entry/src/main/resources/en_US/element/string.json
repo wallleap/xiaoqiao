@@ -8303,6 +8303,126 @@
     {
       "name": "s3_err_save",
       "value": "Save failed, the previous configuration is unchanged"
+    },
+    {
+      "name": "acl_page_title",
+      "value": "Attachment cloud storage"
+    },
+    {
+      "name": "acl_auto",
+      "value": "Auto-upload attachments"
+    },
+    {
+      "name": "acl_auto_hint",
+      "value": "When enabled, new attachments are encrypted and uploaded after saving, originals are recycled only after verification and kept on failure"
+    },
+    {
+      "name": "acl_target",
+      "value": "Storage location"
+    },
+    {
+      "name": "acl_target_hosted",
+      "value": "Xiaoqiao cloud"
+    },
+    {
+      "name": "acl_target_custom",
+      "value": "Custom S3"
+    },
+    {
+      "name": "acl_target_none",
+      "value": "Not configured"
+    },
+    {
+      "name": "acl_hosted_pending",
+      "value": "Not available yet"
+    },
+    {
+      "name": "acl_sheet_target",
+      "value": "Choose storage location"
+    },
+    {
+      "name": "acl_stats",
+      "value": "Pending %1$d, failed %2$d, uploaded %3$d"
+    },
+    {
+      "name": "acl_retry",
+      "value": "Retry failed uploads"
+    },
+    {
+      "name": "acl_working",
+      "value": "Processing"
+    },
+    {
+      "name": "acl_retry_done",
+      "value": "Retry finished"
+    },
+    {
+      "name": "acl_key_entry",
+      "value": "Recovery key"
+    },
+    {
+      "name": "acl_key_sheet_title",
+      "value": "Save the recovery key offline"
+    },
+    {
+      "name": "acl_key_hint",
+      "value": "This key encrypts and decrypts all your cloud attachments, if lost they cannot be recovered, write it down and keep it safe offline"
+    },
+    {
+      "name": "acl_key_confirmed",
+      "value": "I saved it offline, start uploading"
+    },
+    {
+      "name": "acl_key_view",
+      "value": "Show recovery key"
+    },
+    {
+      "name": "acl_key_view_hint",
+      "value": "Make sure your surroundings are safe, do not screenshot or share"
+    },
+    {
+      "name": "acl_scan_hint",
+      "value": "Enabling scans existing attachments, deduplicates by content and uploads encrypted in batches"
+    },
+    {
+      "name": "acl_s3_config",
+      "value": "Custom S3 configuration"
+    },
+    {
+      "name": "acl_err_generic",
+      "value": "Operation failed, try again later"
+    },
+    {
+      "name": "acl_err_no_target",
+      "value": "Configure custom S3 below first"
+    },
+    {
+      "name": "acl_err_hosted",
+      "value": "Xiaoqiao cloud is not available yet, use custom S3"
+    },
+    {
+      "name": "acl_enabled",
+      "value": "Auto-upload enabled"
+    },
+    {
+      "name": "acl_disabled",
+      "value": "Auto-upload paused, uploaded attachments remain readable"
+    },
+    {
+      "name": "settings_attach_cloud",
+      "value": "Attachment cloud storage"
+    },
+    {
+      "name": "acl_close",
+      "value": "Close"
+    },
+    {
+      "name": "acl_queue_hint",
+      "value": "Uploads run in the background and resume after restarts"
+    },
+    {
+      "name": "settings_section_storage",
+      "value": "Storage"
     }
   ]
 }

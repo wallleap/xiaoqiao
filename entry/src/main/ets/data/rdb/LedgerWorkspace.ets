@@ -70,6 +70,8 @@ import { BackupFiles } from '../backup/BackupFiles';
 import { Diag } from '../Diag';
 import { LedgerScope } from './LedgerScope';
 import { LedgerImportStore } from './LedgerImportStore';
+import { scanLedgerAttachments } from '../attachcloud/AttachmentCloudService';
+import { ScanEntry } from '../attachcloud/AttachmentCloudPipeline';
 import { LedgerRecurringStore } from './LedgerRecurringStore';
 import { LedgerInstallmentStore } from './LedgerInstallmentStore';
 
@@ -186,6 +188,11 @@ export class LedgerWorkspace {
       await workspace.session.read(async (db: relationalStore.RdbStore): Promise<void> => { await db.close(); });
       LedgerWorkspace.instances.delete(name);
     }
+  }
+
+  /** Content-addressed scan of ready attachments for the cloud upload queue. */
+  async scanCloudAttachments(): Promise<ScanEntry[]> {
+    return this.session.read((db: relationalStore.RdbStore): Promise<ScanEntry[]> => scanLedgerAttachments(db));
   }
 
   async transactionColors(bookId: string): Promise<string> {

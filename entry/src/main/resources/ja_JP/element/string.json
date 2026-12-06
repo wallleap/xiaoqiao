@@ -8303,6 +8303,126 @@
     {
       "name": "s3_err_save",
       "value": "保存に失敗しました，元の設定は変更されていません"
+    },
+    {
+      "name": "acl_page_title",
+      "value": "画像添付クラウドストレージ"
+    },
+    {
+      "name": "acl_auto",
+      "value": "添付を自動アップロード"
+    },
+    {
+      "name": "acl_auto_hint",
+      "value": "有効にすると新しい添付は保存後に暗号化してアップロードされ，検証後にのみ本体が回収され，失敗時は保持されます"
+    },
+    {
+      "name": "acl_target",
+      "value": "ストレージの場所"
+    },
+    {
+      "name": "acl_target_hosted",
+      "value": "Xiaoqiao クラウド"
+    },
+    {
+      "name": "acl_target_custom",
+      "value": "カスタム S3"
+    },
+    {
+      "name": "acl_target_none",
+      "value": "未設定"
+    },
+    {
+      "name": "acl_hosted_pending",
+      "value": "まだ利用できません"
+    },
+    {
+      "name": "acl_sheet_target",
+      "value": "ストレージの場所を選択"
+    },
+    {
+      "name": "acl_stats",
+      "value": "待機 %1$d，失敗 %2$d，完了 %3$d"
+    },
+    {
+      "name": "acl_retry",
+      "value": "失敗したアップロードを再試行"
+    },
+    {
+      "name": "acl_working",
+      "value": "処理しています"
+    },
+    {
+      "name": "acl_retry_done",
+      "value": "再試行が完了しました"
+    },
+    {
+      "name": "acl_key_entry",
+      "value": "復旧キー"
+    },
+    {
+      "name": "acl_key_sheet_title",
+      "value": "復旧キーをオフラインで保存"
+    },
+    {
+      "name": "acl_key_hint",
+      "value": "このキーはすべてのクラウド添付の暗号化と復号に使われ，紛失すると復元できません，書き写して安全に保管してください"
+    },
+    {
+      "name": "acl_key_confirmed",
+      "value": "オフラインで保存しました，アップロード開始"
+    },
+    {
+      "name": "acl_key_view",
+      "value": "復旧キーを表示"
+    },
+    {
+      "name": "acl_key_view_hint",
+      "value": "周囲の安全を確認し，スクリーンショットや共有はしないでください"
+    },
+    {
+      "name": "acl_scan_hint",
+      "value": "有効化すると既存の添付をスキャンし，内容で重複を除いて暗号化アップロードします"
+    },
+    {
+      "name": "acl_s3_config",
+      "value": "カスタム S3 設定"
+    },
+    {
+      "name": "acl_err_generic",
+      "value": "操作に失敗しました，しばらくしてから再試行してください"
+    },
+    {
+      "name": "acl_err_no_target",
+      "value": "先に下のカスタム S3 を設定してください"
+    },
+    {
+      "name": "acl_err_hosted",
+      "value": "Xiaoqiao クラウドはまだ利用できません，カスタム S3 をご利用ください"
+    },
+    {
+      "name": "acl_enabled",
+      "value": "自動アップロードを有効にしました"
+    },
+    {
+      "name": "acl_disabled",
+      "value": "自動アップロードを停止しました，アップロード済みの添付は引き続き読み取れます"
+    },
+    {
+      "name": "settings_attach_cloud",
+      "value": "画像添付クラウド"
+    },
+    {
+      "name": "acl_close",
+      "value": "閉じる"
+    },
+    {
+      "name": "acl_queue_hint",
+      "value": "アップロードはバックグラウンドで行われ，再起動後に再開されます"
+    },
+    {
+      "name": "settings_section_storage",
+      "value": "ストレージ"
     }
   ]
 }
