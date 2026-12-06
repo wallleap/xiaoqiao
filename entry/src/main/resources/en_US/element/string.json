@@ -8314,7 +8314,7 @@
     },
     {
       "name": "acl_auto_hint",
-      "value": "When enabled, new attachments are encrypted and uploaded after saving, originals are recycled only after verification and kept on failure"
+      "value": "Once enabled, new attachments upload automatically after each transaction saves. Local originals are recycled only after verification; failures keep the original. Cloud objects are stored unencrypted — only use storage you trust"
     },
     {
       "name": "acl_target",
@@ -8382,7 +8382,7 @@
     },
     {
       "name": "acl_scan_hint",
-      "value": "Enabling scans existing attachments, deduplicates by content and uploads encrypted in batches"
+      "value": "Enabling scans existing attachments and uploads them in batches, deduplicated by content"
     },
     {
       "name": "acl_s3_config",
@@ -8438,7 +8438,7 @@
     },
     {
       "name": "s3_cdn_hint",
-      "value": "With a CDN configured, downloads accelerate through the cache while uploads still go direct, objects stay end-to-end encrypted"
+      "value": "With a CDN configured, downloads accelerate through the cache while uploads still go direct; integrity is enforced by content-hash verification"
     }
   ]
 }

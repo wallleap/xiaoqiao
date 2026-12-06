@@ -1,6 +1,6 @@
 import { CryptoPrimitives, hex } from './CryptoPrimitives';
 import { S3Config, objectUrl, cdnObjectUrl } from './S3Config';
-import { signRequest, CanonicalInput } from './S3Signing';
+import { signRequest, CanonicalInput, canonicalQuery } from './S3Signing';
 
 export const S3_MAX_BYTES: number = 32 * 1024 * 1024;
 
@@ -22,6 +22,20 @@ function bufferCopy(data: Uint8Array): ArrayBuffer {
   const copy = new ArrayBuffer(data.byteLength);
   new Uint8Array(copy).set(data);
   return copy;
+}
+
+const PROBE_ERROR_CODES: string[] = ['AccessDenied', 'InvalidAccessKeyId', 'SignatureDoesNotMatch',
+  'RequestTimeTooSkewed', 'RequestExpired', 'InvalidSecurityToken', 'SecurityTokenExpired', 'ExpiredToken',
+  'AuthorizationHeaderMalformed', 'InvalidArgument', 'InvalidRequest', 'NoSuchBucket', 'PermanentRedirect',
+  'TemporaryRedirect', 'SecondLevelDomainForbidden', 'ServiceUnavailable', 'InternalError', 'SlowDown'];
+
+function probeHttpError(response: S3Response): Error {
+  const bytes = new Uint8Array(response.body, 0, Math.min(response.body.byteLength, 4096));
+  let opening = '';
+  for (const byte of bytes) { opening += String.fromCharCode(byte); }
+  const code = /<Error>\s*<Code>([A-Za-z]+)<\/Code>/.exec(opening)?.[1] ?? '';
+  const status = 'S3_HTTP_' + response.status.toString();
+  return new Error(PROBE_ERROR_CODES.includes(code) ? status + '/' + code : status);
 }
 
 /**
@@ -90,20 +104,18 @@ export class S3Client {
     await this.execute(config, 'HEAD', objectKey, [], null, 1024);
   }
 
-  /** Read-only probe used by the configuration page: one byte of the listing proves reachability and auth. */
+  /** Read-only probe restricted to at most one object under the configured prefix. */
   async testConnection(config: S3Config): Promise<void> {
     const endpoint = objectUrl(config, '0'.repeat(64));
     const bucketPath = config.pathStyle ? '/' + config.bucket + '/' : '/';
-    const host = config.pathStyle ? endpoint.host : endpoint.host;
     const payloadSha256 = hex(await this.primitives.sha256(new Uint8Array(0)));
     const query: Array<[string, string]> = [['max-keys', '1']];
-    const headers = await this.signedHeaders(config, 'GET', bucketPath, host, query, payloadSha256);
-    const base = 'https://' + host + bucketPath;
+    if (config.prefix.length > 0) { query.push(['prefix', config.prefix]); }
+    const headers = await this.signedHeaders(config, 'GET', bucketPath, endpoint.host, query, payloadSha256);
+    const target = 'https://' + endpoint.host + bucketPath + '?' + canonicalQuery(query);
     let response: S3Response;
-    try { response = await this.transport.send(base + '?max-keys=1', 'GET', headers, null, 1024 * 1024); }
+    try { response = await this.transport.send(target, 'GET', headers, null, 1024 * 1024); }
     catch (error) { throw new Error('S3_NETWORK'); }
-    if (response.status === 401 || response.status === 403) { throw new Error('S3_AUTH'); }
-    if (response.status === 404) { throw new Error('S3_BUCKET'); }
-    if (response.status < 200 || response.status >= 300) { throw new Error('S3_HTTP_' + response.status.toString()); }
+    if (response.status < 200 || response.status >= 300) { throw probeHttpError(response); }
   }
 }

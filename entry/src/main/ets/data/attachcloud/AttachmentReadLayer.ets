@@ -5,8 +5,8 @@ import { downloadOne, PipelinePorts, CloudObjectPort, AttachmentFilePort } from 
 /**
  * Unified attachment read layer. Every consumer of attachment plaintext — detail preview,
  * ZIP export, full backup — resolves bytes through the same rules: local original wins,
- * otherwise a verified cloud download decrypted and pinned against the content hash.
- * Ciphertext never reaches consumers; tampered or corrupt downloads are hard failures.
+ * otherwise a cloud download pinned byte-exactly against the content hash. Objects are
+ * content-addressed plaintext; tampered or corrupt downloads are hard failures.
  */
 
 export interface ReadLayerFilePort {
@@ -20,7 +20,6 @@ export interface ReadLayerPorts {
   /** Cache directory for cloud-fetched plaintext, e.g. context.cacheDir + '/attachment_cache'. */
   cacheDir: string;
   objects: CloudObjectPort;
-  recoveryKeyBytes(): Promise<Uint8Array>;
 }
 
 async function sha256Hex(primitives: CryptoPrimitives, data: Uint8Array): Promise<string> {
@@ -44,13 +43,10 @@ export interface MaterializedAttachment { path: string; fromCloud: boolean; }
 class DownloadPipelinePorts implements PipelinePorts {
   readonly files: AttachmentFilePort;
   readonly objects: CloudObjectPort;
-  private readonly layerPorts: ReadLayerPorts;
   constructor(layerPorts: ReadLayerPorts) {
     this.files = new DownloadOnlyFilePort();
     this.objects = layerPorts.objects;
-    this.layerPorts = layerPorts;
   }
-  recoveryKeyBytes(): Promise<Uint8Array> { return this.layerPorts.recoveryKeyBytes(); }
   nowMs(): number { return Date.now(); }
 }
 

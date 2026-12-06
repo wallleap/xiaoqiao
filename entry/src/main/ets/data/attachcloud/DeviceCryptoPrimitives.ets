@@ -13,7 +13,8 @@ export class DeviceCryptoPrimitives implements CryptoPrimitives {
   async sha256(data: Uint8Array): Promise<Uint8Array> {
     try {
       const md = cryptoFramework.createMd('SHA256');
-      await md.update(blob(data));
+      // Bodyless S3 requests need the digest of an untouched SHA-256 instance.
+      if (data.byteLength > 0) { await md.update(blob(data)); }
       return (await md.digest()).data;
     } catch (error) {
       Diag.error('DeviceCryptoPrimitives.sha256', error);

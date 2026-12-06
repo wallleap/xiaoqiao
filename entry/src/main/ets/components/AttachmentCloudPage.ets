@@ -8,13 +8,11 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { AttachmentCloudService } from '../data/attachcloud/AttachmentCloudService';
 import { AttachmentCloudSettings } from '../data/attachcloud/AttachmentCloudSettings';
 import { copySnapshot } from '../data/attachcloud/AttachmentCloudSnapshot';
-import { AttachmentCloudCredentials } from '../data/attachcloud/AttachmentCloudCredentials';
 import { CustomS3ConfigPage } from './CustomS3ConfigPage';
 import { Diag } from '../data/Diag';
-import { parseRecoveryKey, formatRecoveryKey } from '../data/attachcloud/AttachmentCrypto';
 
-/** Attachment cloud storage settings: auto-upload switch, storage target sheet, queue counts
- * with retry, recovery key safekeeping flow and the custom S3 configuration subpage. */
+// Attachment cloud storage settings: auto-upload switch, storage target sheet, queue counts
+// with retry and the custom S3 configuration subpage. Objects are plaintext content-addressed.
 @Component
 export struct AttachmentCloudPage {
   workspace: LedgerWorkspace | undefined = undefined;
@@ -30,9 +28,6 @@ export struct AttachmentCloudPage {
   @State private message: string = '';
   @State private error: boolean = false;
   @State private showTargetSheet: boolean = false;
-  @State private showKeySheet: boolean = false;
-  @State private keyText: string = '';
-  @State private keyFirstEnable: boolean = true;
   @State private showS3: boolean = false;
   private service: AttachmentCloudService | undefined = undefined;
   private readonly scroller: Scroller = new Scroller();
@@ -99,15 +94,6 @@ export struct AttachmentCloudPage {
       this.feedback(I18nText.get($r('app.string.acl_err_no_target')), true);
       return;
     }
-    const service = this.service;
-    if (service === undefined) { return; }
-    const hasKey = await service.hasRecoveryKey().catch(() => false);
-    if (!hasKey) {
-      this.keyText = await service.generateRecoveryKey();
-      this.keyFirstEnable = true;
-      this.showKeySheet = true;
-      return;
-    }
     this.enableNow();
   }
 
@@ -117,36 +103,6 @@ export struct AttachmentCloudPage {
     this.feedback(I18nText.get($r('app.string.acl_enabled')));
     this.busy = true;
     this.runQueue().finally(() => { this.busy = false; });
-  }
-
-  private async confirmKey(): Promise<void> {
-    const service = this.service;
-    if (service === undefined) { return; }
-    try {
-      await service.confirmRecoveryKey(this.keyText);
-      this.showKeySheet = false;
-      this.enableNow();
-    } catch (error) {
-      Diag.error('AttachmentCloudPage.confirmKey', error);
-      this.feedback(I18nText.get($r('app.string.acl_err_generic')), true);
-    }
-  }
-
-  private async viewKey(): Promise<void> {
-    try {
-      const keyHex = await new AttachmentCloudCredentials().loadRecoveryKey();
-      if (keyHex === undefined) {
-        this.feedback(I18nText.get($r('app.string.acl_err_generic')), true);
-        return;
-      }
-      // Reuse the validated formatter: parse then re-render guarantees the grouped form.
-      this.keyText = formatRecoveryKey(parseRecoveryKey(keyHex));
-      this.keyFirstEnable = false;
-      this.showKeySheet = true;
-    } catch (error) {
-      Diag.error('AttachmentCloudPage.viewKey', error);
-      this.feedback(I18nText.get($r('app.string.acl_err_generic')), true);
-    }
   }
 
   private retry(): void {
@@ -215,27 +171,6 @@ export struct AttachmentCloudPage {
   }
 
   @Builder
-  private keySheet() {
-    Column({ space: 12 }) {
-      Text(this.keyFirstEnable ? $r('app.string.acl_key_sheet_title') : $r('app.string.acl_key_view'))
-        .fontSize('16fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-      Text(this.keyFirstEnable ? $r('app.string.acl_key_hint') : $r('app.string.acl_key_view_hint'))
-        .fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-      Text(this.keyText).fontSize('15fp').fontColor($r('app.color.xq_font_primary')).fontWeight(FontWeight.Medium)
-        .width('100%').padding(16).borderRadius(12).backgroundColor($r('app.color.xq_app_surface_page'))
-        .textAlign(TextAlign.Center).id('acl-key-text')
-      if (this.keyFirstEnable) {
-        Button($r('app.string.acl_key_confirmed')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
-          .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White)
-          .id('acl-key-confirm').onClick(() => { this.confirmKey(); })
-      }
-      Button($r('app.string.acl_close')).width('100%').constraintSize({ minHeight: 44 }).fontSize('15fp')
-        .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_secondary'))
-        .id('acl-key-close').onClick(() => { this.showKeySheet = false; })
-    }.width('100%').padding({ left: 16, right: 16, top: 8, bottom: 24 }).alignItems(HorizontalAlign.Start)
-  }
-
-  @Builder
   private cellContent(title: Resource, trailing: string, chevron: boolean) {
     Row() {
       Text(title).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
@@ -293,15 +228,6 @@ export struct AttachmentCloudPage {
               }.width('100%').height(52).padding(0)
                 .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
                 .id('acl-s3-config-cell').onClick(() => { this.showS3 = true; })
-              Row() {
-                Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
-              }.width('100%').padding({ left: 16, right: 16 })
-              Button({ type: ButtonType.Normal }) {
-                this.cellContent($r('app.string.acl_key_entry'), '', true)
-              }.width('100%').height(52).padding(0)
-                .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
-                .id('acl-key-cell').onClick(() => { this.viewKey(); })
-                .bindSheet($$this.showKeySheet, this.keySheet(), this.sheetOptions())
             }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
           }.width('100%')
           Column({ space: 12 }) {

@@ -1,13 +1,15 @@
-import { CryptoPrimitives, hex, unhex } from './CryptoPrimitives';
-import { encryptAttachment, decryptAttachment, deriveObjectKey } from './AttachmentCrypto';
+import { CryptoPrimitives, hex } from './CryptoPrimitives';
 import { AttachmentCloudStore, AttachmentCloudRecord, pendingRecords, recoverAfterRestart,
   markUploading, markUploaded, markRecycled, markFailed, enqueue, findRecord, UploadState, StorageTargetKind } from './AttachmentCloudStore';
 
 /**
  * Upload pipeline orchestration, pure logic over injected ports so the entire
- * upload-verify-recycle sequence is host-verifiable. The rules that protect user data:
- * the local original is recycled ONLY after the uploaded ciphertext round-trips back
- * through decryption and matches the original bytes exactly.
+ * upload-verify-recycle sequence is host-verifiable. Attachments are stored as
+ * PLAINTEXT content-addressed objects (the user opted out of encryption; the object
+ * key is the content hash itself). The rules that protect user data: the local
+ * original is recycled ONLY after the uploaded object round-trips back and its
+ * SHA-256 matches the recorded content hash exactly — integrity never depends on
+ * trusting the transport or the storage provider.
  */
 
 export interface AttachmentFilePort {
@@ -17,8 +19,8 @@ export interface AttachmentFilePort {
 }
 
 export interface CloudObjectPort {
-  /** Resolved for the record's target; ciphertext only, never plaintext. */
-  put(target: string, objectKey: string, ciphertext: Uint8Array): Promise<void>;
+  /** Resolved for the record's target. */
+  put(target: string, objectKey: string, bytes: Uint8Array): Promise<void>;
   get(target: string, objectKey: string): Promise<Uint8Array>;
 }
 
@@ -27,7 +29,6 @@ export interface ScanEntry { hash: string; relativePath: string; byteSize: numbe
 export interface PipelinePorts {
   files: AttachmentFilePort;
   objects: CloudObjectPort;
-  recoveryKeyBytes(): Promise<Uint8Array>;
   nowMs(): number;
 }
 
@@ -44,7 +45,7 @@ async function sha256Hex(primitives: CryptoPrimitives, data: Uint8Array): Promis
   return hex(await primitives.sha256(data));
 }
 
-/** One attachment through encrypt → upload → round-trip verify → recycle. Never throws past the store update. */
+/** One attachment through upload → round-trip verify → recycle. Never throws past the store update. */
 export async function uploadOne(primitives: CryptoPrimitives, ports: PipelinePorts, store: AttachmentCloudStore,
   record: AttachmentCloudRecord, relativePath: string): Promise<UploadState> {
   const now = ports.nowMs();
@@ -53,20 +54,14 @@ export async function uploadOne(primitives: CryptoPrimitives, ports: PipelinePor
     const plaintext = await ports.files.readPlaintext(relativePath);
     if (plaintext.byteLength !== record.plainBytes) { throw new Error('CLOUD_SIZE_MISMATCH'); }
     if (await sha256Hex(primitives, plaintext) !== record.hash) { throw new Error('CLOUD_CORRUPT'); }
-    const recoveryKey = await ports.recoveryKeyBytes();
-    const ciphertext = await encryptAttachment(primitives, recoveryKey, unhex(record.hash), plaintext);
-    const cipherSha256 = await sha256Hex(primitives, ciphertext);
-    await ports.objects.put(record.target, record.objectKey, ciphertext);
-    // Round-trip verification: only bytes that decrypt back to the exact original earn the upload.
+    // Round-trip verification: only bytes that read back with the exact content hash earn the upload.
+    // The stored object IS the plaintext, so its hash equals the content hash recorded at scan time.
+    await ports.objects.put(record.target, record.objectKey, plaintext);
     const fetched = await ports.objects.get(record.target, record.objectKey);
-    if (fetched.byteLength !== ciphertext.byteLength || await sha256Hex(primitives, fetched) !== cipherSha256) {
+    if (fetched.byteLength !== plaintext.byteLength || await sha256Hex(primitives, fetched) !== record.hash) {
       throw new Error('CLOUD_VERIFY');
     }
-    const roundTrip = await decryptAttachment(primitives, recoveryKey, unhex(record.hash), fetched);
-    if (roundTrip.byteLength !== plaintext.byteLength || await sha256Hex(primitives, roundTrip) !== record.hash) {
-      throw new Error('CLOUD_VERIFY');
-    }
-    await store.update((doc) => markUploaded(doc, record.hash, ciphertext.byteLength, cipherSha256, ports.nowMs()));
+    await store.update((doc) => markUploaded(doc, record.hash, plaintext.byteLength, record.hash, ports.nowMs()));
   } catch (error) {
     await store.update((doc) => markFailed(doc, record.hash, (error as Error).message, ports.nowMs()));
     return 'failed';
@@ -106,29 +101,25 @@ export async function drainQueue(primitives: CryptoPrimitives, ports: PipelinePo
 
 export async function enqueueWithKeys(primitives: CryptoPrimitives, ports: PipelinePorts, store: AttachmentCloudStore,
   entries: ScanEntry[], target: string, targetKind: StorageTargetKind): Promise<number> {
-  const recoveryKey = await ports.recoveryKeyBytes();
   let count = 0;
   for (const entry of scanDedupe(entries)) {
     if (!/^[0-9a-f]{64}$/.test(entry.hash) || !Number.isSafeInteger(entry.byteSize) || entry.byteSize <= 0) { continue; }
     const existing = findRecord(store.current(), entry.hash);
-    if (existing !== undefined && existing.state === 'uploaded') { continue; }
     if (existing !== undefined) { continue; }
-    const objectKey = await deriveObjectKey(primitives, recoveryKey, unhex(entry.hash));
-    await store.update((doc) => enqueue(doc, entry.hash, entry.byteSize, target, targetKind, objectKey, ports.nowMs()));
+    // Content-addressed plaintext: the object key is the content hash itself, no key material involved.
+    await store.update((doc) => enqueue(doc, entry.hash, entry.byteSize, target, targetKind, entry.hash, ports.nowMs()));
     count++;
   }
   return count;
 }
 
-/** Download + decrypt + verify for reading a cloud attachment back. Hash mismatch is hard failure. */
+/** Download + hash-verify for reading a cloud attachment back. Hash mismatch is hard failure. */
 export async function downloadOne(primitives: CryptoPrimitives, ports: PipelinePorts,
   record: AttachmentCloudRecord): Promise<Uint8Array> {
-  const recoveryKey = await ports.recoveryKeyBytes();
-  const ciphertext = await ports.objects.get(record.target, record.objectKey);
-  if (record.cipherSha256.length === 64 && await sha256Hex(primitives, ciphertext) !== record.cipherSha256) {
+  const bytes = await ports.objects.get(record.target, record.objectKey);
+  if (record.cipherSha256.length === 64 && await sha256Hex(primitives, bytes) !== record.cipherSha256) {
     throw new Error('CLOUD_TAMPERED');
   }
-  const plaintext = await decryptAttachment(primitives, recoveryKey, unhex(record.hash), ciphertext);
-  if (await sha256Hex(primitives, plaintext) !== record.hash) { throw new Error('CLOUD_TAMPERED'); }
-  return plaintext;
+  if (await sha256Hex(primitives, bytes) !== record.hash) { throw new Error('CLOUD_TAMPERED'); }
+  return bytes;
 }

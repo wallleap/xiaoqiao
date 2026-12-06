@@ -13,7 +13,6 @@ const load = createLoader();
 const pipe = load(ETS_BASE + '/data/attachcloud/AttachmentCloudPipeline.ets');
 const store = load(ETS_BASE + '/data/attachcloud/AttachmentCloudStore.ets');
 const { uploadOne, drainQueue, downloadOne, enqueueWithKeys, scanDedupe } = pipe;
-const { deriveObjectKey } = load(ETS_BASE + '/data/attachcloud/AttachmentCrypto.ets');
 const { AttachmentCloudStore, findRecord } = store;
 
 const nodePrimitives = {
@@ -35,8 +34,6 @@ const nodePrimitives = {
 };
 
 function sha256hex(data) { return createHash('sha256').update(data).digest('hex'); }
-const RECOVERY = new Uint8Array(32).fill(7);
-
 function fixture() {
   const files = new Map();
   const objects = new Map();
@@ -54,7 +51,6 @@ function fixture() {
       async put(target, key, data) { if (behavior.failPut) throw new Error('S3_NETWORK'); objects.set(target + '/' + key, new Uint8Array(data)); },
       async get(target, key) { const data = objects.get(target + '/' + key); if (!data) throw new Error('S3_NOT_FOUND'); return data; },
     },
-    recoveryKeyBytes: async () => RECOVERY,
     nowMs: () => now++,
   };
   return { files, objects, behavior, cloudStore, ports };
@@ -81,21 +77,11 @@ test('happy path: upload verifies round-trip then recycles the local original', 
   assert.equal(after.localRecycled, true);
   assert.equal(fx.files.has(path), false, 'original recycled after verification');
   const objectKey = [...fx.objects.keys()][0].split('/')[1];
-  assert.match(objectKey, /^[0-9a-f]{64}$/);
-  assert.notEqual(objectKey, hash, 'object key must not leak the plaintext hash');
-  const ciphertext = [...fx.objects.values()][0];
-  assert.notDeepEqual(ciphertext.slice(0, bytes.byteLength), bytes, 'stored object must be ciphertext');
+  assert.equal(objectKey, hash, 'content-addressed plaintext: object key is the content hash');
+  const stored = [...fx.objects.values()][0];
+  assert.deepEqual([...stored], [...bytes], 'stored object is the plaintext itself');
   const plain = await downloadOne(nodePrimitives, fx.ports, after);
   assert.deepEqual([...plain], [...bytes]);
-});
-
-test('object keys are deterministic from recovery key and content hash', async () => {
-  const bytes = new Uint8Array(32).fill(0xab);
-  const a = await deriveObjectKey(nodePrimitives, RECOVERY, bytes);
-  const b = await deriveObjectKey(nodePrimitives, RECOVERY, bytes);
-  const c = await deriveObjectKey(nodePrimitives, new Uint8Array(32).fill(9), bytes);
-  assert.equal(a, b);
-  assert.notEqual(a, c, 'different recovery key must produce different object keys');
 });
 
 test('upload failure keeps the original file and records the failure', async () => {
@@ -164,7 +150,7 @@ test('scan dedupe collapses repeated content across transactions', () => {
   assert.equal(entries.length, 2);
 });
 
-test('download rejects tampered ciphertext via gcm and hash pinning', async () => {
+test('download rejects tampered objects via content-hash pinning', async () => {
   const fx = fixture();
   const { hash, path } = await seedEntry(fx, 'sensitive receipt');
   const record = findRecord(fx.cloudStore.current(), hash);

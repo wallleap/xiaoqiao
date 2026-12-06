@@ -11,7 +11,6 @@ import { createLoader, ETS_BASE } from './host-loader.mjs';
 
 const load = createLoader();
 const { resolveAttachment, materializeForPreview } = load(ETS_BASE + '/data/attachcloud/AttachmentReadLayer.ets');
-const { encryptAttachment, deriveObjectKey } = load(ETS_BASE + '/data/attachcloud/AttachmentCrypto.ets');
 const { AttachmentCloudStore, enqueue, markUploading, markUploaded, markRecycled } = load(ETS_BASE + '/data/attachcloud/AttachmentCloudStore.ets');
 
 const nodePrimitives = {
@@ -31,7 +30,6 @@ const nodePrimitives = {
   async randomBytes(n) { return new Uint8Array(randomBytes(n)); },
 };
 
-const RECOVERY = new Uint8Array(32).fill(3);
 const sha256hex = (d) => createHash('sha256').update(d).digest('hex');
 
 function fixture() {
@@ -52,24 +50,21 @@ function fixture() {
         async put(t, k, d) { objects.set(t + '/' + k, new Uint8Array(d)); },
         async get(t, k) { const d = objects.get(t + '/' + k); if (!d) throw new Error('S3_NOT_FOUND'); return d; },
       },
-      recoveryKeyBytes: async () => RECOVERY,
     },
   };
 }
 
 async function seedCloud(fx, content) {
+  // Content-addressed plaintext: the object key is the content hash, the object is the bytes.
   const plain = new TextEncoder().encode(content);
   const hash = sha256hex(plain);
-  const hashBytes = new Uint8Array(Buffer.from(hash, 'hex'));
-  const ciphertext = await encryptAttachment(nodePrimitives, RECOVERY, hashBytes, plain);
-  const objectKey = await deriveObjectKey(nodePrimitives, RECOVERY, hashBytes);
-  fx.objects.set('cfg1/' + objectKey, ciphertext);
+  fx.objects.set('cfg1/' + hash, plain);
   await fx.store.load();
-  await fx.store.update((doc) => enqueue(doc, hash, plain.byteLength, 'cfg1', 'custom', objectKey, 1));
+  await fx.store.update((doc) => enqueue(doc, hash, plain.byteLength, 'cfg1', 'custom', hash, 1));
   await fx.store.update((doc) => markUploading(doc, hash, 2));
-  await fx.store.update((doc) => markUploaded(doc, hash, ciphertext.byteLength, sha256hex(ciphertext), 3));
+  await fx.store.update((doc) => markUploaded(doc, hash, plain.byteLength, hash, 3));
   await fx.store.update((doc) => markRecycled(doc, hash, 4));
-  return { hash, plain, ciphertext };
+  return { hash, plain };
 }
 
 test('local original wins and is hash-verified', async () => {
@@ -98,7 +93,7 @@ test('unavailable when neither local nor uploaded', async () => {
   await assert.rejects(resolveAttachment(nodePrimitives, fx.ports, fx.store, 'ab'.repeat(32), 'ledger/gone'), /CLOUD_UNAVAILABLE/);
 });
 
-test('tampered ciphertext rejected through hash pinning and gcm', async () => {
+test('tampered cloud object rejected through content-hash pinning', async () => {
   const fx = fixture();
   const { hash } = await seedCloud(fx, 'sensitive bytes');
   for (const key of fx.objects.keys()) { fx.objects.get(key)[7] ^= 1; }
