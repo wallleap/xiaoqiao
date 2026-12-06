@@ -3,6 +3,7 @@ import { relationalStore } from '@kit.ArkData';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { BackupResourceRef, BackupResourceSwap, LocalBackupPreview, LocalLedgerBackup } from '../rdb/LocalLedgerBackup';
+import { AttachmentCloudService } from '../attachcloud/AttachmentCloudService';
 import { BackupFiles, BackupFileInfo } from './BackupFiles';
 import { BackupZip } from './BackupZip';
 import { LedgerResources } from './LedgerResources';
@@ -52,12 +53,25 @@ export class LedgerBackupPackage implements BackupResourceSwap {
         references = await this.database.exportTo(directory + '/ledger.db'); source = this.resources.root;
       }
       const assets = await LedgerResources.catalog(source);
-      LedgerBackupPackage.references(references, assets);
+      // Cloud-recycled attachments are absent on disk by design: fetch verified plaintext through the
+      // unified read layer and stage it so the exported package stays byte-identical to a local one.
+      const backfilled: BackupFileInfo[] = [];
+      const cloud = new AttachmentCloudService(this.context);
+      for (const ref of references) {
+        if (assets.some((file: BackupFileInfo) => file.path === 'assets/' + ref.path)) { continue; }
+        if (ref.bytes <= 0) { throw new Error('PACKAGE_RESOURCE_MISSING'); }
+        const bytes = await cloud.resolveBytes(this.context, ref.sha256, source + '/' + ref.path);
+        const staged = directory + '/assets/' + ref.path;
+        await BackupFiles.write(staged, bytes.buffer as ArrayBuffer);
+        backfilled.push(await BackupFiles.info(staged, 'assets/' + ref.path));
+      }
+      const allAssets = [...assets, ...backfilled];
+      LedgerBackupPackage.references(references, allAssets);
       for (const file of assets) {
         const relative = file.path.slice(7);
         await BackupFiles.copy(source + '/' + relative, directory + '/' + file.path);
       }
-      const files = [await BackupFiles.info(directory + '/ledger.db', 'ledger.db'), ...assets];
+      const files = [await BackupFiles.info(directory + '/ledger.db', 'ledger.db'), ...allAssets];
       const manifest: BackupManifest = { format: 'xiaoqiao', version: 1, schema: LEDGER_SCHEMA_VERSION, createdAt: new Date().toISOString(), files: files };
       await BackupFiles.writeText(directory + '/manifest.json', JSON.stringify(manifest));
       await BackupZip.encode(directory, archive, [await BackupFiles.info(directory + '/manifest.json', 'manifest.json'), ...files]);
