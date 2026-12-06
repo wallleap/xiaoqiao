@@ -53,3 +53,19 @@ xl/media/<sha256>.png|jpg|webp
 主机回归通过受控照片选择器和存储依赖执行编辑器实际选图方法，覆盖部分失败、关闭时异步完成、去重和大小错误提示。真实相册、设备空间不足及大图性能仍需设备验收。
 
 2026-11-09 验证结果：`node tools/verify-p0.mjs` 47/47 通过，包含三项选图异常回归；Hvigor `entry@default` 和 `entry@ohosTest` 的 `assembleHap --no-daemon` 均通过；`git diff --check` 通过。本轮未执行设备测试。构建仍提示既有重复组件 ID 等警告。
+
+## 附件云存储（加密直传）
+
+2026-12-06，附件可选加密上传到用户自定义 S3，本地原件在校验通过后回收。
+
+- 设置入口：我的 → 设置 → 图片附件云存储。「自动上传附件」开关、存储位置 Sheet（小巧云服务暂未开放 / 自定义 S3）、队列计数与失败重试、恢复密钥入口均在同一子页面。
+- 加密格式：`data/attachcloud/AttachmentCrypto.ets`，版本化容器 `[version][nonce][ciphertext||tag]`，AES-256-GCM，AAD 绑定版本与内容哈希；每个附件的密钥由恢复密钥经 HKDF-SHA256 派生，对象键为 `HMAC(恢复密钥, 内容哈希)` 的确定性 hex——换机后凭恢复密钥可重建全部远端定位，库外状态库丢失只损失重试进度。
+- 恢复密钥首次启用时生成，用户确认离线抄写后工作副本存入系统 Asset Store（DEVICE_UNLOCKED，不同步）；自定义 S3 凭据同样入 Asset Store 并按配置 ID 保管，公开字段（endpoint/region/bucket/前缀/寻址）存 preferences。
+- 上传管线（`AttachmentCloudPipeline`）：加密 → 上传 → 回下载解密校验逐字节一致 → 才回收本地原件；任一步失败保留原件并标记 failed。队列记录在账本数据库之外的 `filesDir/attachment_cloud.json`（哈希为键，账本恢复不受影响），崩溃后 uploading 复位为 pending 续传。
+- 记账、编辑、详情追加三条入口在事务提交后触发后台扫描排队（`LedgerWorkspace.notifyAttachmentsCommitted`），防重入合并，失败静默不阻塞记账。
+- 读取统一走 `AttachmentReadLayer`：本地原件优先；已回收的附件经云端下载、解密、哈希钉扎校验后供详情预览（内容哈希键缓存共享）或备份导出。篡改密文硬失败。
+- 完整 `.xqbackup` 导出时自动补齐云端已回收附件，包格式不变；导出失败（断网/凭据失效/解密失败）在写包前中止。
+- 配置 ID 由 endpoint+region+bucket+前缀派生：改凭据不换 ID，换桶生成新 ID，旧对象的读取仍按原目标解析。
+- 自定义 S3 客户端为 SigV4 直传（`S3Client`/`S3Signing`），支持虚拟主机与路径两种寻址、Session Token、非默认端口；主机验证与 AWS 官方文档向量逐字节一致。
+- 主机验证：`node tools/run-host-checks.mjs verify-attachcloud`（6 组套件）。
+- 暂缓项：托管 OSS（华为账号 OIDC 联邦可行性未验证）、恢复前副本的云端补齐（云端记录在库外持久化，回滚账本后附件仍可按需取回，属离线完备性优化而非正确性要求）、远端删除、跨桶迁移、正式会员权益校验。
