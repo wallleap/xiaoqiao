@@ -41,6 +41,19 @@ export interface ResolvedAttachment { bytes: Uint8Array; fromCloud: boolean; }
 export interface MaterializedAttachment { path: string; fromCloud: boolean; }
 
 /** Download-only file port: downloads never read or recycle plaintext through this surface. */
+class DownloadPipelinePorts implements PipelinePorts {
+  readonly files: AttachmentFilePort;
+  readonly objects: CloudObjectPort;
+  private readonly layerPorts: ReadLayerPorts;
+  constructor(layerPorts: ReadLayerPorts) {
+    this.files = new DownloadOnlyFilePort();
+    this.objects = layerPorts.objects;
+    this.layerPorts = layerPorts;
+  }
+  recoveryKeyBytes(): Promise<Uint8Array> { return this.layerPorts.recoveryKeyBytes(); }
+  nowMs(): number { return Date.now(); }
+}
+
 export class DownloadOnlyFilePort implements AttachmentFilePort {
   async readPlaintext(relativePath: string): Promise<Uint8Array> { return Promise.reject(new Error('CLOUD_FILE_MISSING')); }
   async deletePlaintext(relativePath: string): Promise<void> { return Promise.resolve(); }
@@ -56,9 +69,7 @@ export async function resolveAttachment(primitives: CryptoPrimitives, ports: Rea
   }
   const record = findRecord(store.current(), sha256);
   if (record === undefined || record.state !== 'uploaded') { throw new Error('CLOUD_UNAVAILABLE'); }
-  const pipelinePorts: PipelinePorts = { files: new DownloadOnlyFilePort(),
-    objects: ports.objects, recoveryKeyBytes: ports.recoveryKeyBytes, nowMs: () => Date.now() };
-  const bytes = await downloadOne(primitives, pipelinePorts, record);
+  const bytes = await downloadOne(primitives, new DownloadPipelinePorts(ports), record);
   if (bytes.byteLength !== record.plainBytes) { throw new Error('CLOUD_TAMPERED'); }
   return { bytes: bytes, fromCloud: true };
 }
