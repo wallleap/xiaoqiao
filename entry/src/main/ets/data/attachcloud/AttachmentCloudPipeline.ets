@@ -104,11 +104,11 @@ export async function enqueueWithKeys(primitives: CryptoPrimitives, ports: Pipel
   let count = 0;
   for (const entry of scanDedupe(entries)) {
     if (!/^[0-9a-f]{64}$/.test(entry.hash) || !Number.isSafeInteger(entry.byteSize) || entry.byteSize <= 0) { continue; }
+    // enqueue() is state-aware: uploaded records are untouched, failed/pending records requeue,
+    // so manual retry is just scan + enqueue + drain again.
     const existing = findRecord(store.current(), entry.hash);
-    if (existing !== undefined) { continue; }
-    // Content-addressed plaintext: the object key is the content hash itself, no key material involved.
     await store.update((doc) => enqueue(doc, entry.hash, entry.byteSize, target, targetKind, entry.hash, ports.nowMs()));
-    count++;
+    if (existing === undefined || existing.state === 'failed') { count++; }
   }
   return count;
 }

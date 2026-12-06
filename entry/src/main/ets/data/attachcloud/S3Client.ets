@@ -29,7 +29,7 @@ const PROBE_ERROR_CODES: string[] = ['AccessDenied', 'InvalidAccessKeyId', 'Sign
   'AuthorizationHeaderMalformed', 'InvalidArgument', 'InvalidRequest', 'NoSuchBucket', 'PermanentRedirect',
   'TemporaryRedirect', 'SecondLevelDomainForbidden', 'ServiceUnavailable', 'InternalError', 'SlowDown'];
 
-function probeHttpError(response: S3Response): Error {
+function httpError(response: S3Response): Error {
   const bytes = new Uint8Array(response.body, 0, Math.min(response.body.byteLength, 4096));
   let opening = '';
   for (const byte of bytes) { opening += String.fromCharCode(byte); }
@@ -72,9 +72,9 @@ export class S3Client {
     let response: S3Response;
     try { response = await this.transport.send(location.url, method, headers, body, limit); }
     catch (error) { throw new Error('S3_NETWORK'); }
-    if (response.status === 401 || response.status === 403) { throw new Error('S3_AUTH'); }
+    if (response.status === 401 || response.status === 403) { throw httpError(response); }
     if (response.status === 404) { throw new Error('S3_NOT_FOUND'); }
-    if (response.status < 200 || response.status >= 300) { throw new Error('S3_HTTP_' + response.status.toString()); }
+    if (response.status < 200 || response.status >= 300) { throw httpError(response); }
     return response;
   }
 
@@ -116,6 +116,6 @@ export class S3Client {
     let response: S3Response;
     try { response = await this.transport.send(target, 'GET', headers, null, 1024 * 1024); }
     catch (error) { throw new Error('S3_NETWORK'); }
-    if (response.status < 200 || response.status >= 300) { throw probeHttpError(response); }
+    if (response.status < 200 || response.status >= 300) { throw httpError(response); }
   }
 }

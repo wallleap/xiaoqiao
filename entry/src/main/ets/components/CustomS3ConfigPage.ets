@@ -69,6 +69,16 @@ export struct CustomS3ConfigPage {
     const map: Record<string, string> = { 'S3_ENDPOINT': 's3_err_endpoint', 'S3_REGION': 's3_err_region', 'S3_BUCKET': 's3_err_bucket',
       'S3_ACCESS_KEY': 's3_err_access_key', 'S3_SECRET_KEY': 's3_err_secret_key', 'S3_PREFIX': 's3_err_prefix',
       'S3_AUTH': 's3_err_auth', 'S3_NETWORK': 's3_err_network', 'S3_NOT_FOUND': 's3_err_bucket_missing' };
+    const http = /^S3_HTTP_([1-5][0-9]{2})(?:\/([A-Za-z]+))?$/.exec(code);
+    if (http !== null) {
+      const status = http[1];
+      const serviceCode = http[2];
+      const key = status === '401' || status === '403' ? 's3_err_auth' :
+        status === '404' ? 's3_err_bucket_missing' : 's3_err_http';
+      const detail = serviceCode === undefined ? status : status + ' / ' + serviceCode;
+      return I18nText.get($r(`app.string.${key}`)) + ' (' + detail + ')';
+    }
+    if (code === 'CLOUD_CRYPTO') { return I18nText.get($r('app.string.s3_err_http')) + ' (CLOUD_CRYPTO)'; }
     const key = map[code] ?? 's3_err_http';
     return I18nText.get($r(`app.string.${key}`));
   }
@@ -81,7 +91,11 @@ export struct CustomS3ConfigPage {
       const config = this.buildConfig();
       await action(config);
     } catch (error) {
-      this.feedback(this.validationMessage((error as Error).message), true);
+      const code = (error as Error).message;
+      if (code === 'CLOUD_CRYPTO' || code === 'S3_NETWORK' || /^S3_HTTP_[1-5][0-9]{2}(?:\/[A-Za-z]+)?$/.test(code)) {
+        Diag.error('CustomS3ConfigPage.connection', new Error(code));
+      }
+      this.feedback(this.validationMessage(code), true);
     } finally { this.busy = false; }
   }
 
@@ -208,7 +222,7 @@ export struct CustomS3ConfigPage {
               Row() {
                 Text($r('app.string.s3_path_style')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
                 Blank()
-                Toggle({ type: ToggleType.Switch, isOn: this.pathStyle }).id('s3-path-style')
+                Toggle({ type: ToggleType.Switch, isOn: this.pathStyle }).selectedColor($r('app.color.xq_brand')).id('s3-path-style')
                   .onChange((value: boolean) => { this.pathStyle = value; })
               }.width('100%').height(40).padding({ left: 4, right: 4 })
             }

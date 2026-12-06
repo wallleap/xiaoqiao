@@ -22,6 +22,7 @@ export struct AttachmentCloudPage {
   @State private targetLabel: string = '';
   @State private configured: boolean = false;
   @State private pending: number = 0;
+  @State private lastError: string = '';
   @State private failed: number = 0;
   @State private uploaded: number = 0;
   @State private busy: boolean = false;
@@ -49,6 +50,10 @@ export struct AttachmentCloudPage {
       snapshot.target === 'hosted' ? I18nText.get($r('app.string.acl_target_hosted')) : I18nText.get($r('app.string.acl_target_none'));
     this.service?.counts().then((value) => {
       this.pending = value.pending; this.failed = value.failed; this.uploaded = value.uploaded;
+    }).catch(() => {});
+    this.service?.document().then((doc) => {
+      const failed = doc.records.filter((record) => record.state === 'failed');
+      this.lastError = failed.length > 0 ? failed[0].lastError : '';
     }).catch(() => {});
   }
 
@@ -204,7 +209,7 @@ export struct AttachmentCloudPage {
             Column({ space: 12 }) {
               Row() {
                 Text($r('app.string.acl_auto')).fontSize('15fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-                Toggle({ type: ToggleType.Switch, isOn: this.autoUpload }).enabled(!this.busy)
+                Toggle({ type: ToggleType.Switch, isOn: this.autoUpload }).selectedColor($r('app.color.xq_brand')).enabled(!this.busy)
                   .id('acl-auto-toggle').onChange((value: boolean) => { this.toggleAuto(value); })
               }.width('100%')
               Text($r('app.string.acl_auto_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
@@ -239,6 +244,10 @@ export struct AttachmentCloudPage {
                 .enabled(!this.busy && this.autoUpload).id('acl-retry').onClick(() => { this.retry(); })
             }
             Text($r('app.string.acl_queue_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
+            if (this.lastError.length > 0) {
+              Text(I18nText.format($r('app.string.acl_last_error'), this.lastError)).fontSize('12fp')
+                .fontColor($r('app.color.xq_font_tertiary')).width('100%').id('acl-last-error')
+            }
           }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             .alignItems(HorizontalAlign.Start)
           if (this.busy) {

@@ -8439,6 +8439,10 @@
     {
       "name": "s3_cdn_hint",
       "value": "With a CDN configured, downloads accelerate through the cache while uploads still go direct; integrity is enforced by content-hash verification"
+    },
+    {
+      "name": "acl_last_error",
+      "value": "Last error: %s"
     }
   ]
 }

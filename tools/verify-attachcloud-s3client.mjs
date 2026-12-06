@@ -89,7 +89,7 @@ test('session token joins the signed headers when present', async () => {
 });
 
 test('error mapping: 403 auth, 404 not found, transport failure network, other http', async () => {
-  for (const [status, code] of [[403, 'S3_AUTH'], [401, 'S3_AUTH'], [404, 'S3_NOT_FOUND'], [500, 'S3_HTTP_500']]) {
+  for (const [status, code] of [[403, 'S3_HTTP_403'], [401, 'S3_HTTP_401'], [404, 'S3_NOT_FOUND'], [500, 'S3_HTTP_500']]) {
     const { transport } = capture(status);
     const client = new S3Client(nodePrimitives, transport, clock);
     await assert.rejects(client.getObject(makeConfig(), KEY), new RegExp(code));
@@ -97,6 +97,13 @@ test('error mapping: 403 auth, 404 not found, transport failure network, other h
   const { transport } = capture(new Error('socket hangup'));
   const client = new S3Client(nodePrimitives, transport, clock);
   await assert.rejects(client.getObject(makeConfig(), KEY), /S3_NETWORK/);
+});
+
+test('provider error codes survive for diagnosis', async () => {
+  const body = '<Error><Code>SignatureDoesNotMatch</Code><Message>nope</Message></Error>';
+  const { transport } = capture(403, new TextEncoder().encode(body).buffer);
+  const client = new S3Client(nodePrimitives, transport, clock);
+  await assert.rejects(client.getObject(makeConfig(), KEY), /S3_HTTP_403\/SignatureDoesNotMatch/);
 });
 
 test('config validation rejects malformed input and normalizes the endpoint', async () => {
@@ -161,10 +168,36 @@ test('cdn port carries into the object url when non-default', async () => {
 test('connection probe is a read-only bounded listing request', async () => {
   const { calls, transport } = capture();
   const client = new S3Client(nodePrimitives, transport, clock);
-  await client.testConnection(makeConfig());
+  await client.testConnection(makeConfig({ prefix: 'xiaoqiao/attachments/' }));
   assert.equal(calls[0].method, 'GET');
-  assert.equal(calls[0].target, 'https://my-bucket.s3.example.com/?max-keys=1');
+  assert.equal(calls[0].target, 'https://my-bucket.s3.example.com/?max-keys=1&prefix=xiaoqiao%2Fattachments%2F');
   assert.equal(calls[0].hasBody, false);
-  const missing = new S3Client(nodePrimitives, capture(404).transport, clock);
-  await assert.rejects(missing.testConnection(makeConfig()), /S3_BUCKET/);
+  const query = new URL(calls[0].target).search.slice(1);
+  const emptyHash = createHash('sha256').update('').digest('hex');
+  const canonicalRequest = 'GET\n/\n' + query + '\n' +
+    'host:my-bucket.s3.example.com\nx-amz-content-sha256:' + emptyHash + '\nx-amz-date:20250102T030405Z\n\n' +
+    'host;x-amz-content-sha256;x-amz-date\n' + emptyHash;
+  const scope = ['20250102', 'cn-test-1', 's3', 'aws4_request'];
+  const signingKey = scope.reduce((key, step) => createHmac('sha256', key).update(step).digest(),
+    Buffer.from('AWS4secretsecretsecret'));
+  const requestHash = createHash('sha256').update(canonicalRequest).digest('hex');
+  const signature = createHmac('sha256', signingKey)
+    .update('AWS4-HMAC-SHA256\n20250102T030405Z\n' + scope.join('/') + '\n' + requestHash).digest('hex');
+  assert.ok(calls[0].headers.authorization.endsWith('Signature=' + signature));
+
+  await client.testConnection(makeConfig({ prefix: '', pathStyle: true }));
+  assert.equal(calls[1].target, 'https://s3.example.com/my-bucket/?max-keys=1');
+});
+
+test('connection errors keep the HTTP status and only recognized S3 error codes', async () => {
+  for (const [status, xml, expected] of [
+    [403, '<Error>\n<Code>SignatureDoesNotMatch</Code><Message>private details</Message></Error>',
+      'S3_HTTP_403/SignatureDoesNotMatch'],
+    [404, '<?xml version="1.0"?><Error><Code>NoSuchBucket</Code></Error>', 'S3_HTTP_404/NoSuchBucket'],
+    [400, '<Error><Code>UnexpectedPrivateData</Code></Error>', 'S3_HTTP_400'],
+    [302, '', 'S3_HTTP_302'],
+  ]) {
+    const client = new S3Client(nodePrimitives, capture(status, new TextEncoder().encode(xml).buffer).transport, clock);
+    await assert.rejects(client.testConnection(makeConfig()), { message: expected });
+  }
 });

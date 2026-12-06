@@ -8439,6 +8439,10 @@
     {
       "name": "s3_cdn_hint",
       "value": "配置后下载经 CDN 加速，上传仍直连源站；完整性由内容哈希校验保证"
+    },
+    {
+      "name": "acl_last_error",
+      "value": "最近错误：%s"
     }
   ]
 }
