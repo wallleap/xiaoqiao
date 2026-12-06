@@ -4615,10 +4615,6 @@
       "value": "October 2026"
     },
     {
-      "name": "idx_6",
-      "value": "Back up and upgrade the local book to use book covers and the latest tracking features"
-    },
-    {
       "name": "idx_7",
       "value": "The book cannot be loaded right now; existing data will not be overwritten. Please retry"
     },
@@ -4763,22 +4759,6 @@
       "value": "The entry was deleted, but the list failed to refresh. Please reload"
     },
     {
-      "name": "idx_43",
-      "value": "Upgrade the local book?"
-    },
-    {
-      "name": "idx_44",
-      "value": "The app will back up your data on this device, then give each existing ledger its own budget categories, merchants, import templates, and colors. Your entries and balances will be preserved. If this upgrade fails, the app will roll it back and keep the backup."
-    },
-    {
-      "name": "idx_45",
-      "value": "Back up and upgrade"
-    },
-    {
-      "name": "idx_46",
-      "value": "Upgrade not completed. Please keep the local data and retry"
-    },
-    {
       "name": "idx_47",
       "value": "Please close the preview and wait for accounts to finish loading"
     },
@@ -4817,10 +4797,6 @@
     {
       "name": "idx_56",
       "value": "The account has changed or cannot be saved right now. Please go back, refresh and retry"
-    },
-    {
-      "name": "idx_57",
-      "value": "Please return to the entries page and back up and upgrade the local book first"
     },
     {
       "name": "idx_58",
@@ -5015,12 +4991,12 @@
       "value": "Loading books…"
     },
     {
-      "name": "idx_106",
-      "value": "Back up and upgrade the book"
-    },
-    {
       "name": "idx_107",
       "value": "Retry loading"
+    },
+    {
+      "name": "idx_schema_unsupported",
+      "value": "This book was created by an older version and cannot be opened. Clear the app data, then open the app again"
     },
     {
       "name": "idx_108",

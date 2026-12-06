@@ -2,13 +2,11 @@
 import sqlite3
 import unittest
 import verify_book_settings as settings
-from verify_account_details import statements
 
 class BookDeletionTests(unittest.TestCase):
     def setUp(self):
-        f=settings.BookSettingsTests();f.setUp();f.migrate();self.addCleanup(f.doCleanups)
+        f=settings.BookSettingsTests();f.setUp();self.addCleanup(f.doCleanups)
         self.db=f.db;self.h=f.helper
-        for sql in statements('BookDeletionSchema.ets'):self.db.execute(sql)
         self.db.execute("INSERT OR REPLACE INTO db_meta(key,value) VALUES('active_book_id','b2')")
 
     def balances(self):
@@ -113,24 +111,6 @@ class BookDeletionTests(unittest.TestCase):
         before=self.balances();self.db.execute("UPDATE books SET archived_at_ms=3 WHERE id='b1'")
         self.db.execute('BEGIN');self.prepare();self.db.execute("DELETE FROM books WHERE id='b1'");self.db.execute('COMMIT')
         self.assertEqual(before,self.balances());self.assertEqual(0,self.db.execute('SELECT COUNT(*) FROM transfer_details').fetchone()[0])
-
-    def test_migration_preserves_data_and_rolls_back_guard_changes(self):
-        f=settings.BookSettingsTests();f.setUp();f.migrate();self.addCleanup(f.doCleanups);db=f.db
-        names=[r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
-        before={name:list(db.execute('SELECT * FROM '+name)) for name in names}
-        guards=list(db.execute("SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name"))
-        db.execute('BEGIN')
-        for sql in statements('BookDeletionSchema.ets'):db.execute(sql)
-        db.execute('ROLLBACK')
-        self.assertEqual(guards,list(db.execute("SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name")))
-        self.assertEqual(0,db.execute("SELECT COUNT(*) FROM sqlite_master WHERE name='book_deletion_context'").fetchone()[0])
-        backup=sqlite3.connect(':memory:');self.addCleanup(backup.close);db.backup(backup)
-        db.execute('BEGIN')
-        for sql in statements('BookDeletionSchema.ets'):db.execute(sql)
-        db.execute('COMMIT')
-        self.assertEqual(before,{name:list(db.execute('SELECT * FROM '+name)) for name in names})
-        backup.backup(db)
-        self.assertEqual(guards,list(db.execute("SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name")))
 
     def test_context_cannot_delete_another_books_rows(self):
         self.expense('a');self.expense('other',book='b2');self.db.execute("UPDATE books SET archived_at_ms=3 WHERE id='b1'")

@@ -6,7 +6,6 @@ import { abilityDelegatorRegistry } from '@kit.TestKit';
 import webDavHttpTest from './WebDavHttp.test';
 import webDavTest from './WebDav.test';
 import accountCalibrationTest from './AccountCalibration.test';
-import transferMigrationTest from './TransferMigration.test';
 import abilityTest from './Ability.test';
 import p0Test from './P0.test';
 import ledgerHomeTest from './LedgerHome.test';
@@ -45,7 +44,6 @@ export default function testsuite() {
   accountsTest();
   accountCalibrationTest();
   transfersTest();
-  transferMigrationTest();
   localLedgerBackupTest();
   webDavTest();
   backupPackageTest();

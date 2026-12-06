@@ -1,34 +1,10 @@
-import { BookScopeMigration } from './BookScopeMigration';
-import { ReconciliationMigration } from './ReconciliationMigration';
-import { ReimbursementMigration } from './ReimbursementMigration';
-import { ExpenseLineMigration } from './ExpenseLineMigration';
-import { ExpenseShareMigration } from './ExpenseShareMigration';
-import { RecurringMigration } from './RecurringMigration';
-import { InstallmentMigration } from './InstallmentMigration';
-import { RecurringAmountMigration } from './RecurringAmountMigration';
-import { RecurringRuleDeletionMigration } from './RecurringRuleDeletionMigration';
-import { BalanceSnapshotImportMigration } from './BalanceSnapshotImportMigration';
-import { AccountCreditMigration } from './AccountCreditMigration';
-import { BalanceSnapshotMigration } from './BalanceSnapshotMigration';
-import { PartialTransferMigration } from './PartialTransferMigration';
-import { PrepaidCleanupMigration } from './PrepaidCleanupMigration';
-import { CategoryDeletionMigration } from './CategoryDeletionMigration';
-import { BookDeletionMigration } from './BookDeletionMigration';
-import { BookSettingsMigration } from './BookSettingsMigration';
 import { LedgerBackupPackage } from '../backup/LedgerBackupPackage';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { relationalStore } from '@kit.ArkData';
-import { REVIEW_SCHEMA_SHA256, REVIEW_SCHEMA_STATEMENTS } from './ReviewSchema';
-import { TransferMigration } from './TransferMigration';
-import { SpendingNatureMigration } from './SpendingNatureMigration';
-import { RecoveryMigration } from './RecoveryMigration';
-import { BookCoverMigration } from './BookCoverMigration';
-import { AccountDetailsMigration } from './AccountDetailsMigration';
-import { PrepaidMigration } from './PrepaidMigration';
-import { MulticurrencyMigration } from './MulticurrencyMigration';
-import { NatureColorMigration } from './NatureColorMigration';
-import { BudgetNatureMigration } from './BudgetNatureMigration';
+import { LEDGER_SCHEMA_SHA256, LEDGER_SCHEMA_STATEMENTS, LEDGER_SCHEMA_VERSION } from './LedgerSchema';
+import { LedgerSchemaGuard } from './LedgerSchemaGuard';
+import { BUILTIN_CURRENCIES } from '../../core/money/Currencies';
 import { RdbSession } from './RdbSession';
 import { LocalLedgerBackup } from './LocalLedgerBackup';
 import { Diag } from '../Diag';
@@ -44,21 +20,6 @@ export class LedgerDatabase {
   }
 
   static async open(context: common.Context, name: string = 'xiaoqiao.db'): Promise<relationalStore.RdbStore> {
-    return LedgerDatabase.openInternal(context, name, name.startsWith('xiaoqiao_app_test_'));
-  }
-
-  /** Invoked only by the explicit local upgrade confirmation, never ordinary foreground loading. */
-  static async upgrade(context: common.Context): Promise<void> {
-    try {
-      const store = await LedgerDatabase.openInternal(context, 'xiaoqiao.db', true);
-      await store.close();
-    } catch (error) {
-      Diag.error('LedgerDatabase.upgrade', error);
-      throw error as Error;
-    }
-  }
-
-  private static async openInternal(context: common.Context, name: string, allowUpgrade: boolean): Promise<relationalStore.RdbStore> {
     try {
       LedgerDatabase.requireName(name);
       const store = await relationalStore.getRdbStore(context, { name: name, securityLevel: relationalStore.SecurityLevel.S1 });
@@ -75,80 +36,17 @@ export class LedgerDatabase {
         });
         if (empty) {
           await session.write(async (db: relationalStore.RdbStore): Promise<void> => {
-            for (const sql of REVIEW_SCHEMA_STATEMENTS) { if (!sql.startsWith('PRAGMA')) { await db.executeSql(sql); } }
+            for (const sql of LEDGER_SCHEMA_STATEMENTS) { if (!sql.startsWith('PRAGMA')) { await db.executeSql(sql); } }
             await LedgerDatabase.seed(db);
-            await TransferMigration.apply(db, '', false);
-            await SpendingNatureMigration.apply(db, '', false);
-            await BudgetNatureMigration.apply(db, '', false);
-            await RecoveryMigration.apply(db, '', false);
-            await NatureColorMigration.apply(db, '', false);
-            await MulticurrencyMigration.apply(db, '', false);
-            await PrepaidMigration.apply(db, '', false);
-            await AccountDetailsMigration.apply(db, '', false);
-            await BookCoverMigration.apply(db, '', false);
-            await BookSettingsMigration.apply(db, '', false);
-            await BookDeletionMigration.apply(db, '', false);
-            await CategoryDeletionMigration.apply(db, '', false);
-            await PrepaidCleanupMigration.apply(db);
-            await PartialTransferMigration.apply(db);
-            await BalanceSnapshotMigration.apply(db);
-            await BalanceSnapshotImportMigration.apply(db);
-            await AccountCreditMigration.apply(db);
-            await BookScopeMigration.apply(db);
-            await ReconciliationMigration.apply(db);
-            await ReimbursementMigration.apply(db);
-            await ExpenseLineMigration.apply(db);
-            await ExpenseShareMigration.apply(db);
-             await RecurringMigration.apply(db);
-             await InstallmentMigration.apply(db);
-             await RecurringRuleDeletionMigration.apply(db);
-             await RecurringAmountMigration.apply(db);
-           });
-         } else {
-          let version = await session.read(async (db: relationalStore.RdbStore): Promise<number> => RecurringAmountMigration.status(db));
-          if (version < 21 && !allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
-          if (version === 1) {
-            if (!allowUpgrade) { throw new Error('LEDGER_UPGRADE_REQUIRED'); }
-            await TransferMigration.upgrade(store, name);
-            version = 2;
-          }
-          if (version === 2) {
-            await SpendingNatureMigration.upgrade(store, name);
-            version = 3;
-          }
-          if (version === 3) {
-            await BudgetNatureMigration.upgrade(store, name);
-            version = 4;
-          }
-          if (version === 4) { await RecoveryMigration.upgrade(store, name); version = 5; }
-          if (version === 5) { await NatureColorMigration.upgrade(store, name); version = 6; }
-          if (version === 6) { await MulticurrencyMigration.upgrade(store, name); version = 7; }
-          if (version === 7) { await PrepaidMigration.upgrade(store, name); version = 8; }
-          if (version === 8) { await AccountDetailsMigration.upgrade(store, name); version = 9; }
-          if (version === 9) { await BookCoverMigration.upgrade(store, name); version = 10; }
-          if (version === 10) { await BookSettingsMigration.upgrade(store, name); version = 11; }
-          if (version === 11) { await BookDeletionMigration.upgrade(store, name); version = 12; }
-          if (version === 12) { await CategoryDeletionMigration.upgrade(store, name); version = 13; }
-          if (version === 13) { await PrepaidCleanupMigration.upgrade(store, name); version = 14; }
-          if (version === 14) { await PartialTransferMigration.upgrade(store, name); version = 15; }
-          if (version === 15) { await BalanceSnapshotMigration.upgrade(store, name); version = 16; }
-          if (version === 16) { await BalanceSnapshotImportMigration.upgrade(store, name); version = 17; }
-          if (version === 17) { await AccountCreditMigration.upgrade(store, name); version = 18; }
-          if (version === 18) { await BookScopeMigration.upgrade(store, name); version = 19; }
-          if (version === 19) { await ReconciliationMigration.upgrade(store, name); version = 20; }
-          if (version === 20) { await ReimbursementMigration.upgrade(store, name); version = 21; }
-          if (version === 21) { await ExpenseLineMigration.upgrade(store, name); version = 22; }
-          if (version === 22) { await ExpenseShareMigration.upgrade(store, name); version = 23; }
-          if (version === 23) { await RecurringMigration.upgrade(store, name); version = 24; }
-          if (version === 24) { await InstallmentMigration.upgrade(store, name); version = 25; }
-          if (version === 25) { await RecurringRuleDeletionMigration.upgrade(store, name); version = 26; }
-          if (version === 26) { await RecurringAmountMigration.upgrade(store, name); }
+          });
+        } else {
+          await session.read(async (db: relationalStore.RdbStore): Promise<void> => LedgerSchemaGuard.require(db));
           await session.write(async (db: relationalStore.RdbStore): Promise<void> => { await LedgerDatabase.ensureIncomeCategories(db); });
         }
         return store;
       } catch (error) { await store.close(); throw error as Error; }
     } catch (error) {
-      Diag.error('LedgerDatabase.openInternal', error);
+      Diag.error('LedgerDatabase.open', error);
       throw error as Error;
     }
   }
@@ -177,15 +75,20 @@ export class LedgerDatabase {
   private static async seed(db: relationalStore.RdbStore): Promise<void> {
     try {
       const now = Date.now();
-      await db.insert('db_meta', { key: 'schema_checksum', value: REVIEW_SCHEMA_SHA256 });
-      await db.insert('schema_migrations', { version: 1, checksum: REVIEW_SCHEMA_SHA256, applied_at_ms: now });
+      await db.insert('db_meta', { key: 'schema_checksum', value: LEDGER_SCHEMA_SHA256 });
+      await db.insert('schema_migrations', { version: LEDGER_SCHEMA_VERSION, checksum: LEDGER_SCHEMA_SHA256, applied_at_ms: now });
       await db.insert('currencies', { id: 'CNY', code: 'CNY', numeric_code: '156', name: '人民币', symbol: '¥',
         minor_unit: 2, valid_from: '2026-01-01', source_version: 'xiaoqiao-cny-v1' });
+      for (const currency of BUILTIN_CURRENCIES) {
+        await db.executeSql('INSERT OR IGNORE INTO currencies(id,code,name,symbol,minor_unit,valid_from,source_version) VALUES(?,?,?,?,?,?,?)',
+          [currency.code, currency.code, currency.name, currency.symbol, currency.scale, '1999-01-01', 'ISO4217-multicurrency-v1']);
+      }
       await db.insert('books', { id: DEFAULT_BOOK_ID, name: '日常账本', base_currency_id: 'CNY',
         timezone: 'Asia/Shanghai', created_at_ms: now, updated_at_ms: now });
       await LedgerDatabase.seedExpenseCategories(db, DEFAULT_BOOK_ID, '', now);
       // The reader connection cannot see a freshly inserted book before the bootstrap transaction commits.
       await LedgerDatabase.seedIncomeCategories(db, DEFAULT_BOOK_ID, '', now);
+      await LedgerDatabase.seedSpendingNatures(db, DEFAULT_BOOK_ID, '', now);
       await db.insert('db_meta', { key: 'income_categories_v1', value: '1' });
       // No fabricated transactions, budgets, accounts, or opening balances.
     } catch (error) {
@@ -199,6 +102,15 @@ export class LedgerDatabase {
       const prefix = util.generateRandomUUID() + ':';
       await LedgerDatabase.seedExpenseCategories(db, bookId, prefix, now);
       await LedgerDatabase.seedIncomeCategories(db, bookId, prefix, now);
+      await LedgerDatabase.seedSpendingNatures(db, bookId, prefix, now);
+    } catch (error) {
+      Diag.error('LedgerDatabase.seedNewBookCatalogs', error);
+      throw error as Error;
+    }
+  }
+
+  private static async seedSpendingNatures(db: relationalStore.RdbStore, bookId: string, prefix: string, now: number): Promise<void> {
+    try {
       const names: string[] = ['生存保障', '体验享受', '成长提升', '突发支出'];
       const tokens: string[] = ['survival', 'experience', 'growth', 'emergency'];
       for (let index = 0; index < names.length; index++) {
@@ -207,7 +119,7 @@ export class LedgerDatabase {
           created_at_ms: now, updated_at_ms: now });
       }
     } catch (error) {
-      Diag.error('LedgerDatabase.seedNewBookCatalogs', error);
+      Diag.error('LedgerDatabase.seedSpendingNatures', error);
       throw error as Error;
     }
   }

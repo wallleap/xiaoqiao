@@ -5,13 +5,10 @@ rows) so the generated entries become reusable as the first period of a new
 rule ("delete then rebuild"). A short-lived context table authorises clearing
 processed occurrences; without it the V24 delete guard is unchanged.
 """
-import hashlib
 from pathlib import Path
-import re
 import sqlite3
 import unittest
 
-from verify_account_details import statements
 import verify_installments
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,9 +21,6 @@ class RecurringRuleDeletionTests(unittest.TestCase):
         self.addCleanup(fixture.doCleanups)
         self.db, self.h = fixture.db, fixture.h
         # InstallmentTests.setUp already brings the schema to V25.
-        for sql in statements('RecurringRuleDeletionSchema.ets'):
-            self.db.execute(sql)
-
     def rows(self, sql, args=()):
         return self.db.execute(sql, args).fetchall()
 
@@ -55,12 +49,6 @@ class RecurringRuleDeletionTests(unittest.TestCase):
         self.db.execute('INSERT INTO recurring_check(id) VALUES(1)')
 
     # -- generation seal -------------------------------------------------------------
-
-    def test_generated_sql_matches_reviewed_source(self):
-        source = (ROOT / 'docs/database/schema-v26-recurring-rule-deletion.sql').read_bytes()
-        generated = (ROOT / 'entry/src/main/ets/data/rdb/RecurringRuleDeletionSchema.ets').read_text()
-        checksum = re.search(r'RECURRING_RULE_DELETION_SCHEMA_SHA256: string = "([a-f0-9]+)"', generated).group(1)
-        self.assertEqual(hashlib.sha256(source).hexdigest(), checksum)
 
     # -- delete guard behaviour ------------------------------------------------------
 

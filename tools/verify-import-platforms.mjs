@@ -1,7 +1,7 @@
 import { TYPESCRIPT_PATH } from './host-env.mjs';
 /** Host coverage for production CSV header detection, platform routing and bundled assets. */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import vm from 'node:vm';
@@ -862,31 +862,21 @@ console.log('PASS: platform XLSX scan skips a blank instruction sheet without ex
 
 
 // Run the production writer against the full SQLite schema, including batch triggers.
-const dbDocs = new URL('../docs/database/', import.meta.url);
-const schemas = readdirSync(dbDocs).filter(file => /^schema-v\d+.*\.sql$/.test(file))
-  .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 const sqlite = new DatabaseSync(':memory:');
 const insertRow = (table, values) => {
   const columns = Object.keys(values);
   sqlite.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`)
     .run(...Object.values(values).map(value => value ?? null));
 };
-const balanceSchemaIndex = schemas.findIndex(schema => /^schema-v17-/.test(schema));
-assert.notEqual(balanceSchemaIndex, -1);
-const updatedSchemas = schemas.splice(balanceSchemaIndex);
-sqlite.exec(readFileSync(new URL(schemas.shift(), dbDocs), 'utf8'));
+sqlite.exec(readFileSync(new URL('../docs/database/schema.sql', import.meta.url), 'utf8'));
 insertRow('currencies', { id: 'CNY', code: 'CNY', name: 'CNY', symbol: '¥', minor_unit: 2,
   valid_from: '2000-01-01', source_version: 'fixture' });
 insertRow('books', { id: 'target-book', name: 'Fixture', base_currency_id: 'CNY', timezone: 'Asia/Shanghai',
   created_at_ms: 1, updated_at_ms: 1 });
-for (const schema of schemas) { sqlite.exec(readFileSync(new URL(schema, dbDocs), 'utf8')); }
 
-let upgraded = false;
 const sqliteAdapter = {
   insert(table, values) {
-    const row = { ...values };
-    if (!upgraded && table === 'imported_balance_snapshots') { delete row.import_row_id; }
-    insertRow(table, row);
+    insertRow(table, { ...values });
   },
   querySql(sql, args = []) {
     const query = sqlite.prepare(sql);
@@ -947,13 +937,6 @@ const balanceCount = preview.filter(row => row.type === 'balance_snapshot').leng
 const countRows = table => sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
 assert.ok(preview.every(row => row.valid && row.selected), 'Fixture must pass preview validation');
 assert.ok(balanceCount > 0 && balanceCount < preview.length);
-await assert.rejects(sqliteStore.importCsvBatch('sqlite.csv', 'sqlite-sha', preview, ','),
-  /batch counts\/unpublished records mismatch/);
-for (const table of ['import_batches', 'import_rows', 'transactions', 'imported_balance_snapshots', 'accounts', 'categories']) {
-  assert.equal(countRows(table), 0, `${table} must roll back`);
-}
-for (const schema of updatedSchemas) { sqlite.exec(readFileSync(new URL(schema, dbDocs), 'utf8')); }
-upgraded = true;
 assert.equal(await sqliteStore.importCsvBatch('sqlite.csv', 'sqlite-sha', preview, ','), preview.length);
 assert.equal(countRows('transactions'), preview.length - balanceCount);
 assert.equal(countRows('imported_balance_snapshots'), balanceCount);
@@ -992,4 +975,4 @@ profileBook = 'target-book';
 assert.equal((await sqliteStore.importProfiles())[0].name, 'Same name');
 console.log('PASS: merchant matching and custom template reads, writes and stale IDs stay within the active book.');
 sqlite.close();
-console.log(`PASS: SQLite reproduced the rollback and committed ${preview.length} rows after upgrade, including ${balanceCount} historical balances.`);
+console.log(`PASS: SQLite baseline committed ${preview.length} rows, including ${balanceCount} historical balances.`);

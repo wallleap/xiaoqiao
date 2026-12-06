@@ -125,7 +125,7 @@ const db = {
 let writeTail=Promise.resolve();
 const session = {read:work=>work(db),write(work){const result=writeTail.then(async()=>{await db.executeSql('BEGIN');try{const result=await work(db);await db.executeSql('COMMIT');return result;}catch(error){await db.executeSql('ROLLBACK');throw error;}});writeTail=result.catch(()=>{});return result;}};
 try {
-  await rpc({op:'schema',text:fs.readFileSync('docs/database/schema-v1.sql','utf8')});
+  await rpc({op:'schema',text:fs.readFileSync('docs/database/schema.sql','utf8')});
   for(const p of profiles) await db.insert('currencies',{id:p.code,code:p.code,name:p.name,symbol:p.symbol,minor_unit:p.scale,valid_from:'1999-01-01',source_version:'TEST',is_enabled:1});
   await rpc({op:'splitReads'});
   const repository = new RdbCurrencySettings(session); await repository.load();

@@ -21,10 +21,6 @@ from verify_book_deletion import BookDeletionTests
 f=BookDeletionTests();f.setUp();f.expense('a',amount=500);f.expense('b',book='b2',amount=200)
 f.db.execute("UPDATE books SET archived_at_ms=3 WHERE id='b1'")
 f.db.execute("INSERT INTO book_deletion_files VALUES('images/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png')")
-from verify_account_details import statements
-f.db.execute('BEGIN')
-for sql in statements('CategoryDeletionSchema.ets'):f.db.execute(sql)
-f.db.execute('COMMIT')
 x=sqlite3.connect(sys.argv[2]);f.db.backup(x);x.close();f.doCleanups()
 `,root,temp+'/ledger.db'],{encoding:'utf8'});assert.equal(fixture.status,0,fixture.stderr);
 const worker=spawn('python3',['-u','-c',`
@@ -46,7 +42,6 @@ const db={async querySql(sql,args=[]){const rows=await rpc({op:'query',sql,args}
 let tail=Promise.resolve();const session={read(fn){const result=tail.then(()=>fn(db));tail=result.catch(()=>{});return result;},write(fn){const result=tail.then(async()=>{await db.executeSql('BEGIN');try{const result=await fn(db);await db.executeSql('COMMIT');return result;}catch(e){await db.executeSql('ROLLBACK');throw e;}});tail=result.catch(()=>{});return result;}};
 try{
  const {RdbBookDeletion}=load(base+'/data/rdb/RdbBookDeletion.ets');
- const schema=load(base+'/data/rdb/BookDeletionSchema.ets');assert.equal(schema.BOOK_DELETION_SCHEMA_SHA256,crypto.createHash('sha256').update(fs.readFileSync(root+'/docs/database/schema-v12-book-deletion.sql')).digest('hex'));
  let failRemove=true;const removed=[];
  const resources={async remove(kind,file){if(failRemove)throw Error('file busy');removed.push({kind,file});}};
  const service=new RdbBookDeletion(session,resources);

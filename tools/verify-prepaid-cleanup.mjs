@@ -46,20 +46,7 @@ const db={async querySql(sql,args=[]){const rows=await rpc({op:'query',sql,args}
 let tail=Promise.resolve();const session={read(fn){const result=tail.then(()=>fn(db));tail=result.catch(()=>{});return result;},write(fn){const result=tail.then(async()=>{await db.executeSql('BEGIN');try{const result=await fn(db);await db.executeSql('COMMIT');return result;}catch(e){await db.executeSql('ROLLBACK');throw e;}});tail=result.catch(()=>{});return result;}};
 try {
  const {currencyUnit}=load(base+'/core/money/Currencies.ets'),{Money}=load(base+'/core/money/Money.ets');
- // Execute the production V12 -> V13 candidate upgrade on the isolated reader/writer database.
- const migrationSchemas=['Review','Transfer','SpendingNature','BudgetNature','Recovery','NatureColor','Multicurrency','Prepaid','AccountDetails','BookCover','BookSettings','BookDeletion'];
- const migrationMarkers=['schema_checksum','transfer_schema_checksum','spending_nature_schema_checksum','budget_nature_schema_checksum','recovery_schema_checksum','nature_color_schema_checksum','multicurrency_schema_checksum','prepaid_schema_checksum','account_details_schema_checksum','book_cover_schema_checksum','book_settings_schema_checksum','book_deletion_schema_checksum'];
- await db.executeSql('DELETE FROM schema_migrations');
- for(let i=0;i<migrationSchemas.length;i++){const schema=load(base+'/data/rdb/'+migrationSchemas[i]+'Schema.ets'),hash=Object.entries(schema).find(([key])=>key.endsWith('_SCHEMA_SHA256'))[1];await db.insert('schema_migrations',{version:i+1,checksum:hash,applied_at_ms:1});await db.executeSql('INSERT OR REPLACE INTO db_meta(key,value) VALUES(?,?)',[migrationMarkers[i],hash]);}
- const oldTransactions=await rpc({op:'query',sql:'SELECT * FROM transactions ORDER BY id'});
  load(base+'/data/rdb/RdbSession.ets').RdbSession.forStore=()=>session;
- await load(base+'/data/rdb/CategoryDeletionMigration.ets').CategoryDeletionMigration.upgradeCandidate(db);
- assert.deepEqual(await rpc({op:'query',sql:'SELECT * FROM transactions ORDER BY id'}),oldTransactions);
-
- const beforeMigration=await rpc({op:'query',sql:'SELECT * FROM transactions ORDER BY id'});
- const {PrepaidCleanupMigration}=load(base+'/data/rdb/PrepaidCleanupMigration.ets');
- await PrepaidCleanupMigration.upgradeCandidate(db);assert.equal(await PrepaidCleanupMigration.status(db),14);
- assert.deepEqual(await rpc({op:'query',sql:'SELECT * FROM transactions ORDER BY id'}),beforeMigration);
  const {RdbPrepaidRepository}=load(base+'/data/rdb/RdbPrepaidRepository.ets');const repo=new RdbPrepaidRepository(db);
  const balances=()=>rpc({op:'query',sql:'SELECT * FROM v_account_balances ORDER BY account_id'});
  const money=s=>Money.parse(s,currencyUnit('CNY'));
@@ -92,7 +79,6 @@ try {
  const emptyBalance=await balances();await repo.deleteEmpty('b1','legacy',detail.project.revision);assert.deepEqual(await balances(),emptyBalance);
  assert.equal((await db.querySql("SELECT id FROM prepaid_projects WHERE id='legacy'")).rowCount,0);
  assert.equal((await db.querySql('PRAGMA foreign_key_check')).rowCount,0);
- assert.equal(await PrepaidCleanupMigration.status(db),14);
  // Actual UI handler: cancel is a no-op; final versus ordinary confirmation text and API authorization differ.
  const src=fs.readFileSync(base+'/components/PrepaidPage.ets','utf8');const tree=ts.createSourceFile('page.ts',src.replace('export struct','class'),ts.ScriptTarget.Latest,true);
  const cls=tree.statements.find(ts.isClassDeclaration);const method=n=>cls.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(tree)===n).getText(tree);
@@ -103,5 +89,5 @@ try {
  answer=1;await page.undo();assert.equal(calls,1);assert.equal(deleted,1);
  page.detail.events.unshift({id:'older'});await page.undo();assert.equal(calls,2);assert.equal(deleted,1);assert.equal(hostText(dialog.title),'撤销最近一条流水？');
  page.detail.events=[];answer=0;await page.deleteEmptyProject();assert.equal(emptyCalls,0);answer=1;await page.deleteEmptyProject();assert.equal(emptyCalls,1);assert.equal(deleted,2);
- console.log('PASS V14 production migration, separate-reader/writer final undo cleanup, draft race rollback, explicit empty deletion, exact balances, category reference cleanup and UI confirmation/cancel paths (host only)');
+ console.log('PASS separate-reader/writer final undo cleanup, draft race rollback, explicit empty deletion, exact balances, category reference cleanup and UI confirmation/cancel paths (host only)');
 }finally{worker.stdin.end();await new Promise(resolve=>worker.on('exit',resolve));fs.rmSync(temp,{recursive:true,force:true});}

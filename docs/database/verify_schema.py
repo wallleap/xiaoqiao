@@ -3,7 +3,7 @@ from pathlib import Path
 import sqlite3
 import unittest
 
-DDL = Path(__file__).with_name('schema-v1.sql').read_text()
+DDL = Path(__file__).with_name('schema.sql').read_text()
 
 
 class SchemaTests(unittest.TestCase):
@@ -304,11 +304,33 @@ class SchemaTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.put('transaction_tags', transaction_id='t', tag_id='tag', book_id='b1')
 
+    def test_tag_group_name_defaults_and_limits(self):
+        self.put('tags', id='plain', book_id='b1', name='plain', name_key='plain', created_at_ms=1, updated_at_ms=1)
+        self.assertEqual(self.db.execute("SELECT group_name FROM tags WHERE id='plain'").fetchone()[0], '')
+        self.put('tags', id='trip', book_id='b1', name='trip', name_key='trip', group_name='旅' * 20,
+                 created_at_ms=1, updated_at_ms=1)
+        for index, group in enumerate(['旅' * 21, ' 旅行', '旅行 ', None]):
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.put('tags', id=f'bad{index}', book_id='b1', name=f'bad{index}', name_key=f'bad{index}',
+                         group_name=group, created_at_ms=1, updated_at_ms=1)
+
+    def test_budget_line_audit_fields(self):
+        self.budget()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.put('budget_lines', id='missing', budget_id='budget', book_id='b1', category_id='b1expense', amount_minor=1)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.put('budget_lines', id='zero', budget_id='budget', book_id='b1', category_id='b1expense', amount_minor=1,
+                     created_at_ms=1, updated_at_ms=1, revision=0)
+        self.put('budget_lines', id='line', budget_id='budget', book_id='b1', category_id='b1expense', amount_minor=1,
+                 created_at_ms=5, updated_at_ms=6)
+        self.assertEqual(self.db.execute("SELECT created_at_ms,updated_at_ms,revision FROM budget_lines").fetchone(), (5, 6, 1))
+
     def test_parent_budget_not_double_counted(self):
         self.budget()
         self.category('child', parent='b1expense')
         for id, cat in [('total', 'b1expense'), ('child-budget', 'child')]:
-            self.put('budget_lines', id=id, budget_id='budget', book_id='b1', category_id=cat, amount_minor=10000)
+            self.put('budget_lines', id=id, budget_id='budget', book_id='b1', category_id=cat, amount_minor=10000,
+                     created_at_ms=1, updated_at_ms=1)
         self.expense(category_id='child')
         self.assertEqual(self.db.execute('SELECT used_minor FROM v_budget_usage').fetchone()[0], 2800)
         self.assertEqual(self.db.execute("SELECT used_minor FROM v_budget_line_usage WHERE budget_line_id='total'").fetchone()[0], 2800)

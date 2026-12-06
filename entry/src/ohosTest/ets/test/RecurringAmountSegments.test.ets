@@ -1,16 +1,10 @@
 import { common } from '@kit.AbilityKit';
-import { relationalStore } from '@kit.ArkData';
-import { util } from '@kit.ArkTS';
-import { fileIo as fs } from '@kit.CoreFileKit';
 import { abilityDelegatorRegistry, Driver, ON } from '@kit.TestKit';
 import { describe, expect, it } from '@ohos/hypium';
 import { DEFAULT_BOOK_ID } from '../../../main/ets/data/rdb/LedgerDatabase';
 import { LedgerWorkspace } from '../../../main/ets/data/rdb/LedgerWorkspace';
-import { RecurringAmountMigration } from '../../../main/ets/data/rdb/RecurringAmountMigration';
-import { RdbSession } from '../../../main/ets/data/rdb/RdbSession';
 import { Money } from '../../../main/ets/core/money/Money';
 import { RecurringOccurrenceView, RecurringRuleView } from '../../../main/ets/domain/model/RecurringEntry';
-import { BackupFiles } from '../../../main/ets/data/backup/BackupFiles';
 
 async function context(): Promise<common.UIAbilityContext> {
   const delegator = abilityDelegatorRegistry.getAbilityDelegator();
@@ -63,89 +57,6 @@ async function chronological(workspace: LedgerWorkspace, id: string): Promise<Re
 
 export default function recurringAmountSegmentsTest(): void {
   describe('RecurringAmountSegments', () => {
-    it('upgrades_v26_and_restores_dated_amount_changes_without_reposting', 0, async () => {
-      const host = await context();
-      const name = 'xiaoqiao_app_test_recurring_amount_' + util.generateRandomUUID() + '.db';
-      const path = host.cacheDir + '/' + name + '.xqbackup';
-      let step = 'seed isolated ledger';
-      try {
-        let workspace = await LedgerWorkspace.open(host, name);
-        const id = await rent(workspace);
-        const initial = await chronological(workspace, id);
-        expect(initial.length).assertEqual(5);
-        await LedgerWorkspace.close(name);
-        step = 'prepare V26 fixture';
-        const fixture = await relationalStore.getRdbStore(host, { name: name, securityLevel: relationalStore.SecurityLevel.S1 });
-        try {
-          await RdbSession.forStore(fixture).write(async (db: relationalStore.RdbStore): Promise<void> => {
-            await db.executeSql('DROP VIEW v_recurring_amount_occurrences');
-            await db.executeSql('DROP TRIGGER recurring_amount_segments_cleanup');
-            await db.executeSql('DROP TABLE recurring_amount_segments');
-            await db.executeSql("DELETE FROM db_meta WHERE key='recurring_amount_schema_checksum'");
-            await db.executeSql('DELETE FROM schema_migrations WHERE version=27');
-          });
-          expect(await RecurringAmountMigration.status(fixture)).assertEqual(26);
-        } finally { await fixture.close(); }
-        step = 'upgrade V26';
-        workspace = await LedgerWorkspace.open(host, name);
-        expect(await fs.access(host.databaseDir + '/rdb/' + RecurringAmountMigration.backupName(name))).assertTrue();
-        expect((await rule(workspace, id)).amountSegments.length).assertEqual(0);
-        expect((await chronological(workspace, id))[3].amountMinor).assertEqual('170000');
-
-        step = 'save segment and reject stale confirmation';
-        const oldRule = await rule(workspace, id);
-        let invalidDate = '';
-        try {
-          await workspace.saveRecurringAmountSegment(id, { effectiveLocalDate: '2026-03-04', amountMinor: '180000' }, oldRule.revision);
-        } catch (error) { invalidDate = (error as Error).message; }
-        expect(invalidDate).assertEqual('RECURRING_AMOUNT_DATE_INVALID');
-        await workspace.saveRecurringAmountSegment(id, { effectiveLocalDate: '2026-03-01', amountMinor: '180000' }, oldRule.revision);
-        let stale = '';
-        try {
-          await workspace.confirmRecurringOccurrence(initial[2].occurrenceId, undefined, initial[2].occurrenceRevision);
-        } catch (error) { stale = (error as Error).message; }
-        expect(stale).assertEqual('RECURRING_OCCURRENCE_CHANGED');
-        const after = await chronological(workspace, id);
-        expect(after[0].status).assertEqual('posted');
-        expect(after[0].paidMinor).assertEqual('150000');
-        expect(after[1].status).assertEqual('skipped');
-        expect(after[2].paidMinor).assertEqual('180000');
-        expect(after[3].amountMinor).assertEqual('170000');
-        expect(after[3].actualLocalDate).assertEqual('2026-04-08');
-        expect(after[3].accountId).assertEqual('recurring-amount-wallet');
-        expect(after[4].paidMinor).assertEqual('180000');
-        const transaction = await workspace.confirmOccurrenceForUser(after[2].occurrenceId);
-        expect((await workspace.entryDetail(transaction)).paidMinor).assertEqual('180000');
-
-        step = 'package export and restore';
-        await workspace.backup.exportTo(path);
-        await workspace.saveRecurringAmountSegment(id, { effectiveLocalDate: '2026-05-01', amountMinor: '190000' },
-          (await rule(workspace, id)).revision);
-        await workspace.backup.prepare(path);
-        await workspace.backup.restore();
-        await LedgerWorkspace.close(name);
-        workspace = await LedgerWorkspace.open(host, name);
-        await workspace.syncRecurringOccurrences();
-        await workspace.syncRecurringOccurrences();
-        const restored = await chronological(workspace, id);
-        expect(restored.length).assertEqual(5);
-        expect(restored[0].transactionId).assertEqual('rent-seed');
-        expect(restored[1].status).assertEqual('skipped');
-        expect(restored[2].transactionId).assertEqual(transaction);
-        expect(restored[3].amountMinor).assertEqual('170000');
-        expect(restored[4].paidMinor).assertEqual('180000');
-        expect((await rule(workspace, id)).amountSegments.length).assertEqual(1);
-        await workspace.deleteRecurringRule(id);
-        expect((await workspace.recurringOverview()).length).assertEqual(0);
-      } catch (error) {
-        throw new Error(step + ': ' + (error as Error).message);
-      } finally {
-        await LedgerWorkspace.close(name);
-        await relationalStore.deleteRdbStore(host, name);
-        await BackupFiles.remove(path);
-        await BackupFiles.remove(host.databaseDir + '/rdb/' + RecurringAmountMigration.backupName(name));
-      }
-    });
 
     it('previews_and_saves_rent_from_march_in_rule_editor', 0, async () => {
       const host = await context();

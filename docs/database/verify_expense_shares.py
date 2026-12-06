@@ -1,11 +1,8 @@
 """V23 expense share verification on in-memory SQLite; covers plan cases SHR-01..SHR-07 (data layer)."""
-import hashlib
 from pathlib import Path
-import re
 import sqlite3
 import unittest
 
-from verify_account_details import statements
 from verify_expense_lines import ExpenseLineTests
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,17 +17,12 @@ class ExpenseShareTests(unittest.TestCase):
         # ExpenseLineTests.setUp already brings the schema to V22.
         self.pre_balances = self.rows('SELECT * FROM v_account_balances ORDER BY account_id')
         self.pre_totals = self.rows('SELECT * FROM v_book_totals ORDER BY book_id,book_currency_id')
-        self.migrate()
 
     def rows(self, sql, args=()):
         return self.db.execute(sql, args).fetchall()
 
     def one(self, sql, args=()):
         return self.db.execute(sql, args).fetchone()
-
-    def migrate(self):
-        for sql in statements('ExpenseShareSchema.ets'):
-            self.db.execute(sql)
 
     def balances(self):
         return dict(self.rows('SELECT account_id,balance_minor FROM v_account_balances'))
@@ -91,17 +83,6 @@ class ExpenseShareTests(unittest.TestCase):
             self.member(name, tx=tx, name=name, is_self=1 if i == 0 else 0, share=share)
             self.allocation(name + 'a', name, amount=share)
         self.seal()
-
-    def test_generated_sql_matches_reviewed_source(self):
-        source = (ROOT / 'docs/database/schema-v23-expense-shares.sql').read_bytes()
-        generated = (ROOT / 'entry/src/main/ets/data/rdb/ExpenseShareSchema.ets').read_text()
-        checksum = re.search(r'EXPENSE_SHARE_SCHEMA_SHA256: string = "([a-f0-9]+)"', generated).group(1)
-        self.assertEqual(hashlib.sha256(source).hexdigest(), checksum)
-
-    def test_additive_migration_keeps_balances_and_totals(self):
-        self.assertEqual(self.pre_balances, self.rows('SELECT * FROM v_account_balances ORDER BY account_id'))
-        self.assertEqual(self.pre_totals, self.rows('SELECT * FROM v_book_totals ORDER BY book_id,book_currency_id'))
-        self.assertEqual([], self.rows('PRAGMA foreign_key_check'))
 
     def test_shr01_basic_share_settlements_and_personal_budget(self):
         base = self.balances()['cash']

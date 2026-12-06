@@ -19,7 +19,7 @@ const fixture=spawnSync('python3',['-c',`
 import sys,sqlite3
 sys.path.insert(0,sys.argv[1]+'/docs/database')
 from verify_book_scope import BookScopeTests
-f=BookScopeTests();f.setUp();f.migrate()
+f=BookScopeTests();f.setUp()
 f.db.execute("INSERT OR REPLACE INTO db_meta(key,value) VALUES('active_book_id','b1')")
 x=sqlite3.connect(sys.argv[2]);f.db.backup(x);x.close();f.doCleanups()
 `,root,temp+'/ledger.db'],{encoding:'utf8'});assert.equal(fixture.status,0,fixture.stderr);
@@ -119,10 +119,7 @@ try {
  const invalid=JSON.stringify({version:1,expense:'red',income:'red',transfer:'black'});
  await db.executeSql("UPDATE books SET transaction_colors_json=? WHERE id='b2'",[invalid]);
  await assert.rejects(workspace.transactionColors('b2'),/TRANSACTION_COLORS_INVALID/);
- await assert.rejects(R.validate(db,true),/TRANSACTION_COLORS_INVALID/);
- await R.validate(db,false);
- await db.executeSql("INSERT INTO db_meta(key,value) VALUES('transaction_colors_v1',?)",[invalid]);
- await assert.rejects(R.validate(db,false),/TRANSACTION_COLORS_INVALID/);
+ await assert.rejects(R.validate(db),/TRANSACTION_COLORS_INVALID/);
  // Palette resources exist in both themes and dark-budget variants remain visible.
  const light=JSON.parse(fs.readFileSync(root+'/entry/src/main/resources/base/element/color.json')).color;
  const dark=JSON.parse(fs.readFileSync(root+'/entry/src/main/resources/dark/element/color.json')).color;
@@ -147,6 +144,6 @@ try {
  const ctx={exports:{}};vm.runInNewContext(ts.transpileModule('class Settings{'+handler+'}exports.Settings=Settings;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,ctx);
  const page=new ctx.exports.Settings();page.showColors=true;page.colorSaving=true;assert.equal(page.navigateBack(),true);assert.equal(page.showColors,true);page.colorSaving=false;assert.equal(page.navigateBack(),true);assert.equal(page.showColors,false);assert.equal(page.navigateBack(),false);
  const index=fs.readFileSync(base+'/pages/Index.ets','utf8');assert(index.includes('if (!this.settingsBackHandler())'));assert(index.includes('await workspace.transactionColors(ledger.bookId)'));
- assert(fs.readFileSync(base+'/data/rdb/LocalLedgerBackup.ets','utf8').includes('await RdbTransactionColors.validate(db, version >= 19)'));
+ assert(fs.readFileSync(base+'/data/rdb/LocalLedgerBackup.ets','utf8').includes('await RdbTransactionColors.validate(db);'));
  console.log('PASS 20 legal color combinations; red/green mutual exclusion and black exception; invalid settings; independent book save/failure; complete SQLite backup restore and old-backup defaults; theme resources; nested/system back guards (host only)');
 }finally{worker.stdin.end();await new Promise(resolve=>worker.on('exit',resolve));fs.rmSync(temp,{recursive:true,force:true});}

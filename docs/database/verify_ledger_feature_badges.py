@@ -13,7 +13,6 @@ class LedgerFeatureBadgeTests(unittest.TestCase):
         recurring = verify_recurring_amount_segments.RecurringAmountSegmentTests()
         recurring.setUp()
         self.addCleanup(recurring.doCleanups)
-        recurring.migrate()
         fixture = recurring.fixture
         db = recurring.db
 

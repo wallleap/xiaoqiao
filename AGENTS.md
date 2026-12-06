@@ -49,4 +49,5 @@
 - 每次改代码执行与范围匹配的已有验证；缺陷优先补可复现测试。无法自动化时说明最小检查和局限，失败不能通过删测试、降低断言或跳过检查掩盖。
 - 按当前约定默认执行主机验证；未经用户要求，不运行原生构建、模拟器／真机或操作设备数据库。若需要扩大验证范围先说明。主机验证不等同于原生编译或真机验收。
 - 主机验证入口：`node tools/run-host-checks.mjs`（全部 `tools/verify-*.mjs` 与 `docs/database/verify_*.py`，可追加路径关键字筛选），CI 的 build-check 同步执行。工具路径由 `tools/host-env.mjs` 统一提供；新增 verify 脚本从该文件引用 `TYPESCRIPT_PATH`／`SDK_ROOT`，不要写死本机 DevEco 路径。
+- 数据库结构只维护 `docs/database/schema.sql`（V28 合并基线，无增量迁移）：改动后运行 `python3 tools/generate-rdb-schema.py` 重新生成 `LedgerSchema.ets`、`python3 docs/database/render_reference.py` 更新字段字典，再跑 `node tools/run-host-checks.mjs verify_`。结构变更会改变校验和，已有账本与备份将被拒绝，须先与用户确认兼容方案。
 - 用户可见行为、接口或配置变化同步文档／示例／注释。最终说明改动文件、验证结果、未执行项和已知限制；未验证内容不能写成已验收。

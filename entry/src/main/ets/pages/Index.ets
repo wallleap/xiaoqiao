@@ -60,7 +60,6 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { ApiInfo } from '../utils/ApiInfo';
 import { FilterMaterials } from '../presentation/materials/FilterMaterials';
-import { LedgerDatabase } from '../data/rdb/LedgerDatabase';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { SavedLedgerEntry, LedgerSnapshot, LedgerUsageSummary, ExpenseCategory, LedgerAccount, SpendingNatureChoice, TagChoice } from '../domain/model/LedgerSnapshot';
 import { LedgerBook } from '../domain/model/LedgerBook';
@@ -248,7 +247,7 @@ struct Index {
   @State private usageLoading: boolean = false;
   @State private usageError: string = '';
   @State private loadError: string = '';
-  @State private upgradeRequired: boolean = false;
+  @State private schemaUnsupported: boolean = false;
   @State private loading: boolean = true;
   private ledgerLoadRequest: number = 0;
   private syncingRecurring: boolean = false;
@@ -473,7 +472,7 @@ struct Index {
     this.loading = true;
     this.prepaidCount = 0; this.pendingPrepaidCount = 0;
     this.myOperationRequest++; this.myOperationCounts = undefined;
-    this.loadError = ''; this.upgradeRequired = false;
+    this.loadError = ''; this.schemaUnsupported = false;
     try {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
       // Nonpersistent override exists only for isolated device tests; normal launch always uses xiaoqiao.db.
@@ -519,9 +518,10 @@ struct Index {
       if (request !== this.ledgerLoadRequest) { return; }
       Diag.error('Index.loadLedger', error as Error);
       const code = (error as Error).message;
-      this.upgradeRequired = code === 'LEDGER_UPGRADE_REQUIRED';
+      this.schemaUnsupported = code === 'UNSUPPORTED_LEDGER_SCHEMA';
       if (code === 'BACKUP_RECOVERY_REQUIRED') { this.showRecoveryError(); }
-      else { this.loadError = this.upgradeRequired ? I18nText.get($r('app.string.idx_6')) : I18nText.get($r('app.string.idx_7')); }
+      else if (this.schemaUnsupported) { this.loadError = I18nText.get($r('app.string.idx_schema_unsupported')); }
+      else { this.loadError = I18nText.get($r('app.string.idx_7')); }
     } finally {
       if (request === this.ledgerLoadRequest) {
         this.loading = false;
@@ -707,25 +707,6 @@ struct Index {
     }
   }
 
-  private confirmDatabaseUpgrade(): void {
-    if (this.loading) { return; }
-    this.getUIContext().getPromptAction().showDialog({ title: $r('app.string.idx_43'),
-      message: $r('app.string.idx_44'),
-      buttons: [{ text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') }, { text: $r('app.string.idx_45'), color: $r('app.color.xq_font_emphasize') }]
-    }).then(async (result) => {
-      if (result.index !== 1) { return; }
-      this.loading = true;
-      try {
-        const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
-        await LedgerDatabase.upgrade(host); await this.loadLedger();
-      } catch (error) {
-        Diag.error('Index.confirmDatabaseUpgrade', error as Error);
-        this.loadError = I18nText.get($r('app.string.idx_46'));
-      }
-      finally { this.loading = false; }
-    }).catch(() => {});
-  }
-
   private openAccount(account: AccountProfile | undefined = undefined): void {
     if (this.preview || this.loading || this.workspace === undefined || this.accountError.length > 0) {
       this.notify(I18nText.get($r('app.string.idx_47'))); return;
@@ -807,7 +788,7 @@ struct Index {
 
   @Builder
   private accountsPage() {
-    AccountsPage({ overview: this.accountOverview, loading: this.loading, error: this.upgradeRequired ? I18nText.get($r('app.string.idx_57')) : this.accountError,
+    AccountsPage({ overview: this.accountOverview, loading: this.loading, error: this.accountError,
       menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onSort: () => { if (!this.preview && !this.loading && this.workspace !== undefined && this.accountOverview !== undefined && this.accountError.length === 0) { this.showAccountSort = true; } },
       onCreate: () => { this.openAccount(); }, onOpen: (account: AccountProfile) => { this.openAccountDetail(account); },
@@ -2334,11 +2315,11 @@ struct Index {
         LedgerLoadingSkeleton()
       } else if (!this.preview && this.loadError.length > 0) {
         Text(this.loadError).fontSize('14fp').fontColor($r('app.color.xq_warning')).padding(16)
-        Button(this.upgradeRequired ? $r('app.string.idx_106') : $r('app.string.idx_107'))
-          .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
-          .onClick(() => {
-            if (this.upgradeRequired) { this.confirmDatabaseUpgrade(); } else { this.loadLedger(); }
-          }).id('ledger-upgrade-or-retry')
+        if (!this.schemaUnsupported) {
+          Button($r('app.string.idx_107'))
+            .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
+            .onClick(() => { this.loadLedger(); }).id('ledger-retry')
+        }
       } else if (this.visibleRecordCount() === 0) {
         if (this.preview || this.kind !== LedgerKind.All || this.keyword.length > 0 || this.account.length > 0 ||
           this.selectedTagIds.length > 0) {
@@ -2365,7 +2346,7 @@ struct Index {
 
   @Builder
   private prepaidEntry() {
-    if (!this.preview && this.prepaidCount > 0 && !this.upgradeRequired) {
+    if (!this.preview && this.prepaidCount > 0) {
       Button({ type: ButtonType.Normal }) {
         Row({ space: 10 }) {
           CategoryIconBadge({ icon: $r('app.media.colorful_icon00350'), badgeSize: 32, glyphSize: 24 })
@@ -2398,7 +2379,7 @@ struct Index {
             Text(this.cycleLabel()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
               .width('100%').padding({ left: 8, right: 8 }).margin({ bottom: 8 })
           }
-          if (this.viewportWidth < 720 && !this.upgradeRequired) { this.summary(); this.prepaidEntry(); }
+          if (this.viewportWidth < 720) { this.summary(); this.prepaidEntry(); }
         }.width('100%').padding({ top: 12, bottom: 24 })
           .onAreaChange((_previous: Area, current: Area) => {
             this.filterStartOffset = Number(current.height);
@@ -2414,7 +2395,7 @@ struct Index {
         ListItem() {
           if (this.viewportWidth >= 720) {
             Row({ space: 24 }) {
-              Column() { if (!this.upgradeRequired) { this.summary(); this.prepaidEntry(); } }.width(320).alignSelf(ItemAlign.Start)
+              Column() { this.summary(); this.prepaidEntry(); }.width(320).alignSelf(ItemAlign.Start)
               Column() { this.records() }.layoutWeight(1)
             }.width('100%').alignItems(VerticalAlign.Top)
           } else {

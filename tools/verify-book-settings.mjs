@@ -20,8 +20,6 @@ function load(file) {
  vm.runInThisContext(`(function(require,module,exports,$r){${code}\n})`,{filename:file})(id=>id.startsWith('.')?load(path.resolve(path.dirname(file),id+'.ets')):id==='@kit.ArkTS'?{util:{generateRandomUUID:()=>crypto.randomUUID()}}:id==='@kit.ArkData'?{relationalStore:{RdbPredicates:Predicates}}:{},module,module.exports,hostResource);
  return module.exports;
 }
-const generated = load(base+'/data/rdb/BookSettingsSchema.ets');
-assert.equal(generated.BOOK_SETTINGS_SCHEMA_SHA256, crypto.createHash('sha256').update(fs.readFileSync(root+'/docs/database/schema-v11-book-settings.sql')).digest('hex'));
 const { MonthlyBudget } = load(base+'/domain/model/MonthlyBudget.ets');
 const { currentRange, shiftedRange } = load(base+'/presentation/statistics/StatisticsPeriod.ets');
 const { currencyUnit } = load(base+'/core/money/Currencies.ets');
@@ -108,7 +106,7 @@ import sys,sqlite3
 sys.path.insert(0,sys.argv[1]+'/docs/database')
 # Production snapshot queries target the current schema, so build the fixture through the full V27 chain.
 from verify_recurring_amount_segments import RecurringAmountSegmentTests
-f=RecurringAmountSegmentTests();f.setUp();f.migrate();f.helper=f.fixture.h
+f=RecurringAmountSegmentTests();f.setUp();f.helper=f.fixture.h
 f.db.execute("UPDATE books SET base_currency_id='USD',month_start_day=25 WHERE id='b2'")
 for i,date in enumerate(['2026-11-24','2026-11-25','2026-12-24','2026-12-25']):
  f.helper.tx(id='t'+str(i),book_id='b2',category_id='b2expense',currency_id='USD',book_currency_id='USD',gross_minor=100*(i+1),paid_minor=100*(i+1),book_minor=100*(i+1),include_in_assets=0,occurred_local_date=date)

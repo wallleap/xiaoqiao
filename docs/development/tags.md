@@ -6,6 +6,8 @@
 
 现有 V1 数据库已经包含 `tags` 与 `transaction_tags`，本轮没有新增表或迁移。
 
+2026-12-06：V28 合并基线为 `tags` 新增 `group_name`（默认空串＝未分组，最长 20 字符，不含首尾空白）。`TagProfile.groupName` 读取该列；`TagCommand.groupName` 新建时省略即未分组，编辑时省略保留原分组、传空串清除。管理页、选择器和筛选尚未展示或编辑分组。
+
 - 标签属于当前账本，名称在同一账本内不能重复，名称最长 20 个字符。
 - 颜色只保存语义 Token：`brand`、`income`、`warning`、`alert`、`neutral`，具体色值由 Light/Dark 资源决定。
 - 支出、收入和转账都通过同一多对多关系关联标签。

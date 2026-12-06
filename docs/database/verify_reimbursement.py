@@ -1,11 +1,9 @@
 """V21 reimbursement verification on in-memory SQLite; covers plan cases VCH-01..VCH-08 (data layer)."""
-import hashlib
 from pathlib import Path
 import re
 import sqlite3
 import unittest
 
-from verify_account_details import statements
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,7 +15,6 @@ class ReimbursementTests(unittest.TestCase):
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         self.db, self.h = fixture.db, fixture.h
-        fixture.migrate()  # Bring the schema to V20 before testing V21.
 
     def rows(self, sql, args=()):
         return self.db.execute(sql, args).fetchall()
@@ -25,31 +22,7 @@ class ReimbursementTests(unittest.TestCase):
     def one(self, sql, args=()):
         return self.db.execute(sql, args).fetchone()
 
-    def migrate(self):
-        for sql in statements('ReimbursementSchema.ets'):
-            self.db.execute(sql)
-
-    def test_generated_sql_matches_reviewed_source(self):
-        source = (ROOT / 'docs/database/schema-v21-reimbursement.sql').read_bytes()
-        generated = (ROOT / 'entry/src/main/ets/data/rdb/ReimbursementSchema.ets').read_text()
-        checksum = re.search(r'REIMBURSEMENT_SCHEMA_SHA256: string = "([a-f0-9]+)"', generated).group(1)
-        self.assertEqual(hashlib.sha256(source).hexdigest(), checksum)
-
-    def test_additive_migration_keeps_balances_and_defaults(self):
-        self.h.expense('t')
-        before = (self.one('SELECT * FROM v_account_balances WHERE account_id=?', ('cash',)),
-                  self.rows('SELECT * FROM transactions'))
-        self.db.execute('BEGIN')
-        self.migrate()
-        self.db.execute('COMMIT')
-        self.assertEqual(before[0], self.one('SELECT * FROM v_account_balances WHERE account_id=?', ('cash',)))
-        # Old rows read back with the new defaults.
-        self.assertEqual((None, 'unspecified', ''), self.one(
-            'SELECT expected_reimbursement_minor,voucher_type,voucher_number FROM transactions WHERE id=?', ('t',)))
-        self.assertEqual([], self.rows('PRAGMA foreign_key_check'))
-
     def test_expected_amount_bounds_and_precision(self):
-        self.migrate()
         self.h.expense('t', paid_minor=30000, gross_minor=30000, book_minor=30000)
         self.db.execute("UPDATE transactions SET expected_reimbursement_minor=20000 WHERE id='t'")
         self.assertEqual((20000,), self.one('SELECT expected_reimbursement_minor FROM transactions'))
@@ -82,7 +55,6 @@ class ReimbursementTests(unittest.TestCase):
             'SELECT expected_reimbursement_minor FROM transactions WHERE id IN (?,?) ORDER BY id', ('kwd', 'yen')))
 
     def test_expected_amount_only_on_expenses(self):
-        self.migrate()
         self.h.tx('t', kind='income', category_id='b1income', include_in_budget=0)
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("INSERT INTO transactions (id,book_id,kind,category_id,currency_id,gross_minor,"
@@ -97,7 +69,6 @@ class ReimbursementTests(unittest.TestCase):
             self.db.execute("UPDATE transactions SET expected_reimbursement_minor=100 WHERE id='tr'")
 
     def test_amount_edit_requires_expected_adjustment_in_same_write(self):
-        self.migrate()
         self.h.expense('t', paid_minor=30000, gross_minor=30000, book_minor=30000)
         self.db.execute("UPDATE transactions SET expected_reimbursement_minor=26000 WHERE id='t'")
         # Financial edits go through draft; shrinking the amount below the saved
@@ -112,7 +83,6 @@ class ReimbursementTests(unittest.TestCase):
             'SELECT expected_reimbursement_minor,gross_minor,posting_state FROM transactions'))
 
     def test_voucher_type_and_number(self):
-        self.migrate()
         self.h.expense('t')
         self.assertEqual(('unspecified', ''), self.one('SELECT voucher_type,voucher_number FROM transactions'))
         # VCH-04: the number stays text with leading zeros.
@@ -129,7 +99,6 @@ class ReimbursementTests(unittest.TestCase):
         self.assertEqual(('unspecified', '00001782'), self.one('SELECT voucher_type,voucher_number FROM transactions'))
 
     def test_voucher_survives_draft_edit_cycle(self):
-        self.migrate()
         self.h.expense('t')
         self.db.execute("UPDATE transactions SET voucher_type='receipt',voucher_number='00001782' WHERE id='t'")
         self.db.execute("UPDATE transactions SET posting_state='draft',note='edit' WHERE id='t'")
@@ -142,7 +111,6 @@ class ReimbursementTests(unittest.TestCase):
     def test_my_pending_reimbursement_count_and_cross_month_pages(self):
         from verify_account_statement import ts_string_value
 
-        self.migrate()
         for index in range(50):
             self.h.expense(f'pending-{index:02}', reimbursement_status='pending')
         self.h.expense('partial', reimbursement_status='pending', expected_reimbursement_minor=2000,
@@ -191,7 +159,6 @@ class ReimbursementTests(unittest.TestCase):
         self.assertEqual([('refunded', '2800')], [(row[0], row[30]) for row in page('b1') if row[0] == 'refunded'])
 
     def test_vch01_vch02_pending_amounts(self):
-        self.migrate()
         self.h.expense('t', paid_minor=30000, gross_minor=30000, book_minor=30000)
         self.db.execute("UPDATE transactions SET expected_reimbursement_minor=20000,"
                         "reimbursement_status='pending' WHERE id='t'")
@@ -221,7 +188,6 @@ class ReimbursementTests(unittest.TestCase):
         self.assertEqual((30000,), self.one('SELECT paid_minor FROM transactions'))
 
     def test_vch03_toggle_keeps_estimate_and_balances(self):
-        self.migrate()
         self.h.expense('t', paid_minor=30000, gross_minor=30000, book_minor=30000)
         self.db.execute("UPDATE transactions SET expected_reimbursement_minor=20000,"
                         "reimbursement_status='pending' WHERE id='t'")
@@ -234,7 +200,6 @@ class ReimbursementTests(unittest.TestCase):
 
     def test_pdf_attachment_document_paths_and_sharing(self):
         """VCH-04/VCH-05 data layer: documents/<sha>.pdf attachments persist and can be shared."""
-        self.migrate()
         self.h.expense('t')
         self.h.expense('u', account='cash')
         args = dict(content_sha256='c' * 64, mime_type='application/pdf', byte_size=2048,

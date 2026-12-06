@@ -1,12 +1,9 @@
 """V24 recurring rule verification on in-memory SQLite; covers plan cases RECURRENCE-01..08 (data layer)."""
 import calendar
-import hashlib
 from pathlib import Path
-import re
 import sqlite3
 import unittest
 
-from verify_account_details import statements
 from verify_expense_shares import ExpenseShareTests
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,9 +47,6 @@ class RecurringTests(unittest.TestCase):
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         self.db, self.h = fixture.db, fixture.h
-        # ExpenseShareTests.setUp already brings the schema to V23.
-        for sql in statements('RecurringSchema.ets'):
-            self.db.execute(sql)
 
     def rows(self, sql, args=()):
         return self.db.execute(sql, args).fetchall()
@@ -80,12 +74,6 @@ class RecurringTests(unittest.TestCase):
 
     def seal(self):
         self.db.execute('INSERT INTO recurring_check(id) VALUES(1)')
-
-    def test_generated_sql_matches_reviewed_source(self):
-        source = (ROOT / 'docs/database/schema-v24-recurring.sql').read_bytes()
-        generated = (ROOT / 'entry/src/main/ets/data/rdb/RecurringSchema.ets').read_text()
-        checksum = re.search(r'RECURRING_SCHEMA_SHA256: string = "([a-f0-9]+)"', generated).group(1)
-        self.assertEqual(hashlib.sha256(source).hexdigest(), checksum)
 
     # -- schedule contract reference (RECURRENCE-01 / RECURRENCE-02) ------------
 
@@ -118,6 +106,22 @@ class RecurringTests(unittest.TestCase):
         with self.assertRaisesRegex(sqlite3.IntegrityError, 'RECURRING_RULE_CATEGORY_UNAVAILABLE'):
             self.rule('r3', category_id='b2expense')
         self.rule('rok')
+
+    def test_rule_merchant_snapshot_and_book_guard(self):
+        for book in ('b1', 'b2'):
+            self.h.put('merchants', id='shop-' + book, book_id=book, name='Shop', normalized_name='shop',
+                       created_at_ms=1, updated_at_ms=1)
+        self.rule('rm', merchant_id='shop-b1', merchant_name_snapshot='楼下便利店', address_text='一号路')
+        self.assertEqual(('shop-b1', '楼下便利店', '一号路'), self.one(
+            "SELECT merchant_id,merchant_name_snapshot,address_text FROM v_recurring_rule_overview WHERE id='rm'"))
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'MERCHANT_BOOK_MISMATCH'):
+            self.rule('rx', merchant_id='shop-b2')
+        self.fails('MERCHANT_BOOK_MISMATCH', "UPDATE recurring_rules SET merchant_id='shop-b2' WHERE id='rm'")
+        for column, value in (('merchant_name_snapshot', ''), ('address_text', ''), ('address_text', 'a' * 201)):
+            self.fails('CHECK', f"UPDATE recurring_rules SET {column}=? WHERE id='rm'", (value,))
+        self.rule('rplain')
+        self.assertEqual((None, None, None), self.one(
+            "SELECT merchant_id,merchant_name_snapshot,address_text FROM recurring_rules WHERE id='rplain'"))
 
     def test_rule_transfer_requires_both_accounts(self):
         with self.assertRaisesRegex(sqlite3.IntegrityError, 'RECURRING_RULE_TRANSFER_ACCOUNTS_REQUIRED'):

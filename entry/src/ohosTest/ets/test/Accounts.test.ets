@@ -2,7 +2,7 @@ import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { describe, expect, it } from '@ohos/hypium';
-import { AccountCreditMigration } from '../../../main/ets/data/rdb/AccountCreditMigration';
+import { LedgerSchemaGuard } from '../../../main/ets/data/rdb/LedgerSchemaGuard';
 import { LedgerDatabase, DEFAULT_BOOK_ID } from '../../../main/ets/data/rdb/LedgerDatabase';
 import { LedgerWorkspace } from '../../../main/ets/data/rdb/LedgerWorkspace';
 import { AccountCommand } from '../../../main/ets/domain/model/AccountProfile';
@@ -115,15 +115,15 @@ export default function accountsTest() {
       } finally { await LedgerWorkspace.close(name); await relationalStore.deleteRdbStore(host, name); }
     });
 
-    it('v18_store_reopens_and_reports_version_18', 0, async () => {
+    it('baseline_store_reopens_and_passes_schema_guard', 0, async () => {
       const host = (await abilityDelegatorRegistry.getAbilityDelegator().getCurrentTopAbility()).context;
-      const name = 'xiaoqiao_app_test_accounts_v18_' + util.generateRandomUUID() + '.db';
+      const name = 'xiaoqiao_app_test_accounts_baseline_' + util.generateRandomUUID() + '.db';
       try {
         let store = await LedgerDatabase.open(host, name);
         await store.close();
-        // Reopening must not treat the stored v18 row as an unknown schema.
+        // Reopening must not treat the stored V28 baseline row as an unknown schema.
         store = await LedgerDatabase.open(host, name);
-        expect(await AccountCreditMigration.status(store)).assertEqual(18);
+        await LedgerSchemaGuard.require(store);
         await store.close();
       } finally { await LedgerWorkspace.close(name); await relationalStore.deleteRdbStore(host, name); }
     });

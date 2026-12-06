@@ -1,13 +1,11 @@
 """V14 empty-prepaid cleanup tests. In-memory SQLite only; no device data."""
 import sqlite3,unittest
 import verify_category_deletion as category
-from verify_account_details import statements
 
 class PrepaidCleanupTests(unittest.TestCase):
  def setUp(self):
-  f=category.CategoryDeletionTests();f.setUp();f.migrate();self.addCleanup(f.doCleanups)
+  f=category.CategoryDeletionTests();f.setUp();self.addCleanup(f.doCleanups)
   self.db=f.db;self.old=f.old;self.h=f.h
-  for sql in statements('PrepaidCleanupSchema.ets'):self.db.execute(sql)
  def fund(self,project='p',event='e',posted=True):
   self.db.execute('INSERT INTO prepaid_projects(id,book_id,name,currency_id,created_at_ms,updated_at_ms) VALUES(?,?,?,?,1,1)',(project,'b1','空项目','CNY'))
   self.db.execute("INSERT INTO prepaid_events(id,project_id,sequence_no,kind,amount_minor,book_minor,account_id,account_currency_id,cash_minor,cash_book_minor,quote_json,local_date,occurred_at_ms,offset_minutes,created_at_ms) VALUES(?,?,1,'fund',100,100,'cash','CNY',100,100,?, '2026-11-20',1,0,1)",(event,project,'{"entry":{"categoryId":"b1expense"}}'))
@@ -66,15 +64,6 @@ class PrepaidCleanupTests(unittest.TestCase):
   self.assertEqual([('shared',)],self.db.execute('SELECT id FROM attachments').fetchall())
   self.assertEqual([('images/'+'b'*64+'.jpg',)],self.db.execute('SELECT relative_path FROM book_deletion_files').fetchall())
   self.assertEqual([],self.db.execute('PRAGMA foreign_key_check').fetchall())
- def test_migration_changes_no_existing_data_and_rolls_back(self):
-  self.fund();before=list(self.db.execute('SELECT * FROM prepaid_events'))
-  other=category.CategoryDeletionTests();other.setUp();other.migrate()
-  try:
-   original=list(other.db.execute("SELECT name,sql FROM sqlite_master ORDER BY name"));other.db.execute('BEGIN')
-   for sql in statements('PrepaidCleanupSchema.ets'):other.db.execute(sql)
-   other.db.execute('ROLLBACK');self.assertEqual(original,list(other.db.execute("SELECT name,sql FROM sqlite_master ORDER BY name")))
-  finally:other.doCleanups()
-  self.assertEqual(before,list(self.db.execute('SELECT * FROM prepaid_events')))
  def test_book_deletion_still_works_with_v14_guards(self):
   self.fund();self.db.execute("UPDATE prepaid_events SET deleted_at_ms=2 WHERE id='e'")
   before=self.old.balances();self.db.execute("UPDATE books SET archived_at_ms=3 WHERE id='b1'")

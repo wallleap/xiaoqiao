@@ -1,35 +1,10 @@
-import { BookScopeMigration } from './BookScopeMigration';
-import { ReconciliationMigration } from './ReconciliationMigration';
-import { ReimbursementMigration } from './ReimbursementMigration';
-import { ExpenseLineMigration } from './ExpenseLineMigration';
-import { ExpenseShareMigration } from './ExpenseShareMigration';
-import { RecurringMigration } from './RecurringMigration';
-import { InstallmentMigration } from './InstallmentMigration';
-import { RecurringAmountMigration } from './RecurringAmountMigration';
-import { RecurringRuleDeletionMigration } from './RecurringRuleDeletionMigration';
-import { BalanceSnapshotImportMigration } from './BalanceSnapshotImportMigration';
-import { AccountCreditMigration } from './AccountCreditMigration';
-import { BalanceSnapshotMigration } from './BalanceSnapshotMigration';
-import { PartialTransferMigration } from './PartialTransferMigration';
 import { RdbTransactionColors } from './RdbTransactionColors';
-import { PrepaidCleanupMigration } from './PrepaidCleanupMigration';
-import { CategoryDeletionMigration } from './CategoryDeletionMigration';
-import { BookDeletionMigration } from './BookDeletionMigration';
-import { BookSettingsMigration } from './BookSettingsMigration';
 import { RdbCurrencySettings } from './RdbCurrencySettings';
 import { common } from '@kit.AbilityKit';
 import { relationalStore } from '@kit.ArkData';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { RdbSession } from './RdbSession';
-import { TransferMigration } from './TransferMigration';
-import { SpendingNatureMigration } from './SpendingNatureMigration';
-import { RecoveryMigration } from './RecoveryMigration';
-import { BookCoverMigration } from './BookCoverMigration';
-import { AccountDetailsMigration } from './AccountDetailsMigration';
-import { PrepaidMigration } from './PrepaidMigration';
-import { MulticurrencyMigration } from './MulticurrencyMigration';
-import { NatureColorMigration } from './NatureColorMigration';
-import { BudgetNatureMigration } from './BudgetNatureMigration';
+import { LedgerSchemaGuard } from './LedgerSchemaGuard';
 import { Diag } from '../Diag';
 
 const MAX_BACKUP_BYTES: number = 128 * 1024 * 1024;
@@ -117,12 +92,11 @@ export class LocalLedgerBackup {
     }
   }
 
-  private static async check(db: relationalStore.RdbStore, allowLegacy: boolean = false): Promise<void> {
+  private static async check(db: relationalStore.RdbStore): Promise<void> {
     try {
-      const version = await RecurringAmountMigration.status(db);
-      if (version !== 27 && (!allowLegacy || ![2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(version))) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
-      if (version >= 7) { await RdbCurrencySettings.read(db); }
-      await RdbTransactionColors.validate(db, version >= 19);
+      try { await LedgerSchemaGuard.require(db); } catch (_) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
+      await RdbCurrencySettings.read(db);
+      await RdbTransactionColors.validate(db);
       const integrity = await db.querySql('PRAGMA integrity_check(1)');
       try {
         if (integrity.rowCount !== 1 || !integrity.goToFirstRow() || integrity.getString(0) !== 'ok') {
@@ -158,47 +132,8 @@ export class LocalLedgerBackup {
       const candidate = await relationalStore.getRdbStore(this.context, { name: this.candidateName,
         securityLevel: relationalStore.SecurityLevel.S1 });
       try {
-        let version = await RecurringAmountMigration.status(candidate);
-        if (version === 2) {
-          await SpendingNatureMigration.upgradeCandidate(candidate);
-          version = 3;
-        }
-        if (version === 3) {
-          await BudgetNatureMigration.upgradeCandidate(candidate);
-          version = 4;
-        }
-        if (version === 4) {
-          await RecoveryMigration.upgradeCandidate(candidate);
-          version = 5;
-        }
-        if (version === 5) {
-          await NatureColorMigration.upgradeCandidate(candidate);
-          version = 6;
-        }
-        if (version === 6) { await MulticurrencyMigration.upgradeCandidate(candidate); version = 7; }
-        if (version === 7) { await PrepaidMigration.upgradeCandidate(candidate); version = 8; }
-        if (version === 8) { await AccountDetailsMigration.upgradeCandidate(candidate); version = 9; }
-        if (version === 9) { await BookCoverMigration.upgradeCandidate(candidate); version = 10; }
-        if (version === 10) { await BookSettingsMigration.upgradeCandidate(candidate); version = 11; }
-        if (version === 11) { await BookDeletionMigration.upgradeCandidate(candidate); version = 12; }
-        if (version === 12) { await CategoryDeletionMigration.upgradeCandidate(candidate); version = 13; }
-        if (version === 13) { await PrepaidCleanupMigration.upgradeCandidate(candidate); version = 14; }
-        if (version === 14) { await PartialTransferMigration.upgradeCandidate(candidate); version = 15; }
-        if (version === 15) { await BalanceSnapshotMigration.upgradeCandidate(candidate); version = 16; }
-        if (version === 16) { await BalanceSnapshotImportMigration.upgradeCandidate(candidate); version = 17; }
-        if (version === 17) { await AccountCreditMigration.upgradeCandidate(candidate); version = 18; }
-        if (version === 18) { await BookScopeMigration.upgradeCandidate(candidate); version = 19; }
-        if (version === 19) { await ReconciliationMigration.upgradeCandidate(candidate); version = 20; }
-        if (version === 20) { await ReimbursementMigration.upgradeCandidate(candidate); version = 21; }
-        if (version === 21) { await ExpenseLineMigration.upgradeCandidate(candidate); version = 22; }
-        if (version === 22) { await ExpenseShareMigration.upgradeCandidate(candidate); version = 23; }
-        if (version === 23) { await RecurringMigration.upgradeCandidate(candidate); version = 24; }
-        if (version === 24) { await InstallmentMigration.upgradeCandidate(candidate); version = 25; }
-        if (version === 25) { await RecurringRuleDeletionMigration.upgradeCandidate(candidate); version = 26; }
-        if (version === 26) { await RecurringAmountMigration.upgradeCandidate(candidate); version = 27; }
-        if (version !== 27) { throw new Error('BACKUP_VERSION_UNSUPPORTED'); }
-        if (await LocalLedgerBackup.schema(candidate) !== schema) { throw new Error('BACKUP_SCHEMA_MISMATCH'); }
         await LocalLedgerBackup.check(candidate);
+        if (await LocalLedgerBackup.schema(candidate) !== schema) { throw new Error('BACKUP_SCHEMA_MISMATCH'); }
         return await LocalLedgerBackup.preview(candidate, (await fs.stat(this.candidate)).size);
       } finally { await candidate.close(); }
     } catch (error) {
@@ -323,7 +258,7 @@ export class LocalLedgerBackup {
       if (!await fs.access(this.pending)) { return; }
       try {
         await db.restore(this.pending);
-        await LocalLedgerBackup.check(db, true);
+        await LocalLedgerBackup.check(db);
         await fs.rename(this.pending, this.previous);
       } catch (_) { throw new Error('BACKUP_RECOVERY_REQUIRED'); }
     } catch (error) {

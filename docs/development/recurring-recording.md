@@ -14,6 +14,7 @@
   - 期次守卫：只允许 pending→posted/skipped/failed 与失败重试；posted 期次不可改删；规则结束/删除后禁新 pending。V26 起，删除规则时通过短时上下文表 `recurring_rule_deletion_context` 授权清除该规则全部期次（含已处理），无上下文时守卫行为不变（`verify_recurring_rule_deletion.py`）。
   - `book_physical_delete`：账本物理删除前校验无存活周期规则（`RECURRING_RULES_EXIST`）。
 - 迁移链 …→23→24（`RecurringMigration`）→25（`InstallmentMigration`）→26（`RecurringRuleDeletionMigration`）；备份 manifest schema 26，接受 2..26。
+- 2026-12-06：迁移链已合并为 V28 基线（`docs/database/schema.sql`），备份只接受 schema 28。`recurring_rules` 新增可空的 `merchant_id`（须同账本）、`merchant_name_snapshot`（1～100 字符）、`address_text`（1～200 字符），两个周期视图同步输出。规则读写、入账与编辑页尚未接入这三列，生成账目暂不带商户和地址。
 
 ## 展开契约
 

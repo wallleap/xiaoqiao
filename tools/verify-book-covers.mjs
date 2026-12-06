@@ -39,9 +39,6 @@ for (const icon of BOOK_ICON_KEYS) assert(fs.existsSync(root + '/entry/src/main/
 assert.throws(() => new ValidatedLedgerBook({ id: 'b', name: 'x', coverPalette: 'unknown' }));
 assert.throws(() => new ValidatedLedgerBook({ id: 'b', name: 'x', coverIcon: 'file://private' }));
 assert.equal(new ValidatedLedgerBook({ id: 'b', name: '旧调用' }).draft.coverPalette, 'butter');
-const sql = fs.readFileSync(root + '/docs/database/schema-v10-book-covers.sql');
-const schema = load(base + '/data/rdb/BookCoverSchema.ets');
-assert.equal(schema.BOOK_COVER_SCHEMA_SHA256, crypto.createHash('sha256').update(sql).digest('hex'));
 const source = ts.createSourceFile('workspace.ts', fs.readFileSync(base + '/data/rdb/LedgerWorkspace.ets', 'utf8'), ts.ScriptTarget.Latest, true);
 const cls = source.statements.find(ts.isClassDeclaration);
 const methods = ['books', 'createBook', 'updateBook'].map(name => cls.members.find(m => ts.isMethodDeclaration(m) && m.name.getText(source) === name).getText(source)).join('\n');
@@ -76,4 +73,4 @@ await book.updateBook('b', '旅行改名', 3, { coverPalette: 'rose', coverIcon:
 assert.equal(updates.at(-1).cover_palette, 'rose'); assert.equal(updates.at(-1).revision, 4);
 await book.updateBook('b', '仅改名', 4); assert(!Object.hasOwn(updates.at(-1), 'cover_palette'));
 matched = 0; await assert.rejects(book.updateBook('b', '冲突', 3, { coverPalette: 'mist', coverIcon: 'lucide_plane1' }), /LEDGER_BOOK_CHANGED/);
-console.log(`PASS 12 paired palettes × ${BOOK_ICON_KEYS.length} valid icons, theme/resource parity, default/invalid key validation, schema hash, production book read/create/update and revision conflicts`);
+console.log(`PASS 12 paired palettes × ${BOOK_ICON_KEYS.length} valid icons, theme/resource parity, default/invalid key validation, production book read/create/update and revision conflicts`);

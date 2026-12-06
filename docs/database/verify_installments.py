@@ -1,11 +1,9 @@
 """V25 installment plan verification on in-memory SQLite; covers plan cases INST-01..08 (data layer)."""
-import hashlib
 from pathlib import Path
 import re
 import sqlite3
 import unittest
 
-from verify_account_details import statements
 import verify_recurring
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,9 +16,6 @@ class InstallmentTests(unittest.TestCase):
         self.addCleanup(fixture.doCleanups)
         self.db, self.h = fixture.db, fixture.h
         # RecurringTests.setUp already brings the schema to V24.
-        for sql in statements('InstallmentSchema.ets'):
-            self.db.execute(sql)
-
     def rows(self, sql, args=()):
         return self.db.execute(sql, args).fetchall()
 
@@ -99,12 +94,6 @@ class InstallmentTests(unittest.TestCase):
         self.seal()
 
     # -- generation seal -------------------------------------------------------------
-
-    def test_generated_sql_matches_reviewed_source(self):
-        source = (ROOT / 'docs/database/schema-v25-installments.sql').read_bytes()
-        generated = (ROOT / 'entry/src/main/ets/data/rdb/InstallmentSchema.ets').read_text()
-        checksum = re.search(r'INSTALLMENT_SCHEMA_SHA256: string = "([a-f0-9]+)"', generated).group(1)
-        self.assertEqual(hashlib.sha256(source).hexdigest(), checksum)
 
     def plan_fails(self, pattern, **kwargs):
         with self.assertRaisesRegex(sqlite3.IntegrityError, pattern):

@@ -3,7 +3,6 @@ import sqlite3
 import unittest
 
 import verify_partial_transfer as previous
-from verify_account_details import statements
 
 
 class BalanceSnapshotTests(unittest.TestCase):
@@ -11,7 +10,6 @@ class BalanceSnapshotTests(unittest.TestCase):
         self.fixture = previous.PartialTransferTests()
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
-        self.fixture.apply('PartialTransferSchema.ets')
         self.db = self.fixture.db
         self.h = self.fixture.h
 
@@ -26,7 +24,6 @@ class BalanceSnapshotTests(unittest.TestCase):
         tables = ['balance_adjustments', 'account_movements', 'transactions',
                   'v_account_balances', 'v_book_totals', 'v_budget_expense_flows']
         before = {name: self.fixture.rows(name) for name in tables}
-        self.fixture.apply('BalanceSnapshotSchema.ets')
         self.insert_history()
         self.assertEqual(before, {name: self.fixture.rows(name) for name in tables})
         self.assertEqual([(-15020, '--150.20', 'Historical fixture')], self.db.execute(
@@ -35,7 +32,6 @@ class BalanceSnapshotTests(unittest.TestCase):
         self.assertEqual(('ok',), self.db.execute('PRAGMA quick_check').fetchone())
 
     def test_duplicate_and_wrong_currency_are_rejected(self):
-        self.fixture.apply('BalanceSnapshotSchema.ets')
         self.insert_history()
         with self.assertRaises(sqlite3.IntegrityError):
             self.insert_history()
@@ -44,9 +40,7 @@ class BalanceSnapshotTests(unittest.TestCase):
         self.assertEqual(1, len(self.fixture.rows('imported_balance_snapshots')))
 
     def test_batch_links_survive_upgrade_and_legacy_book_deletion(self):
-        self.fixture.apply('BalanceSnapshotSchema.ets')
         self.insert_history('legacy')
-        self.fixture.apply('BalanceSnapshotImportSchema.ets')
         self.h.batch()
         self.db.execute("UPDATE import_batches SET status='committing' WHERE id='batch'")
         self.insert_history('linked', import_row_id='batchrow')
@@ -67,37 +61,6 @@ class BalanceSnapshotTests(unittest.TestCase):
             'SELECT id,import_row_id FROM imported_balance_snapshots ORDER BY id').fetchall())
         self.assertEqual([], self.db.execute('PRAGMA foreign_key_check').fetchall())
         self.assertEqual(('ok',), self.db.execute('PRAGMA quick_check').fetchone())
-
-    def test_failed_tracking_upgrade_restores_v16_schema(self):
-        self.fixture.apply('BalanceSnapshotSchema.ets')
-        self.insert_history('legacy')
-        previous_sql = self.db.execute("SELECT sql FROM sqlite_master WHERE name='batch_commit'").fetchone()
-        self.db.execute('BEGIN')
-        try:
-            for sql in statements('BalanceSnapshotImportSchema.ets'):
-                self.db.execute(sql)
-            with self.assertRaises(sqlite3.IntegrityError):
-                self.insert_history('invalid', currency='USD')
-        finally:
-            self.db.execute('ROLLBACK')
-        self.assertEqual(previous_sql, self.db.execute(
-            "SELECT sql FROM sqlite_master WHERE name='batch_commit'").fetchone())
-        self.assertEqual(1, len(self.fixture.rows('imported_balance_snapshots')))
-        self.assertNotIn('import_row_id', [row[1] for row in self.db.execute(
-            'PRAGMA table_info(imported_balance_snapshots)')])
-
-    def test_failed_upgrade_rolls_back_added_table(self):
-        self.db.execute('BEGIN')
-        try:
-            for statement in statements('BalanceSnapshotSchema.ets'):
-                self.db.execute(statement)
-            with self.assertRaises(sqlite3.IntegrityError):
-                self.insert_history('wrong-currency', 'USD')
-        finally:
-            self.db.execute('ROLLBACK')
-        self.assertIsNone(self.db.execute(
-            "SELECT name FROM sqlite_master WHERE name='imported_balance_snapshots'").fetchone())
-
 
 if __name__ == '__main__':
     unittest.main()

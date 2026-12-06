@@ -30,10 +30,9 @@ export class RdbTransactionColors {
     }
   }
 
-  static async validate(db: relationalStore.RdbStore, scoped: boolean): Promise<void> {
+  static async validate(db: relationalStore.RdbStore): Promise<void> {
     try {
-      const rows = await db.querySql(scoped ? 'SELECT transaction_colors_json FROM books WHERE transaction_colors_json IS NOT NULL' :
-        "SELECT value FROM db_meta WHERE key='transaction_colors_v1'");
+      const rows = await db.querySql('SELECT transaction_colors_json FROM books WHERE transaction_colors_json IS NOT NULL');
       try {
         while (rows.goToNextRow()) { TransactionColors.parse(rows.getString(0)); }
       } finally { rows.close(); }

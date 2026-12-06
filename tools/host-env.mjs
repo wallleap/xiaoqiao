@@ -3,8 +3,6 @@
  * XQ_SDK_ROOT) and the small host stand-ins for kits, `$r` and I18nText that production modules reach.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 const DEVECO = '/Applications/DevEco-Studio.app/Contents';
 export const TYPESCRIPT_PATH = process.env.XQ_TYPESCRIPT_PATH ?? `${DEVECO}/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js`;
 export const SDK_ROOT = process.env.XQ_SDK_ROOT ?? `${DEVECO}/sdk/default`;
@@ -34,20 +32,6 @@ export const hostI18nText = {
 };
 /** Context for the real I18nText.initialize, so production modules resolve strings from the base table. */
 export const hostContext = { resourceManager: { getStringSync: id => hostText({ id }) } };
-/** Generated schema steps after V13 in LedgerDatabase upgrade order; production queries need the full chain. */
-export const SCHEMAS_AFTER_V13 = ['PrepaidCleanup', 'PartialTransfer', 'BalanceSnapshot', 'BalanceSnapshotImport', 'AccountCredit',
-  'BookScope', 'Reconciliation', 'Reimbursement', 'ExpenseLine', 'ExpenseShare', 'Recurring', 'Installment',
-  'RecurringRuleDeletion', 'RecurringAmount'];
-/** SQL statements of generated `<Name>Schema.ets` files, parsed by the same helper as the Python migration checks. */
-export function schemaStatements(names) {
-  const root = fileURLToPath(new URL('..', import.meta.url));
-  const result = spawnSync('python3', ['-c', `import sys,json
-sys.path.insert(0,sys.argv[1]+'/docs/database')
-from verify_account_details import statements
-print(json.dumps([[n,list(statements(n+'Schema.ets'))] for n in sys.argv[2:]]))`, root, ...names], { encoding: 'utf8' });
-  if (result.status !== 0) throw new Error('schemaStatements failed: ' + result.stderr);
-  return JSON.parse(result.stdout);
-}
 for (const [name, path] of [['XQ_TYPESCRIPT_PATH', TYPESCRIPT_PATH], ['XQ_SDK_ROOT', SDK_ROOT]]) {
   if (!existsSync(path)) throw new Error(`Host tooling not found at ${path}; set ${name}`);
 }

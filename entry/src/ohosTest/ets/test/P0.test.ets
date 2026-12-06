@@ -11,7 +11,7 @@ import { ExpenseCommand } from '../../../main/ets/domain/model/ExpenseRecord';
 import { RecordExpense } from '../../../main/ets/domain/services/RecordExpense';
 import { RdbLedgerRepository } from '../../../main/ets/data/rdb/RdbLedgerRepository';
 import { ValidationDatabase } from '../../../main/ets/data/rdb/ValidationDatabase';
-import { REVIEW_SCHEMA_STATEMENTS } from '../../../main/ets/data/rdb/ReviewSchema';
+import { LEDGER_SCHEMA_STATEMENTS } from '../../../main/ets/data/rdb/LedgerSchema';
 
 function command(id: string, accountId: string = 'cash', assets: boolean = true, budget: boolean = true): ExpenseCommand {
   const unit = new CurrencyUnit('CNY', 'CNY', 2);
@@ -74,7 +74,7 @@ export default function p0Test() {
       const name = 'xiaoqiao_p0_legacy_' + util.generateRandomUUID() + '.db';
       const store = await ValidationDatabase.open(context, name);
       try {
-        for (const statement of REVIEW_SCHEMA_STATEMENTS) {
+        for (const statement of LEDGER_SCHEMA_STATEMENTS) {
           await store.executeSql(statement);
         }
         // Probe the writer through behavior: this valid book has only one error, a missing currency FK.

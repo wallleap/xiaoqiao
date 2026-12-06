@@ -1,11 +1,8 @@
 """V22 expense line verification on in-memory SQLite; covers plan cases SPL-01..SPL-07 (data layer)."""
-import hashlib
 from pathlib import Path
-import re
 import sqlite3
 import unittest
 
-from verify_account_details import statements
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,18 +14,12 @@ class ExpenseLineTests(unittest.TestCase):
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         self.db, self.h = fixture.db, fixture.h
-        fixture.migrate()  # Bring the schema to V20, then V21 before testing V22.
-        self.migrate()
 
     def rows(self, sql, args=()):
         return self.db.execute(sql, args).fetchall()
 
     def one(self, sql, args=()):
         return self.db.execute(sql, args).fetchone()
-
-    def migrate(self):
-        for sql in statements('ExpenseLineSchema.ets'):
-            self.db.execute(sql)
 
     def line(self, id, tx='t', category='b1expense', amount=0, book=None, **overrides):
         v = dict(id=id, transaction_id=tx, book_id='b1', category_id=category,
@@ -59,26 +50,6 @@ class ExpenseLineTests(unittest.TestCase):
         self.h.expense(tx, paid_minor=20000, gross_minor=20000, book_minor=20000)
         self.line(tx + 'l1', tx=tx, category='b1expense', amount=12000)
         self.line(tx + 'l2', tx=tx, category='b1daily', amount=8000, sort_order=1)
-
-    def test_generated_sql_matches_reviewed_source(self):
-        source = (ROOT / 'docs/database/schema-v22-expense-lines.sql').read_bytes()
-        generated = (ROOT / 'entry/src/main/ets/data/rdb/ExpenseLineSchema.ets').read_text()
-        checksum = re.search(r'EXPENSE_LINE_SCHEMA_SHA256: string = "([a-f0-9]+)"', generated).group(1)
-        self.assertEqual(hashlib.sha256(source).hexdigest(), checksum)
-
-    def test_additive_migration_keeps_balances_and_legacy_reading(self):
-        self.h.expense('t')
-        before = self.one('SELECT * FROM v_account_balances WHERE account_id=?', ('cash',))
-        self.db.execute('BEGIN')
-        for sql in statements('ExpenseLineSchema.ets'):
-            pass  # already applied in setUp; measure the applied state instead
-        self.assertEqual(before, self.one('SELECT * FROM v_account_balances WHERE account_id=?', ('cash',)))
-        # Legacy expenses without lines read as one implicit full-amount line and
-        # are never backfilled.
-        self.assertEqual([( 't', None, 'b1expense', 2800, 2800)], self.rows(
-            'SELECT transaction_id,line_id,category_id,amount_minor,book_minor FROM v_expense_flow_lines'))
-        self.assertEqual([], self.rows('SELECT * FROM expense_category_lines'))
-        self.assertEqual([], self.rows('PRAGMA foreign_key_check'))
 
     def test_spl01_split_keeps_single_payment_and_counts_budget_once(self):
         base = self.one("SELECT balance_minor FROM v_account_balances WHERE account_id='cash'")[0]

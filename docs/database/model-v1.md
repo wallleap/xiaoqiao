@@ -201,7 +201,7 @@ DDL定稿时应落实：外键；金额INTEGER类型与范围；布尔0/1；币�
 8. 导入120条，选112、跳8；同一批次重试不能生成第二套账目。用户显式保留疑似重复时允许。
 9. 图片发布失败、导入事务失败、备份缺图片、恢复中断、数据库版本过新分别有可验证的失败路径。
 
-已产出 [SQL草案](schema-v1.sql)、[生成字段字典](schema-reference.md) 及 [纯内存验证](verify_schema.py)。当前57项测试通过。实际RDB、持久化迁移、故障恢复和备份联调尚未执行，不能将主机SQLite测试视为HarmonyOS运行验证。
+已产出 SQL草案（现为 [V28 合并基线](schema.sql)）、[生成字段字典](schema-reference.md) 及 [纯内存验证](verify_schema.py)。当前57项测试通过。实际RDB、持久化迁移、故障恢复和备份联调尚未执行，不能将主机SQLite测试视为HarmonyOS运行验证。
 
 ## 参考依据
 
@@ -215,4 +215,4 @@ DDL定稿时应落实：外键；金额INTEGER类型与范围；布尔0/1；币�
 
 ## 后续扩展：V5 报销与退款（2026-11-12）
 
-此前“实际回款、部分报销和退款尚未确认”的范围已由用户确认更新：人民币支出支持关联多笔部分或全额回款，报销与退款合计不超过原实付；到账日冲减支出和原支出对应预算，不作为普通收入。V5 新增 expense_recoveries 与有效回款／预算资金流视图，不扩展 transactions.kind，不改写原实付。详见 [V5 SQL](schema-v5-expense-recoveries.sql) 与[功能及迁移说明](../development/expense-recoveries.md)。本轮只修改代码，未执行真实迁移或运行验证。
+此前“实际回款、部分报销和退款尚未确认”的范围已由用户确认更新：人民币支出支持关联多笔部分或全额回款，报销与退款合计不超过原实付；到账日冲减支出和原支出对应预算，不作为普通收入。V5 新增 expense_recoveries 与有效回款／预算资金流视图，不扩展 transactions.kind，不改写原实付。详见 V5 SQL（已并入 [schema.sql](schema.sql)）与[功能及迁移说明](../development/expense-recoveries.md)。本轮只修改代码，未执行真实迁移或运行验证。

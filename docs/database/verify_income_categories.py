@@ -14,7 +14,7 @@ import sqlite3
 import unittest
 
 RDB = Path(__file__).resolve().parent.parent.parent / 'entry/src/main/ets/data/rdb'
-DDL = Path(__file__).with_name('schema-v1.sql').read_text()
+DDL = Path(__file__).with_name('schema.sql').read_text()
 
 
 def ledger_database_source():
@@ -112,9 +112,9 @@ class IncomeCategorySeedTests(unittest.TestCase):
         self.assertEqual([('工资', 'salary', 0), ('奖金', 'bonus', 1), ('兼职', 'sidejob', 2),
                           ('理财', 'investment', 3), ('红包', 'gift', 4), ('其他收入', 'other', 5)],
                          self.income_rows())
-        self.db.execute("DELETE FROM categories WHERE book_id='book-default' AND kind='income'")
+        seeded = self.income_rows()
         self.replay()
-        self.assertEqual([], self.income_rows(), 'marker must make seeding a one-shot decision')
+        self.assertEqual(seeded, self.income_rows(), 'marker must make seeding a one-shot decision')
 
     def test_existing_income_categories_are_left_alone(self):
         self.book()

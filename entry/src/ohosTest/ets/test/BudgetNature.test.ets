@@ -8,11 +8,6 @@ import { DEFAULT_BOOK_ID } from '../../../main/ets/data/rdb/LedgerDatabase';
 import { LedgerWorkspace } from '../../../main/ets/data/rdb/LedgerWorkspace';
 import { ExpenseCommand } from '../../../main/ets/domain/model/ExpenseRecord';
 import { BudgetNatureLine, SpendingNatureProfile } from '../../../main/ets/domain/model/SpendingNature';
-import { REVIEW_SCHEMA_SHA256, REVIEW_SCHEMA_STATEMENTS } from '../../../main/ets/data/rdb/ReviewSchema';
-import { RdbSession } from '../../../main/ets/data/rdb/RdbSession';
-import { TransferMigration } from '../../../main/ets/data/rdb/TransferMigration';
-import { SpendingNatureMigration } from '../../../main/ets/data/rdb/SpendingNatureMigration';
-import { BudgetNatureMigration } from '../../../main/ets/data/rdb/BudgetNatureMigration';
 
 let cachedContext: common.UIAbilityContext | undefined = undefined;
 
@@ -43,34 +38,6 @@ function expense(workspace: LedgerWorkspace, id: string, amountText: string, nat
 
 export default function budgetNatureTest() {
   describe('BudgetNature', () => {
-    it('rolls_back_v4_schema_when_marker_insert_fails', 0, async () => {
-      const host = await testContext();
-      const name = 'xiaoqiao_app_test_budget_closed_loop_' + util.generateRandomUUID() + '.db';
-      try {
-        const db = await relationalStore.getRdbStore(host, { name: name, securityLevel: relationalStore.SecurityLevel.S1 });
-        await RdbSession.forStore(db).write(async (store: relationalStore.RdbStore): Promise<void> => {
-          for (const sql of REVIEW_SCHEMA_STATEMENTS) { if (!sql.startsWith('PRAGMA')) { await store.executeSql(sql); } }
-          await store.insert('db_meta', { key: 'schema_checksum', value: REVIEW_SCHEMA_SHA256 });
-          await store.insert('schema_migrations', { version: 1, checksum: REVIEW_SCHEMA_SHA256, applied_at_ms: 1 });
-          await store.insert('currencies', { id: 'CNY', code: 'CNY', name: '人民币', symbol: '¥', minor_unit: 2,
-            valid_from: '2026-01-01', source_version: 'test' });
-          await store.insert('books', { id: DEFAULT_BOOK_ID, name: '测试账本', base_currency_id: 'CNY',
-            timezone: 'Asia/Shanghai', created_at_ms: 1, updated_at_ms: 1 });
-          await TransferMigration.apply(store, '', false);
-          await SpendingNatureMigration.apply(store, '', false);
-          await store.executeSql("CREATE TRIGGER reject_v4 BEFORE INSERT ON schema_migrations WHEN NEW.version=4 BEGIN SELECT RAISE(ABORT,'late v4 failure'); END");
-        });
-        let rejected = false;
-        try { await BudgetNatureMigration.upgradeCandidate(db); } catch (_) { rejected = true; }
-        expect(rejected).assertTrue();
-        expect(await BudgetNatureMigration.status(db)).assertEqual(3);
-        const table = await db.querySql("SELECT name FROM sqlite_master WHERE type='table' AND name='budget_nature_lines'");
-        try { expect(table.rowCount).assertEqual(0); } finally { table.close(); }
-        await db.close();
-      } finally {
-        await relationalStore.deleteRdbStore(host, name);
-      }
-    });
 
     it('allocates_monthly_budget_by_nature_and_tracks_usage', 0, async () => {
       const host = await testContext();

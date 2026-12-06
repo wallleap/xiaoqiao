@@ -427,12 +427,12 @@ export class LedgerWorkspace {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<TagProfile[]> => {
       this.activeBookId = await this.activeBookFromMeta(db);
       const values: TagProfile[] = [];
-      const rows = await db.querySql("SELECT id,name,COALESCE(color_token,'neutral'),sort_order,revision FROM tags " +
+      const rows = await db.querySql("SELECT id,name,COALESCE(color_token,'neutral'),sort_order,revision,group_name FROM tags " +
         "WHERE book_id=? AND deleted_at_ms IS NULL ORDER BY sort_order,created_at_ms,id", [this.activeBookId]);
       try {
         while (rows.goToNextRow()) {
           values.push({ id: rows.getString(0), name: rows.getString(1), colorKey: rows.getString(2),
-            sortOrder: rows.getLong(3), revision: rows.getLong(4) });
+            groupName: rows.getString(5), sortOrder: rows.getLong(3), revision: rows.getLong(4) });
         }
       } finally { rows.close(); }
       return values;
@@ -452,7 +452,7 @@ export class LedgerWorkspace {
       try { if (order.goToFirstRow()) { sortOrder = order.getLong(0); } } finally { order.close(); }
       const now = Date.now();
       await db.insert('tags', { id: draft.id, book_id: this.activeBookId, name: draft.name, name_key: draft.name,
-        color_token: draft.colorKey, sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
+        color_token: draft.colorKey, group_name: draft.groupName ?? '', sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
     });
   }
 
@@ -466,8 +466,10 @@ export class LedgerWorkspace {
       const duplicate = await db.querySql('SELECT id FROM tags WHERE book_id=? AND id<>? AND name_key=? AND deleted_at_ms IS NULL',
         [this.activeBookId, draft.id, draft.name]);
       try { if (duplicate.goToFirstRow()) { throw new Error('TAG_NAME_EXISTS'); } } finally { duplicate.close(); }
-      const changed = await db.update({ name: draft.name, name_key: draft.name, color_token: draft.colorKey,
-        updated_at_ms: Date.now(), revision: revision + 1 }, new relationalStore.RdbPredicates('tags')
+      const values: relationalStore.ValuesBucket = { name: draft.name, name_key: draft.name, color_token: draft.colorKey,
+        updated_at_ms: Date.now(), revision: revision + 1 };
+      if (draft.groupName !== undefined) { values['group_name'] = draft.groupName; }
+      const changed = await db.update(values, new relationalStore.RdbPredicates('tags')
         .equalTo('id', draft.id).equalTo('book_id', this.activeBookId).equalTo('revision', revision)
         .isNull('deleted_at_ms'));
       if (changed !== 1) { throw new Error('TAG_CHANGED'); }

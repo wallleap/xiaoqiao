@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { relationalStore } from '@kit.ArkData';
-import { REVIEW_SCHEMA_STATEMENTS } from './ReviewSchema';
+import { LEDGER_SCHEMA_STATEMENTS } from './LedgerSchema';
 
 /** Only disposable, explicitly named P0 databases. Does not open the real ledger. */
 export class ValidationDatabase {
@@ -26,7 +26,7 @@ export class ValidationDatabase {
       } finally {
         existing.close();
       }
-      for (const statement of REVIEW_SCHEMA_STATEMENTS) {
+      for (const statement of LEDGER_SCHEMA_STATEMENTS) {
         await store.executeSql(statement);
       }
       // Read the writer PRAGMA through execute(), not a reader-pool query.

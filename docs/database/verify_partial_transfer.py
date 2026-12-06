@@ -1,8 +1,7 @@
-"""V15 transfer and migration checks against an isolated SQLite database."""
+"""Partial transfer checks against an isolated SQLite database."""
 import sqlite3
 import unittest
 
-from verify_account_details import statements
 import verify_category_deletion as previous
 
 
@@ -11,19 +10,7 @@ class PartialTransferTests(unittest.TestCase):
         fixture = previous.CategoryDeletionTests()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
-        fixture.migrate()
         self.db, self.h = fixture.db, fixture.h
-        self.apply('PrepaidCleanupSchema.ets')
-
-    def apply(self, schema):
-        self.db.execute('BEGIN')
-        try:
-            for sql in statements(schema):
-                self.db.execute(sql)
-            self.db.execute('COMMIT')
-        except Exception:
-            self.db.execute('ROLLBACK')
-            raise
 
     def insert_transfer(self, id, purpose, source, target, *, fee=0, mode='apply'):
         source_row = dict(import_batch_id='batch', import_row_id='batchrow') if mode == 'preserve' else {}
@@ -48,7 +35,6 @@ class PartialTransferTests(unittest.TestCase):
         self.transfer('old', 'transfer', 'cash', 'bank')
         tables = ['fx_transfer_details', 'transactions', 'account_movements', 'v_account_balances']
         before = {name: self.rows(name) for name in tables}
-        self.apply('PartialTransferSchema.ets')
         self.assertEqual(before, {name: self.rows(name) for name in tables})
         self.assertEqual([], self.db.execute('PRAGMA foreign_key_check').fetchall())
         self.assertEqual(('ok',), self.db.execute('PRAGMA quick_check').fetchone())
@@ -56,7 +42,6 @@ class PartialTransferTests(unittest.TestCase):
             self.db.execute("UPDATE fx_transfer_details SET purpose='lend' WHERE transaction_id='old'")
 
     def test_real_side_only_and_principal_excluded_from_totals(self):
-        self.apply('PartialTransferSchema.ets')
         before = {name: self.h.balance(name) for name in ('bank', 'cash', 'credit')}
         self.transfer('in', 'borrow', None, 'bank')
         self.transfer('out', 'lend', 'cash', None, fee=20)
@@ -71,7 +56,6 @@ class PartialTransferTests(unittest.TestCase):
         self.assertEqual((3,), self.db.execute('SELECT COUNT(*) FROM account_movements WHERE transaction_id IS NOT NULL').fetchone())
 
     def test_partial_transfer_can_be_edited_with_second_account(self):
-        self.apply('PartialTransferSchema.ets')
         before = {name: self.h.balance(name) for name in ('bank', 'credit')}
         self.transfer('borrow', 'borrow', None, 'bank')
         self.db.execute("UPDATE transactions SET posting_state='draft',revision=revision+1 WHERE id='borrow'")
@@ -82,7 +66,6 @@ class PartialTransferTests(unittest.TestCase):
         self.assertEqual(before['bank'] + 450, self.h.balance('bank'))
 
     def test_rejects_wrong_direction_non_liability_and_extra_leg(self):
-        self.apply('PartialTransferSchema.ets')
         for id, purpose, source, target in [
             ('regular', 'transfer', None, 'cash'), ('borrowout', 'borrow', 'cash', None),
             ('lendin', 'lend', None, 'cash'), ('bothmissing', 'loan_repayment', None, None),
@@ -97,23 +80,7 @@ class PartialTransferTests(unittest.TestCase):
         with self.assertRaisesRegex(sqlite3.IntegrityError, 'actual settlement'):
             self.h.post('extra')
 
-    def test_failed_migration_rolls_back_table_and_publish_guard(self):
-        self.transfer('old', 'transfer', 'cash', 'bank')
-        before = self.rows('fx_transfer_details')
-        self.db.execute('BEGIN')
-        try:
-            for sql in statements('PartialTransferSchema.ets'):
-                self.db.execute(sql)
-            with self.assertRaises(sqlite3.IntegrityError):
-                self.db.execute("INSERT INTO fx_transfer_details SELECT * FROM fx_transfer_details")
-        finally:
-            self.db.execute('ROLLBACK')
-        self.assertEqual(before, self.rows('fx_transfer_details'))
-        with self.assertRaises(sqlite3.IntegrityError):
-            self.insert_transfer('new', 'borrow', None, 'bank')
-
     def test_preserve_keeps_account_balance(self):
-        self.apply('PartialTransferSchema.ets')
         before = self.h.balance('bank')
         self.h.batch()
         self.insert_transfer('imported', 'external_receipt', None, 'bank', mode='preserve')

@@ -1,4 +1,4 @@
-import { TYPESCRIPT_PATH, SCHEMAS_AFTER_V13, schemaStatements, hostResource, hostContext, HOST_KITS, hostI18nText } from './host-env.mjs';
+import { TYPESCRIPT_PATH, hostResource, hostContext, HOST_KITS, hostI18nText } from './host-env.mjs';
 /** Production deletion orchestration against separate SQLite reader/writer; no device or native package/filesystem runtime. */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -48,17 +48,7 @@ try {
  load(base+'/utils/I18nText.ets').I18nText.initialize(hostContext);
  const {currencyUnit}=load(base+'/core/money/Currencies.ets'),{Money}=load(base+'/core/money/Money.ets'),{MonthlyBudget}=load(base+'/domain/model/MonthlyBudget.ets');
  const {RdbFxSnapshots}=load(base+'/data/rdb/RdbFxSnapshots.ets'),{RdbStatisticsRepository}=load(base+'/data/rdb/RdbStatisticsRepository.ets'),{RdbLedgerSearch}=load(base+'/data/rdb/RdbLedgerSearch.ets');
- // Execute the production V12 -> V13 candidate upgrade on the isolated reader/writer database.
- const migrationSchemas=['Review','Transfer','SpendingNature','BudgetNature','Recovery','NatureColor','Multicurrency','Prepaid','AccountDetails','BookCover','BookSettings','BookDeletion'];
- const migrationMarkers=['schema_checksum','transfer_schema_checksum','spending_nature_schema_checksum','budget_nature_schema_checksum','recovery_schema_checksum','nature_color_schema_checksum','multicurrency_schema_checksum','prepaid_schema_checksum','account_details_schema_checksum','book_cover_schema_checksum','book_settings_schema_checksum','book_deletion_schema_checksum'];
- await db.executeSql('DELETE FROM schema_migrations');
- for(let i=0;i<migrationSchemas.length;i++){const schema=load(base+'/data/rdb/'+migrationSchemas[i]+'Schema.ets'),hash=Object.entries(schema).find(([key])=>key.endsWith('_SCHEMA_SHA256'))[1];await db.insert('schema_migrations',{version:i+1,checksum:hash,applied_at_ms:1});await db.executeSql('INSERT OR REPLACE INTO db_meta(key,value) VALUES(?,?)',[migrationMarkers[i],hash]);}
- const oldTransactions=await rpc({op:'query',sql:'SELECT * FROM transactions ORDER BY id'});
  load(base+'/data/rdb/RdbSession.ets').RdbSession.forStore=()=>session;
- await load(base+'/data/rdb/CategoryDeletionMigration.ets').CategoryDeletionMigration.upgradeCandidate(db);
- assert.deepEqual(await rpc({op:'query',sql:'SELECT * FROM transactions ORDER BY id'}),oldTransactions);
- // Production workspace queries read the current schema; continue through the generated V14..V27 steps.
- for(const [name,sqls] of schemaStatements(SCHEMAS_AFTER_V13)){await db.executeSql('BEGIN');try{for(const sql of sqls)await db.executeSql(sql);await db.executeSql('COMMIT');}catch(e){await db.executeSql('ROLLBACK');throw Error(name+': '+e.message);}}
  const source=fs.readFileSync(base+'/data/rdb/LedgerWorkspace.ets','utf8'),tree=ts.createSourceFile('workspace.ts',source,ts.ScriptTarget.Latest,true),cls=tree.statements.find(ts.isClassDeclaration);
  const methods=['snapshot','readBookSettings','categories','entryDetail','deleteCategory','categoryPrepaidReferences','activeBookFromMeta'].map(n=>cls.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(tree)===n).getText(tree)).join('\n');
  const context={exports:{},currencyUnit,Money,MonthlyBudget,RdbFxSnapshots,SeedNames:load(base+'/utils/SeedNames.ets').SeedNames,RdbRecoveryRepository:load(base+'/data/rdb/RdbRecoveryRepository.ets').RdbRecoveryRepository,RdbAttachmentLinks:load(base+'/data/rdb/RdbAttachmentLinks.ets').RdbAttachmentLinks,DEFAULT_BOOK_ID:'b1',DEFAULT_MONTHLY_BUDGET_MINOR:'250000',relationalStore:{RdbPredicates:Predicates},prepaidEntryContext:()=>undefined};
@@ -93,13 +83,12 @@ try {
  assert.equal((await workspace.entryDetail('a')).categoryId,'spare');
  await assert.rejects(repo.updateExpense(new ExpenseRecord(cmd),3),/CATEGORY_UNAVAILABLE/);
  assert.deepEqual(await rpc({op:'query',sql:'SELECT * FROM v_account_balances ORDER BY account_id'}),balances);
- // Install genuine migration markers and execute the production version-chain validation.
- const schemas=['Review','Transfer','SpendingNature','BudgetNature','Recovery','NatureColor','Multicurrency','Prepaid','AccountDetails','BookCover','BookSettings','BookDeletion','CategoryDeletion',...SCHEMAS_AFTER_V13];
- const markers=['schema_checksum','transfer_schema_checksum','spending_nature_schema_checksum','budget_nature_schema_checksum','recovery_schema_checksum','nature_color_schema_checksum','multicurrency_schema_checksum','prepaid_schema_checksum','account_details_schema_checksum','book_cover_schema_checksum','book_settings_schema_checksum','book_deletion_schema_checksum','category_deletion_schema_checksum',...SCHEMAS_AFTER_V13.map(n=>n.replace(/[A-Z]/g,(c,i)=>(i?'_':'')+c.toLowerCase())+'_schema_checksum')];
+ // Install the V28 baseline markers and execute the production schema guard.
  await db.executeSql('DELETE FROM schema_migrations');
- for(let i=0;i<schemas.length;i++){const schema=load(base+'/data/rdb/'+schemas[i]+'Schema.ets'),hash=Object.entries(schema).find(([key])=>key.endsWith('_SCHEMA_SHA256'))[1];await db.insert('schema_migrations',{version:i+1,checksum:hash,applied_at_ms:1});await db.executeSql('INSERT OR REPLACE INTO db_meta(key,value) VALUES(?,?)',[markers[i],hash]);}
- const {CategoryDeletionMigration}=load(base+'/data/rdb/CategoryDeletionMigration.ets');assert.equal(await CategoryDeletionMigration.status(db),27);
- const checksum=load(base+'/data/rdb/CategoryDeletionSchema.ets').CATEGORY_DELETION_SCHEMA_SHA256;assert.equal(checksum,crypto.createHash('sha256').update(fs.readFileSync(root+'/docs/database/schema-v13-category-deletion.sql')).digest('hex'));
+ const {LEDGER_SCHEMA_SHA256,LEDGER_SCHEMA_VERSION}=load(base+'/data/rdb/LedgerSchema.ets');
+ await db.insert('schema_migrations',{version:LEDGER_SCHEMA_VERSION,checksum:LEDGER_SCHEMA_SHA256,applied_at_ms:1});
+ await db.executeSql("INSERT OR REPLACE INTO db_meta(key,value) VALUES('schema_checksum',?)",[LEDGER_SCHEMA_SHA256]);
+ await load(base+'/data/rdb/LedgerSchemaGuard.ets').LedgerSchemaGuard.require(db);
  // Historical resource icons must remain in complete-backup resource enumeration.
  const iconPath='icons/'+ 'a'.repeat(64)+'.svg';
  await db.insert('categories',{id:'resource-category',book_id:'b1',kind:'expense',name:'资源分类',name_key:'资源分类',icon_key:'resource:'+iconPath,created_at_ms:1,updated_at_ms:1});
@@ -157,5 +146,5 @@ try {
  assert(pageSource.includes("id('category-prepaid-' + reference.projectId)"));
  const refresh=pageSource.slice(pageSource.indexOf("Button($r('app.string.catmgmt_42')"),pageSource.indexOf("id('category-refresh')"));assert(refresh.includes('ButtonType.Capsule'));assert(refresh.includes('xq_brand'));assert(refresh.includes('xq_font_on_primary'));
  assert(!pageSource.includes('category-toggle-archive'));assert(pageSource.includes('category-delete-'));
- console.log('PASS production category delete: exact balances, unchanged snapshot/detail/search/statistics/CSV, no new picker option, history edit/reclassify, revision/last-category guards, V27 backup validation/resource icons, UI confirmation and status chain (separate SQLite reader/writer, host only)');
+ console.log('PASS production category delete: exact balances, unchanged snapshot/detail/search/statistics/CSV, no new picker option, history edit/reclassify, revision/last-category guards, V28 baseline guard/resource icons, UI confirmation and status chain (separate SQLite reader/writer, host only)');
 }finally{worker.stdin.end();await new Promise(resolve=>worker.on('exit',resolve));fs.rmSync(temp,{recursive:true,force:true});}

@@ -6,6 +6,7 @@ import { BackupResourceRef, BackupResourceSwap, LocalBackupPreview, LocalLedgerB
 import { BackupFiles, BackupFileInfo } from './BackupFiles';
 import { BackupZip } from './BackupZip';
 import { LedgerResources } from './LedgerResources';
+import { LEDGER_SCHEMA_VERSION } from '../rdb/LedgerSchema';
 import { Diag } from '../Diag';
 
 interface BackupManifest { format: string; version: number; schema: number; createdAt: string; files: BackupFileInfo[]; }
@@ -57,7 +58,7 @@ export class LedgerBackupPackage implements BackupResourceSwap {
         await BackupFiles.copy(source + '/' + relative, directory + '/' + file.path);
       }
       const files = [await BackupFiles.info(directory + '/ledger.db', 'ledger.db'), ...assets];
-      const manifest: BackupManifest = { format: 'xiaoqiao', version: 1, schema: 27, createdAt: new Date().toISOString(), files: files };
+      const manifest: BackupManifest = { format: 'xiaoqiao', version: 1, schema: LEDGER_SCHEMA_VERSION, createdAt: new Date().toISOString(), files: files };
       await BackupFiles.writeText(directory + '/manifest.json', JSON.stringify(manifest));
       await BackupZip.encode(directory, archive, [await BackupFiles.info(directory + '/manifest.json', 'manifest.json'), ...files]);
       await BackupFiles.copy(archive, uri);
@@ -73,7 +74,7 @@ export class LedgerBackupPackage implements BackupResourceSwap {
   }
   private async inspect(): Promise<BackupFileInfo[]> {
     const manifest = JSON.parse(await BackupFiles.text(this.stage + '/manifest.json')) as BackupManifest;
-    if (manifest.format !== 'xiaoqiao' || manifest.version !== 1 || (manifest.schema !== 2 && manifest.schema !== 3 && manifest.schema !== 4 && manifest.schema !== 5 && manifest.schema !== 6 && manifest.schema !== 7 && manifest.schema !== 8 && manifest.schema !== 9 && manifest.schema !== 10 && manifest.schema !== 11 && manifest.schema !== 12 && manifest.schema !== 13 && manifest.schema !== 14 && manifest.schema !== 15 && manifest.schema !== 16 && manifest.schema !== 17 && manifest.schema !== 18 && manifest.schema !== 19 && manifest.schema !== 20 && manifest.schema !== 21 && manifest.schema !== 22 && manifest.schema !== 23 && manifest.schema !== 24 && manifest.schema !== 25 && manifest.schema !== 26 && manifest.schema !== 27) || !Array.isArray(manifest.files) ||
+    if (manifest.format !== 'xiaoqiao' || manifest.version !== 1 || manifest.schema !== LEDGER_SCHEMA_VERSION || !Array.isArray(manifest.files) ||
       manifest.files.length === 0 || manifest.files.length > 2047) { throw new Error('PACKAGE_VERSION'); }
     const paths: Set<string> = new Set();
     for (const file of manifest.files) {
