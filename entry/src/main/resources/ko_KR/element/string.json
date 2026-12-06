@@ -8442,7 +8442,7 @@
     },
     {
       "name": "acl_last_error",
-      "value": "최근 오류: %s"
+      "value": "최근 오류: %1$s"
     }
   ]
 }
