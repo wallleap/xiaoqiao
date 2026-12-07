@@ -8495,6 +8495,46 @@
     {
       "name": "attachment_gallery_preparing",
       "value": "画像を準備中…"
+    },
+    {
+      "name": "settings_clear_cache",
+      "value": "キャッシュを削除"
+    },
+    {
+      "name": "settings_cache_cleared",
+      "value": "画像とPDFのプレビューキャッシュを削除しました"
+    },
+    {
+      "name": "settings_cache_clear_failed",
+      "value": "キャッシュを削除できませんでした、もう一度お試しください"
+    },
+    {
+      "name": "settings_clear_app_data",
+      "value": "アプリデータを消去"
+    },
+    {
+      "name": "settings_clear_app_scope",
+      "value": "端末内の帳簿、添付ファイル、アプリ内のバックアップ、設定、保存済みの認証情報を消去します、書き出したバックアップ、ギャラリー、クラウドのファイルは保持されます"
+    },
+    {
+      "name": "settings_back_up_first",
+      "value": "先にバックアップを保存"
+    },
+    {
+      "name": "settings_clear_continue",
+      "value": "消去を続ける"
+    },
+    {
+      "name": "settings_clear_confirm_message",
+      "value": "消去は取り消せず、アプリは終了します、必要な帳簿をアプリ外に書き出したことを確認してください"
+    },
+    {
+      "name": "settings_clear_now",
+      "value": "今すぐ消去"
+    },
+    {
+      "name": "settings_clear_app_failed",
+      "value": "消去が完了しませんでした、クラウドストレージの認証情報を再設定する場合があります"
     }
   ]
 }

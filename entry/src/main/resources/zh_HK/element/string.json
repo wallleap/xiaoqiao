@@ -8495,6 +8495,46 @@
     {
       "name": "attachment_gallery_preparing",
       "value": "正在準備圖片…"
+    },
+    {
+      "name": "settings_clear_cache",
+      "value": "清理快取"
+    },
+    {
+      "name": "settings_cache_cleared",
+      "value": "已清理圖片和 PDF 預覽快取"
+    },
+    {
+      "name": "settings_cache_clear_failed",
+      "value": "清理快取失敗，請重試"
+    },
+    {
+      "name": "settings_clear_app_data",
+      "value": "清除應用程式資料"
+    },
+    {
+      "name": "settings_clear_app_scope",
+      "value": "這會清除本機帳簿、應用程式內附件和備份、設定及本機憑證，已匯出的備份、系統圖庫和雲端檔案會保留"
+    },
+    {
+      "name": "settings_back_up_first",
+      "value": "先匯出備份"
+    },
+    {
+      "name": "settings_clear_continue",
+      "value": "繼續清除"
+    },
+    {
+      "name": "settings_clear_confirm_message",
+      "value": "清除後無法復原，小巧會退出，請確認已將要保留的帳簿匯出到應用程式外"
+    },
+    {
+      "name": "settings_clear_now",
+      "value": "立即清除"
+    },
+    {
+      "name": "settings_clear_app_failed",
+      "value": "清除未完成，請重試，雲端儲存憑證可能需要重新設定"
     }
   ]
 }

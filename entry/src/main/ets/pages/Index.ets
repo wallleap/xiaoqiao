@@ -2885,6 +2885,7 @@ struct Index {
       else if (this.showBackupRestore) { this.backupRestorePage() }
       else if (this.showSettings) {
         SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },
+          onOpenLocalBackup: () => { this.showLocalBackupRestore = true; },
           onWeekStartChanged: (day: number) => { this.weekStartDay = day; },
           menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
       }

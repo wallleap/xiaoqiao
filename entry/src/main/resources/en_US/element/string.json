@@ -8495,6 +8495,46 @@
     {
       "name": "attachment_gallery_preparing",
       "value": "Preparing image…"
+    },
+    {
+      "name": "settings_clear_cache",
+      "value": "Clear cache"
+    },
+    {
+      "name": "settings_cache_cleared",
+      "value": "Image and PDF preview cache cleared"
+    },
+    {
+      "name": "settings_cache_clear_failed",
+      "value": "Could not clear cache. Try again"
+    },
+    {
+      "name": "settings_clear_app_data",
+      "value": "Clear app data"
+    },
+    {
+      "name": "settings_clear_app_scope",
+      "value": "This removes local ledgers, attachments, in-app backups, settings, and credentials. Exported backups, Gallery photos, and cloud files are kept"
+    },
+    {
+      "name": "settings_back_up_first",
+      "value": "Export backup first"
+    },
+    {
+      "name": "settings_clear_continue",
+      "value": "Continue"
+    },
+    {
+      "name": "settings_clear_confirm_message",
+      "value": "Clearing data cannot be undone and will close the app. Make sure you have exported the ledgers you want to keep"
+    },
+    {
+      "name": "settings_clear_now",
+      "value": "Clear now"
+    },
+    {
+      "name": "settings_clear_app_failed",
+      "value": "Could not complete the reset. Try again. You may need to reconfigure cloud storage credentials"
     }
   ]
 }

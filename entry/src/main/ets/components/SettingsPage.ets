@@ -1,5 +1,7 @@
 import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
+import { Diag } from '../data/Diag';
+import { clearLocalAppData, clearPreviewCache } from '../data/settings/LocalAppData';
 import { TransactionColorsPage } from './TransactionColorsPage';
 import { AttachmentCloudPage } from './AttachmentCloudPage';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
@@ -9,8 +11,6 @@ import { AppLanguageMode, LanguageSettings } from '../data/settings/LanguageSett
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { ApiInfo } from '../utils/ApiInfo';
 
-// Settings subpage opened from the profile title bar. Only the appearance module is
-// implemented; other settings stay out until they have a decided behaviour.
 @Component
 export struct SettingsPage {
   workspace: LedgerWorkspace | undefined = undefined;
@@ -18,13 +18,16 @@ export struct SettingsPage {
   @State private showColors: boolean = false;
   @State private colorSaving: boolean = false;
   @State private showAttachmentCloud: boolean = false;
+  @State private storageBusy: boolean = false;
   private navigateBack(): boolean {
+    if (this.storageBusy) { return true; }
     if (this.showAttachmentCloud) { this.showAttachmentCloud = false; return true; }
     if (!this.showColors) { return false; }
     if (!this.colorSaving) { this.showColors = false; }
     return true;
   }
   onClose: () => void = () => {};
+  onOpenLocalBackup: () => void = () => {};
   menuMaterial: SystemUiMaterial | undefined = undefined;
   @State private appearance: AppearanceMode = AppearanceMode.SYSTEM;
   @State private language: AppLanguageMode = AppLanguageMode.SYSTEM;
@@ -256,23 +259,101 @@ export struct SettingsPage {
     }
   }
 
+  private async clearCache(): Promise<void> {
+    if (this.storageBusy) { return; }
+    this.storageBusy = true;
+    const ui = this.getUIContext();
+    try {
+      const context = ui.getHostContext();
+      if (context === undefined) { throw new Error('SETTINGS_CONTEXT'); }
+      await clearPreviewCache(context);
+      ui.getPromptAction().showToast({ message: $r('app.string.settings_cache_cleared') });
+    } catch (error) {
+      Diag.error('SettingsPage.clearCache', error as Error);
+      ui.getPromptAction().showToast({ message: $r('app.string.settings_cache_clear_failed') });
+    } finally { this.storageBusy = false; }
+  }
+
+  private async requestClearAppData(): Promise<void> {
+    if (this.storageBusy) { return; }
+    this.storageBusy = true;
+    const ui = this.getUIContext();
+    const prompt = ui.getPromptAction();
+    try {
+      const choice = await prompt.showDialog({
+        title: $r('app.string.settings_clear_app_data'),
+        message: $r('app.string.settings_clear_app_scope'),
+        buttons: [
+          { text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') },
+          { text: $r('app.string.settings_back_up_first'), color: $r('app.color.xq_font_emphasize') },
+          { text: $r('app.string.settings_clear_continue'), color: $r('app.color.xq_warning') }
+        ]
+      });
+      if (choice.index === 1) { this.onOpenLocalBackup(); return; }
+      if (choice.index !== 2) { return; }
+
+      const confirmed = await prompt.showDialog({
+        title: $r('app.string.settings_clear_app_data'),
+        message: $r('app.string.settings_clear_confirm_message'),
+        buttons: [
+          { text: $r('app.string.calib_9'), color: $r('app.color.xq_font_primary') },
+          { text: $r('app.string.settings_clear_now'), color: $r('app.color.xq_warning') }
+        ]
+      });
+      if (confirmed.index !== 1) { return; }
+    } catch (error) {
+      Diag.error('SettingsPage.requestClearAppData', error as Error);
+      return;
+    } finally { this.storageBusy = false; }
+    await this.clearAppData();
+  }
+
+  private async clearAppData(): Promise<void> {
+    this.storageBusy = true;
+    const ui = this.getUIContext();
+    try {
+      const context = ui.getHostContext();
+      if (context === undefined) { throw new Error('SETTINGS_CONTEXT'); }
+      await clearLocalAppData(context);
+    } catch (error) {
+      Diag.error('SettingsPage.clearAppData', error as Error);
+      ui.getPromptAction().showToast({ message: $r('app.string.settings_clear_app_failed') });
+    } finally { this.storageBusy = false; }
+  }
+
+  @Builder
+  private storageAction(label: Resource, id: string, danger: boolean, enabled: boolean, action: () => void) {
+    Button({ type: ButtonType.Normal }) {
+      Row({ space: 12 }) {
+        Text(label).fontSize('14fp').fontColor(danger ? $r('app.color.xq_warning') : $r('app.color.xq_font_primary'))
+          .layoutWeight(1)
+        Image($r('app.media.lucide_chevron_right1')).width(16).height(16)
+          .fillColor($r('app.color.xq_icon_secondary')).draggable(false).flexShrink(0)
+      }.width('100%').constraintSize({ minHeight: 52 }).padding({ left: 16, right: 16, top: 8, bottom: 8 })
+    }.width('100%').padding(0).borderRadius(20).clip(true)
+      .fontColor(danger ? $r('app.color.xq_warning') : $r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
+      .enabled(enabled && !this.storageBusy).onClick(() => { action(); }).id(id)
+  }
+
+  @Builder
+  private storageDivider() {
+    Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle')).margin({ left: 16, right: 16 })
+  }
+
   @Builder
   private storageSection() {
     Column({ space: 8 }) {
       Text($r('app.string.settings_section_storage')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
         .width('100%').padding({ left: 8, right: 8 })
       Column() {
-        Button({ type: ButtonType.Normal }) {
-          Stack() {
-            this.cellFeedbackEdge()
-            Row({ space: 12 }) {
-              Text($r('app.string.settings_attach_cloud')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-              Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
-            }.width('100%').padding({ left: 16, right: 16 })
-          }.width('100%').height('100%')
-        }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
-          .fontColor($r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
-          .enabled(this.workspace !== undefined).onClick(() => { this.showAttachmentCloud = true; }).id('settings-attachment-cloud')
+        this.storageAction($r('app.string.settings_attach_cloud'), 'settings-attachment-cloud', false,
+          this.workspace !== undefined, () => { this.showAttachmentCloud = true; })
+        this.storageDivider()
+        this.storageAction($r('app.string.settings_clear_cache'), 'settings-clear-cache', false, true,
+          () => { this.clearCache(); })
+        this.storageDivider()
+        this.storageAction($r('app.string.settings_clear_app_data'), 'settings-clear-app-data', true, true,
+          () => { this.requestClearAppData(); })
       }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
     }.width('100%')
   }
@@ -335,7 +416,7 @@ export struct SettingsPage {
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: $r('app.string.settings_title') }, divider: { showType: DividerShowType.OFF },
-          backIcon: { action: () => { this.onClose(); } } },
+          backIcon: { action: () => { if (!this.navigateBack()) { this.onClose(); } } } },
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },
             backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
