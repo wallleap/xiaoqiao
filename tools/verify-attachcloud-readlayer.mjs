@@ -112,6 +112,150 @@ test('detail preview shows a public link before attempting to read a local previ
   assert.equal(page.previewSource, '');
 });
 
+test('detail gallery opens on the selected image with public and existing local sources', async () => {
+  const source = readFileSync(ETS_BASE + '/components/EntryDetailPage.ets', 'utf8');
+  const viewer = readFileSync(ETS_BASE + '/components/LedgerAttachmentViewer.ets', 'utf8');
+  const open = source.match(/  private async openImageGallery\([\s\S]+?(?=  private async openImagePreview)/)?.[0];
+  const back = source.match(/  private backFromImagePreview\([\s\S]+?\n  \}/)?.[0];
+  assert.ok(open && back, 'gallery opening and back handling exist');
+  assert.match(source, /Navigation\(this\.galleryStack\)/);
+  assert.match(viewer, /if \(hasPublicLink\) \{\s*MenuItem\(\{[^\n]+app\.string\.attachment_copy_link/);
+  assert.match(source, /this\.publicLinkHashes\.includes\(attachment\.sha256\)/);
+  const ts = createRequire(import.meta.url)(TYPESCRIPT_PATH);
+  const local = { id: 'local', sha256: 'a', mimeType: 'image/png', filePath: '/ledger/local.png' };
+  const pdf = { id: 'pdf', sha256: 'b', mimeType: 'application/pdf', filePath: '/ledger/file.pdf' };
+  const cloud = { id: 'cloud', sha256: 'c', mimeType: 'image/png', filePath: '/ledger/cloud.png' };
+  const unavailable = { id: 'missing', sha256: 'd', mimeType: 'image/png', filePath: '/ledger/missing.png' };
+  const url = 'https://static.example.com/cloud';
+  const localChecks = [];
+  const fallbacks = [];
+  let started;
+  let stackSize = 0;
+  let failStart = false;
+  const stack = { size: () => stackSize, pop() { stackSize--; } };
+  const context = {
+    exports: {}, $r: hostResource, Diag: { error() {} },
+    AttachmentCloudService: class {
+      async publicLinks(hashes) {
+        assert.deepEqual(Array.from(hashes), ['a', 'c', 'd']);
+        return new Map([[cloud.sha256, url]]);
+      }
+    },
+    fileIo: { async access(path) { localChecks.push(path); return path === local.filePath; } },
+    DefaultImageLoader: class {},
+    LedgerAttachmentViewerSession: class {
+      constructor(attachments, _actions, _options, publicLinkHashes) {
+        this.attachments = attachments;
+        this.publicLinkHashes = publicLinkHashes;
+      }
+    },
+    ledgerAttachmentViewer: () => {},
+    wrapBuilder: builder => builder,
+    ImageViewer: { load(sources) {
+      return { selection(index) { started = { sources: Array.from(sources), index }; return this; },
+        showIndicator() { return this; }, imageLoader() { return this; }, error() { return this; },
+        extras({ ledgerAttachments }) {
+          assert.deepEqual(Array.from(ledgerAttachments.attachments, attachment => attachment.id), ['local', 'cloud']);
+          assert.deepEqual(Array.from(ledgerAttachments.publicLinkHashes), [cloud.sha256]);
+          return this;
+        },
+        imageViewerClass() { return this; },
+        start(_context, pathStack) {
+          assert.equal(pathStack, stack);
+          if (failStart) { throw new Error('genuine startup failure'); }
+          stackSize++;
+        } };
+    } },
+  };
+  vm.runInNewContext(ts.transpileModule(
+    'class Page { galleryRequest = 0; ' + open + back + ' } exports.Page = Page;',
+    { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, context);
+  const page = new context.exports.Page();
+  page.entry = { attachments: [local, pdf, cloud, unavailable] };
+  page.galleryStack = stack;
+  page.getUIContext = () => ({ getHostContext: () => ({}) });
+  page.attachmentThumbnailPath = path => path;
+  page.attachmentMenuOptions = () => ({});
+  page.openImagePreview = async attachment => { fallbacks.push(attachment.id); };
+  await page.openImageGallery(cloud);
+  assert.deepEqual(started, { sources: [local.filePath, url], index: 1 });
+  assert.deepEqual(localChecks, [local.filePath, unavailable.filePath]);
+  assert.equal(page.backFromImagePreview(), true);
+  assert.equal(stackSize, 0);
+  assert.equal(page.backFromImagePreview(), false);
+  await page.openImageGallery(unavailable);
+  failStart = true;
+  await page.openImageGallery(local);
+  assert.deepEqual(fallbacks, ['missing', 'local']);
+  const cancelled = page.openImageGallery(cloud);
+  assert.equal(page.backFromImagePreview(), true);
+  await cancelled;
+  assert.deepEqual(fallbacks, ['missing', 'local']);
+});
+
+test('gallery export writes the verified picture only after system authorization', async () => {
+  const source = readFileSync(ETS_BASE + '/components/EntryDetailPage.ets', 'utf8');
+  const method = source.match(/  private async saveAttachmentToGallery\([\s\S]+?(?=  private async openImageGallery)/)?.[0];
+  assert.ok(method);
+  const ts = createRequire(import.meta.url)(TYPESCRIPT_PATH);
+  const fileOps = [];
+  const feedback = [];
+  let allowed = false;
+  let copyFails = false;
+  const target = 'file://media/Photo/1';
+  const temporary = '/cache/xiaoqiao-gallery-id.png';
+  const context = {
+    exports: {}, $r: hostResource, Diag: { error() {} }, util: { generateRandomUUID: () => 'id' },
+    BackupFiles: { async copy(from, to) { fileOps.push(['stage', from, to]); }, async remove(path) { fileOps.push(['remove', path]); } },
+    fileUri: { getUriFromPath: path => 'file://' + path },
+    photoAccessHelper: { PhotoType: { IMAGE: 1 }, getPhotoAccessHelper() { return {
+      async showAssetsCreationDialog(sources, configs) {
+        assert.equal(page.attachmentActions.preparingAttachmentId, '', 'overlay clears before the system dialog');
+        assert.equal(sources[0], 'file://' + temporary);
+        assert.equal(configs[0].fileNameExtension, 'png');
+        return allowed ? [target] : [];
+      },
+      async release() { fileOps.push(['release']); }
+    }; } },
+    fileIo: {
+      OpenMode: { READ_ONLY: 0, READ_WRITE: 2, CREATE: 4 },
+      async open(path) { fileOps.push(['open', path]); return { fd: path }; },
+      async copyFile(from, to) { fileOps.push(['write', from, to]); if (copyFails) { throw new Error('disk full'); } },
+      async close(file) { fileOps.push(['close', file.fd]); }
+    }
+  };
+  vm.runInNewContext(ts.transpileModule(
+    'class Page { ' + method + ' } exports.Page = Page;',
+    { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, context);
+  const page = new context.exports.Page();
+  page.attachmentActions = { preparingAttachmentId: '' };
+  page.getUIContext = () => ({ getHostContext: () => ({ cacheDir: '/cache' }),
+    getPromptAction: () => ({ showToast: ({ message }) => feedback.push(message) }) });
+  page.materializeAttachment = async () => {
+    assert.equal(page.attachmentActions.preparingAttachmentId, 'selected-image');
+    return { filePath: '/cache/verified' };
+  };
+  const image = { id: 'selected-image', relativePath: 'images/photo.png', mimeType: 'image/png' };
+  await page.saveAttachmentToGallery(image);
+  assert.deepEqual(fileOps, [['stage', '/cache/verified', temporary], ['remove', temporary], ['release']]);
+  assert.equal(feedback.length, 0);
+  fileOps.length = 0;
+  allowed = true;
+  await page.saveAttachmentToGallery(image);
+  assert.ok(fileOps.some(op => op[0] === 'write' && op[2] === target));
+  assert.equal(feedback[0].id, 'attachment_saved_gallery');
+  fileOps.length = 0;
+  copyFails = true;
+  await page.saveAttachmentToGallery(image);
+  assert.deepEqual(fileOps.slice(-4), [['close', target], ['close', temporary], ['remove', temporary], ['release']]);
+  assert.equal(feedback[1].id, 'attachment_gallery_failed');
+  assert.equal(page.savingToGallery, false);
+  page.materializeAttachment = async () => { throw new Error('offline'); };
+  await page.saveAttachmentToGallery(image);
+  assert.equal(page.attachmentActions.preparingAttachmentId, '');
+  assert.equal(page.savingToGallery, false);
+});
+
 test('detail thumbnail and prepared attachment share the verified download when the original is gone', async () => {
   const source = readFileSync(ETS_BASE + '/components/EntryDetailPage.ets', 'utf8');
   const methods = source.match(/  private async materializeAttachment\([\s\S]+?(?=  \/\*\* 系统 PDF)/)?.[0];

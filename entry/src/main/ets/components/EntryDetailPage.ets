@@ -2,7 +2,10 @@ import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { filePreview } from '@kit.PreviewKit';
-import { fileUri } from '@kit.CoreFileKit';
+import { fileIo, fileUri } from '@kit.CoreFileKit';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { util } from '@kit.ArkTS';
+import { DefaultImageLoader, ImageViewer } from '@hxa-atpc/multiloaderimageviewer';
 import { Diag } from '../data/Diag';
 import { BackupFiles } from '../data/backup/BackupFiles';
 import { AttachmentCloudService } from '../data/attachcloud/AttachmentCloudService';
@@ -33,6 +36,8 @@ import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { LedgerAttachment, MAX_LEDGER_ATTACHMENTS, attachmentSizeLabel } from '../domain/model/LedgerAttachment';
 import { I18nText } from '../utils/I18nText';
 import { AttachmentAddButton } from './AttachmentAddButton';
+import { attachmentActionsMenu, GallerySaveOverlay, ledgerAttachmentViewer, LedgerAttachmentActions,
+  LedgerAttachmentViewerSession } from './LedgerAttachmentViewer';
 
 interface AttachmentThumbnail {
   originalPath: string;
@@ -74,6 +79,16 @@ export struct EntryDetailPage {
   private sourceRequest: number = 0;
   @State private installmentPlans: InstallmentPlanView[] = [];
   private installmentRequest: number = 0;
+  onRegisterBack: (handler: () => boolean) => void = () => {};
+  @State private galleryStack: NavPathStack = new NavPathStack();
+  private galleryRequest: number = 0;
+  private galleryOpening: boolean = false;
+  private savingToGallery: boolean = false;
+  @State private publicLinkHashes: string[] = [];
+  private publicLinkRequest: number = 0;
+  @State private attachmentActions: LedgerAttachmentActions = new LedgerAttachmentActions(
+    (attachment: LedgerAttachment) => { this.copyAttachmentLink(attachment); },
+    (attachment: LedgerAttachment) => { this.saveAttachmentToGallery(attachment); });
   @State private showAttachmentPreview: boolean = false;
   @State private previewAttachment: LedgerAttachment | undefined = undefined;
   @State private previewSource: string = '';
@@ -90,9 +105,59 @@ export struct EntryDetailPage {
   private readonly scroller: Scroller = new Scroller();
 
   /** 拆分类明细：仅支出且存在显式明细行（隐式单行 id 为空串）时展示。 */
-  aboutToAppear(): void { this.loadRecurringSource(); this.loadInstallmentPlans(); }
+  aboutToAppear(): void {
+    this.onRegisterBack((): boolean => this.backFromImagePreview());
+    this.loadRecurringSource();
+    this.loadInstallmentPlans();
+    this.refreshPublicLinks();
+  }
 
-  private entryChanged(): void { this.loadRecurringSource(); this.loadInstallmentPlans(); }
+  aboutToDisappear(): void {
+    ++this.galleryRequest;
+    ++this.previewRequest;
+    ++this.publicLinkRequest;
+    this.galleryOpening = false;
+    this.onRegisterBack((): boolean => false);
+  }
+
+  private backFromImagePreview(): boolean {
+    if (this.galleryStack.size() > 0) {
+      this.galleryStack.pop();
+      return true;
+    }
+    if (this.showAttachmentPreview) {
+      this.showAttachmentPreview = false;
+      ++this.previewRequest;
+      return true;
+    }
+    if (this.galleryOpening) {
+      ++this.galleryRequest;
+      this.galleryOpening = false;
+      return true;
+    }
+    return false;
+  }
+
+  private entryChanged(): void {
+    this.loadRecurringSource();
+    this.loadInstallmentPlans();
+    this.publicLinkHashes = [];
+    this.refreshPublicLinks();
+  }
+
+  private async refreshPublicLinks(): Promise<void> {
+    const request = ++this.publicLinkRequest;
+    const hashes = (this.entry?.attachments ?? []).map((attachment: LedgerAttachment) => attachment.sha256);
+    try {
+      const context = this.getUIContext().getHostContext();
+      if (context === undefined) { return; }
+      const links = await new AttachmentCloudService(context).publicLinks(hashes);
+      if (request === this.publicLinkRequest) { this.publicLinkHashes = Array.from(links.keys()); }
+    } catch (error) {
+      Diag.error('EntryDetailPage.refreshPublicLinks', error);
+      if (request === this.publicLinkRequest) { this.publicLinkHashes = []; }
+    }
+  }
 
   /** 已生成账目的期次来源（无则为普通账目）；供详情展示与「设为周期」互斥。 */
   private async loadRecurringSource(): Promise<void> {
@@ -327,10 +392,13 @@ export struct EntryDetailPage {
                 .width('100%').height('100%').objectFit(ImageFit.Cover).draggable(false)
                 .onError(() => { this.loadAttachmentThumbnail(attachment); })
             }
+            GallerySaveOverlay({ actions: this.attachmentActions, attachmentId: attachment.id, compact: true })
           }.width(84).height(84).borderRadius(8).clip(true)
             .backgroundColor($r('app.color.xq_app_surface_page'))
             .id('entry-attachment-' + attachment.id)
-            .bindContextMenu(() => { this.attachmentLinkMenu(attachment); }, ResponseType.LongPress)
+            .bindContextMenu(() => { attachmentActionsMenu(attachment, this.attachmentActions,
+              this.publicLinkHashes.includes(attachment.sha256)); },
+              ResponseType.LongPress, this.attachmentMenuOptions())
             .onClick(() => {
               if (attachment.mimeType === 'application/pdf') {
                 this.prepareAttachment(attachment).then((prepared: LedgerAttachment | undefined) => {
@@ -338,7 +406,7 @@ export struct EntryDetailPage {
                 });
                 return;
               }
-              this.openImagePreview(attachment);
+              this.openImageGallery(attachment);
             })
         }, (attachment: LedgerAttachment) => attachment.id)
         if ((this.entry?.attachments || []).length < MAX_LEDGER_ATTACHMENTS) {
@@ -351,13 +419,10 @@ export struct EntryDetailPage {
       .edgeEffect(EdgeEffect.Spring).id('entry-detail-attachments')
   }
 
-  @Builder
-  private attachmentLinkMenu(attachment: LedgerAttachment) {
-    Menu() {
-      MenuItem({ content: $r('app.string.attachment_copy_link') })
-        .contentFontColor($r('app.color.xq_font_emphasize'))
-        .onClick(() => { this.copyAttachmentLink(attachment); })
-    }
+  private attachmentMenuOptions(): ContextMenuOptions {
+    const options: ContextMenuOptions = { borderRadius: 20, mask: true, onAppear: () => { this.refreshPublicLinks(); } };
+    applyPopupMaterial(options, this.menuMaterial);
+    return options;
   }
 
   private async copyAttachmentLink(attachment: LedgerAttachment): Promise<void> {
@@ -380,6 +445,95 @@ export struct EntryDetailPage {
     if (context === undefined) { throw new Error('PREVIEW_CONTEXT'); }
     const links = await new AttachmentCloudService(context).publicLinks([hash]);
     return links.get(hash) ?? '';
+  }
+
+  private async saveAttachmentToGallery(attachment: LedgerAttachment): Promise<void> {
+    const extension = attachment.relativePath.split('.').pop();
+    if (this.savingToGallery || (extension !== 'jpg' && extension !== 'png' && extension !== 'webp')) { return; }
+    this.savingToGallery = true;
+    this.attachmentActions.preparingAttachmentId = attachment.id;
+    let temporaryPath = '';
+    let helper: photoAccessHelper.PhotoAccessHelper | undefined;
+    try {
+      const context = this.getUIContext().getHostContext();
+      if (context === undefined) { throw new Error('PREVIEW_CONTEXT'); }
+      const resolved = await this.materializeAttachment(attachment);
+      let path = resolved.filePath;
+      if (!path.endsWith('.' + extension)) {
+        temporaryPath = context.cacheDir + '/xiaoqiao-gallery-' + util.generateRandomUUID() + '.' + extension;
+        await BackupFiles.copy(path, temporaryPath);
+        path = temporaryPath;
+      }
+      helper = photoAccessHelper.getPhotoAccessHelper(context);
+      this.attachmentActions.preparingAttachmentId = '';
+      const destinations = await helper.showAssetsCreationDialog([fileUri.getUriFromPath(path)], [{
+        fileNameExtension: extension, photoType: photoAccessHelper.PhotoType.IMAGE
+      }]);
+      if (destinations.length === 0) { return; }
+      if (!destinations[0].startsWith('file://')) { throw new Error('GALLERY_DESTINATION'); }
+      const input = await fileIo.open(path, fileIo.OpenMode.READ_ONLY);
+      try {
+        const output = await fileIo.open(destinations[0], fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE);
+        try { await fileIo.copyFile(input.fd, output.fd); }
+        finally { await fileIo.close(output); }
+      } finally { await fileIo.close(input); }
+      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.attachment_saved_gallery') });
+    } catch (error) {
+      Diag.error('EntryDetailPage.saveAttachmentToGallery', error);
+      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.attachment_gallery_failed') });
+    } finally {
+      this.attachmentActions.preparingAttachmentId = '';
+      try { if (temporaryPath.length > 0) { await BackupFiles.remove(temporaryPath); } }
+      catch (error) { Diag.error('EntryDetailPage.saveAttachmentToGallery.cleanup', error); }
+      try { if (helper !== undefined) { await helper.release(); } }
+      catch (error) { Diag.error('EntryDetailPage.saveAttachmentToGallery.release', error); }
+      this.savingToGallery = false;
+    }
+  }
+
+  private async openImageGallery(attachment: LedgerAttachment): Promise<void> {
+    if (this.galleryOpening || this.galleryStack.size() > 0) { return; }
+    this.galleryOpening = true;
+    const request = ++this.galleryRequest;
+    try {
+      const context = this.getUIContext().getHostContext();
+      if (context === undefined) { throw new Error('PREVIEW_CONTEXT'); }
+      const images = (this.entry?.attachments ?? []).filter((item: LedgerAttachment) => item.mimeType !== 'application/pdf');
+      const links = await new AttachmentCloudService(context).publicLinks(images.map((item: LedgerAttachment) => item.sha256));
+      const sources: string[] = [];
+      const galleryAttachments: LedgerAttachment[] = [];
+      let selection = -1;
+      for (const item of images) {
+        const url = links.get(item.sha256);
+        if (url !== undefined) {
+          if (item.id === attachment.id) { selection = sources.length; }
+          sources.push(url);
+          galleryAttachments.push(item);
+          continue;
+        }
+        const path = this.attachmentThumbnailPath(item.filePath);
+        if (await fileIo.access(path)) {
+          if (item.id === attachment.id) { selection = sources.length; }
+          sources.push(path);
+          galleryAttachments.push(item);
+        }
+      }
+      if (request !== this.galleryRequest) { return; }
+      if (selection >= 0) {
+        const session = new LedgerAttachmentViewerSession(galleryAttachments, this.attachmentActions,
+          this.attachmentMenuOptions(), Array.from(links.keys()));
+        ImageViewer.load(sources).selection(selection).showIndicator(sources.length > 1)
+          .imageLoader(new DefaultImageLoader()).error($r('app.media.lucide_image_off1'))
+          .extras({ ledgerAttachments: session }).imageViewerClass(wrapBuilder(ledgerAttachmentViewer))
+          .start(this.getUIContext(), this.galleryStack, false);
+        return;
+      }
+    } catch (error) {
+      Diag.error('EntryDetailPage.openImageGallery', error as Error);
+    } finally {
+      if (request === this.galleryRequest) { this.galleryOpening = false; }
+    }
+    if (request === this.galleryRequest) { await this.openImagePreview(attachment); }
   }
 
   private async openImagePreview(attachment: LedgerAttachment): Promise<void> {
@@ -685,10 +839,19 @@ export struct EntryDetailPage {
                 .accessibilityText($r('app.string.attachment_cloud_downloading'))
             }.width('100%').layoutWeight(1).justifyContent(FlexAlign.Center)
           } else {
-            Image(this.previewSource).width('100%').layoutWeight(1).draggable(false)
-              .objectFit(ImageFit.Contain).backgroundColor($r('app.color.xq_app_surface_page'))
-              .borderRadius(16).id('entry-attachment-preview-image')
-              .onError(() => { this.imagePreviewFailed(); })
+            Stack() {
+              Image(this.previewSource).width('100%').height('100%').draggable(false)
+                .objectFit(ImageFit.Contain).id('entry-attachment-preview-image')
+                .onError(() => { this.imagePreviewFailed(); })
+              GallerySaveOverlay({ actions: this.attachmentActions, attachmentId: this.previewAttachment.id })
+            }.width('100%').layoutWeight(1).backgroundColor($r('app.color.xq_app_surface_page'))
+              .borderRadius(16).clip(true)
+              .bindContextMenu(() => {
+                if (this.previewAttachment !== undefined) {
+                  attachmentActionsMenu(this.previewAttachment, this.attachmentActions,
+                    this.publicLinkHashes.includes(this.previewAttachment.sha256))
+                }
+              }, ResponseType.LongPress, this.attachmentMenuOptions())
           }
         }
       }.width('100%').height('100%')
@@ -898,7 +1061,8 @@ export struct EntryDetailPage {
     }
   }
 
-  build() {
+  @Builder
+  private detailContent() {
     HdsNavigation() {
       Column() {
         Scroll(this.scroller) {
@@ -953,5 +1117,12 @@ export struct EntryDetailPage {
         { height: '88%', showClose: false, backgroundColor: $r('app.color.xq_app_surface_card') })
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]).id('entry-detail-page')
+  }
+
+  build() {
+    // The published HAR supplies its destination via its own router map.
+    Navigation(this.galleryStack) {
+      this.detailContent()
+    }.mode(NavigationMode.Stack).hideTitleBar(true).width('100%').height('100%')
   }
 }

@@ -5,6 +5,9 @@
   "main": "",
   "author": "",
   "license": "",
-  "dependencies": {}
+  "dependencies": {
+    "@hxa-atpc/multiloaderimageviewer": "1.0.2"
+  },
+  "devDependencies": {},
+  "dynamicDependencies": {}
 }
-

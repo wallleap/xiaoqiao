@@ -169,6 +169,7 @@ struct Index {
   private installmentDetailBackHandler: () => boolean = () => false;
   @State private showLedgerImport: boolean = false;
   private ledgerImportBackHandler: () => boolean = () => false;
+  private detailBackHandler: () => boolean = () => false;
   @State private showLedgerExport: boolean = false;
   @State private showHuaweiCloud: boolean = false;
   @State private showMemberCenter: boolean = false;
@@ -1366,6 +1367,7 @@ struct Index {
       onOpenInstallmentPlan: (planId: string) => { this.openInstallmentDetail(planId); },
       attachmentBusy: this.detailAttachmentBusy, attachmentError: this.detailAttachmentError,
       onAddImages: () => { this.addDetailImages(); },
+      onRegisterBack: (handler: () => boolean) => { this.detailBackHandler = handler; },
       onClose: () => { this.closeDetail(); }, onEdit: () => { this.editDetail(); },
       onRetry: () => { this.openDetail(this.detailId); }, onDelete: () => {
         if (this.detail !== undefined && this.detail.bookId === this.ledger?.bookId && !this.bookBusy) {
@@ -1579,7 +1581,10 @@ struct Index {
       if (!this.installmentDetailBackHandler()) { this.closeInstallmentDetail(); }
       return true;
     }
-    if (this.showDetail) { if (!this.deleting && !this.detailAttachmentBusy) { this.closeDetail(); } return true; }
+    if (this.showDetail) {
+      if (!this.detailBackHandler() && !this.deleting && !this.detailAttachmentBusy) { this.closeDetail(); }
+      return true;
+    }
     if (this.showDetailPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
     if (this.showDetailAdjustments) { this.showDetailAdjustments = false; return true; }
     if (this.showShareManage) { this.showShareManage = false; return true; }

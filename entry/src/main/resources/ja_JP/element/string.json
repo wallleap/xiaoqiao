@@ -8479,6 +8479,22 @@
     {
       "name": "exportcol_attachment_links",
       "value": "添付リンク"
+    },
+    {
+      "name": "attachment_save_gallery",
+      "value": "ギャラリーに保存"
+    },
+    {
+      "name": "attachment_saved_gallery",
+      "value": "ギャラリーに保存しました"
+    },
+    {
+      "name": "attachment_gallery_failed",
+      "value": "保存できませんでした、もう一度お試しください"
+    },
+    {
+      "name": "attachment_gallery_preparing",
+      "value": "画像を準備中…"
     }
   ]
 }
