@@ -8337,6 +8337,10 @@
       "value": "暂未开放"
     },
     {
+      "name": "acl_hosted_desc",
+      "value": "内置云存储，登录华为账号即可使用"
+    },
+    {
       "name": "acl_sheet_target",
       "value": "选择存储位置"
     },
@@ -8398,7 +8402,7 @@
     },
     {
       "name": "acl_err_hosted",
-      "value": "小巧云服务暂未开放，请使用自定义 S3"
+      "value": "使用小巧云服务前，请先登录华为账号"
     },
     {
       "name": "acl_enabled",

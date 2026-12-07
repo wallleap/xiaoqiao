@@ -17,6 +17,8 @@ import { materializeForPreview, resolveAttachment, ReadLayerPorts, ReadLayerFile
 import { S3Client } from './S3Client';
 import { NativeS3Transport } from './NativeS3Transport';
 import { S3Config, publicAttachmentUrl, validateConfig } from './S3Config';
+import { DeviceHostedBroker } from './DeviceHostedBroker';
+import { HOSTED_TARGET, isHostedTokenError } from './HostedBroker';
 import { LedgerResources } from '../backup/LedgerResources';
 
 /**
@@ -70,13 +72,15 @@ class DeviceFilePort implements AttachmentFilePort {
 class DeviceObjectPort implements CloudObjectPort {
   private readonly client: S3Client;
   private readonly credentials: AttachmentCloudCredentials;
+  private readonly hosted: DeviceHostedBroker;
   private readonly readFromOrigin: boolean;
-  constructor(client: S3Client, credentials: AttachmentCloudCredentials, readFromOrigin: boolean = false) {
-    this.client = client; this.credentials = credentials;
+  constructor(client: S3Client, credentials: AttachmentCloudCredentials, hosted: DeviceHostedBroker,
+    readFromOrigin: boolean = false) {
+    this.client = client; this.credentials = credentials; this.hosted = hosted;
     this.readFromOrigin = readFromOrigin;
   }
   private async resolve(target: string): Promise<S3Config> {
-    if (target === 'hosted') { throw new Error('CLOUD_HOSTED_UNAVAILABLE'); }
+    if (target === HOSTED_TARGET) { return this.hosted.config(); }
     const snapshot = AttachmentCloudSettings.current();
     const publicConfig = snapshot.customConfigs[target];
     if (publicConfig === undefined) { throw new Error('CLOUD_CONFIG_MISSING'); }
@@ -90,7 +94,14 @@ class DeviceObjectPort implements CloudObjectPort {
       sharePublicLinks: publicConfig.sharePublicLinks });
   }
   async put(target: string, objectKey: string, bytes: Uint8Array, contentType: string): Promise<void> {
-    await this.client.putObject(await this.resolve(target), objectKey, bytes, contentType);
+    try {
+      await this.client.putObject(await this.resolve(target), objectKey, bytes, contentType);
+    } catch (error) {
+      // Hosted credentials expire hourly: drop the cache and retry once with a fresh ticket.
+      if (target !== HOSTED_TARGET || !isHostedTokenError((error as Error).message)) { throw error as Error; }
+      this.hosted.invalidate();
+      await this.client.putObject(await this.resolve(target), objectKey, bytes, contentType);
+    }
   }
   async get(target: string, objectKey: string): Promise<Uint8Array> {
     const config = await this.resolve(target);
@@ -149,6 +160,7 @@ export class AttachmentCloudService {
   private readonly primitives: CryptoPrimitives;
   private readonly credentials: AttachmentCloudCredentials;
   private readonly client: S3Client;
+  private readonly hosted: DeviceHostedBroker;
   private loaded: boolean = false;
 
   constructor(context: common.Context) {
@@ -157,6 +169,7 @@ export class AttachmentCloudService {
     this.credentials = new AttachmentCloudCredentials();
     this.client = new S3Client(primitives, new NativeS3Transport(), () => new Date(),
       (data: Uint8Array): Promise<Uint8Array> => primitives.md5(data));
+    this.hosted = new DeviceHostedBroker(context);
     this.store = new AttachmentCloudStore(new FilePersistence(context));
   }
 
@@ -165,12 +178,13 @@ export class AttachmentCloudService {
   }
 
   private ports(resources: LedgerResources): PipelinePorts {
-    return new ServicePipelinePorts(new DeviceFilePort(resources), new DeviceObjectPort(this.client, this.credentials, true));
+    return new ServicePipelinePorts(new DeviceFilePort(resources),
+      new DeviceObjectPort(this.client, this.credentials, this.hosted, true));
   }
 
   private readLayerPorts(context: common.Context): ReadLayerPorts {
     return new ServiceReadLayerPorts(context.cacheDir + '/attachment_cache',
-      new DeviceObjectPort(this.client, this.credentials));
+      new DeviceObjectPort(this.client, this.credentials, this.hosted));
   }
 
   async document(): Promise<AttachmentCloudDocument> {
@@ -210,7 +224,7 @@ export class AttachmentCloudService {
     await this.ensureLoaded();
     try {
       const ports: PipelinePorts = new ServicePipelinePorts(new DownloadOnlyFilePort(),
-        new DeviceObjectPort(this.client, this.credentials));
+        new DeviceObjectPort(this.client, this.credentials, this.hosted));
       return await downloadOne(this.primitives, ports, record);
     } catch (error) {
       Diag.error('AttachmentCloudService.download', error);
@@ -256,10 +270,10 @@ export class AttachmentCloudService {
     if (hashes.length === 0) { return links; }
     await this.ensureLoaded();
     const pending = new Set<string>(hashes);
-    const configs = AttachmentCloudSettings.current().customConfigs;
+    const snapshot = AttachmentCloudSettings.current();
     for (const record of this.store.current().records) {
-      if (record.targetKind !== 'custom' || record.state !== 'uploaded' || !pending.has(record.hash)) { continue; }
-      const config = configs[record.target];
+      if (record.state !== 'uploaded' || !pending.has(record.hash)) { continue; }
+      const config = record.targetKind === 'hosted' ? snapshot.hostedConfig : snapshot.customConfigs[record.target];
       if (config === undefined) { continue; }
       const url = publicAttachmentUrl(config, record.objectKey);
       if (url.length > 0) { links.set(record.hash, url); }

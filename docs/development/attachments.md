@@ -58,7 +58,7 @@ xl/media/<sha256>.png|jpg|webp
 
 2026-12-06，附件可选上传到用户自定义 S3，本地原件在校验通过后回收。2026-12-06 后续修订：用户明确选择**不加密**——云端对象为内容寻址的明文，无恢复密钥体系；完整性完全依赖 SHA-256 内容哈希钉扎（对象键即内容哈希，下载后逐字节复核，篡改/损坏硬失败）。加密模块（`AttachmentCrypto`：HKDF/AES-256-GCM/密钥派生）保留为休眠代码，预留给未来托管云服务——托管场景运营方可见用户数据，届时加密是对运营者的必要防护。
 
-- 设置入口：我的 → 设置 → 图片附件云存储。「自动上传附件」开关、存储位置 Sheet（小巧云服务暂未开放 / 自定义 S3）、队列计数与失败重试均在同一子页面。
+- 设置入口：我的 → 设置 → 图片附件云存储。「自动上传附件」开关、存储位置 Sheet（小巧云服务 / 自定义 S3）、队列计数与失败重试均在同一子页面。
 - 下载加速域名（可选）：自定义 S3 高级选项中可配置 CDN 域名（https host[:port]，无路径）。预览和导出优先通过 CDN 下载；CDN 请求失败、返回空数据或 SHA-256 不符时改用签名请求直连源站。上传、上传后的回读校验、HEAD 和测试连接始终直连源站；从源站下载也须通过完整性校验。对象路径假定为 CDN 域名根直下 `前缀+对象键`。`cdnDomain` 不参与配置 ID 派生。
 - 对象键即内容哈希 hex（内容寻址明文）：天然去重，多设备/多账本共享同一内容只存一份；库外状态库丢失只损失重试进度，云端对象仍可按内容哈希重建定位。
 - 自定义 S3 凭据入 Asset Store 并按配置 ID 保管，公开字段（endpoint/region/bucket/前缀/寻址）存 preferences。
@@ -81,5 +81,18 @@ xl/media/<sha256>.png|jpg|webp
 - 已上传附件可在账目详情长按复制公开链接，图片预览标题栏也有复制入口。URL 优先使用原上传配置的 CDN 域名，否则使用对象存储地址。CSV／Excel 的「附件链接」列默认不勾选，勾选后同一账目的多个链接以换行分隔，无可用公开链接的附件省略。复制和表格导出不下载图片，链接存续取决于域名、对象和读取权限。
 - 无请求体的 S3 操作也需要空数据的 SHA-256 摘要；设备端直接结束摘要计算，避免向鸿蒙 `Md.update` 传入零长度数据。
 - 「测试连接」和「保存并启用」向源站发起只读列表检查，最多请求一个对象。填写前缀时，检查只列举该前缀，并将前缀随查询参数一起签名；连接检查只验证读取列表的权限。失败提示保留 HTTP 状态、可识别的 S3 错误码或端上加密错误标记，不显示服务端返回的详细说明。
-- 主机验证：`node tools/run-host-checks.mjs verify-attachcloud`（6 组套件）。
-- 暂缓项：托管 OSS（华为账号 OIDC 联邦可行性未验证）、恢复前副本的云端补齐（云端记录在库外持久化，回滚账本后附件仍可按需取回，属离线完备性优化而非正确性要求）、远端删除、跨桶迁移、正式会员权益校验。
+- 主机验证：`node tools/run-host-checks.mjs verify-attachcloud`（7 组套件）。
+
+## 小巧云服务（托管 OBS）
+
+2026-12-08，「小巧云服务」存储目标上线：应用内置的华为云 OBS 桶（`xiaoqiao-attachments`，华北-北京四，多 AZ，私有桶，仅 `attachments/*` 前缀匿名读），读取通过自定义域名 `https://xqfile.oicode.cn`（Cloudflare DNS 灰云 CNAME，Let's Encrypt 证书经 acme.sh 手动 DNS 验证签发，90 天续期并重新上传华为云证书管理）。
+
+- 凭据链：Account Kit 登录态换取 ID Token（`HuaweiAccountConnection.issueIdToken`，静默复用登录请求，nonce 防重放）→ POST `https://xqapi.oicode.cn/v1/upload-credentials`（Cloudflare Worker，`cloud/attachment-broker/worker.mjs`）→ Worker 用华为 JWKS 本地验签（iss `https://accounts.huawei.com`、aud 为应用 client_id、nonce 匹配）→ 调用华为 IAM `POST /v3.0/OS-CREDENTIAL/securitytokens`（assume_role 委托 `xiaoqiao-attachment-writer`，内联策略收窄到 `attachments/u-<sha256(sub)>/*` 的 PutObject/GetObject）→ 返回约 1 小时的临时 AK/SK+Token。
+- App 端 `DeviceHostedBroker` 缓存临时凭据至到期前 5 分钟；`DeviceObjectPort` 解析 `hosted` 目标，S3 HTTP 403/400 中属于凭据过期类的错误（`isHostedTokenError`）失效缓存并重取一次。上传仍走现有 S3Client（虚拟主机寻址 + sessionToken + CDN 读路径）。
+- Worker 侧速率限制为每 IP 每分钟若干次（内存桶，防刷不防多出口攻击）；ID Token 验签在 Worker 本地完成，不回调华为。
+- 记录的非敏感配置（`hostedConfig`）持久化在设置快照，保证分享链接在凭据过期后仍可生成；Secret 不落盘。
+- IAM 最小权限链：用户 `xiaoqiao-sts-broker`（仅编程访问，组 `xiaoqiao-sts-brokers`，策略 `xiaoqiao-sts-assume` 只有 `iam:tokens:assume`）→ 委托 `xiaoqiao-attachment-writer`（策略 `xiaoqiao-obs-attachment-write`，写权限仅 `attachments/*`）。AK/SK 存于 Worker secret，不在仓库和应用包内。
+- 华为云侧已验证（shell 直连）：STS 201、前缀内 PUT 200、前缀外 PUT 403、匿名 GET `xqfile` 域名 200、桶列举 403。Worker 主机测试 12/12（`verify-cloud-broker.mjs`），App 端托管解析/映射/快照测试在 `verify-attachcloud-hosted.mjs`。
+- 未覆盖：真机端到端（登录→换凭据→上传→回收→读链）未验收；Worker 域名未配置国内加速，凭据换取偶尔慢属预期；证书 90 天手动续期。
+
+- 暂缓项：恢复前副本的云端补齐（云端记录在库外持久化，回滚账本后附件仍可按需取回，属离线完备性优化而非正确性要求）、远端删除、跨桶迁移、正式会员权益校验。

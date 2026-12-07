@@ -8337,6 +8337,10 @@
       "value": "아직 사용할 수 없음"
     },
     {
+      "name": "acl_hosted_desc",
+      "value": "내장 스토리지, HUAWEI ID 로그인 후 사용"
+    },
+    {
       "name": "acl_sheet_target",
       "value": "스토리지 위치 선택"
     },
@@ -8398,7 +8402,7 @@
     },
     {
       "name": "acl_err_hosted",
-      "value": "Xiaoqiao 클라우드는 아직 사용할 수 없습니다，사용자 지정 S3를 사용하세요"
+      "value": "Xiaoqiao 클라우드를 사용하려면 먼저 HUAWEI ID에 로그인하세요"
     },
     {
       "name": "acl_enabled",

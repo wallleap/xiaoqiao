@@ -14,6 +14,9 @@ export interface CloudBackupRecord { name: string; bytes: number; createdAt: num
 
 export interface HuaweiAccountProfile { nickName: string; avatarUri: string; }
 interface CachedHuaweiAccount { openID: string; nickName: string; avatarUri: string; }
+
+/** A fresh Account Kit ID token plus the nonce it was issued for. */
+export interface IssuedIdToken { idToken: string; nonce: string; }
 class CloudDirectoryError extends Error {
   code: number;
   constructor(stage: string, code: number) { super(stage); this.code = code; }
@@ -108,6 +111,35 @@ export class HuaweiAccountConnection {
     } catch (error) {
       Diag.error('HuaweiAccountConnection.current', error);
       throw error as Error;
+    }
+  }
+
+  /**
+   * Fresh Account Kit ID token for the attachment credential broker. Reuses the
+   * sign-in request with forceLogin=false so an already-authorized account stays
+   * silent; the nonce binds the token to this exchange for replay protection.
+   */
+  static async issueIdToken(context: common.Context): Promise<IssuedIdToken> {
+    try {
+      const request = new authentication.HuaweiIDProvider().createLoginWithHuaweiIDRequest();
+      request.forceLogin = false;
+      request.state = util.generateRandomUUID();
+      const nonce = util.generateRandomUUID();
+      request.nonce = nonce;
+      const response = await new authentication.AuthenticationController(context).executeRequest(request) as authentication.LoginWithHuaweiIDResponse;
+      const token = response.data === undefined ? '' : response.data.idToken;
+      if (response.state !== request.state || typeof token !== 'string' || token.length === 0) {
+        throw new Error('HUAWEI_IDTOKEN');
+      }
+      const issued: IssuedIdToken = { idToken: token, nonce: nonce };
+      return issued;
+    } catch (error) {
+      const code = (error as BusinessError).code;
+      // 1001502001: no HUAWEI ID signed in on this device.
+      if (code === 1001502001) { throw new Error('HUAWEI_ACCOUNT_REQUIRED'); }
+      Diag.error('HuaweiAccountConnection.issueIdToken', error);
+      if (error instanceof Error && /^HUAWEI_/.test(error.message)) { throw error; }
+      throw new Error('HUAWEI_IDTOKEN');
     }
   }
 }

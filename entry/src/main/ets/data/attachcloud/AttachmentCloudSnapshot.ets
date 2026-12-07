@@ -14,13 +14,16 @@ export interface CloudSettingsSnapshot {
   customConfigId: string;
   /** Public fields of every custom configuration still referenced, keyed by id. */
   customConfigs: Record<string, S3PublicConfig>;
+  /** Last hosted broker response's non-secret fields; lets share links outlive the credential. */
+  hostedConfig?: S3PublicConfig;
 }
 
 /** Explicit copy: ArkTS forbids object spread, and callers mutate the copy before persisting. */
 export function copySnapshot(source: CloudSettingsSnapshot): CloudSettingsSnapshot {
   const configs: Record<string, S3PublicConfig> = {};
   for (const id of Object.keys(source.customConfigs)) { configs[id] = source.customConfigs[id]; }
-  return { autoUpload: source.autoUpload, target: source.target, customConfigId: source.customConfigId, customConfigs: configs };
+  return { autoUpload: source.autoUpload, target: source.target, customConfigId: source.customConfigId,
+    customConfigs: configs, hostedConfig: source.hostedConfig === undefined ? undefined : copyPublicConfig(source.hostedConfig) };
 }
 
 /** Copy helper for the public config record; secrets never pass through here. */
@@ -51,6 +54,12 @@ export function parseSnapshot(raw: string): CloudSettingsSnapshot {
     if (!/^[0-9a-f]{16}$/.test(id) || config.id !== id || typeof config.endpoint !== 'string' ||
       typeof config.bucket !== 'string' || typeof config.region !== 'string') { throw new Error('CLOUD_SETTINGS'); }
     if (typeof config.cdnDomain !== 'string') { config.cdnDomain = ''; }
+  }
+  if (value.hostedConfig !== undefined) {
+    const hosted = value.hostedConfig;
+    if (typeof hosted !== 'object' || hosted === null || typeof hosted.endpoint !== 'string' ||
+      typeof hosted.bucket !== 'string' || typeof hosted.region !== 'string' || typeof hosted.prefix !== 'string' ||
+      typeof hosted.cdnDomain !== 'string' || typeof hosted.pathStyle !== 'boolean') { throw new Error('CLOUD_SETTINGS'); }
   }
   return value;
 }

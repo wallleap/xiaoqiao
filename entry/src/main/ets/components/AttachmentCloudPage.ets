@@ -53,7 +53,7 @@ export struct AttachmentCloudPage {
     }).catch(() => {});
     this.service?.document().then((doc) => {
       const failed = doc.records.filter((record) => record.state === 'failed');
-      this.lastError = failed.length > 0 ? failed[0].lastError : '';
+      this.lastError = failed.length > 0 ? this.describeError(failed[0].lastError) : '';
     }).catch(() => {});
   }
 
@@ -61,9 +61,19 @@ export struct AttachmentCloudPage {
     this.message = message; this.error = error;
   }
 
+  /** Map known pipeline error codes to readable text; unknown codes stay visible for diagnosis. */
+  private describeError(code: string): string {
+    if (/^HUAWEI_ACCOUNT_REQUIRED|^HUAWEI_IDTOKEN|^BROKER_UNAUTHORIZED/.test(code)) {
+      return I18nText.get($r('app.string.acl_err_hosted'));
+    }
+    if (/^BROKER_/.test(code)) { return I18nText.get($r('app.string.acl_err_generic')); }
+    return code;
+  }
+
   private targetReady(): boolean {
     const snapshot = AttachmentCloudSettings.current();
-    return snapshot.target === 'custom' && snapshot.customConfigId.length > 0 && snapshot.customConfigs[snapshot.customConfigId] !== undefined;
+    if (snapshot.target === 'hosted') { return true; }
+    return snapshot.customConfigId.length > 0 && snapshot.customConfigs[snapshot.customConfigId] !== undefined;
   }
 
   private async runQueue(): Promise<void> {
@@ -88,11 +98,6 @@ export struct AttachmentCloudPage {
       AttachmentCloudSettings.update((snapshot) => { const next = copySnapshot(snapshot); next.autoUpload = false; return next; });
       this.autoUpload = false;
       this.feedback(I18nText.get($r('app.string.acl_disabled')));
-      return;
-    }
-    const snapshot = AttachmentCloudSettings.current();
-    if (snapshot.target === 'hosted') {
-      this.feedback(I18nText.get($r('app.string.acl_err_hosted')), true);
       return;
     }
     if (!this.targetReady()) {
@@ -122,8 +127,9 @@ export struct AttachmentCloudPage {
   }
 
   private selectHosted(): void {
-    // Federation verification is still pending; the hosted target stays unavailable by design.
-    this.feedback(I18nText.get($r('app.string.acl_err_hosted')), true);
+    this.showTargetSheet = false;
+    AttachmentCloudSettings.update((current) => { const next = copySnapshot(current); next.target = 'hosted'; return next; });
+    this.refresh();
   }
 
   private selectCustom(): void {
@@ -158,12 +164,12 @@ export struct AttachmentCloudPage {
         Row() {
           Column({ space: 2 }) {
             Text($r('app.string.acl_target_hosted')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-            Text($r('app.string.acl_hosted_pending')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+            Text($r('app.string.acl_hosted_desc')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
           }.alignItems(HorizontalAlign.Start).layoutWeight(1)
         }.width('100%').padding({ left: 16, right: 16 })
       }.width('100%').height(56).padding(0).borderRadius(16)
         .backgroundColor($r('app.color.xq_app_surface_page')).fontColor($r('app.color.xq_font_primary'))
-        .opacity(0.6).id('acl-target-hosted').onClick(() => { this.selectHosted(); })
+        .id('acl-target-hosted').onClick(() => { this.selectHosted(); })
       Button({ type: ButtonType.Normal }) {
         Row() {
           Text($r('app.string.acl_target_custom')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)

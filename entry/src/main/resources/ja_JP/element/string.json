@@ -8337,6 +8337,10 @@
       "value": "まだ利用できません"
     },
     {
+      "name": "acl_hosted_desc",
+      "value": "内蔵ストレージ，HUAWEI ID で利用開始"
+    },
+    {
       "name": "acl_sheet_target",
       "value": "ストレージの場所を選択"
     },
@@ -8398,7 +8402,7 @@
     },
     {
       "name": "acl_err_hosted",
-      "value": "Xiaoqiao クラウドはまだ利用できません，カスタム S3 をご利用ください"
+      "value": "Xiaoqiao クラウドを使うには HUAWEI ID にログインしてください"
     },
     {
       "name": "acl_enabled",
