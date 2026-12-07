@@ -8501,6 +8501,10 @@
       "value": "正在準備圖片…"
     },
     {
+      "name": "attachment_actions",
+      "value": "附件操作"
+    },
+    {
       "name": "settings_clear_cache",
       "value": "清理快取"
     },

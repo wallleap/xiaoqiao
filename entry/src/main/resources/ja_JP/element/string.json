@@ -8501,6 +8501,10 @@
       "value": "画像を準備中…"
     },
     {
+      "name": "attachment_actions",
+      "value": "添付ファイルの操作"
+    },
+    {
       "name": "settings_clear_cache",
       "value": "キャッシュを削除"
     },

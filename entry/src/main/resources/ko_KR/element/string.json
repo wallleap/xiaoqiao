@@ -8501,6 +8501,10 @@
       "value": "이미지 준비 중…"
     },
     {
+      "name": "attachment_actions",
+      "value": "첨부 파일 작업"
+    },
+    {
       "name": "settings_clear_cache",
       "value": "캐시 지우기"
     },

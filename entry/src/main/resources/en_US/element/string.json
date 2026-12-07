@@ -8501,6 +8501,10 @@
       "value": "Preparing image…"
     },
     {
+      "name": "attachment_actions",
+      "value": "Attachment actions"
+    },
+    {
       "name": "settings_clear_cache",
       "value": "Clear cache"
     },
