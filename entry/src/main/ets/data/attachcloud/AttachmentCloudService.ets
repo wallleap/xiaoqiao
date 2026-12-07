@@ -161,6 +161,7 @@ export class AttachmentCloudService {
   private readonly credentials: AttachmentCloudCredentials;
   private readonly client: S3Client;
   private readonly hosted: DeviceHostedBroker;
+  private readonly context: common.Context;
   private loaded: boolean = false;
 
   constructor(context: common.Context) {
@@ -170,11 +171,18 @@ export class AttachmentCloudService {
     this.client = new S3Client(primitives, new NativeS3Transport(), () => new Date(),
       (data: Uint8Array): Promise<Uint8Array> => primitives.md5(data));
     this.hosted = new DeviceHostedBroker(context);
+    this.context = context;
     this.store = new AttachmentCloudStore(new FilePersistence(context));
   }
 
   private async ensureLoaded(): Promise<void> {
-    if (!this.loaded) { await this.store.load(); this.loaded = true; }
+    if (!this.loaded) {
+      // The settings singleton is lazy; service methods may run before any cloud UI
+      // opened in this process (detail page gallery, background scans).
+      try { AttachmentCloudSettings.initialize(this.context); } catch (error) { Diag.error('AttachmentCloudService.ensureLoaded', error); }
+      await this.store.load();
+      this.loaded = true;
+    }
   }
 
   private ports(resources: LedgerResources): PipelinePorts {
