@@ -8338,7 +8338,7 @@
     },
     {
       "name": "acl_hosted_desc",
-      "value": "內建雲端儲存，登入華為帳號即可使用"
+      "value": "內建雲端儲存，授權華為帳號即可使用"
     },
     {
       "name": "acl_sheet_target",
@@ -8402,7 +8402,7 @@
     },
     {
       "name": "acl_err_hosted",
-      "value": "使用小巧雲服務前，請先登入華為帳號"
+      "value": "使用小巧雲服務前，請先完成華為帳號授權"
     },
     {
       "name": "acl_enabled",

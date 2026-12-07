@@ -91,8 +91,17 @@ export struct LocalBackupPage {
   private readonly headerHeight: number = 340;
   private readonly scroller: Scroller = new Scroller();
 
-  aboutToAppear(): void { this.appeared = true; this.personalChanged(); }
-  aboutToDisappear(): void { this.appeared = false; this.personalRequest++; }
+  private readonly accountChanged: () => void = () => { this.personalChanged(); };
+  aboutToAppear(): void {
+    this.appeared = true;
+    HuaweiAccountConnection.onChange(this.accountChanged);
+    this.personalChanged();
+  }
+  aboutToDisappear(): void {
+    this.appeared = false;
+    this.personalRequest++;
+    HuaweiAccountConnection.offChange(this.accountChanged);
+  }
   private readyChanged(): void { if (this.ready) { this.personalChanged(); } }
   private personalChanged(): void { if (this.active) { this.refreshPersonal(); } }
 

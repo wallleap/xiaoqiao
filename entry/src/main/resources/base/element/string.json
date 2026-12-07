@@ -8338,7 +8338,7 @@
     },
     {
       "name": "acl_hosted_desc",
-      "value": "内置云存储，登录华为账号即可使用"
+      "value": "内置云存储，授权华为账号即可使用"
     },
     {
       "name": "acl_sheet_target",
@@ -8402,7 +8402,7 @@
     },
     {
       "name": "acl_err_hosted",
-      "value": "使用小巧云服务前，请先登录华为账号"
+      "value": "使用小巧云服务前，请先完成华为账号授权"
     },
     {
       "name": "acl_enabled",

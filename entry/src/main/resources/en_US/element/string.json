@@ -8338,7 +8338,7 @@
     },
     {
       "name": "acl_hosted_desc",
-      "value": "Built-in storage, works after HUAWEI ID sign-in"
+      "value": "Built-in storage, works after HUAWEI ID authorization"
     },
     {
       "name": "acl_sheet_target",
@@ -8402,7 +8402,7 @@
     },
     {
       "name": "acl_err_hosted",
-      "value": "Sign in to HUAWEI ID before using Xiaoqiao cloud"
+      "value": "Authorize HUAWEI ID before using Xiaoqiao cloud"
     },
     {
       "name": "acl_enabled",

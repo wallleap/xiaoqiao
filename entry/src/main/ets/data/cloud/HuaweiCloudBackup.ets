@@ -27,6 +27,20 @@ export class HuaweiAccountConnection {
   private static openID: string = '';
   private static accountProfile: HuaweiAccountProfile = { nickName: '', avatarUri: '' };
   private static store: preferences.Preferences | undefined = undefined;
+  private static changeListeners: Set<() => void> = new Set<() => void>();
+
+  /**
+   * Pages showing account state subscribe here: any page may complete Account Kit
+   * authorization (mine page login, cloud backup, attachment cloud target), and covered
+   * pages never re-run their appear hooks, so pushes are the only reliable refresh path.
+   */
+  static onChange(listener: () => void): void { HuaweiAccountConnection.changeListeners.add(listener); }
+  static offChange(listener: () => void): void { HuaweiAccountConnection.changeListeners.delete(listener); }
+  private static emitChange(): void {
+    for (const listener of HuaweiAccountConnection.changeListeners) {
+      try { listener(); } catch (error) { Diag.error('HuaweiAccountConnection.emitChange', error); }
+    }
+  }
   static initialize(context: common.Context): void {
     try {
       if (HuaweiAccountConnection.store !== undefined) { return; }
@@ -64,6 +78,7 @@ export class HuaweiAccountConnection {
     if (HuaweiAccountConnection.openID !== openID) { HuaweiAccountConnection.accountProfile = { nickName: '', avatarUri: '' }; }
     HuaweiAccountConnection.openID = openID;
     HuaweiAccountConnection.persist();
+    HuaweiAccountConnection.emitChange();
   }
   static disconnect(): void {
     try {
@@ -71,6 +86,7 @@ export class HuaweiAccountConnection {
       HuaweiAccountConnection.accountProfile = { nickName: '', avatarUri: '' };
       HuaweiAccountConnection.store?.deleteSync('account');
       HuaweiAccountConnection.store?.flushSync();
+      HuaweiAccountConnection.emitChange();
     } catch (error) {
       Diag.error('HuaweiAccountConnection.disconnect', error);
       throw error as Error;
@@ -93,6 +109,7 @@ export class HuaweiAccountConnection {
       HuaweiAccountConnection.accountProfile = { nickName: (credential.nickName || '').trim().substring(0, 20),
         avatarUri: /^https:\/\//i.test(uri) ? uri : '' };
       HuaweiAccountConnection.persist();
+      HuaweiAccountConnection.emitChange();
       return HuaweiAccountConnection.accountProfile;
     } catch (error) {
       Diag.error('HuaweiAccountConnection.loadProfile', error);

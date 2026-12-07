@@ -8338,7 +8338,7 @@
     },
     {
       "name": "acl_hosted_desc",
-      "value": "内蔵ストレージ，HUAWEI ID で利用開始"
+      "value": "内蔵ストレージ，HUAWEI ID の認証で利用開始"
     },
     {
       "name": "acl_sheet_target",
@@ -8402,7 +8402,7 @@
     },
     {
       "name": "acl_err_hosted",
-      "value": "Xiaoqiao クラウドを使うには HUAWEI ID にログインしてください"
+      "value": "Xiaoqiao クラウドを使うには HUAWEI ID の認証が必要です"
     },
     {
       "name": "acl_enabled",

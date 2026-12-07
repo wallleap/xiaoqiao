@@ -1,4 +1,6 @@
 import { common } from '@kit.AbilityKit';
+import { authentication } from '@kit.AccountKit';
+import { util } from '@kit.ArkTS';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
@@ -8,6 +10,7 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { AttachmentCloudService } from '../data/attachcloud/AttachmentCloudService';
 import { AttachmentCloudSettings } from '../data/attachcloud/AttachmentCloudSettings';
 import { copySnapshot } from '../data/attachcloud/AttachmentCloudSnapshot';
+import { HuaweiAccountConnection } from '../data/cloud/HuaweiCloudBackup';
 import { CustomS3ConfigPage } from './CustomS3ConfigPage';
 import { Diag } from '../data/Diag';
 
@@ -30,6 +33,7 @@ export struct AttachmentCloudPage {
   @State private error: boolean = false;
   @State private showTargetSheet: boolean = false;
   @State private showS3: boolean = false;
+  private authorizing: boolean = false;
   private service: AttachmentCloudService | undefined = undefined;
   private readonly scroller: Scroller = new Scroller();
 
@@ -104,6 +108,10 @@ export struct AttachmentCloudPage {
       this.feedback(I18nText.get($r('app.string.acl_err_no_target')), true);
       return;
     }
+    if (AttachmentCloudSettings.current().target === 'hosted') {
+      this.requireHuaweiAuthorized(() => { this.enableNow(); });
+      return;
+    }
     this.enableNow();
   }
 
@@ -128,8 +136,63 @@ export struct AttachmentCloudPage {
 
   private selectHosted(): void {
     this.showTargetSheet = false;
-    AttachmentCloudSettings.update((current) => { const next = copySnapshot(current); next.target = 'hosted'; return next; });
-    this.refresh();
+    this.requireHuaweiAuthorized(() => {
+      AttachmentCloudSettings.update((current) => { const next = copySnapshot(current); next.target = 'hosted'; return next; });
+      this.refresh();
+    });
+  }
+
+  /**
+   * The hosted target authenticates with the same Account Kit authorization the cloud
+   * backup page uses: silent check first, interactive login + profile consent if needed.
+   * The continuation runs only after the account is connected; failure keeps the old target.
+   */
+  private requireHuaweiAuthorized(continuation: () => void): void {
+    if (this.authorizing) { return; }
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return; }
+    this.authorizing = true;
+    this.ensureHuaweiAuthorized(host).then((ok) => {
+      if (ok) { continuation(); }
+      else { this.feedback(I18nText.get($r('app.string.acl_err_hosted')), true); }
+    }).finally(() => { this.authorizing = false; });
+  }
+
+  private async ensureHuaweiAuthorized(host: common.Context): Promise<boolean> {
+    try {
+      HuaweiAccountConnection.initialize(host);
+      try {
+        await HuaweiAccountConnection.current();
+        // Signed in before but profile consent was skipped: fetch it again so the
+        // mine page's avatar/nickname syncs the same way its login does.
+        if (HuaweiAccountConnection.profile().nickName.length === 0) {
+          try { await HuaweiAccountConnection.loadProfile(host, true); }
+          catch (profileError) { Diag.error('AttachmentCloudPage.ensureHuaweiAuthorized.profile', profileError); }
+        }
+        return true;
+      } catch (_) { /* Interactive auth below. */ }
+      try {
+        // Same as the mine-page login: revoke stale grants so the profile consent sheet can reappear.
+        const cancel = new authentication.HuaweiIDProvider().createCancelAuthorizationRequest();
+        cancel.state = util.generateRandomUUID();
+        await new authentication.AuthenticationController(host).executeRequest(cancel);
+      } catch (cancelError) { Diag.error('AttachmentCloudPage.ensureHuaweiAuthorized.cancel', cancelError); }
+      const request = new authentication.HuaweiIDProvider().createLoginWithHuaweiIDRequest();
+      request.forceLogin = true;
+      request.state = util.generateRandomUUID();
+      const response = await new authentication.AuthenticationController(host).executeRequest(request) as authentication.LoginWithHuaweiIDResponse;
+      if (response.data === undefined || response.state !== request.state) { throw new Error('HUAWEI_LOGIN_INVALID'); }
+      HuaweiAccountConnection.connect(response.data.openID);
+      try {
+        // Avatar/nickname consent is optional — same as the mine-page login, declining it
+        // must not undo a successful sign-in or the hosted target can never upload.
+        await HuaweiAccountConnection.loadProfile(host, true);
+      } catch (profileError) { Diag.error('AttachmentCloudPage.ensureHuaweiAuthorized.profile', profileError); }
+      return true;
+    } catch (error) {
+      Diag.error('AttachmentCloudPage.ensureHuaweiAuthorized', error);
+      return false;
+    }
   }
 
   private selectCustom(): void {
@@ -226,7 +289,17 @@ export struct AttachmentCloudPage {
           Column({ space: 8 }) {
             Column() {
               Button({ type: ButtonType.Normal }) {
-                this.cellContent($r('app.string.acl_target'), this.targetLabel, true)
+                // Inlined: @Builder by-value params are captured once, so a trailing Text fed by
+                // cellContent($r(...), this.targetLabel, true) never repaints on target changes.
+                Row() {
+                  Text($r('app.string.acl_target')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+                    .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                  if (this.targetLabel.length > 0) {
+                    Text(this.targetLabel).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
+                      .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                  }
+                  Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
+                }.width('100%').padding({ left: 16, right: 16 })
               }.width('100%').height(52).padding(0)
                 .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
                 .id('acl-target-cell').onClick(() => { this.showTargetSheet = true; })

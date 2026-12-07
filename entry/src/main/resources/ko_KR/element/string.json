@@ -8338,7 +8338,7 @@
     },
     {
       "name": "acl_hosted_desc",
-      "value": "내장 스토리지, HUAWEI ID 로그인 후 사용"
+      "value": "내장 스토리지, HUAWEI ID 인증 후 사용"
     },
     {
       "name": "acl_sheet_target",
@@ -8402,7 +8402,7 @@
     },
     {
       "name": "acl_err_hosted",
-      "value": "Xiaoqiao 클라우드를 사용하려면 먼저 HUAWEI ID에 로그인하세요"
+      "value": "Xiaoqiao 클라우드를 사용하려면 먼저 HUAWEI ID 인증이 필요합니다"
     },
     {
       "name": "acl_enabled",
