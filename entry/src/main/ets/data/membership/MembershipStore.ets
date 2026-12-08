@@ -10,6 +10,17 @@ import { Diag } from '../Diag';
 export class MembershipStore {
   private static store: preferences.Preferences | undefined = undefined;
   private static member: boolean = false;
+  private static changeListeners: Set<() => void> = new Set<() => void>();
+
+  /** Pages showing member state subscribe here: activation can happen in the member center
+   *  while covered pages stay alive underneath, so pushes are the only reliable refresh path. */
+  static onChange(listener: () => void): void { MembershipStore.changeListeners.add(listener); }
+  static offChange(listener: () => void): void { MembershipStore.changeListeners.delete(listener); }
+  private static emitChange(): void {
+    for (const listener of MembershipStore.changeListeners) {
+      try { listener(); } catch (error) { Diag.error('MembershipStore.emitChange', error); }
+    }
+  }
 
   static initialize(context: common.Context): void {
     try {
@@ -34,6 +45,7 @@ export class MembershipStore {
       MembershipStore.member = value;
       MembershipStore.store?.putSync('member', value);
       MembershipStore.store?.flushSync();
+      MembershipStore.emitChange();
     } catch (error) {
       MembershipStore.member = !value;
       Diag.error('MembershipStore.write', error);

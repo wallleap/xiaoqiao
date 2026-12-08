@@ -9,6 +9,7 @@ import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AppearanceMode, AppearanceSettings } from '../data/settings/AppearanceSettings';
 import { AppLanguageMode, LanguageSettings } from '../data/settings/LanguageSettings';
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
+import { MembershipStore } from '../data/membership/MembershipStore';
 import { ApiInfo } from '../utils/ApiInfo';
 
 @Component
@@ -19,6 +20,11 @@ export struct SettingsPage {
   @State private colorSaving: boolean = false;
   @State private showAttachmentCloud: boolean = false;
   @State private storageBusy: boolean = false;
+  @State private member: boolean = false;
+  private readonly memberChanged: () => void = () => {
+    try { this.member = MembershipStore.isMember(); } catch (_) { this.member = false; }
+    MembershipStore.onChange(this.memberChanged);
+  };
   private navigateBack(): boolean {
     if (this.storageBusy) { return true; }
     if (this.showAttachmentCloud) { this.showAttachmentCloud = false; return true; }
@@ -42,7 +48,9 @@ export struct SettingsPage {
       AppearanceSettings.initialize(host);
       LanguageSettings.initialize(host);
       WeekStartSettings.initialize(host);
+      try { MembershipStore.initialize(host); } catch (_) { /* Already initialised or unavailable. */ }
     }
+    try { this.member = MembershipStore.isMember(); } catch (_) { this.member = false; }
     this.appearance = AppearanceSettings.mode();
     this.language = LanguageSettings.mode();
     this.weekStart = WeekStartSettings.day();
@@ -68,7 +76,10 @@ export struct SettingsPage {
     this.onWeekStartChanged(day);
   }
 
-  aboutToDisappear(): void { this.onRegisterBack((): boolean => false); }
+  aboutToDisappear(): void {
+    this.onRegisterBack((): boolean => false);
+    MembershipStore.offChange(this.memberChanged);
+  }
 
   private selectAppearance(mode: AppearanceMode): void {
     const host = this.getUIContext().getHostContext();
@@ -322,13 +333,20 @@ export struct SettingsPage {
   }
 
   @Builder
-  private storageAction(label: Resource, id: string, danger: boolean, enabled: boolean, action: () => void) {
+  private storageAction(label: Resource, id: string, danger: boolean, enabled: boolean, vip: boolean, action: () => void) {
     Button({ type: ButtonType.Normal }) {
       Stack() {
         this.cellFeedbackEdge()
         Row({ space: 12 }) {
           Text(label).fontSize('14fp').fontColor(danger ? $r('app.color.xq_warning') : $r('app.color.xq_font_primary'))
             .layoutWeight(1)
+          if (vip) {
+            Row() {
+              Image($r('app.media.vip_wordmark')).width(18).height(8).objectFit(ImageFit.Contain).draggable(false)
+                .fillColor(this.member ? '#FFD18F' : '#D6D9DF')
+            }.height(16).padding({ left: 6, right: 6 }).borderRadius(8).flexShrink(0)
+              .backgroundColor(this.member ? '#402716' : '#34383F')
+          }
           Image($r('app.media.lucide_chevron_right1')).width(16).height(16)
             .fillColor($r('app.color.xq_icon_secondary')).draggable(false).flexShrink(0)
         }.width('100%').height('100%').padding({ left: 16, right: 16 })
@@ -350,12 +368,12 @@ export struct SettingsPage {
         .width('100%').padding({ left: 8, right: 8 })
       Column() {
         this.storageAction($r('app.string.settings_attach_cloud'), 'settings-attachment-cloud', false,
-          this.workspace !== undefined, () => { this.showAttachmentCloud = true; })
+          this.workspace !== undefined, true, () => { this.showAttachmentCloud = true; })
         this.storageDivider()
-        this.storageAction($r('app.string.settings_clear_cache'), 'settings-clear-cache', false, true,
+        this.storageAction($r('app.string.settings_clear_cache'), 'settings-clear-cache', false, true, false,
           () => { this.clearCache(); })
         this.storageDivider()
-        this.storageAction($r('app.string.settings_clear_app_data'), 'settings-clear-app-data', true, true,
+        this.storageAction($r('app.string.settings_clear_app_data'), 'settings-clear-app-data', true, true, false,
           () => { this.requestClearAppData(); })
       }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
     }.width('100%')
