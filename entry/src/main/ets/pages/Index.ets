@@ -21,6 +21,7 @@ import { BillDetailsPage } from '../components/BillDetailsPage';
 import { PrepaidPage } from '../components/PrepaidPage';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { recoveryError } from '../domain/model/ExpenseRecovery';
+import { installmentErrorText } from '../domain/model/InstallmentPlan';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { ChipGroup, ChipSize, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
@@ -119,20 +120,6 @@ interface LedgerRecordRow {
   entry: LedgerEntry;
   date: string;
   views: LedgerKindView[];
-}
-
-class LedgerRecordSource {
-  private rows: LedgerRecordRow[] = [];
-
-  replace(rows: LedgerRecordRow[]): void { this.rows = rows; }
-
-  list(): LedgerRecordRow[] { return this.rows; }
-
-  visibleCount(kindIndex: number): number {
-    let count = 0;
-    for (const row of this.rows) { if (row.views[kindIndex].visible) { count++; } }
-    return count;
-  }
 }
 
 @Entry
@@ -255,6 +242,7 @@ struct Index {
   @State private headerScrolled: boolean = false;
   @State private ledger: LedgerSnapshot | undefined = undefined;
   @State @Watch('syncRecordSource') private ledgerVersion: number = 0;
+  @State private recordRows: LedgerRecordRow[] = [];
   @State private usage: LedgerUsageSummary | undefined = undefined;
   @State private usageLoading: boolean = false;
   @State private usageError: string = '';
@@ -310,8 +298,6 @@ struct Index {
     return filterEntries(this.preview ? previewEntries(this.scrollPreview) : saved, kind, this.keyword, this.account,
       this.selectedTagIds);
   }
-
-  private readonly recordSource: LedgerRecordSource = new LedgerRecordSource();
 
   private kindIndex(): number {
     return this.kind === LedgerKind.Expense ? 1 : this.kind === LedgerKind.Income ? 2 : 0;
@@ -387,7 +373,7 @@ struct Index {
 
   /** 数据或关键字/账户/标签变化时重建行；切换全部/支出/收入不触发重建。 */
   private syncRecordSource(): void {
-    this.recordSource.replace(this.buildRecordRows());
+    this.recordRows = this.buildRecordRows();
   }
 
   private rowView(row: LedgerRecordRow): LedgerKindView {
@@ -395,7 +381,9 @@ struct Index {
   }
 
   private visibleRecordCount(): number {
-    return this.recordSource.visibleCount(this.kindIndex());
+    let count = 0;
+    for (const row of this.recordRows) { if (row.views[this.kindIndex()].visible) { count++; } }
+    return count;
   }
 
   private todayText(): string { const now = new Date(); return now.getFullYear().toString() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'); }
@@ -1401,6 +1389,14 @@ struct Index {
     }
   }
 
+  private deleteErrorText(error: Error): string {
+    const code = error.message || '';
+    if (code.includes('INSTALLMENT_SOURCE_LOCKED')) { return installmentErrorText('INSTALLMENT_SOURCE_LOCKED'); }
+    if (code.includes('INSTALLMENT_REPAYMENT_LOCKED')) { return installmentErrorText('INSTALLMENT_REPAYMENT_LOCKED'); }
+    if (code.includes('TRANSACTION_NOT_FOUND')) { return I18nText.get($r('app.string.idx_62')); }
+    return recoveryError(error);
+  }
+
   private async confirmDelete(entry: EntryDeleteTarget): Promise<void> {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_65'))); return; }
     const workspace = this.workspace;
@@ -1419,7 +1415,7 @@ struct Index {
       if (choice.index !== 1) { return; }
       this.deleting = true;
       try { await workspace.deleteEntry(entry.id); }
-      catch (error) { this.notify(recoveryError(error as Error)); return; }
+      catch (error) { this.notify(this.deleteErrorText(error as Error)); return; }
       this.activeSwipeId = '';
       if (this.showDetail && (this.detailId === entry.id || this.detail?.id === entry.id)) { this.closeDetail(); }
       // Refresh both views after the committed write without replacing the list with a loading view.
@@ -2383,7 +2379,7 @@ struct Index {
         }
       } else {
         Column({ space: 0 }) {
-          ForEach(this.recordSource.list().slice(), (row: LedgerRecordRow) => {
+          ForEach(this.recordRows, (row: LedgerRecordRow) => {
             this.recordRowItem(row)
           }, (row: LedgerRecordRow) => row.entry.transfer ? row.id + ':' + this.kind : row.id)
           Text($r('app.string.bill_40')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
