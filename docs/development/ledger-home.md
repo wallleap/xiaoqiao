@@ -70,7 +70,7 @@ UI 检查补充：Dialog/Sheet 关闭和筛选条件改变后，先等待旧元�
 | 顶部导航 | HdsNavigation、MINI 标题模式、原生 menu、IMMERSIVE 材质 | 账本选择通过 stackBuilder 标题插槽承载；搜索为原生导航菜单项 |
 | 账目卡片 | HdsListItemCard、primaryText、secondaryText | 分类图标用原生 PrefixImage 加载已有 SVG；精确金额与较小货币符号用 SuffixCustomBuilder |
 | 底部导航 | HdsTabs、barFloatingStyle、IMMERSIVE 材质 | 保留原有图标、品牌渐变和记账入口 |
-| 即时反馈 | HdsSnackBar | 统一复用实例，替换 showToast；提供关闭操作，三秒后自动消失，页面销毁时 dismiss |
+| 即时反馈 | HdsSnackBar | 统一复用实例，替换 showToast；提供关闭操作，三秒后自动消失，页面销毁时 dismiss；图标区使用中性信息图标，键盘收起时按悬浮页签高度、底部间距和 16 vp 间距避让 |
 
 Search、Radio、bindSheet 继续使用 ArkUI 原生能力；本机 UIDesignKit 没有与它们一一对应的独立同名 HDS 导出，不自行包装后宣称是 HDS。预算摘要和金额属于保留的业务定制。
 

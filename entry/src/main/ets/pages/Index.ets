@@ -23,7 +23,7 @@ import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { installmentErrorText } from '../domain/model/InstallmentPlan';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
-import { ChipGroup, ChipSize, window } from '@kit.ArkUI';
+import { ChipGroup, ChipSize, LengthMetrics, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
   HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
@@ -87,6 +87,9 @@ const MONTH_SELECTOR_ID = 'ledger-month-selector';
 const PREPAID_NOTICE_ID = 'prepaid-notice';
 const PREPAID_NOTICE_GO_ID = 'prepaid-notice-go';
 const FILE_NOT_FOUND = 13900002;
+const HOME_TAB_BAR_HEIGHT_VP = 64;
+const HOME_TAB_BAR_BOTTOM_MARGIN_VP = 28;
+const HOME_SNACKBAR_TAB_GAP_VP = 16;
 
 interface EntryDeleteTarget { id: string; category: string; minor: string; }
 
@@ -1673,14 +1676,20 @@ struct Index {
     }
     this.dismissPrepaidNotice();
     this.snackBar.dismiss();
-    this.snackBar.show({}, { content: message }, {
+    const bottomTabBarVisible = !this.subpageOpen() && !(this.showDetail && !this.showSearchPage);
+    this.snackBar.show({ icon: $r('sys.symbol.info_circle') }, { content: message }, {
       operationType: SnackBarOperationType.CLOSE_BUTTON_ONLY,
       onCloseButtonClick: () => { this.snackBar?.dismiss(); }, closeButtonAccessibilityText: $r('app.string.idx_74')
-    }, { duration: 3000, pressBackCallback: () => {
-      // HDS owns back dispatch while its overlay is visible; preserve the page's navigation rules.
-      this.snackBar?.dismiss();
-      this.onBackPress();
-    } });
+    }, {
+      duration: 3000,
+      keyboardDownAvoidHeight: bottomTabBarVisible ?
+        LengthMetrics.vp(HOME_TAB_BAR_HEIGHT_VP + HOME_TAB_BAR_BOTTOM_MARGIN_VP + HOME_SNACKBAR_TAB_GAP_VP) : undefined,
+      pressBackCallback: () => {
+        // HDS owns back dispatch while its overlay is visible; preserve the page's navigation rules.
+        this.snackBar?.dismiss();
+        this.onBackPress();
+      }
+    });
   }
 
   @Builder
@@ -2750,9 +2759,9 @@ struct Index {
           onOpenRecords: () => { this.showBillDetails = true; },
         })
       }.tabBar(this.tabItem(4))
-    }.width('100%').height(LayoutPolicy.matchParent).scrollable(false).barHeight(64)
+    }.width('100%').height(LayoutPolicy.matchParent).scrollable(false).barHeight(HOME_TAB_BAR_HEIGHT_VP)
       .barOverlap(true).vertical(false)
-      .barFloatingStyle({ barSideMargin: 16, barBottomMargin: 28,
+      .barFloatingStyle({ barSideMargin: 16, barBottomMargin: HOME_TAB_BAR_BOTTOM_MARGIN_VP,
         systemMaterialEffect: {
           materialType: ImmersiveUtil.materialType(),
           materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
