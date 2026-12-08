@@ -12,6 +12,7 @@ import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { LedgerStatistics, StatisticsBucket, StatisticsBudgetCategory, StatisticsCategory,
   StatisticsEntry, StatisticsKind, StatisticsTagCategory } from '../domain/model/LedgerStatistics';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
+import { transferPurposeIcon } from '../presentation/ledger/TransferPurposeIcons';
 import { displayAmount } from '../presentation/ledger/LedgerOverview';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 import { tagTextColor } from '../presentation/ledger/TagStyles';
@@ -1110,7 +1111,7 @@ export struct StatisticsPage {
     Row({ space: 12 }) {
       Stack() {
         if (entry.categoryKey === 'transfer_fee') {
-          CategoryIconBadge({ icon: $r('app.media.colorful_icon00372'), badgeSize: 40, glyphSize: 26 })
+          CategoryIconBadge({ icon: transferPurposeIcon(entry.iconKey), badgeSize: 40, glyphSize: 26 })
         } else {
           CategoryIconBadge({ icon: categoryIcon(entry.iconKey, this.kind === 1), badgeSize: 40, glyphSize: 26 })
         }

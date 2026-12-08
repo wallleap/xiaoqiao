@@ -25,7 +25,8 @@ import { picker } from '@kit.CoreFileKit';
 import { FrameCallback, KeyboardAvoidMode, ChipGroup, ChipSize, curves, window } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
-import { TransferCommand, TransferPurpose, TRANSFER_PURPOSES, transferPurposeLabel, canOmitTransferAccount, validTransferAccounts } from '../domain/model/TransferRecord';
+import { TransferCommand, transferPurposeLabel, canOmitTransferAccount, validTransferAccounts } from '../domain/model/TransferRecord';
+import { TRANSFER_PURPOSE_GROUPS, TransferPurposeGroup, TransferPurposeOption, transferPurposeIcon } from '../presentation/ledger/TransferPurposeIcons';
 import { IncomeCommand } from '../domain/model/IncomeRecord';
 import { ExpenseCommand, VOUCHER_TYPES, voucherTypeResource } from '../domain/model/ExpenseRecord';
 import { AccountProfile } from '../domain/model/AccountProfile';
@@ -2063,9 +2064,10 @@ export struct ExpenseEditor {
     Column({ space: 12 }) {
       this.fxCard()
       if (this.isTransfer) {
-        Row() {
+        Row({ space: 8 }) {
           Text($r('app.string.editor_75')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           Blank()
+          CategoryIconBadge({ icon: transferPurposeIcon(this.transferPurpose), badgeSize: 28, glyphSize: 20 })
           Text(transferPurposeLabel(this.transferPurpose)).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
           Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
         }.constraintSize({ minHeight: 56 }).padding({ left: 16, right: 16, top: 12, bottom: 12 }).width('100%').borderRadius(16)
@@ -2401,9 +2403,14 @@ export struct ExpenseEditor {
   }
 
   private optionSheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: this.optionKind === 0 ? 340 : 440, showClose: false,
-      onAppear: () => { if (this.optionKind !== 0) { this.measureCurrencyBottomInset(); } },
+    const isCategoryPicker = this.optionKind === 0;
+    const options: SheetOptions = { height: isCategoryPicker ? SheetSize.MEDIUM : 440, showClose: false,
+      onAppear: () => { this.measureCurrencyBottomInset(); },
       onDisappear: () => { this.focusAmountAfterFrame(); } };
+    if (isCategoryPicker) {
+      options.detents = [SheetSize.MEDIUM, SheetSize.LARGE];
+      options.dragBar = true;
+    }
     if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.sheetMaterial !== undefined) {
         applyPopupMaterial(options, this.sheetMaterial);
@@ -2522,6 +2529,44 @@ export struct ExpenseEditor {
     };
   }
   @Builder
+  private transferPurposeOption(item: TransferPurposeOption) {
+    Button({ type: ButtonType.Normal }) {
+      Row({ space: 8 }) {
+        CategoryIconBadge({ icon: item.icon, badgeSize: 36, glyphSize: 26 })
+        Column({ space: 2 }) {
+          Text(transferPurposeLabel(item.key)).fontSize('14fp')
+            .fontWeight(this.transferPurpose === item.key ? FontWeight.Medium : FontWeight.Regular)
+            .fontColor($r('app.color.xq_font_primary'))
+          if (item.key === 'external_receipt') {
+            Text($r('app.string.transfer_external_receipt_hint')).fontSize('12fp')
+              .fontColor($r('app.color.xq_font_secondary'))
+          }
+        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        if (this.transferPurpose === item.key) {
+          Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand')).draggable(false)
+        }
+      }.width('100%').alignItems(VerticalAlign.Center)
+    }.constraintSize({ minHeight: 52 }).width('100%')
+      .padding({ left: 12, right: 12, top: 8, bottom: 8 }).borderRadius(12)
+      .backgroundColor(this.transferPurpose === item.key ? $r('app.color.xq_comp_emphasize_tertiary') : Color.Transparent)
+      .enabled(!this.saving && !this.saved && !this.conflicted)
+      .accessibilityText(transferPurposeLabel(item.key) +
+        (item.key === 'external_receipt' ? ' · ' + I18nText.get($r('app.string.transfer_external_receipt_hint')) : ''))
+      .accessibilityDescription(this.transferPurpose === item.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
+      .id('transfer-purpose-option-' + item.key)
+      .onClick(() => {
+        this.transferPurpose = item.key;
+        if (!canOmitTransferAccount(item.key, true)) { this.omitTransferFrom = false; }
+        if (!canOmitTransferAccount(item.key, false)) { this.omitTransferTo = false; }
+        if (!this.isRepayment()) { this.transferCoupon = '0'; this.clearFieldError(ExpenseErrorField.Coupon); }
+        if (this.isRepayment() && this.accounts.find((account: LedgerAccount) =>
+          account.id === this.toAccountId)?.kind !== 'liability') { this.toAccountId = ''; }
+        this.clearFieldError(ExpenseErrorField.Accounts);
+        this.showOptions = false;
+      })
+  }
+
+  @Builder
   private optionSheet() {
     HdsNavigation() {
       if (this.optionKind === 1 || this.optionKind === 2) {
@@ -2552,31 +2597,18 @@ export struct ExpenseEditor {
         Column({ space: 12 }) {
           if (this.optionKind === 3) {
             Scroll(this.optionSheetScroller) {
-              Column({ space: 8 }) {
-                ForEach(TRANSFER_PURPOSES, (item: TransferPurpose) => {
-                  Button({ type: ButtonType.Normal }) {
-                    Row({ space: 12 }) {
-                      Text(transferPurposeLabel(item.key)).fontSize('14fp')
-                        .fontWeight(this.transferPurpose === item.key ? FontWeight.Medium : FontWeight.Regular)
-                        .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
-                      if (this.transferPurpose === item.key) {
-                        Image($r('app.media.lucide_check1')).width(20).height(20).fillColor($r('app.color.xq_brand')).draggable(false)
-                      }
+              Column({ space: 16 }) {
+                ForEach(TRANSFER_PURPOSE_GROUPS, (group: TransferPurposeGroup) => {
+                  Column({ space: 8 }) {
+                    Text(group.title).fontSize('12fp').fontWeight(FontWeight.Medium)
+                      .fontColor($r('app.color.xq_font_secondary')).padding({ left: 8, right: 8 })
+                    Column() {
+                      ForEach(group.options, (item: TransferPurposeOption) => {
+                        this.transferPurposeOption(item)
+                      }, (item: TransferPurposeOption) => item.key)
                     }.width('100%')
-                  }.height(52).width('100%').padding({ left: 16, right: 16 }).borderRadius(12)
-                    .backgroundColor(this.transferPurpose === item.key ? $r('app.color.xq_comp_emphasize_tertiary') : Color.Transparent)
-                    .accessibilityText(transferPurposeLabel(item.key)).accessibilityDescription(this.transferPurpose === item.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
-                    .id('transfer-purpose-option-' + item.key)
-                    .onClick(() => {
-                      this.transferPurpose = item.key;
-                      if (!canOmitTransferAccount(item.key, true)) { this.omitTransferFrom = false; }
-                      if (!canOmitTransferAccount(item.key, false)) { this.omitTransferTo = false; }
-                      if (!item.repayment) { this.transferCoupon = '0'; this.clearFieldError(ExpenseErrorField.Coupon); }
-                      if (item.repayment && this.accounts.find((account: LedgerAccount) => account.id === this.toAccountId)?.kind !== 'liability') { this.toAccountId = ''; }
-                      this.clearFieldError(ExpenseErrorField.Accounts);
-                      this.showOptions = false;
-                    })
-                }, (item: TransferPurpose) => item.key)
+                  }.width('100%').alignItems(HorizontalAlign.Start)
+                }, (group: TransferPurposeGroup) => group.key)
               }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
             }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
               .clip(false).id('transfer-purpose-options')
@@ -2586,7 +2618,8 @@ export struct ExpenseEditor {
               Flex({ wrap: FlexWrap.Wrap }) {
                 ForEach(this.children(), (item: ExpenseCategory) => { this.categoryItem(item) }, (item: ExpenseCategory) => item.id)
               }.width('100%')
-            }.layoutWeight(1).width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+            }.layoutWeight(1).width('100%').align(Alignment.TopStart)
+              .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
           }
           if (this.optionKind === 0) {
             Row({ space: 12 }) {
@@ -2598,10 +2631,10 @@ export struct ExpenseEditor {
               Button($r('app.string.editor_96')).layoutWeight(1).height(44).fontSize('14fp')
                 .backgroundColor($r('app.color.xq_app_surface_page'))
                 .fontColor($r('app.color.xq_font_primary')).onClick(() => { this.showOptions = false; })
-            }.width('100%')
+            }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
           }
         }.width('100%').height('100%')
-          .padding({ left: 16, right: 16, top: 12, bottom: 16 })
+          .padding({ left: 16, right: 16, top: 12 })
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
@@ -2793,7 +2826,7 @@ export struct ExpenseEditor {
             }
           }.layoutWeight(1).alignItems(HorizontalAlign.Start)
           if (this.isTransfer) {
-            CategoryIconBadge({ icon: $r('app.media.colorful_icon00372'), badgeSize: 48, glyphSize: 32 })
+            CategoryIconBadge({ icon: transferPurposeIcon(this.transferPurpose), badgeSize: 48, glyphSize: 32 })
           } else { CategoryIconBadge({ icon: categoryIcon(this.selected()?.iconKey || (this.isIncome ? 'other' : 'food'), this.isIncome), badgeSize: 48, glyphSize: 32 }) }
         }.padding({ left: 16, right: 16, top: 12, bottom: 12 }).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
           .outlineWidth(2).outlineRadius(20)

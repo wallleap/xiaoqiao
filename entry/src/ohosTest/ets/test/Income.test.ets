@@ -31,7 +31,10 @@ export default function incomeTest() {
           await db.executeSql("CREATE TRIGGER reject_income BEFORE UPDATE OF posting_state ON transactions WHEN NEW.posting_state='posted' AND NEW.note='reject-income' BEGIN SELECT RAISE(ABORT,'reject income'); END");
         } finally { await db.close(); }
         let workspace = await LedgerWorkspace.open(host, name);
-        expect((await workspace.snapshot('2027-01')).incomeCategories.length).assertEqual(6);
+        const incomeCategories = (await workspace.snapshot('2027-01')).incomeCategories;
+        expect(incomeCategories.length).assertEqual(13);
+        expect(incomeCategories.find((category) => category.id === 'income-bonus-annual')?.parentId ?? '')
+          .assertEqual('income-bonus');
         await workspace.saveIncome(command(workspace, '100'));
         let snapshot = await workspace.snapshot('2027-01');
         expect(snapshot.incomeMinor).assertEqual('10000'); expect(snapshot.expenseMinor).assertEqual('0');
@@ -98,10 +101,12 @@ export default function incomeTest() {
       const name = 'xiaoqiao_app_test_income_seed_' + util.generateRandomUUID() + '.db';
       try {
         let db = await LedgerDatabase.open(host, name);
-        await db.executeSql("DELETE FROM categories WHERE kind='income'");
-        await db.executeSql("DELETE FROM db_meta WHERE key='income_categories_v1'");
         await db.insert('categories', { id: 'custom-income', book_id: DEFAULT_BOOK_ID, kind: 'income', name: '自定收入', name_key: '自定收入',
-          icon_key: 'gift', created_at_ms: 1, updated_at_ms: 1, archived_at_ms: 2 });
+          icon_key: 'gift', created_at_ms: 1, updated_at_ms: 1 });
+        await db.executeSql("DELETE FROM categories WHERE kind='income' AND parent_id IS NOT NULL");
+        await db.executeSql("DELETE FROM categories WHERE kind='income' AND id<>'custom-income'");
+        await db.executeSql("UPDATE categories SET archived_at_ms=2 WHERE id='custom-income'");
+        await db.executeSql("DELETE FROM db_meta WHERE key='income_categories_v1'");
         await db.close();
         db = await LedgerDatabase.open(host, name);
         try {

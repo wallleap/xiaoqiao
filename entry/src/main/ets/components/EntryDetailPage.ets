@@ -24,6 +24,7 @@ import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, Sc
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { ApiInfo } from '../utils/ApiInfo';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
+import { transferPurposeIcon } from '../presentation/ledger/TransferPurposeIcons';
 import { voucherTypeResource } from '../domain/model/ExpenseRecord';
 import { EntryDetail, EntryImportSource } from '../domain/model/EntryDetail';
 import { RecurringOccurrenceView } from '../domain/model/RecurringEntry';
@@ -935,7 +936,7 @@ export struct EntryDetailPage {
     if (this.entry !== undefined) {
       Column({ space: 0 }) {
         if (this.entry.kind === 'transfer') {
-          CategoryIconBadge({ icon: $r('app.media.colorful_icon00372'), badgeSize: 48, glyphSize: 32 })
+          CategoryIconBadge({ icon: transferPurposeIcon(this.entry.transferPurpose), badgeSize: 48, glyphSize: 32 })
             .margin({ top: 4, bottom: 10 })
         } else { CategoryIconBadge({ icon: categoryIcon(this.entry.iconKey, this.entry.kind === 'income'), badgeSize: 48, glyphSize: 32 }).margin({ top: 4, bottom: 10 }) }
         Text(this.entry.kind === 'transfer' ? transferPurposeLabel(this.entry.transferPurpose || 'transfer') : this.entry.categoryName).fontSize('18fp').fontWeight(FontWeight.Medium)

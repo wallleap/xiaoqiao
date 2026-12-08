@@ -7,6 +7,8 @@ import { LedgerSchemaGuard } from './LedgerSchemaGuard';
 import { BUILTIN_CURRENCIES } from '../../core/money/Currencies';
 import { RdbSession } from './RdbSession';
 import { LocalLedgerBackup } from './LocalLedgerBackup';
+import { EXPENSE_CATEGORY_PRESET } from './ExpenseCategoryPreset';
+import { INCOME_CATEGORY_PRESET } from './IncomeCategoryPreset';
 import { Diag } from '../Diag';
 
 export const DEFAULT_BOOK_ID: string = 'book-default';
@@ -63,7 +65,7 @@ export class LedgerDatabase {
       const hasIncome = existing.rowCount > 0;
       existing.close();
       if (bookExists && !hasIncome) {
-        await LedgerDatabase.seedIncomeCategories(db, DEFAULT_BOOK_ID, '', Date.now());
+        await LedgerDatabase.seedLegacyIncomeCategories(db, Date.now());
       }
       await db.insert('db_meta', { key: 'income_categories_v1', value: '1' });
     } catch (error) {
@@ -126,18 +128,18 @@ export class LedgerDatabase {
 
   private static async seedExpenseCategories(db: relationalStore.RdbStore, bookId: string, prefix: string, now: number): Promise<void> {
     try {
-      const names: string[] = ['餐饮', '交通', '服饰', '汽车', '娱乐', '个护', '生活', '学习', '医疗健康', '人情', '公益', '保险', '其他'];
-      const icons: string[] = ['food', 'transport', 'clothes', 'car', 'fun', 'care', 'home', 'study', 'health', 'gift', 'charity', 'insurance', 'other'];
-      for (let index = 0; index < names.length; index++) {
-        await db.insert('categories', { id: prefix + 'expense-' + icons[index], book_id: bookId, kind: 'expense',
-          name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
+      for (let index = 0; index < EXPENSE_CATEGORY_PRESET.length; index++) {
+        const group = EXPENSE_CATEGORY_PRESET[index];
+        const groupId = prefix + 'expense-' + group.key;
+        await db.insert('categories', { id: groupId, book_id: bookId, kind: 'expense',
+          name: group.name, name_key: group.name, icon_key: group.iconKey, sort_order: index,
           created_at_ms: now, updated_at_ms: now });
-      }
-      const meals: string[] = ['早餐', '午餐', '晚餐', '夜宵', '外卖'];
-      for (let index = 0; index < meals.length; index++) {
-        await db.insert('categories', { id: prefix + 'expense-food-' + index, book_id: bookId, kind: 'expense',
-          parent_id: prefix + 'expense-food', name: meals[index], name_key: meals[index], icon_key: 'food', sort_order: index,
-          created_at_ms: now, updated_at_ms: now });
+        for (let childIndex = 0; childIndex < group.children.length; childIndex++) {
+          const child = group.children[childIndex];
+          await db.insert('categories', { id: groupId + '-' + child.key, book_id: bookId, kind: 'expense',
+            parent_id: groupId, name: child.name, name_key: child.name, icon_key: child.iconKey, sort_order: childIndex,
+            created_at_ms: now, updated_at_ms: now });
+        }
       }
     } catch (error) {
       Diag.error('LedgerDatabase.seedExpenseCategories', error);
@@ -147,15 +149,39 @@ export class LedgerDatabase {
 
   private static async seedIncomeCategories(db: relationalStore.RdbStore, bookId: string, prefix: string, now: number): Promise<void> {
     try {
+      for (let index = 0; index < INCOME_CATEGORY_PRESET.length; index++) {
+        const group = INCOME_CATEGORY_PRESET[index];
+        const groupId = prefix + 'income-' + group.key;
+        await db.insert('categories', { id: groupId, book_id: bookId, kind: 'income',
+          name: group.name, name_key: group.name, icon_key: group.iconKey, sort_order: index,
+          created_at_ms: now, updated_at_ms: now });
+        const children = group.children;
+        if (children === undefined) { continue; }
+        for (let childIndex = 0; childIndex < children.length; childIndex++) {
+          const child = children[childIndex];
+          await db.insert('categories', { id: groupId + '-' + child.key, book_id: bookId, kind: 'income',
+            parent_id: groupId, name: child.name, name_key: child.name, icon_key: child.iconKey, sort_order: childIndex,
+            created_at_ms: now, updated_at_ms: now });
+        }
+      }
+    } catch (error) {
+      Diag.error('LedgerDatabase.seedIncomeCategories', error);
+      throw error as Error;
+    }
+  }
+
+  /** Preserve the original one-time backfill for older databases. */
+  private static async seedLegacyIncomeCategories(db: relationalStore.RdbStore, now: number): Promise<void> {
+    try {
       const names: string[] = ['工资', '奖金', '兼职', '理财', '红包', '其他收入'];
       const icons: string[] = ['salary', 'bonus', 'sidejob', 'investment', 'gift', 'other'];
       for (let index = 0; index < names.length; index++) {
-        await db.insert('categories', { id: prefix + 'income-' + icons[index], book_id: bookId, kind: 'income',
+        await db.insert('categories', { id: 'income-' + icons[index], book_id: DEFAULT_BOOK_ID, kind: 'income',
           name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
           created_at_ms: now, updated_at_ms: now });
       }
     } catch (error) {
-      Diag.error('LedgerDatabase.seedIncomeCategories', error);
+      Diag.error('LedgerDatabase.seedLegacyIncomeCategories', error);
       throw error as Error;
     }
   }

@@ -24,12 +24,12 @@ async function rent(workspace: LedgerWorkspace): Promise<string> {
   const account = 'recurring-amount-wallet';
   await workspace.createAccount({ id: account, name: 'Recurring amount fixture', kind: 'asset',
     styleKey: 'cash', includeInNetAssets: true, opening: zero });
-  await workspace.saveExpense({ id: 'rent-seed', bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-0',
+  await workspace.saveExpense({ id: 'rent-seed', bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-breakfast',
     gross: amount, discount: zero, bookPaid: amount, includeInBudget: true, includeInAssets: false,
     note: 'Rent fixture', occurredAtMs: Date.parse('2026-01-01T12:00:00+08:00'), localDate: '2026-01-01',
     timezone: 'Asia/Shanghai', offsetMinutes: 480 });
   const id = await workspace.createRecurringRule({
-    name: 'Rent fixture', kind: 'expense', categoryId: 'expense-food-0', currencyId: workspace.currency.id,
+    name: 'Rent fixture', kind: 'expense', categoryId: 'expense-food-breakfast', currencyId: workspace.currency.id,
     paidMinor: '150000', bookCurrencyId: workspace.currency.id, bookMinor: '150000', accountId: '',
     counterAccountId: '', spendingNatureId: '', includeInBudget: true, includeInAssets: false, balanceMode: 'apply',
     note: '', freq: 'monthly', anchorLocalDate: '2026-01-01', timezoneId: 'Asia/Shanghai',

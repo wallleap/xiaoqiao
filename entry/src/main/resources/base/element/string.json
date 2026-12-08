@@ -5737,6 +5737,378 @@
       "value": "外卖"
     },
     {
+      "name": "seed_cat_fruit",
+      "value": "水果"
+    },
+    {
+      "name": "seed_cat_coffee_tea",
+      "value": "咖啡奶茶"
+    },
+    {
+      "name": "seed_cat_drinks",
+      "value": "饮料"
+    },
+    {
+      "name": "seed_cat_snacks",
+      "value": "零食甜点"
+    },
+    {
+      "name": "seed_cat_groceries",
+      "value": "买菜食材"
+    },
+    {
+      "name": "seed_cat_seasonings",
+      "value": "调料"
+    },
+    {
+      "name": "seed_cat_alcohol",
+      "value": "酒水"
+    },
+    {
+      "name": "seed_cat_bus",
+      "value": "公交"
+    },
+    {
+      "name": "seed_cat_metro",
+      "value": "地铁"
+    },
+    {
+      "name": "seed_cat_taxi",
+      "value": "打车"
+    },
+    {
+      "name": "seed_cat_car_rental",
+      "value": "租车"
+    },
+    {
+      "name": "seed_cat_train",
+      "value": "火车高铁"
+    },
+    {
+      "name": "seed_cat_flight",
+      "value": "飞机"
+    },
+    {
+      "name": "seed_cat_coach",
+      "value": "长途客车"
+    },
+    {
+      "name": "seed_cat_bicycle",
+      "value": "单车"
+    },
+    {
+      "name": "seed_cat_ferry",
+      "value": "轮船"
+    },
+    {
+      "name": "seed_cat_hats",
+      "value": "帽子"
+    },
+    {
+      "name": "seed_cat_tops",
+      "value": "上衣"
+    },
+    {
+      "name": "seed_cat_dresses",
+      "value": "裙装"
+    },
+    {
+      "name": "seed_cat_underwear",
+      "value": "内衣"
+    },
+    {
+      "name": "seed_cat_trousers",
+      "value": "裤子"
+    },
+    {
+      "name": "seed_cat_footwear",
+      "value": "鞋袜"
+    },
+    {
+      "name": "seed_cat_accessories",
+      "value": "箱包配饰"
+    },
+    {
+      "name": "seed_cat_jewelry",
+      "value": "珠宝首饰"
+    },
+    {
+      "name": "seed_cat_car_wash",
+      "value": "洗车"
+    },
+    {
+      "name": "seed_cat_maintenance",
+      "value": "保养"
+    },
+    {
+      "name": "seed_cat_repair",
+      "value": "维修"
+    },
+    {
+      "name": "seed_cat_fuel",
+      "value": "加油费"
+    },
+    {
+      "name": "seed_cat_charging",
+      "value": "充电费"
+    },
+    {
+      "name": "seed_cat_tolls",
+      "value": "高速费"
+    },
+    {
+      "name": "seed_cat_parking",
+      "value": "停车费"
+    },
+    {
+      "name": "seed_cat_inspection",
+      "value": "车检"
+    },
+    {
+      "name": "seed_cat_fines",
+      "value": "交通罚款"
+    },
+    {
+      "name": "seed_cat_compensation",
+      "value": "事故赔偿"
+    },
+    {
+      "name": "seed_cat_car_purchase",
+      "value": "购车款"
+    },
+    {
+      "name": "seed_cat_movies",
+      "value": "电影电视"
+    },
+    {
+      "name": "seed_cat_karaoke",
+      "value": "唱歌"
+    },
+    {
+      "name": "seed_cat_videogames",
+      "value": "游戏电玩"
+    },
+    {
+      "name": "seed_cat_board_games",
+      "value": "棋牌桌游"
+    },
+    {
+      "name": "seed_cat_outings",
+      "value": "聚会玩乐"
+    },
+    {
+      "name": "seed_cat_streaming",
+      "value": "视听会员"
+    },
+    {
+      "name": "seed_cat_shows",
+      "value": "歌舞演出"
+    },
+    {
+      "name": "seed_cat_travel",
+      "value": "旅行"
+    },
+    {
+      "name": "seed_cat_lottery",
+      "value": "彩票"
+    },
+    {
+      "name": "seed_cat_fitness",
+      "value": "运动健身"
+    },
+    {
+      "name": "seed_cat_hobbies",
+      "value": "兴趣用品"
+    },
+    {
+      "name": "seed_cat_skin_care",
+      "value": "护肤"
+    },
+    {
+      "name": "seed_cat_makeup",
+      "value": "彩妆"
+    },
+    {
+      "name": "seed_cat_perfume",
+      "value": "香水"
+    },
+    {
+      "name": "seed_cat_toiletries",
+      "value": "个人洗护"
+    },
+    {
+      "name": "seed_cat_salon",
+      "value": "美容美发"
+    },
+    {
+      "name": "seed_cat_bath_spa",
+      "value": "洗浴足浴"
+    },
+    {
+      "name": "seed_cat_household",
+      "value": "日用清洁"
+    },
+    {
+      "name": "seed_cat_homeware",
+      "value": "家居厨具"
+    },
+    {
+      "name": "seed_cat_appliances",
+      "value": "家用电器"
+    },
+    {
+      "name": "seed_cat_electronics",
+      "value": "数码电子"
+    },
+    {
+      "name": "seed_cat_hardware",
+      "value": "五金工具"
+    },
+    {
+      "name": "seed_cat_plants",
+      "value": "鲜花绿植"
+    },
+    {
+      "name": "seed_cat_baby",
+      "value": "母婴用品"
+    },
+    {
+      "name": "seed_cat_pets",
+      "value": "宠物用品"
+    },
+    {
+      "name": "seed_cat_tobacco",
+      "value": "烟草"
+    },
+    {
+      "name": "seed_cat_phone_internet",
+      "value": "话费网费"
+    },
+    {
+      "name": "seed_cat_renovation",
+      "value": "装修建材"
+    },
+    {
+      "name": "seed_cat_postage",
+      "value": "快递邮费"
+    },
+    {
+      "name": "seed_cat_rent",
+      "value": "房租"
+    },
+    {
+      "name": "seed_cat_utilities",
+      "value": "水电燃气"
+    },
+    {
+      "name": "seed_cat_rental_fees",
+      "value": "租赁费"
+    },
+    {
+      "name": "seed_cat_property",
+      "value": "物业维修"
+    },
+    {
+      "name": "seed_cat_housekeeping",
+      "value": "家政保洁"
+    },
+    {
+      "name": "seed_cat_hotels",
+      "value": "酒店住宿"
+    },
+    {
+      "name": "seed_cat_subscriptions",
+      "value": "软件订阅"
+    },
+    {
+      "name": "seed_cat_tuition",
+      "value": "学费教材"
+    },
+    {
+      "name": "seed_cat_training",
+      "value": "考试培训"
+    },
+    {
+      "name": "seed_cat_tutoring",
+      "value": "家教补习"
+    },
+    {
+      "name": "seed_cat_stationery",
+      "value": "办公文具"
+    },
+    {
+      "name": "seed_cat_abroad",
+      "value": "出国留学"
+    },
+    {
+      "name": "seed_cat_supplements",
+      "value": "保健用品"
+    },
+    {
+      "name": "seed_cat_registration",
+      "value": "挂号"
+    },
+    {
+      "name": "seed_cat_outpatient",
+      "value": "门诊"
+    },
+    {
+      "name": "seed_cat_inpatient",
+      "value": "住院"
+    },
+    {
+      "name": "seed_cat_medication",
+      "value": "药品"
+    },
+    {
+      "name": "seed_cat_checkup",
+      "value": "体检"
+    },
+    {
+      "name": "seed_cat_dental",
+      "value": "口腔牙科"
+    },
+    {
+      "name": "seed_cat_gifts",
+      "value": "礼物"
+    },
+    {
+      "name": "seed_cat_cash_gifts",
+      "value": "礼金"
+    },
+    {
+      "name": "seed_cat_treat",
+      "value": "请客"
+    },
+    {
+      "name": "seed_cat_elders",
+      "value": "孝敬长辈"
+    },
+    {
+      "name": "seed_cat_donation",
+      "value": "公益捐赠"
+    },
+    {
+      "name": "seed_cat_volunteering",
+      "value": "志愿服务"
+    },
+    {
+      "name": "seed_cat_auto_insurance",
+      "value": "车险"
+    },
+    {
+      "name": "seed_cat_health_insurance",
+      "value": "医疗保险"
+    },
+    {
+      "name": "seed_cat_accident_insurance",
+      "value": "意外保险"
+    },
+    {
+      "name": "seed_cat_life_insurance",
+      "value": "寿险"
+    },
+    {
       "name": "seed_cat_salary",
       "value": "工资"
     },
@@ -5755,6 +6127,42 @@
     {
       "name": "seed_cat_redpacket",
       "value": "红包"
+    },
+    {
+      "name": "seed_cat_annual_bonus",
+      "value": "年终奖"
+    },
+    {
+      "name": "seed_cat_side_income",
+      "value": "兼职外快"
+    },
+    {
+      "name": "seed_cat_income_subsidy",
+      "value": "福利补贴"
+    },
+    {
+      "name": "seed_cat_interest",
+      "value": "利息"
+    },
+    {
+      "name": "seed_cat_rental_income",
+      "value": "租金"
+    },
+    {
+      "name": "seed_cat_investment_returns",
+      "value": "理财收益"
+    },
+    {
+      "name": "seed_cat_dividend",
+      "value": "分红"
+    },
+    {
+      "name": "seed_cat_new_year_money",
+      "value": "压岁钱"
+    },
+    {
+      "name": "seed_cat_resale_income",
+      "value": "闲置转卖"
     },
     {
       "name": "seed_cat_other_income",
@@ -5789,8 +6197,20 @@
       "value": "借出"
     },
     {
+      "name": "transfer_group_accounts",
+      "value": "账户划转"
+    },
+    {
+      "name": "transfer_group_loans",
+      "value": "借贷还款"
+    },
+    {
+      "name": "transfer_external_receipt_hint",
+      "value": "只记录收款账户，且这笔款不计入收入，工资和租金请记为收入"
+    },
+    {
       "name": "seed_purpose_external_receipt",
-      "value": "单边收款"
+      "value": "外部收款"
     },
     {
       "name": "transfer_untracked_account",
@@ -5822,7 +6242,7 @@
     },
     {
       "name": "seed_purpose_loan_repayment",
-      "value": "借款还款"
+      "value": "偿还借款"
     },
     {
       "name": "seed_purpose_topup",

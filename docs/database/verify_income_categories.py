@@ -28,7 +28,7 @@ def ensure_block(source):
 
 
 def seed_block(source):
-    start = source.index('private static async seedIncomeCategories')
+    start = source.index('private static async seedLegacyIncomeCategories')
     end = source.index('});', start) + 3
     return source[start:end]
 
@@ -90,6 +90,7 @@ class IncomeCategorySeedTests(unittest.TestCase):
                       'ensureIncomeCategories must verify the default book exists before seeding')
         self.assertIn('if (bookExists && !hasIncome)', self.ensure,
                       'seeding must be gated on the default book existing')
+        self.assertIn('await LedgerDatabase.seedLegacyIncomeCategories(db, Date.now())', self.ensure)
 
     def test_missing_default_book_writes_marker_without_seeding(self):
         self.book('book-legacy')

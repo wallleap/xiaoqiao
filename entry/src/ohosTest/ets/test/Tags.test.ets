@@ -30,7 +30,7 @@ function wallDate(): Date {
 function expense(workspace: LedgerWorkspace, id: string, tagIds: string[]): ExpenseCommand {
   const date = wallDate();
   const money = Money.parse('12', workspace.currency);
-  return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-0', gross: money,
+  return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-breakfast', gross: money,
     discount: Money.parse('0', workspace.currency), bookPaid: money,
     includeInAssets: false, includeInBudget: false, tagIds: tagIds, note: id,
     occurredAtMs: date.getTime(), localDate: '2027-03-10',

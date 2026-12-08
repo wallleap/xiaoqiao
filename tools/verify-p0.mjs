@@ -155,7 +155,24 @@ await test('queue propagates rejection and continues in FIFO order', async () =>
   const next = q.run(async () => { events.push('good'); return 'saved'; });
   await assertion; assert.equal(await next, 'saved'); assert.deepEqual(events, ['bad','good']);
 });
-const { LedgerKind, displayAmount, filterEntries, dailyTotals, isToday, navigationHandoff } = load(base + '/presentation/ledger/LedgerOverview.ets');
+const { LedgerKind, displayAmount, filterEntries, dailyTotals, isToday, navigationHandoff, presentEntry } = load(base + '/presentation/ledger/LedgerOverview.ets');
+await test('all transfer purposes use distinct registered icons, with a fallback for old records', () => {
+  const { TRANSFER_PURPOSES } = load(base + '/domain/model/TransferRecord.ets');
+  const { TRANSFER_PURPOSE_GROUPS, transferPurposeIcon } = load(base + '/presentation/ledger/TransferPurposeIcons.ets');
+  const { COLORFUL_CATEGORY_ICONS } = load(base + '/presentation/ledger/ColorfulCategoryIcons.ets');
+  const options = TRANSFER_PURPOSE_GROUPS.flatMap(group => group.options);
+  assert.deepEqual(options.map(item => item.key).sort(), TRANSFER_PURPOSES.map(item => item.key).sort());
+  assert.equal(options[0].key, 'transfer');
+  assert.equal(options.at(-1).key, 'external_receipt');
+  assert.equal(new Set(options.map(item => item.icon.id)).size, TRANSFER_PURPOSES.length);
+  for (const { key, icon } of options) {
+    assert.ok(COLORFUL_CATEGORY_ICONS.some(item => item.resource.id === icon.id), key);
+    const entry = presentEntry({ id: key, note: '', category: '', occurredAtMs: 0, offsetMinutes: 0,
+      transfer: true, transferPurpose: key });
+    assert.equal(entry.icon.id, icon.id);
+  }
+  assert.equal(transferPurposeIcon().id, transferPurposeIcon('legacy').id);
+});
 await test('navigation title fades before filters enter and docking follows scroll in both directions', () => {
   assert.deepEqual(navigationHandoff(0, Infinity, 56), { titleOpacity: 1, filterOffset: 56, inNavigation: false });
   assert.equal(navigationHandoff(244, 300, 56).titleOpacity, 1);

@@ -17,6 +17,21 @@ vm.runInNewContext(ts.transpileModule(helpers, {
 }).outputText, context);
 const { detectCsvMapping, detectHeaderRowIndex, genericTemplateMapping, matchesPlatformHeaders, parseCsvRows, tableFromRows } = context.exports;
 
+const transferHelpers = parser.slice(parser.indexOf('const EXTERNAL_RECEIPT_LABELS'), parser.indexOf('function amount('));
+const transferContext = { exports: {} };
+vm.runInNewContext(ts.transpileModule(transferHelpers + '\nexport { isTransferText };', {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText, transferContext);
+const { transferPurposeFromText, isTransferText } = transferContext.exports;
+for (const label of ['外部收款', '单边收款', '單邊收款']) {
+  assert.equal(transferPurposeFromText(label), 'external_receipt');
+  assert.equal(isTransferText(label), true);
+}
+for (const label of ['偿还借款', '償還借款', '借款还款']) {
+  assert.equal(transferPurposeFromText(label), 'loan_repayment');
+  assert.equal(isTransferText(label), true);
+}
+
 const examples = [
   {
     source: 'alipay',

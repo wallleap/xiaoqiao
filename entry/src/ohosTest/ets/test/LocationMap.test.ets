@@ -23,13 +23,13 @@ export default function locationMapTest() {
       const date = new Date();
       const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
       const amount = Money.parse('10', workspace.currency);
-      await workspace.saveExpense({ id: 'map-detail-fixture', bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-0',
+      await workspace.saveExpense({ id: 'map-detail-fixture', bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-breakfast',
         gross: amount, discount: Money.parse('0', workspace.currency), bookPaid: amount,
         includeInAssets: false, includeInBudget: false, note: '详情地图测试', merchantName: '详情地图测试位置',
         addressText: '北京市东城区景山前街4号', location: { latitudeE6: 39916345, longitudeE6: 116397155 },
         occurredAtMs: date.getTime(), localDate: localDate, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         offsetMinutes: -date.getTimezoneOffset() });
-      await workspace.saveExpense({ id: 'map-text-only-fixture', bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-0',
+      await workspace.saveExpense({ id: 'map-text-only-fixture', bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-breakfast',
         gross: amount, discount: Money.parse('0', workspace.currency), bookPaid: amount,
         includeInAssets: false, includeInBudget: false, note: '仅文字地址', addressText: '历史手填地址',
         occurredAtMs: date.getTime(), localDate: localDate, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,

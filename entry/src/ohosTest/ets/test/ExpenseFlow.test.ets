@@ -12,7 +12,7 @@ import { LedgerWorkspace } from '../../../main/ets/data/rdb/LedgerWorkspace';
 import { Money } from '../../../main/ets/core/money/Money';
 import { ExpenseCommand } from '../../../main/ets/domain/model/ExpenseRecord';
 
-function sample(workspace: LedgerWorkspace, id: string, categoryId: string = 'expense-food-1', withAccount: boolean = false): ExpenseCommand {
+function sample(workspace: LedgerWorkspace, id: string, categoryId: string = 'expense-food-lunch', withAccount: boolean = false): ExpenseCommand {
   const now = new Date();
   return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: categoryId,
     gross: Money.parse('13.00', workspace.currency), discount: Money.parse('2.00', workspace.currency),
@@ -46,7 +46,7 @@ export default function expenseFlowTest() {
         const command = sample(workspace, 'persisted-expense');
         const month = command.localDate.substring(0, 7);
         let snapshot = await workspace.snapshot(month);
-        expect(snapshot.categories.length).assertEqual(18);
+        expect(snapshot.categories.length).assertEqual(111);
         expect(snapshot.accounts.length).assertEqual(0);
         expect(snapshot.entries.length).assertEqual(0);
         expect(snapshot.budgetTotalMinor).assertEqual('250000');
@@ -73,7 +73,7 @@ export default function expenseFlowTest() {
         expect((await workspace.snapshot('2099-12')).budgetTotalMinor).assertEqual('250000');
         expect(snapshot.incomeMinor).assertEqual('0');
         expect(snapshot.entries[0].category).assertEqual('午餐');
-        expect(snapshot.categories.length).assertEqual(18);
+        expect(snapshot.categories.length).assertEqual(111);
         expect(snapshot.entries[0].note).assertEqual('隔离测试');
         await LedgerWorkspace.close(name);
         const db = await LedgerDatabase.open(host, name);
@@ -102,7 +102,7 @@ export default function expenseFlowTest() {
           await db.executeSql("CREATE TRIGGER reject_test_delete BEFORE UPDATE OF deleted_at_ms ON transactions WHEN OLD.id='rollback-delete' BEGIN SELECT RAISE(ABORT,'test delete failure'); END");
         } finally { await db.close(); }
         let workspace = await LedgerWorkspace.open(host, name);
-        const command = sample(workspace, 'delete-target', 'expense-food-1', true);
+        const command = sample(workspace, 'delete-target', 'expense-food-lunch', true);
         const month = command.localDate.substring(0, 7);
         await workspace.saveExpense(command);
         await workspace.saveExpense(sample(workspace, 'keep-entry'));
@@ -434,7 +434,7 @@ export default function expenseFlowTest() {
       await (await driver.findComponent(ON.id('expense-category-expense-food'))).click();
       await driver.waitForComponent(ON.text('已选中父分类；关闭可保留，或继续选择子分类'), 5000);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-category-sheet.png')).assertTrue();
-      const meal = await driver.waitForComponent(ON.id('expense-category-expense-food-1'), 5000);
+      const meal = await driver.waitForComponent(ON.id('expense-category-expense-food-lunch'), 5000);
       if (meal === null) { throw new Error('MEAL_SHEET_NOT_VISIBLE'); }
       await meal.click();
       await driver.delayMs(600);

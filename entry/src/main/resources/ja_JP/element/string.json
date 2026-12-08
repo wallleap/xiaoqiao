@@ -5737,6 +5737,378 @@
       "value": "出前"
     },
     {
+      "name": "seed_cat_fruit",
+      "value": "果物"
+    },
+    {
+      "name": "seed_cat_coffee_tea",
+      "value": "コーヒー・ミルクティー"
+    },
+    {
+      "name": "seed_cat_drinks",
+      "value": "ソフトドリンク"
+    },
+    {
+      "name": "seed_cat_snacks",
+      "value": "おやつ・デザート"
+    },
+    {
+      "name": "seed_cat_groceries",
+      "value": "食材"
+    },
+    {
+      "name": "seed_cat_seasonings",
+      "value": "調味料"
+    },
+    {
+      "name": "seed_cat_alcohol",
+      "value": "酒類"
+    },
+    {
+      "name": "seed_cat_bus",
+      "value": "路線バス"
+    },
+    {
+      "name": "seed_cat_metro",
+      "value": "地下鉄"
+    },
+    {
+      "name": "seed_cat_taxi",
+      "value": "タクシー・配車"
+    },
+    {
+      "name": "seed_cat_car_rental",
+      "value": "レンタカー"
+    },
+    {
+      "name": "seed_cat_train",
+      "value": "鉄道・新幹線"
+    },
+    {
+      "name": "seed_cat_flight",
+      "value": "航空券"
+    },
+    {
+      "name": "seed_cat_coach",
+      "value": "長距離バス"
+    },
+    {
+      "name": "seed_cat_bicycle",
+      "value": "自転車"
+    },
+    {
+      "name": "seed_cat_ferry",
+      "value": "船・フェリー"
+    },
+    {
+      "name": "seed_cat_hats",
+      "value": "帽子"
+    },
+    {
+      "name": "seed_cat_tops",
+      "value": "トップス"
+    },
+    {
+      "name": "seed_cat_dresses",
+      "value": "スカート・ワンピース"
+    },
+    {
+      "name": "seed_cat_underwear",
+      "value": "下着"
+    },
+    {
+      "name": "seed_cat_trousers",
+      "value": "パンツ"
+    },
+    {
+      "name": "seed_cat_footwear",
+      "value": "靴・靴下"
+    },
+    {
+      "name": "seed_cat_accessories",
+      "value": "バッグ・小物"
+    },
+    {
+      "name": "seed_cat_jewelry",
+      "value": "ジュエリー"
+    },
+    {
+      "name": "seed_cat_car_wash",
+      "value": "洗車"
+    },
+    {
+      "name": "seed_cat_maintenance",
+      "value": "車の整備"
+    },
+    {
+      "name": "seed_cat_repair",
+      "value": "車の修理"
+    },
+    {
+      "name": "seed_cat_fuel",
+      "value": "燃料代"
+    },
+    {
+      "name": "seed_cat_charging",
+      "value": "EV充電"
+    },
+    {
+      "name": "seed_cat_tolls",
+      "value": "高速料金"
+    },
+    {
+      "name": "seed_cat_parking",
+      "value": "駐車料金"
+    },
+    {
+      "name": "seed_cat_inspection",
+      "value": "車検"
+    },
+    {
+      "name": "seed_cat_fines",
+      "value": "交通違反金"
+    },
+    {
+      "name": "seed_cat_compensation",
+      "value": "事故の賠償"
+    },
+    {
+      "name": "seed_cat_car_purchase",
+      "value": "車の購入"
+    },
+    {
+      "name": "seed_cat_movies",
+      "value": "映画・テレビ"
+    },
+    {
+      "name": "seed_cat_karaoke",
+      "value": "カラオケ"
+    },
+    {
+      "name": "seed_cat_videogames",
+      "value": "ビデオゲーム"
+    },
+    {
+      "name": "seed_cat_board_games",
+      "value": "ボード・カードゲーム"
+    },
+    {
+      "name": "seed_cat_outings",
+      "value": "遊び・集まり"
+    },
+    {
+      "name": "seed_cat_streaming",
+      "value": "動画・音楽配信"
+    },
+    {
+      "name": "seed_cat_shows",
+      "value": "舞台・ライブ"
+    },
+    {
+      "name": "seed_cat_travel",
+      "value": "旅行"
+    },
+    {
+      "name": "seed_cat_lottery",
+      "value": "宝くじ"
+    },
+    {
+      "name": "seed_cat_fitness",
+      "value": "運動・フィットネス"
+    },
+    {
+      "name": "seed_cat_hobbies",
+      "value": "趣味用品"
+    },
+    {
+      "name": "seed_cat_skin_care",
+      "value": "スキンケア"
+    },
+    {
+      "name": "seed_cat_makeup",
+      "value": "メイク用品"
+    },
+    {
+      "name": "seed_cat_perfume",
+      "value": "香水"
+    },
+    {
+      "name": "seed_cat_toiletries",
+      "value": "洗面・バス用品"
+    },
+    {
+      "name": "seed_cat_salon",
+      "value": "美容・理髪"
+    },
+    {
+      "name": "seed_cat_bath_spa",
+      "value": "入浴・足湯"
+    },
+    {
+      "name": "seed_cat_household",
+      "value": "日用・掃除用品"
+    },
+    {
+      "name": "seed_cat_homeware",
+      "value": "家具・調理器具"
+    },
+    {
+      "name": "seed_cat_appliances",
+      "value": "家電"
+    },
+    {
+      "name": "seed_cat_electronics",
+      "value": "デジタル機器"
+    },
+    {
+      "name": "seed_cat_hardware",
+      "value": "工具・金物"
+    },
+    {
+      "name": "seed_cat_plants",
+      "value": "花・観葉植物"
+    },
+    {
+      "name": "seed_cat_baby",
+      "value": "マタニティ・ベビー用品"
+    },
+    {
+      "name": "seed_cat_pets",
+      "value": "ペット用品"
+    },
+    {
+      "name": "seed_cat_tobacco",
+      "value": "たばこ"
+    },
+    {
+      "name": "seed_cat_phone_internet",
+      "value": "携帯・ネット料金"
+    },
+    {
+      "name": "seed_cat_renovation",
+      "value": "リフォーム・建材"
+    },
+    {
+      "name": "seed_cat_postage",
+      "value": "配送・郵便"
+    },
+    {
+      "name": "seed_cat_rent",
+      "value": "家賃"
+    },
+    {
+      "name": "seed_cat_utilities",
+      "value": "水道・電気・ガス"
+    },
+    {
+      "name": "seed_cat_rental_fees",
+      "value": "レンタル料"
+    },
+    {
+      "name": "seed_cat_property",
+      "value": "管理費・修繕"
+    },
+    {
+      "name": "seed_cat_housekeeping",
+      "value": "家事・清掃サービス"
+    },
+    {
+      "name": "seed_cat_hotels",
+      "value": "ホテル・宿泊"
+    },
+    {
+      "name": "seed_cat_subscriptions",
+      "value": "ソフトのサブスク"
+    },
+    {
+      "name": "seed_cat_tuition",
+      "value": "学費・教材"
+    },
+    {
+      "name": "seed_cat_training",
+      "value": "試験・講座"
+    },
+    {
+      "name": "seed_cat_tutoring",
+      "value": "家庭教師・塾"
+    },
+    {
+      "name": "seed_cat_stationery",
+      "value": "事務・文房具"
+    },
+    {
+      "name": "seed_cat_abroad",
+      "value": "留学"
+    },
+    {
+      "name": "seed_cat_supplements",
+      "value": "健康用品"
+    },
+    {
+      "name": "seed_cat_registration",
+      "value": "初診・受付料"
+    },
+    {
+      "name": "seed_cat_outpatient",
+      "value": "外来診療"
+    },
+    {
+      "name": "seed_cat_inpatient",
+      "value": "入院"
+    },
+    {
+      "name": "seed_cat_medication",
+      "value": "医薬品"
+    },
+    {
+      "name": "seed_cat_checkup",
+      "value": "健康診断"
+    },
+    {
+      "name": "seed_cat_dental",
+      "value": "歯科"
+    },
+    {
+      "name": "seed_cat_gifts",
+      "value": "贈り物"
+    },
+    {
+      "name": "seed_cat_cash_gifts",
+      "value": "祝儀・香典"
+    },
+    {
+      "name": "seed_cat_treat",
+      "value": "おごり"
+    },
+    {
+      "name": "seed_cat_elders",
+      "value": "年長家族への援助"
+    },
+    {
+      "name": "seed_cat_donation",
+      "value": "寄付"
+    },
+    {
+      "name": "seed_cat_volunteering",
+      "value": "ボランティア"
+    },
+    {
+      "name": "seed_cat_auto_insurance",
+      "value": "自動車保険"
+    },
+    {
+      "name": "seed_cat_health_insurance",
+      "value": "医療保険"
+    },
+    {
+      "name": "seed_cat_accident_insurance",
+      "value": "傷害保険"
+    },
+    {
+      "name": "seed_cat_life_insurance",
+      "value": "生命保険"
+    },
+    {
       "name": "seed_cat_salary",
       "value": "給与"
     },
@@ -5755,6 +6127,42 @@
     {
       "name": "seed_cat_redpacket",
       "value": "お年玉"
+    },
+    {
+      "name": "seed_cat_annual_bonus",
+      "value": "年末賞与"
+    },
+    {
+      "name": "seed_cat_side_income",
+      "value": "副業収入"
+    },
+    {
+      "name": "seed_cat_income_subsidy",
+      "value": "手当・補助金"
+    },
+    {
+      "name": "seed_cat_interest",
+      "value": "利息"
+    },
+    {
+      "name": "seed_cat_rental_income",
+      "value": "賃貸収入"
+    },
+    {
+      "name": "seed_cat_investment_returns",
+      "value": "運用益"
+    },
+    {
+      "name": "seed_cat_dividend",
+      "value": "配当金"
+    },
+    {
+      "name": "seed_cat_new_year_money",
+      "value": "旧正月のお年玉"
+    },
+    {
+      "name": "seed_cat_resale_income",
+      "value": "不用品の売却"
     },
     {
       "name": "seed_cat_other_income",
@@ -5787,6 +6195,18 @@
     {
       "name": "seed_purpose_lend",
       "value": "貸付"
+    },
+    {
+      "name": "transfer_group_accounts",
+      "value": "口座間の資金移動"
+    },
+    {
+      "name": "transfer_group_loans",
+      "value": "貸し借り・返済"
+    },
+    {
+      "name": "transfer_external_receipt_hint",
+      "value": "受取口座だけを記録し、収入に含めない入金に使用、給与や家賃収入は収入として記録"
     },
     {
       "name": "seed_purpose_external_receipt",

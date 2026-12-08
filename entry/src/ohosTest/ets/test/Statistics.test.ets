@@ -70,7 +70,7 @@ export default function statisticsTest() {
         await workspace.createAccount({ id: 'stat-b', name: '统计储蓄', kind: 'asset', styleKey: 'cash',
           includeInNetAssets: true, opening: Money.parse('0', workspace.currency) });
         fixtureStep = 'save food expense';
-        await workspace.saveExpense(expense(workspace, 'stat-food', '2027-01-05', 'expense-food-0', '10', true));
+        await workspace.saveExpense(expense(workspace, 'stat-food', '2027-01-05', 'expense-food-breakfast', '10', true));
         fixtureStep = 'save transport expense';
         await workspace.saveExpense(expense(workspace, 'stat-transport', '2027-01-06', 'expense-transport', '5', false));
         fixtureStep = 'resolve salary category';

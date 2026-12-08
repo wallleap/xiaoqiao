@@ -5737,6 +5737,378 @@
       "value": "Takeout"
     },
     {
+      "name": "seed_cat_fruit",
+      "value": "Fruit"
+    },
+    {
+      "name": "seed_cat_coffee_tea",
+      "value": "Coffee & Milk Tea"
+    },
+    {
+      "name": "seed_cat_drinks",
+      "value": "Soft Drinks"
+    },
+    {
+      "name": "seed_cat_snacks",
+      "value": "Snacks & Desserts"
+    },
+    {
+      "name": "seed_cat_groceries",
+      "value": "Groceries"
+    },
+    {
+      "name": "seed_cat_seasonings",
+      "value": "Seasonings"
+    },
+    {
+      "name": "seed_cat_alcohol",
+      "value": "Alcohol"
+    },
+    {
+      "name": "seed_cat_bus",
+      "value": "City Bus"
+    },
+    {
+      "name": "seed_cat_metro",
+      "value": "Metro"
+    },
+    {
+      "name": "seed_cat_taxi",
+      "value": "Taxi & Rideshare"
+    },
+    {
+      "name": "seed_cat_car_rental",
+      "value": "Car Rental"
+    },
+    {
+      "name": "seed_cat_train",
+      "value": "Rail Travel"
+    },
+    {
+      "name": "seed_cat_flight",
+      "value": "Flights"
+    },
+    {
+      "name": "seed_cat_coach",
+      "value": "Intercity Coach"
+    },
+    {
+      "name": "seed_cat_bicycle",
+      "value": "Bicycle"
+    },
+    {
+      "name": "seed_cat_ferry",
+      "value": "Ferries"
+    },
+    {
+      "name": "seed_cat_hats",
+      "value": "Hats"
+    },
+    {
+      "name": "seed_cat_tops",
+      "value": "Tops"
+    },
+    {
+      "name": "seed_cat_dresses",
+      "value": "Dresses & Skirts"
+    },
+    {
+      "name": "seed_cat_underwear",
+      "value": "Underwear"
+    },
+    {
+      "name": "seed_cat_trousers",
+      "value": "Trousers"
+    },
+    {
+      "name": "seed_cat_footwear",
+      "value": "Shoes & Socks"
+    },
+    {
+      "name": "seed_cat_accessories",
+      "value": "Bags & Accessories"
+    },
+    {
+      "name": "seed_cat_jewelry",
+      "value": "Jewelry"
+    },
+    {
+      "name": "seed_cat_car_wash",
+      "value": "Car Wash"
+    },
+    {
+      "name": "seed_cat_maintenance",
+      "value": "Car Maintenance"
+    },
+    {
+      "name": "seed_cat_repair",
+      "value": "Car Repairs"
+    },
+    {
+      "name": "seed_cat_fuel",
+      "value": "Fuel"
+    },
+    {
+      "name": "seed_cat_charging",
+      "value": "EV Charging"
+    },
+    {
+      "name": "seed_cat_tolls",
+      "value": "Highway Tolls"
+    },
+    {
+      "name": "seed_cat_parking",
+      "value": "Parking"
+    },
+    {
+      "name": "seed_cat_inspection",
+      "value": "Vehicle Inspection"
+    },
+    {
+      "name": "seed_cat_fines",
+      "value": "Traffic Fines"
+    },
+    {
+      "name": "seed_cat_compensation",
+      "value": "Accident Compensation"
+    },
+    {
+      "name": "seed_cat_car_purchase",
+      "value": "Car Purchase"
+    },
+    {
+      "name": "seed_cat_movies",
+      "value": "Film & TV"
+    },
+    {
+      "name": "seed_cat_karaoke",
+      "value": "Karaoke"
+    },
+    {
+      "name": "seed_cat_videogames",
+      "value": "Video Games"
+    },
+    {
+      "name": "seed_cat_board_games",
+      "value": "Board & Card Games"
+    },
+    {
+      "name": "seed_cat_outings",
+      "value": "Group Outings"
+    },
+    {
+      "name": "seed_cat_streaming",
+      "value": "Streaming Memberships"
+    },
+    {
+      "name": "seed_cat_shows",
+      "value": "Live Shows"
+    },
+    {
+      "name": "seed_cat_travel",
+      "value": "Travel"
+    },
+    {
+      "name": "seed_cat_lottery",
+      "value": "Lottery"
+    },
+    {
+      "name": "seed_cat_fitness",
+      "value": "Sports & Fitness"
+    },
+    {
+      "name": "seed_cat_hobbies",
+      "value": "Hobby Supplies"
+    },
+    {
+      "name": "seed_cat_skin_care",
+      "value": "Skincare"
+    },
+    {
+      "name": "seed_cat_makeup",
+      "value": "Makeup"
+    },
+    {
+      "name": "seed_cat_perfume",
+      "value": "Perfume"
+    },
+    {
+      "name": "seed_cat_toiletries",
+      "value": "Toiletries"
+    },
+    {
+      "name": "seed_cat_salon",
+      "value": "Beauty & Hair"
+    },
+    {
+      "name": "seed_cat_bath_spa",
+      "value": "Bathhouses & Foot Spas"
+    },
+    {
+      "name": "seed_cat_household",
+      "value": "Household Cleaning"
+    },
+    {
+      "name": "seed_cat_homeware",
+      "value": "Home & Kitchenware"
+    },
+    {
+      "name": "seed_cat_appliances",
+      "value": "Home Appliances"
+    },
+    {
+      "name": "seed_cat_electronics",
+      "value": "Electronics"
+    },
+    {
+      "name": "seed_cat_hardware",
+      "value": "Tools & Hardware"
+    },
+    {
+      "name": "seed_cat_plants",
+      "value": "Flowers & Plants"
+    },
+    {
+      "name": "seed_cat_baby",
+      "value": "Maternity & Baby"
+    },
+    {
+      "name": "seed_cat_pets",
+      "value": "Pet Supplies"
+    },
+    {
+      "name": "seed_cat_tobacco",
+      "value": "Tobacco"
+    },
+    {
+      "name": "seed_cat_phone_internet",
+      "value": "Phone & Internet"
+    },
+    {
+      "name": "seed_cat_renovation",
+      "value": "Renovation Supplies"
+    },
+    {
+      "name": "seed_cat_postage",
+      "value": "Shipping & Postage"
+    },
+    {
+      "name": "seed_cat_rent",
+      "value": "Rent"
+    },
+    {
+      "name": "seed_cat_utilities",
+      "value": "Utilities"
+    },
+    {
+      "name": "seed_cat_rental_fees",
+      "value": "Rental Fees"
+    },
+    {
+      "name": "seed_cat_property",
+      "value": "Property Fees & Repairs"
+    },
+    {
+      "name": "seed_cat_housekeeping",
+      "value": "Housekeeping"
+    },
+    {
+      "name": "seed_cat_hotels",
+      "value": "Hotels & Stays"
+    },
+    {
+      "name": "seed_cat_subscriptions",
+      "value": "Software Subscriptions"
+    },
+    {
+      "name": "seed_cat_tuition",
+      "value": "Tuition & Textbooks"
+    },
+    {
+      "name": "seed_cat_training",
+      "value": "Exams & Training"
+    },
+    {
+      "name": "seed_cat_tutoring",
+      "value": "Tutoring"
+    },
+    {
+      "name": "seed_cat_stationery",
+      "value": "Office & Stationery"
+    },
+    {
+      "name": "seed_cat_abroad",
+      "value": "Study Abroad"
+    },
+    {
+      "name": "seed_cat_supplements",
+      "value": "Wellness Products"
+    },
+    {
+      "name": "seed_cat_registration",
+      "value": "Registration Fees"
+    },
+    {
+      "name": "seed_cat_outpatient",
+      "value": "Outpatient Care"
+    },
+    {
+      "name": "seed_cat_inpatient",
+      "value": "Hospital Stay"
+    },
+    {
+      "name": "seed_cat_medication",
+      "value": "Medication"
+    },
+    {
+      "name": "seed_cat_checkup",
+      "value": "Checkups"
+    },
+    {
+      "name": "seed_cat_dental",
+      "value": "Dental Care"
+    },
+    {
+      "name": "seed_cat_gifts",
+      "value": "Gifts"
+    },
+    {
+      "name": "seed_cat_cash_gifts",
+      "value": "Cash Gifts"
+    },
+    {
+      "name": "seed_cat_treat",
+      "value": "Treating Others"
+    },
+    {
+      "name": "seed_cat_elders",
+      "value": "Support for Elders"
+    },
+    {
+      "name": "seed_cat_donation",
+      "value": "Charitable Donations"
+    },
+    {
+      "name": "seed_cat_volunteering",
+      "value": "Volunteering"
+    },
+    {
+      "name": "seed_cat_auto_insurance",
+      "value": "Auto Insurance"
+    },
+    {
+      "name": "seed_cat_health_insurance",
+      "value": "Health Insurance"
+    },
+    {
+      "name": "seed_cat_accident_insurance",
+      "value": "Accident Insurance"
+    },
+    {
+      "name": "seed_cat_life_insurance",
+      "value": "Life Insurance"
+    },
+    {
       "name": "seed_cat_salary",
       "value": "Salary"
     },
@@ -5755,6 +6127,42 @@
     {
       "name": "seed_cat_redpacket",
       "value": "Red Packets"
+    },
+    {
+      "name": "seed_cat_annual_bonus",
+      "value": "Annual Bonus"
+    },
+    {
+      "name": "seed_cat_side_income",
+      "value": "Side Income"
+    },
+    {
+      "name": "seed_cat_income_subsidy",
+      "value": "Benefits & Allowances"
+    },
+    {
+      "name": "seed_cat_interest",
+      "value": "Interest"
+    },
+    {
+      "name": "seed_cat_rental_income",
+      "value": "Rental Income"
+    },
+    {
+      "name": "seed_cat_investment_returns",
+      "value": "Investment Returns"
+    },
+    {
+      "name": "seed_cat_dividend",
+      "value": "Dividends"
+    },
+    {
+      "name": "seed_cat_new_year_money",
+      "value": "Lunar New Year Money"
+    },
+    {
+      "name": "seed_cat_resale_income",
+      "value": "Secondhand Sales"
     },
     {
       "name": "seed_cat_other_income",
@@ -5787,6 +6195,18 @@
     {
       "name": "seed_purpose_lend",
       "value": "Lend"
+    },
+    {
+      "name": "transfer_group_accounts",
+      "value": "Account transfers"
+    },
+    {
+      "name": "transfer_group_loans",
+      "value": "Borrowing & repayment"
+    },
+    {
+      "name": "transfer_external_receipt_hint",
+      "value": "Use when you only track the receiving account and the funds do not count as income. Record salary and rent as income"
     },
     {
       "name": "seed_purpose_external_receipt",

@@ -28,7 +28,7 @@ async function testContext(): Promise<common.UIAbilityContext> {
 }
 
 function expense(workspace: LedgerWorkspace, snapshot: LedgerSnapshot, id: string): ExpenseCommand {
-  const category = snapshot.categories.find((item) => item.id.endsWith(':expense-food-1'));
+  const category = snapshot.categories.find((item) => item.id.endsWith(':expense-food-lunch'));
   if (category === undefined) { throw new Error('TEST_CATEGORY_MISSING'); }
   const date = new Date(2027, 0, 20, 12, 30);
   const amount = Money.parse('12.00', workspace.currency);
@@ -55,14 +55,17 @@ export default function booksTest() {
         expect(workspace.bookId()).assertEqual('book-travel-test');
         let travel = await workspace.snapshot('2027-01');
         expect(travel.bookName).assertEqual('旅行账本');
-        expect(travel.categories.length).assertEqual(18);
-        expect(travel.incomeCategories.length).assertEqual(6);
+        expect(travel.categories.length).assertEqual(111);
+        expect(travel.incomeCategories.length).assertEqual(13);
         expect(travel.tags.length).assertEqual(0);
         expect(travel.spendingNatures.length).assertEqual(4);
         expect(travel.spendingNatures.some((item) => item.id === 'nature-survival' || item.id === 'home-nature')).assertFalse();
         expect(travel.categories.some((item) => item.id === 'expense-food')).assertFalse();
-        const travelCategory = travel.categories.find((item) => item.id.endsWith(':expense-food-1'));
+        const travelCategory = travel.categories.find((item) => item.id.endsWith(':expense-food-lunch'));
         expect(travelCategory?.parentId.endsWith(':expense-food') === true).assertTrue();
+        const tobacco = travel.categories.find((item) => item.id.endsWith(':expense-home-tobacco'));
+        expect(tobacco?.parentId.endsWith(':expense-home') === true).assertTrue();
+        expect(tobacco?.iconKey ?? '').assertEqual('icon00385');
         await workspace.saveExpense(expense(workspace, travel, 'travel-expense'));
         await workspace.setMonthlyBudget('2027-01', '5000');
         travel = await workspace.snapshot('2027-01');

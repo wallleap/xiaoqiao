@@ -75,7 +75,7 @@ export default function statisticsFlowTest() {
       try {
         await workspace.createTag({ id: 'statistics-tag-travel', name: '旅行', colorKey: 'brand' });
         fixtureStep = 'save shared food expense';
-        await workspace.saveExpense(expense(workspace, 'statistics-ui-food', 'expense-food-0', '30', true,
+        await workspace.saveExpense(expense(workspace, 'statistics-ui-food', 'expense-food-breakfast', '30', true,
           ['statistics-tag-travel'], [
             { name: '本人', isSelf: true, shareMinor: '1200', bookShareMinor: '1200' },
             { name: '朋友', isSelf: false, shareMinor: '1800', bookShareMinor: '1800' }

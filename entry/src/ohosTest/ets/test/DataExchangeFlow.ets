@@ -33,7 +33,7 @@ function monthKey(): string {
 function csvExpense(workspace: LedgerWorkspace): ExpenseCommand {
   const now = new Date();
   const money = Money.parse('12', workspace.currency);
-  return { id: 'csv-ui-expense', bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-0',
+  return { id: 'csv-ui-expense', bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-breakfast',
     gross: money, discount: Money.parse('0', workspace.currency), bookPaid: money,
     includeInAssets: false, includeInBudget: false, note: 'CSV 导出账目',
     occurredAtMs: now.getTime(),

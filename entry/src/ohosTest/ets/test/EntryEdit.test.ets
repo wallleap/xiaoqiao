@@ -18,7 +18,7 @@ function command(workspace: LedgerWorkspace, id: string, account: string, gross:
   const amount = Money.parse(gross, workspace.currency);
   const reduction = Money.parse(discount, workspace.currency);
   const paid = amount.subtract(reduction);
-  return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-1', gross: amount, discount: reduction, bookPaid: paid,
+  return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-lunch', gross: amount, discount: reduction, bookPaid: paid,
     accountId: account || undefined, accountPaid: account ? paid : undefined,
     includeInAssets: assets, includeInBudget: budget, note: note, occurredAtMs: date.getTime(),
     categoryLines: categoryLines, shareMembers: shareMembers,
@@ -33,7 +33,7 @@ function localDate(date: Date): string {
 function sharedExpense(workspace: LedgerWorkspace, id: string, fixtureDate?: Date, accountId: string = 'account-a'): ExpenseCommand {
   return command(workspace, id, accountId, '240', '0', true, true, false, 'Shared recovery regression',
     [
-      { categoryId: 'expense-food-1', amountMinor: '14000', bookMinor: '14000' },
+      { categoryId: 'expense-food-lunch', amountMinor: '14000', bookMinor: '14000' },
       { categoryId: 'expense-transport', amountMinor: '10000', bookMinor: '10000' }
     ],
     [
@@ -291,7 +291,7 @@ export default function entryEditTest() {
             sheet_name: '', header_row: 1, profile_snapshot_json: '{}', status: 'committing', total_count: 1,
             selected_count: 1, skipped_count: 0, confirmed_at_ms: 1, created_at_ms: 1 });
           await db.insert('import_rows', { id: 'source-row', batch_id: 'batch', row_number: 2, raw_json: '{}', validation_status: 'valid', selected: 1 });
-          await db.insert('transactions', { id: 'imported', book_id: DEFAULT_BOOK_ID, kind: 'expense', category_id: 'expense-food-1',
+          await db.insert('transactions', { id: 'imported', book_id: DEFAULT_BOOK_ID, kind: 'expense', category_id: 'expense-food-lunch',
             currency_id: 'CNY', gross_minor: 1300, discount_minor: 200, paid_minor: 1100, book_currency_id: 'CNY', book_minor: 1100,
             include_in_budget: 1, include_in_assets: 1, balance_mode: 'preserve', import_batch_id: 'batch', import_row_id: 'source-row',
             occurred_at_ms: date.getTime(), occurred_local_date: '2026-11-15', occurred_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,

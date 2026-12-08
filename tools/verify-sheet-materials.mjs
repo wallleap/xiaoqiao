@@ -97,6 +97,12 @@ assert.match(recoveryForm, /recovery_22[^\n]+\n[^\n]+\n\s+\.padding\(\{ left: 8,
 const importPage = read('LedgerImportPage');
 assert.match(method(importPage, 'genericImportSheetOptions'), /height: 300,/);
 assert.match(method(importPage, 'genericImportSheet'), /\.height\('100%'\)\.align\(Alignment\.Top\)/);
+const entryOptions = method(read('ExpenseEditor'), 'optionSheetOptions');
+assert.match(entryOptions, /const isCategoryPicker = this\.optionKind === 0/);
+assert.match(entryOptions, /height: isCategoryPicker \? SheetSize\.MEDIUM : 440/);
+assert.match(entryOptions, /if \(isCategoryPicker\) \{\s+options\.detents = \[SheetSize\.MEDIUM, SheetSize\.LARGE\];\s+options\.dragBar = true/);
+assert.match(method(read('ExpenseEditor'), 'optionSheet'),
+  /ForEach\(this\.children\(\)[^\n]*\n\s*\}\.width\('100%'\)\s*\}\.layoutWeight\(1\)\.width\('100%'\)\.align\(Alignment\.TopStart\)/);
 
 for (const [file, search, title, material] of [
   ['ExpenseEditor', 'currencyPickerSearchBar', 'currencyPicker', 'this.chipMaterial'],

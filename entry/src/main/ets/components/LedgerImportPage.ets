@@ -935,7 +935,7 @@ export struct LedgerImportPage {
       account: SeedNames.account(account?.name || (row.createAccount ? row.accountName : '')),
       toAccount: toAccount?.name || (row.createToAccount ? row.toAccountName : ''),
       date: row.date, occurredAtMs: occurred.getTime(), offsetMinutes: -occurred.getTimezoneOffset(),
-      income: income, transfer: transfer, recoveryKind: recovery ? row.type : undefined,
+      income: income, transfer: transfer, transferPurpose: row.transferPurpose, recoveryKind: recovery ? row.type : undefined,
       reimbursementPending: row.reimbursementPending, fx: row.fx,
       minor: recovery ? (-BigInt(bookMinor)).toString() : transfer ? outgoing.minor.toString() : bookMinor,
       grossMinor: row.fx?.grossMinor || amount.minor.toString(), discountMinor: row.fx?.discountMinor || '0',

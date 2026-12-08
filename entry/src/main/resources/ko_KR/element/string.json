@@ -5737,6 +5737,378 @@
       "value": "배달"
     },
     {
+      "name": "seed_cat_fruit",
+      "value": "과일"
+    },
+    {
+      "name": "seed_cat_coffee_tea",
+      "value": "커피·밀크티"
+    },
+    {
+      "name": "seed_cat_drinks",
+      "value": "음료"
+    },
+    {
+      "name": "seed_cat_snacks",
+      "value": "간식·디저트"
+    },
+    {
+      "name": "seed_cat_groceries",
+      "value": "식재료"
+    },
+    {
+      "name": "seed_cat_seasonings",
+      "value": "조미료"
+    },
+    {
+      "name": "seed_cat_alcohol",
+      "value": "주류"
+    },
+    {
+      "name": "seed_cat_bus",
+      "value": "시내버스"
+    },
+    {
+      "name": "seed_cat_metro",
+      "value": "지하철"
+    },
+    {
+      "name": "seed_cat_taxi",
+      "value": "택시·호출차"
+    },
+    {
+      "name": "seed_cat_car_rental",
+      "value": "렌터카"
+    },
+    {
+      "name": "seed_cat_train",
+      "value": "기차·고속철"
+    },
+    {
+      "name": "seed_cat_flight",
+      "value": "항공편"
+    },
+    {
+      "name": "seed_cat_coach",
+      "value": "시외버스"
+    },
+    {
+      "name": "seed_cat_bicycle",
+      "value": "자전거"
+    },
+    {
+      "name": "seed_cat_ferry",
+      "value": "선박·페리"
+    },
+    {
+      "name": "seed_cat_hats",
+      "value": "모자"
+    },
+    {
+      "name": "seed_cat_tops",
+      "value": "상의"
+    },
+    {
+      "name": "seed_cat_dresses",
+      "value": "치마·원피스"
+    },
+    {
+      "name": "seed_cat_underwear",
+      "value": "속옷"
+    },
+    {
+      "name": "seed_cat_trousers",
+      "value": "바지"
+    },
+    {
+      "name": "seed_cat_footwear",
+      "value": "신발·양말"
+    },
+    {
+      "name": "seed_cat_accessories",
+      "value": "가방·패션 소품"
+    },
+    {
+      "name": "seed_cat_jewelry",
+      "value": "주얼리"
+    },
+    {
+      "name": "seed_cat_car_wash",
+      "value": "세차"
+    },
+    {
+      "name": "seed_cat_maintenance",
+      "value": "차량 정비"
+    },
+    {
+      "name": "seed_cat_repair",
+      "value": "차량 수리"
+    },
+    {
+      "name": "seed_cat_fuel",
+      "value": "주유비"
+    },
+    {
+      "name": "seed_cat_charging",
+      "value": "전기차 충전"
+    },
+    {
+      "name": "seed_cat_tolls",
+      "value": "통행료"
+    },
+    {
+      "name": "seed_cat_parking",
+      "value": "주차비"
+    },
+    {
+      "name": "seed_cat_inspection",
+      "value": "자동차 검사"
+    },
+    {
+      "name": "seed_cat_fines",
+      "value": "교통 벌금"
+    },
+    {
+      "name": "seed_cat_compensation",
+      "value": "사고 배상"
+    },
+    {
+      "name": "seed_cat_car_purchase",
+      "value": "차량 구입"
+    },
+    {
+      "name": "seed_cat_movies",
+      "value": "영화·TV"
+    },
+    {
+      "name": "seed_cat_karaoke",
+      "value": "노래방"
+    },
+    {
+      "name": "seed_cat_videogames",
+      "value": "비디오 게임"
+    },
+    {
+      "name": "seed_cat_board_games",
+      "value": "보드·카드 게임"
+    },
+    {
+      "name": "seed_cat_outings",
+      "value": "모임·놀이"
+    },
+    {
+      "name": "seed_cat_streaming",
+      "value": "영상·음악 구독"
+    },
+    {
+      "name": "seed_cat_shows",
+      "value": "라이브 공연"
+    },
+    {
+      "name": "seed_cat_travel",
+      "value": "여행"
+    },
+    {
+      "name": "seed_cat_lottery",
+      "value": "복권"
+    },
+    {
+      "name": "seed_cat_fitness",
+      "value": "운동·헬스"
+    },
+    {
+      "name": "seed_cat_hobbies",
+      "value": "취미용품"
+    },
+    {
+      "name": "seed_cat_skin_care",
+      "value": "스킨케어"
+    },
+    {
+      "name": "seed_cat_makeup",
+      "value": "색조 화장품"
+    },
+    {
+      "name": "seed_cat_perfume",
+      "value": "향수"
+    },
+    {
+      "name": "seed_cat_toiletries",
+      "value": "개인 위생용품"
+    },
+    {
+      "name": "seed_cat_salon",
+      "value": "미용·헤어"
+    },
+    {
+      "name": "seed_cat_bath_spa",
+      "value": "목욕·족욕"
+    },
+    {
+      "name": "seed_cat_household",
+      "value": "생활·청소용품"
+    },
+    {
+      "name": "seed_cat_homeware",
+      "value": "가구·주방용품"
+    },
+    {
+      "name": "seed_cat_appliances",
+      "value": "가전제품"
+    },
+    {
+      "name": "seed_cat_electronics",
+      "value": "디지털 기기"
+    },
+    {
+      "name": "seed_cat_hardware",
+      "value": "공구·철물"
+    },
+    {
+      "name": "seed_cat_plants",
+      "value": "꽃·식물"
+    },
+    {
+      "name": "seed_cat_baby",
+      "value": "임산부·유아용품"
+    },
+    {
+      "name": "seed_cat_pets",
+      "value": "반려동물용품"
+    },
+    {
+      "name": "seed_cat_tobacco",
+      "value": "담배"
+    },
+    {
+      "name": "seed_cat_phone_internet",
+      "value": "통신·인터넷 요금"
+    },
+    {
+      "name": "seed_cat_renovation",
+      "value": "인테리어·건축자재"
+    },
+    {
+      "name": "seed_cat_postage",
+      "value": "택배·우편"
+    },
+    {
+      "name": "seed_cat_rent",
+      "value": "월세"
+    },
+    {
+      "name": "seed_cat_utilities",
+      "value": "수도·전기·가스"
+    },
+    {
+      "name": "seed_cat_rental_fees",
+      "value": "대여료"
+    },
+    {
+      "name": "seed_cat_property",
+      "value": "관리비·수리"
+    },
+    {
+      "name": "seed_cat_housekeeping",
+      "value": "가사·청소 서비스"
+    },
+    {
+      "name": "seed_cat_hotels",
+      "value": "호텔·숙박"
+    },
+    {
+      "name": "seed_cat_subscriptions",
+      "value": "소프트웨어 구독"
+    },
+    {
+      "name": "seed_cat_tuition",
+      "value": "학비·교재"
+    },
+    {
+      "name": "seed_cat_training",
+      "value": "시험·교육"
+    },
+    {
+      "name": "seed_cat_tutoring",
+      "value": "과외·보충수업"
+    },
+    {
+      "name": "seed_cat_stationery",
+      "value": "사무·문구용품"
+    },
+    {
+      "name": "seed_cat_abroad",
+      "value": "유학"
+    },
+    {
+      "name": "seed_cat_supplements",
+      "value": "건강용품"
+    },
+    {
+      "name": "seed_cat_registration",
+      "value": "접수비"
+    },
+    {
+      "name": "seed_cat_outpatient",
+      "value": "외래 진료"
+    },
+    {
+      "name": "seed_cat_inpatient",
+      "value": "입원"
+    },
+    {
+      "name": "seed_cat_medication",
+      "value": "의약품"
+    },
+    {
+      "name": "seed_cat_checkup",
+      "value": "건강검진"
+    },
+    {
+      "name": "seed_cat_dental",
+      "value": "치과"
+    },
+    {
+      "name": "seed_cat_gifts",
+      "value": "선물"
+    },
+    {
+      "name": "seed_cat_cash_gifts",
+      "value": "경조사비"
+    },
+    {
+      "name": "seed_cat_treat",
+      "value": "접대·한턱"
+    },
+    {
+      "name": "seed_cat_elders",
+      "value": "부모·어르신 지원"
+    },
+    {
+      "name": "seed_cat_donation",
+      "value": "기부"
+    },
+    {
+      "name": "seed_cat_volunteering",
+      "value": "봉사 활동"
+    },
+    {
+      "name": "seed_cat_auto_insurance",
+      "value": "자동차보험"
+    },
+    {
+      "name": "seed_cat_health_insurance",
+      "value": "의료보험"
+    },
+    {
+      "name": "seed_cat_accident_insurance",
+      "value": "상해보험"
+    },
+    {
+      "name": "seed_cat_life_insurance",
+      "value": "생명보험"
+    },
+    {
       "name": "seed_cat_salary",
       "value": "급여"
     },
@@ -5755,6 +6127,42 @@
     {
       "name": "seed_cat_redpacket",
       "value": "세뱃돈"
+    },
+    {
+      "name": "seed_cat_annual_bonus",
+      "value": "연말 상여금"
+    },
+    {
+      "name": "seed_cat_side_income",
+      "value": "부업 수입"
+    },
+    {
+      "name": "seed_cat_income_subsidy",
+      "value": "복지·수당"
+    },
+    {
+      "name": "seed_cat_interest",
+      "value": "이자"
+    },
+    {
+      "name": "seed_cat_rental_income",
+      "value": "임대 수입"
+    },
+    {
+      "name": "seed_cat_investment_returns",
+      "value": "투자 수익"
+    },
+    {
+      "name": "seed_cat_dividend",
+      "value": "배당금"
+    },
+    {
+      "name": "seed_cat_new_year_money",
+      "value": "세뱃돈"
+    },
+    {
+      "name": "seed_cat_resale_income",
+      "value": "중고 판매"
     },
     {
       "name": "seed_cat_other_income",
@@ -5787,6 +6195,18 @@
     {
       "name": "seed_purpose_lend",
       "value": "빌려주기"
+    },
+    {
+      "name": "transfer_group_accounts",
+      "value": "계좌 이체"
+    },
+    {
+      "name": "transfer_group_loans",
+      "value": "대여·차입 및 상환"
+    },
+    {
+      "name": "transfer_external_receipt_hint",
+      "value": "받는 계좌만 기록하고 수입으로 집계하지 않는 입금에 사용하며 급여와 임대료는 수입으로 기록"
     },
     {
       "name": "seed_purpose_external_receipt",

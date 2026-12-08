@@ -16,6 +16,7 @@ import { Money } from '../core/money/Money';
 import { currentRange, localDate, parseLocalDate, rangeTitle, StatisticsDateRange, StatisticsRange } from '../presentation/statistics/StatisticsPeriod';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
+import { transferPurposeIcon } from '../presentation/ledger/TransferPurposeIcons';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { AccountAvatar } from './AccountAvatar';
 import { LedgerSwipeActions } from './LedgerSwipeActions';
@@ -683,7 +684,7 @@ export struct AccountDetailPage {
   }
 
   private displayIcon(item: AccountStatementItem): Resource {
-    if (item.kind === 'transfer_out' || item.kind === 'transfer_in') { return $r('app.media.colorful_icon00372'); }
+    if (item.kind === 'transfer_out' || item.kind === 'transfer_in') { return transferPurposeIcon(item.iconKey); }
     if (item.kind === 'prepaid_fund' || item.kind === 'prepaid_refund') { return $r('app.media.colorful_icon00350'); }
     if (item.kind === 'adjustment_opening' || item.kind === 'adjustment_calibration') { return categoryIcon('other'); }
     if (item.kind === 'share_received' || item.kind === 'share_returned') { return $r('app.media.colorful_icon00372'); }

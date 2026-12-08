@@ -20,7 +20,7 @@ const TRANSACTIONS = `SELECT CAST(m.id AS TEXT) AS id,m.occurred_at_ms AS sort_m
    WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE COALESCE(c.name,'') END AS title,
  COALESCE(t.note,'') AS note,
  CASE WHEN m.leg='transfer_in' THEN COALESCE(af.name,'') ELSE COALESCE(at.name,'') END AS counterparty,
-  CASE WHEN t.kind='transfer' THEN 'transfer' ELSE COALESCE(c.icon_key,'other') END AS icon_key,
+  CASE WHEN t.kind='transfer' THEN COALESCE(d.purpose,'transfer') ELSE COALESCE(c.icon_key,'other') END AS icon_key,
   '' AS project_id,0 AS balance_preserved,${RECONCILE_COLUMNS}
   FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id
  LEFT JOIN v_historical_categories c ON c.id=t.category_id
@@ -38,7 +38,7 @@ const PRESERVED_IMPORTS = `SELECT CAST(m.id AS TEXT) AS id,m.occurred_at_ms AS s
    WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE COALESCE(c.name,'') END AS title,
  COALESCE(t.note,'') AS note,
  CASE WHEN m.leg='transfer_in' THEN COALESCE(af.name,'') ELSE COALESCE(at.name,'') END AS counterparty,
-  CASE WHEN t.kind='transfer' THEN 'transfer' ELSE COALESCE(c.icon_key,'other') END AS icon_key,
+  CASE WHEN t.kind='transfer' THEN COALESCE(d.purpose,'transfer') ELSE COALESCE(c.icon_key,'other') END AS icon_key,
   '' AS project_id,1 AS balance_preserved,${RECONCILE_COLUMNS}
   FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id
  LEFT JOIN v_historical_categories c ON c.id=t.category_id

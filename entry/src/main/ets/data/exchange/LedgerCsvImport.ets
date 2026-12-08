@@ -401,12 +401,14 @@ function type(value: string): string {
   return '';
 }
 
+const EXTERNAL_RECEIPT_LABELS: string[] = ['单边收款', '單邊收款', '外部收款'];
+
 export function transferPurposeFromText(value: string): string {
   const normalized = value.trim().toLowerCase();
   if (['transfer', 'credit_repayment', 'loan_repayment', 'topup', 'withdrawal', 'borrow', 'lend', 'external_receipt'].includes(normalized)) { return normalized; }
   if (normalized === '借入') { return 'borrow'; }
   if (normalized === '借出') { return 'lend'; }
-  if (normalized === '单边收款') { return 'external_receipt'; }
+  if (EXTERNAL_RECEIPT_LABELS.includes(normalized)) { return 'external_receipt'; }
   if (normalized.includes('信用卡')) { return 'credit_repayment'; }
   if (normalized.includes('借款') || normalized.includes('贷款')) { return 'loan_repayment'; }
   if (normalized.includes('还款')) { return 'credit_repayment'; }
@@ -417,8 +419,8 @@ export function transferPurposeFromText(value: string): string {
 
 function isTransferText(value: string): boolean {
   const normalized = value.trim().toLowerCase();
-  return /转账|还款|充值|提现/.test(normalized) ||
-    ['借入', '借出', '单边收款', 'transfer', 'credit_repayment', 'loan_repayment', 'topup', 'withdrawal', 'borrow', 'lend', 'external_receipt'].includes(normalized);
+  return /转账|还款|還款|偿还借款|償還借款|充值|提现/.test(normalized) || EXTERNAL_RECEIPT_LABELS.includes(normalized) ||
+    ['借入', '借出', 'transfer', 'credit_repayment', 'loan_repayment', 'topup', 'withdrawal', 'borrow', 'lend', 'external_receipt'].includes(normalized);
 }
 
 function amount(value: string, currency: CurrencyUnit, allowDoubleMinus: boolean, allowZero: boolean = false): ParsedAmount {
@@ -629,7 +631,8 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
     if (!parsedDate.timeKnown && parsedDate.localDate.length > 0 && /^[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?$/.test(rawTime.trim())) {
       parsedDate = parseDateTime(parsedDate.localDate + ' ' + rawTime.trim());
     }
-    const knownCategoryTransfer = ['借入', '借出', '单边收款', '充值', '提现'].includes(categoryPurpose) &&
+    const knownCategoryTransfer = (['借入', '借出', '充值', '提现'].includes(categoryPurpose) ||
+      EXTERNAL_RECEIPT_LABELS.includes(categoryPurpose)) &&
       (accountParts.length > 1 || !!rawToAccount);
     const transfer = !editableAccount && (accountParts.length > 1 || knownCategoryTransfer || isTransferText(rawType) || isTransferText(rawPurpose));
     const effectiveRawAmount = transfer && rawTransferAmount.trim().length > 0 ? rawTransferAmount : rawAmount;

@@ -26,7 +26,7 @@ function monthKey(): string {
 function taggedExpense(workspace: LedgerWorkspace, id: string, note: string, tagIds: string[]): ExpenseCommand {
   const now = new Date();
   const money = Money.parse('12', workspace.currency);
-  return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-0',
+  return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-breakfast',
     gross: money, discount: Money.parse('0', workspace.currency), bookPaid: money,
     includeInAssets: false, includeInBudget: false, tagIds: tagIds, note: note,
     occurredAtMs: now.getTime(),

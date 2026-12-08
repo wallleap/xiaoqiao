@@ -64,7 +64,7 @@ export default function merchantFieldsTest() {
         const date = new Date(2027, 2, 20, 12);
         const amount = Money.parse('10', workspace.currency);
         const expense: ExpenseCommand = { id: 'merchant-expense', bookId: DEFAULT_BOOK_ID,
-          categoryId: 'expense-food-0', gross: amount, discount: Money.parse('0', workspace.currency), bookPaid: amount,
+          categoryId: 'expense-food-breakfast', gross: amount, discount: Money.parse('0', workspace.currency), bookPaid: amount,
           includeInAssets: false, includeInBudget: true, note: '商户地址测试', merchantName: '  咖啡店  ', addressText: '  一号路  ', location: { latitudeE6: 31230416, longitudeE6: 121473701 },
           occurredAtMs: date.getTime(), localDate: '2027-03-20', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           offsetMinutes: -date.getTimezoneOffset() };

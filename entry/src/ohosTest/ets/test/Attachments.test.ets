@@ -31,7 +31,7 @@ async function testContext(): Promise<common.UIAbilityContext> {
 function expense(workspace: LedgerWorkspace, id: string, attachments: LedgerAttachmentDraft[],
   date: Date = new Date(2027, 2, 20, 12, 30), voucherNumber?: string): ExpenseCommand {
   const amount = Money.parse('26.00', workspace.currency);
-  return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-0',
+  return { id: id, bookId: DEFAULT_BOOK_ID, categoryId: 'expense-food-breakfast',
     gross: amount, discount: Money.parse('0', workspace.currency), bookPaid: amount,
     includeInAssets: false, includeInBudget: true, note: '附件闭环',
     attachments: attachments, occurredAtMs: date.getTime(), voucherNumber: voucherNumber,
@@ -245,7 +245,7 @@ export default function attachmentsTest() {
           String(now.getDate()).padStart(2, '0');
         const amount = Money.parse('18.00', workspace.currency);
         await workspace.saveExpense({ id: 'attachment-ui-entry', bookId: DEFAULT_BOOK_ID,
-          categoryId: 'expense-food-0', gross: amount, discount: Money.parse('0', workspace.currency),
+          categoryId: 'expense-food-breakfast', gross: amount, discount: Money.parse('0', workspace.currency),
           bookPaid: amount, includeInAssets: false, includeInBudget: false, note: '附件详情截图',
           attachments: [draft], occurredAtMs: now.getTime(), localDate: localDate,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,

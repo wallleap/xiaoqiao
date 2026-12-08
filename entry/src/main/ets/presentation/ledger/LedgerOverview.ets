@@ -3,6 +3,7 @@ import { CurrencyUnit } from '../../core/money/CurrencyUnit';
 import { Money } from '../../core/money/Money';
 import { SavedLedgerEntry } from '../../domain/model/LedgerSnapshot';
 import { categoryIcon } from './CategoryIcons';
+import { transferPurposeIcon } from './TransferPurposeIcons';
 import { I18nText } from '../../utils/I18nText';
 
 export enum LedgerKind { All, Expense, Income }
@@ -104,7 +105,7 @@ export function presentEntry(entry: SavedLedgerEntry): LedgerEntry {
     tagIds: entry.tagIds || [], recoveryBadges: expenseRecoveryBadges(entry), featureBadges: entryFeatureBadges(entry),
     pendingReimbursementMinor: entry.pendingReimbursementMinor,
     splitCount: entry.splitLineCount || 0, splitCategories: entry.splitCategoryNames || [],
-    icon: entry.prepaidId ? $r('app.media.colorful_icon00350') : entry.transfer ? $r('app.media.colorful_icon00372') : categoryIcon(entry.iconKey, entry.income) };
+    icon: entry.prepaidId ? $r('app.media.colorful_icon00350') : entry.transfer ? transferPurposeIcon(entry.transferPurpose) : categoryIcon(entry.iconKey, entry.income) };
 }
 
 export function filterEntries(entries: LedgerEntry[], kind: LedgerKind, query: string,

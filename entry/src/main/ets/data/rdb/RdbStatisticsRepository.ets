@@ -41,6 +41,7 @@ interface StatisticsRawEntry {
   feeMinor: string;
   feeInExpense: boolean;
   feeInBudget: boolean;
+  transferPurpose?: string;
   occurredAtMs: number;
 }
 
@@ -194,7 +195,7 @@ export class RdbStatisticsRepository {
         "CAST(CASE WHEN p.line_id IS NOT NULL AND m.id IS NOT NULL THEN COALESCE(a.book_minor,0) ELSE COALESCE(p.book_minor,t.book_minor,0) END AS TEXT)," +
         "CAST(CASE WHEN p.line_id IS NOT NULL AND m.id IS NOT NULL THEN COALESCE(a.amount_minor,0) ELSE COALESCE(p.amount_minor,t.paid_minor,0) END AS TEXT)," +
         "t.occurred_local_date,CAST(COALESCE(d.book_fee_minor,0) AS TEXT),COALESCE(d.fee_in_expense,1)," +
-        "COALESCE(d.fee_in_budget,1),t.occurred_at_ms,COALESCE(p.line_id,'') " +
+        "COALESCE(d.fee_in_budget,1),t.occurred_at_ms,COALESCE(p.line_id,''),COALESCE(d.purpose,'') " +
         "FROM v_posted_transactions t JOIN transactions raw ON raw.id=t.id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id " +
         "LEFT JOIN v_expense_personal_lines p ON p.transaction_id=t.id AND p.book_id=t.book_id AND t.kind='expense' " +
         "LEFT JOIN expense_share_members m ON m.transaction_id=t.id AND m.book_id=t.book_id AND m.is_self=1 AND p.line_id IS NOT NULL " +
@@ -218,7 +219,8 @@ export class RdbStatisticsRepository {
           values.push({ id: lineId.length > 0 ? id + '#' + lineId : id, navigationId: id, tagSourceId: id, kind: kind, note: note,
             categoryId: rows.getString(3), natureId: natureId, includeInBudget: includeInBudget,
             bookMinor: rows.getString(6), paidMinor: rows.getString(7), date: date,
-            feeMinor: feeMinor, feeInExpense: feeInExpense, feeInBudget: feeInBudget, occurredAtMs: occurredAtMs });
+            feeMinor: feeMinor, feeInExpense: feeInExpense, feeInBudget: feeInBudget, occurredAtMs: occurredAtMs,
+            transferPurpose: rows.getString(14) });
         }
       } finally { rows.close(); }
       const personalRefundLines = await RdbRecoveryAllocation.personalLines(this.store, bookId, startDate, endDateExclusive);
@@ -421,7 +423,7 @@ export class RdbStatisticsRepository {
       if (amount === BigInt(0)) { continue; }
       let entryKey = TRANSFER_FEE_KEY;
       let entryName = I18nText.get($r('app.string.seed_transfer_fee'));
-      let iconKey = 'transfer';
+      let iconKey = entry.transferPurpose || 'transfer';
       if (entry.kind !== 'transfer') {
         const category = this.rootCategory(entry.categoryId, categories);
         entryKey = category?.id || '';
