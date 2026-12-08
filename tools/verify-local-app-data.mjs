@@ -111,8 +111,8 @@ test('storage rows size to their content inside the settings scroll view', () =>
   const card = source.match(/private storageSection\([\s\S]+?(?=  @Builder)/)?.[0];
   assert.ok(row && card);
   assert.match(row, /Row\(\{ space: 12 \}\)/);
-  assert.match(row, /minHeight: 52/);
-  assert.doesNotMatch(row, /cellFeedbackEdge\(|\.height\(['"]100%['"]\)/);
+  assert.match(row, /cellFeedbackEdge\(\)/);
+  assert.match(row, /height\(52\)\.padding\(0\)\.borderRadius\(20\)\.clip\(true\)/);
   assert.deepEqual([...card.matchAll(/'settings-(?:attachment-cloud|clear-cache|clear-app-data)'/g)].map(match => match[0]),
     ["'settings-attachment-cloud'", "'settings-clear-cache'", "'settings-clear-app-data'"]);
 });

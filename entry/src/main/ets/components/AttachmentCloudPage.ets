@@ -1,7 +1,8 @@
 import { common } from '@kit.AbilityKit';
 import { authentication } from '@kit.AccountKit';
 import { util } from '@kit.ArkTS';
-import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
+import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
+import { window } from '@kit.ArkUI';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { I18nText } from '../utils/I18nText';
@@ -32,10 +33,13 @@ export struct AttachmentCloudPage {
   @State private message: string = '';
   @State private error: boolean = false;
   @State private showTargetSheet: boolean = false;
+  @State private targetKind: string = 'none';
+  @State private targetBottomInset: number = 0;
   @State private showS3: boolean = false;
   private authorizing: boolean = false;
   private service: AttachmentCloudService | undefined = undefined;
   private readonly scroller: Scroller = new Scroller();
+  private readonly targetSheetScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     const host = this.getUIContext().getHostContext() as common.Context;
@@ -49,6 +53,7 @@ export struct AttachmentCloudPage {
     const snapshot = AttachmentCloudSettings.current();
     this.autoUpload = snapshot.autoUpload;
     const active = snapshot.customConfigId.length > 0 ? snapshot.customConfigs[snapshot.customConfigId] : undefined;
+    this.targetKind = snapshot.target === 'custom' && active !== undefined ? 'custom' : snapshot.target === 'hosted' ? 'hosted' : 'none';
     this.configured = active !== undefined;
     this.targetLabel = snapshot.target === 'custom' && active !== undefined ? active.bucket :
       snapshot.target === 'hosted' ? I18nText.get($r('app.string.acl_target_hosted')) : I18nText.get($r('app.string.acl_target_none'));
@@ -207,7 +212,7 @@ export struct AttachmentCloudPage {
   }
 
   private sheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: SheetSize.FIT_CONTENT, showClose: false,
+    const options: SheetOptions = { height: SheetSize.MEDIUM, showClose: false,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
     if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.menuMaterial !== undefined) { applyPopupMaterial(options, this.menuMaterial); }
@@ -220,28 +225,81 @@ export struct AttachmentCloudPage {
 
   @Builder
   private targetSheet() {
-    Column({ space: 8 }) {
-      Text($r('app.string.acl_sheet_target')).fontSize('16fp').fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ left: 4, bottom: 8 })
-      Button({ type: ButtonType.Normal }) {
-        Row() {
-          Column({ space: 2 }) {
-            Text($r('app.string.acl_target_hosted')).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-            Text($r('app.string.acl_hosted_desc')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
-          }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-        }.width('100%').padding({ left: 16, right: 16 })
-      }.width('100%').height(56).padding(0).borderRadius(16)
-        .backgroundColor($r('app.color.xq_app_surface_page')).fontColor($r('app.color.xq_font_primary'))
-        .id('acl-target-hosted').onClick(() => { this.selectHosted(); })
-      Button({ type: ButtonType.Normal }) {
-        Row() {
-          Text($r('app.string.acl_target_custom')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-          Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
-        }.width('100%').padding({ left: 16, right: 16 })
-      }.width('100%').height(56).padding(0).borderRadius(16)
-        .backgroundColor($r('app.color.xq_app_surface_page')).fontColor($r('app.color.xq_font_primary'))
-        .id('acl-target-custom').onClick(() => { this.selectCustom(); })
-    }.width('100%').padding({ left: 16, right: 16, top: 8, bottom: 24 })
+    HdsNavigation() {
+      Scroll(this.targetSheetScroller) {
+        Column({ space: 8 }) {
+          Button({ type: ButtonType.Normal }) {
+            Row({ space: 12 }) {
+              Image($r('app.media.lucide_cloud1')).width(20).height(20)
+                .fillColor(this.targetKind === 'hosted' ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_icon_secondary')).draggable(false)
+              Column({ space: 2 }) {
+                Text($r('app.string.acl_target_hosted')).fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
+                Text($r('app.string.acl_hosted_desc')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
+              }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+              if (this.targetKind === 'hosted') {
+                Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
+              }
+            }.width('100%').padding({ left: 14, right: 14, top: 12, bottom: 12 })
+              .borderRadius(16).backgroundColor($r('app.color.xq_exchange_form_field_background'))
+              .border({ width: 1, color: this.targetKind === 'hosted' ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_exchange_form_border') })
+          }.width('100%').constraintSize({ minHeight: 64 }).padding(0).borderRadius(16).clip(true)
+            .backgroundColor(Color.Transparent)
+            .id('acl-target-hosted').onClick(() => { this.selectHosted(); })
+          Button({ type: ButtonType.Normal }) {
+            Row({ space: 12 }) {
+              Image($r('app.media.lucide_server1')).width(20).height(20)
+                .fillColor(this.targetKind === 'custom' ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_icon_secondary')).draggable(false)
+              Text($r('app.string.acl_target_custom')).fontSize('14fp').fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
+              if (this.targetKind === 'custom') {
+                Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
+              }
+            }.width('100%').padding({ left: 14, right: 14, top: 12, bottom: 12 })
+              .borderRadius(16).backgroundColor($r('app.color.xq_exchange_form_field_background'))
+              .border({ width: 1, color: this.targetKind === 'custom' ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_exchange_form_border') })
+          }.width('100%').constraintSize({ minHeight: 64 }).padding(0).borderRadius(16).clip(true)
+            .backgroundColor(Color.Transparent)
+            .id('acl-target-custom').onClick(() => { this.selectCustom(); })
+        }
+      }.width('100%').align(Alignment.Top)
+        .padding({ left: 16, right: 16, top: 12, bottom: 16 + this.targetBottomInset })
+        .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+    }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
+      .titleBar({
+        enableComponentSafeArea: true,
+        content: {
+          title: { mainTitle: $r('app.string.acl_sheet_target') },
+          menu: {
+            value: [{
+              content: {
+                icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
+                action: (): void => { this.showTargetSheet = false; }
+              }
+            }]
+          },
+          divider: { showType: DividerShowType.OFF }
+        },
+        style: {
+          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, menuStyle: { iconColor: $r('app.color.xq_icon_primary') } } },
+          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
+          scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR }
+        }
+      })
+      .bindToScrollable([this.targetSheetScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+  }
+
+  private measureTargetBottomInset(): void {
+    this.targetBottomInset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      window.getLastWindow(host).then((mainWindow) => {
+        const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+        this.targetBottomInset = Math.max(0, ui.px2vp(area.bottomRect.height));
+      }).catch(() => {});
+    } catch (_) { /* Keep zero extra clearance if the window is unavailable. */ }
   }
 
   @Builder
@@ -313,7 +371,7 @@ export struct AttachmentCloudPage {
                 }.width('100%').height('100%')
               }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
                 .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
-                .id('acl-target-cell').onClick(() => { this.showTargetSheet = true; })
+                .id('acl-target-cell').onClick(() => { this.measureTargetBottomInset(); this.showTargetSheet = true; })
                 .bindSheet($$this.showTargetSheet, this.targetSheet(), this.sheetOptions())
               Row() {
                 Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
