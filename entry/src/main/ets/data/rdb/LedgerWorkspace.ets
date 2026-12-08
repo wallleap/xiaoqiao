@@ -1418,6 +1418,14 @@ export class LedgerWorkspace {
         if (rows.getString(1) === 'transfer' && !rows.isColumnNull(2)) { throw new Error('GROUP_OPERATION_REQUIRED'); }
         revision = rows.getLong(0);
       } finally { rows.close(); }
+      const installmentSource = await db.querySql(
+        "SELECT 1 FROM installment_plans WHERE source_transaction_id=? AND book_id=? AND status='active' AND deleted_at_ms IS NULL LIMIT 1",
+        [id, this.activeBookId]);
+      try { if (installmentSource.goToFirstRow()) { throw new Error('INSTALLMENT_SOURCE_LOCKED'); } } finally { installmentSource.close(); }
+      const installmentRepayment = await db.querySql(
+        'SELECT 1 FROM installment_payment_allocations WHERE repayment_transaction_id=? AND book_id=? LIMIT 1',
+        [id, this.activeBookId]);
+      try { if (installmentRepayment.goToFirstRow()) { throw new Error('INSTALLMENT_REPAYMENT_LOCKED'); } } finally { installmentRepayment.close(); }
       const now = Date.now();
       const changed = await db.update({ deleted_at_ms: now, updated_at_ms: now, revision: revision + 1 },
         new relationalStore.RdbPredicates('transactions').equalTo('id', id).equalTo('book_id', this.activeBookId)
