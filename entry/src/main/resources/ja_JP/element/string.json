@@ -8425,6 +8425,30 @@
       "value": "アップロードはバックグラウンドで行われ，再起動後に再開されます"
     },
     {
+      "name": "acl_records_title",
+      "value": "添付ファイルの状態"
+    },
+    {
+      "name": "acl_records_empty",
+      "value": "添付ファイルのアップロード記録はまだありません"
+    },
+    {
+      "name": "acl_state_pending",
+      "value": "待機中"
+    },
+    {
+      "name": "acl_state_uploading",
+      "value": "アップロード中"
+    },
+    {
+      "name": "acl_state_uploaded",
+      "value": "完了"
+    },
+    {
+      "name": "acl_state_failed",
+      "value": "失敗"
+    },
+    {
       "name": "settings_section_storage",
       "value": "ストレージ"
     },

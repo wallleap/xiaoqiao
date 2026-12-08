@@ -8425,6 +8425,30 @@
       "value": "上传在后台进行，应用重启后自动继续"
     },
     {
+      "name": "acl_records_title",
+      "value": "附件状态"
+    },
+    {
+      "name": "acl_records_empty",
+      "value": "暂无附件上传记录"
+    },
+    {
+      "name": "acl_state_pending",
+      "value": "待上传"
+    },
+    {
+      "name": "acl_state_uploading",
+      "value": "上传中"
+    },
+    {
+      "name": "acl_state_uploaded",
+      "value": "已上传"
+    },
+    {
+      "name": "acl_state_failed",
+      "value": "失败"
+    },
+    {
       "name": "settings_section_storage",
       "value": "存储"
     },

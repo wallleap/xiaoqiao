@@ -13,6 +13,7 @@ import { AttachmentCloudSettings } from '../data/attachcloud/AttachmentCloudSett
 import { copySnapshot } from '../data/attachcloud/AttachmentCloudSnapshot';
 import { HuaweiAccountConnection } from '../data/cloud/HuaweiCloudBackup';
 import { CustomS3ConfigPage } from './CustomS3ConfigPage';
+import { AttachmentRecordsPage } from './AttachmentRecordsPage';
 import { Diag } from '../data/Diag';
 
 // Attachment cloud storage settings: auto-upload switch, storage target sheet, queue counts
@@ -36,6 +37,7 @@ export struct AttachmentCloudPage {
   @State private targetKind: string = 'none';
   @State private targetBottomInset: number = 0;
   @State private showS3: boolean = false;
+  @State private showRecords: boolean = false;
   private authorizing: boolean = false;
   private service: AttachmentCloudService | undefined = undefined;
   private readonly scroller: Scroller = new Scroller();
@@ -387,8 +389,16 @@ export struct AttachmentCloudPage {
             }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
           }.width('100%')
           Column({ space: 12 }) {
-            Text(I18nText.format($r('app.string.acl_stats'), this.pending, this.failed, this.uploaded))
-              .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%').id('acl-stats')
+            Button({ type: ButtonType.Normal }) {
+              Row({ space: 12 }) {
+                Text(I18nText.format($r('app.string.acl_stats'), this.pending, this.failed, this.uploaded))
+                  .fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
+                Image($r('app.media.lucide_chevron_right1')).width(16).height(16).flexShrink(0).draggable(false)
+                  .fillColor($r('app.color.xq_icon_secondary'))
+              }.width('100%')
+            }.width('100%').padding(0).borderRadius(8).clip(true)
+              .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
+              .id('acl-stats-cell').onClick(() => { this.showRecords = true; })
             if (this.failed > 0) {
               Button($r('app.string.acl_retry')).width('100%').constraintSize({ minHeight: 44 }).fontSize('15fp')
                 .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White)
@@ -432,11 +442,18 @@ export struct AttachmentCloudPage {
 
   build() {
     Stack() {
-      Column() { this.mainContent() }.width('100%').height('100%').visibility(this.showS3 ? Visibility.Hidden : Visibility.Visible)
+      Column() { this.mainContent() }.width('100%').height('100%')
+        .visibility(this.showS3 || this.showRecords ? Visibility.Hidden : Visibility.Visible)
       if (this.showS3) {
         CustomS3ConfigPage({
           onClose: () => { this.showS3 = false; this.refresh(); },
           onEnabled: () => { this.showS3 = false; this.refresh(); }
+        })
+      }
+      if (this.showRecords) {
+        AttachmentRecordsPage({
+          service: this.service,
+          onClose: () => { this.showRecords = false; this.refresh(); }
         })
       }
     }.width('100%').height('100%')

@@ -8425,6 +8425,30 @@
       "value": "上傳在背景進行，應用重啟後自動繼續"
     },
     {
+      "name": "acl_records_title",
+      "value": "附件狀態"
+    },
+    {
+      "name": "acl_records_empty",
+      "value": "暫無附件上傳記錄"
+    },
+    {
+      "name": "acl_state_pending",
+      "value": "待上傳"
+    },
+    {
+      "name": "acl_state_uploading",
+      "value": "上傳中"
+    },
+    {
+      "name": "acl_state_uploaded",
+      "value": "已上傳"
+    },
+    {
+      "name": "acl_state_failed",
+      "value": "失敗"
+    },
+    {
       "name": "settings_section_storage",
       "value": "儲存"
     },

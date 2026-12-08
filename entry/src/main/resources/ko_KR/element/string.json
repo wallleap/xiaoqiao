@@ -8425,6 +8425,30 @@
       "value": "업로드는 백그라운드에서 진행되며 재시작 후 자동으로 이어집니다"
     },
     {
+      "name": "acl_records_title",
+      "value": "첨부 파일 상태"
+    },
+    {
+      "name": "acl_records_empty",
+      "value": "아직 첨부 파일 업로드 기록이 없습니다"
+    },
+    {
+      "name": "acl_state_pending",
+      "value": "대기 중"
+    },
+    {
+      "name": "acl_state_uploading",
+      "value": "업로드 중"
+    },
+    {
+      "name": "acl_state_uploaded",
+      "value": "완료"
+    },
+    {
+      "name": "acl_state_failed",
+      "value": "실패"
+    },
+    {
       "name": "settings_section_storage",
       "value": "스토리지"
     },

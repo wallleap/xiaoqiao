@@ -8425,6 +8425,30 @@
       "value": "Uploads run in the background and resume after restarts"
     },
     {
+      "name": "acl_records_title",
+      "value": "Attachment status"
+    },
+    {
+      "name": "acl_records_empty",
+      "value": "No attachment upload records yet"
+    },
+    {
+      "name": "acl_state_pending",
+      "value": "Pending"
+    },
+    {
+      "name": "acl_state_uploading",
+      "value": "Uploading"
+    },
+    {
+      "name": "acl_state_uploaded",
+      "value": "Uploaded"
+    },
+    {
+      "name": "acl_state_failed",
+      "value": "Failed"
+    },
+    {
       "name": "settings_section_storage",
       "value": "Storage"
     },
