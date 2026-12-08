@@ -6897,6 +6897,14 @@
       "value": "週起始日"
     },
     {
+      "name": "settings_installment_budget_by_period",
+      "value": "分期金額按週期計入預算"
+    },
+    {
+      "name": "settings_installment_budget_by_period_desc",
+      "value": "開啟後，分期消費不按原始支出一次性計入預算，改為將每期應還金額計入對應預算週期"
+    },
+    {
       "name": "settings_week_monday",
       "value": "週一"
     },

@@ -9,6 +9,7 @@ import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AppearanceMode, AppearanceSettings } from '../data/settings/AppearanceSettings';
 import { AppLanguageMode, LanguageSettings } from '../data/settings/LanguageSettings';
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
+import { InstallmentBudgetSettings } from '../data/settings/InstallmentBudgetSettings';
 import { MembershipStore } from '../data/membership/MembershipStore';
 import { ApiInfo } from '../utils/ApiInfo';
 
@@ -38,7 +39,9 @@ export struct SettingsPage {
   @State private appearance: AppearanceMode = AppearanceMode.SYSTEM;
   @State private language: AppLanguageMode = AppLanguageMode.SYSTEM;
   @State private weekStart: number = 1;
+  @State private installmentBudgetByPeriod: boolean = false;
   onWeekStartChanged: (day: number) => void = () => {};
+  onInstallmentBudgetChanged: () => void = () => {};
   private readonly scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
@@ -48,12 +51,14 @@ export struct SettingsPage {
       AppearanceSettings.initialize(host);
       LanguageSettings.initialize(host);
       WeekStartSettings.initialize(host);
+      InstallmentBudgetSettings.initialize(host);
       try { MembershipStore.initialize(host); } catch (_) { /* Already initialised or unavailable. */ }
     }
     try { this.member = MembershipStore.isMember(); } catch (_) { this.member = false; }
     this.appearance = AppearanceSettings.mode();
     this.language = LanguageSettings.mode();
     this.weekStart = WeekStartSettings.day();
+    this.installmentBudgetByPeriod = InstallmentBudgetSettings.enabled();
   }
 
   private weekStartLabel(): Resource {
@@ -74,6 +79,14 @@ export struct SettingsPage {
     WeekStartSettings.apply(host, day);
     this.weekStart = day;
     this.onWeekStartChanged(day);
+  }
+
+  private setInstallmentBudgetByPeriod(enabled: boolean): void {
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) { return; }
+    InstallmentBudgetSettings.apply(host, enabled);
+    this.installmentBudgetByPeriod = enabled;
+    this.onInstallmentBudgetChanged();
   }
 
   aboutToDisappear(): void {
@@ -219,6 +232,21 @@ export struct SettingsPage {
           .id('settings-week-start')
           .accessibilityText($r('app.string.settings_week_start'))
           .bindMenu(this.weekStartMenu, this.appearanceMenuOptions())
+        Row() {
+          Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+        }.width('100%').padding({ left: 16, right: 16 })
+        Row({ space: 12 }) {
+          Column({ space: 3 }) {
+            Text($r('app.string.settings_installment_budget_by_period')).fontSize('14fp')
+              .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text($r('app.string.settings_installment_budget_by_period_desc')).fontSize('11fp').lineHeight('15fp')
+              .fontColor($r('app.color.xq_font_secondary'))
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+          Toggle({ type: ToggleType.Switch, isOn: this.installmentBudgetByPeriod })
+            .selectedColor($r('app.color.xq_brand')).id('settings-installment-budget-by-period')
+            .onChange((enabled: boolean) => { this.setInstallmentBudgetByPeriod(enabled); })
+        }.width('100%').padding({ left: 16, right: 16, top: 10, bottom: 10 }).constraintSize({ minHeight: 64 })
+          .alignItems(VerticalAlign.Center)
       }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
     }.width('100%')
   }

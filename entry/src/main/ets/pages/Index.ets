@@ -31,6 +31,7 @@ import { AccountDetailPage } from '../components/AccountDetailPage';
 import { AccountAdjustmentHistoryPage } from '../components/AccountAdjustmentHistoryPage';
 import { AccountStatementItem } from '../domain/model/AccountStatement';
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
+import { InstallmentBudgetSettings } from '../data/settings/InstallmentBudgetSettings';
 import { LocalBackupPage, MyOperationCounts } from '../components/LocalBackupPage';
 import { BackupRestorePage } from '../components/BackupRestorePage';
 import { HuaweiCloudPage } from '../components/HuaweiCloudPage';
@@ -420,7 +421,7 @@ struct Index {
   aboutToAppear(): void {
     try {
       const host = this.getUIContext().getHostContext();
-      if (host !== undefined) { MembershipStore.initialize(host); this.isMember = MembershipStore.isMember(); }
+      if (host !== undefined) { InstallmentBudgetSettings.initialize(host); MembershipStore.initialize(host); this.isMember = MembershipStore.isMember(); }
     } catch (error) { Diag.error('Index.membership', error); }
     const fonts = this.getUIContext().getFont();
     fonts.registerFont({ familyName: 'YouSheBiaoTiHei',
@@ -2887,6 +2888,7 @@ struct Index {
         SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },
           onOpenLocalBackup: () => { this.showLocalBackupRestore = true; },
           onWeekStartChanged: (day: number) => { this.weekStartDay = day; },
+          onInstallmentBudgetChanged: () => { this.loadLedger(); },
           menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
       }
       else if (this.showSpendingNatures) { this.spendingNaturePage() }

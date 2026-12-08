@@ -75,15 +75,9 @@ import { AttachmentCloudSettings } from '../attachcloud/AttachmentCloudSettings'
 import { ScanEntry } from '../attachcloud/AttachmentCloudPipeline';
 import { LedgerRecurringStore } from './LedgerRecurringStore';
 import { LedgerInstallmentStore } from './LedgerInstallmentStore';
-
-// 旧视图把分摊支出中缺少本人分配的明细按全额计入；该明细的本人金额应为零。
-const BUDGET_EXPENSE_FLOWS = "WITH budget_expense_flows AS (" +
-  "SELECT f.* FROM v_budget_expense_flows f WHERE f.book_id=? AND f.local_date>=? AND f.local_date<? " +
-  "AND (f.amount_minor<=0 OR NOT EXISTS (SELECT 1 FROM expense_category_lines l " +
-  "JOIN expense_share_members m ON m.transaction_id=l.transaction_id AND m.book_id=l.book_id AND m.is_self=1 " +
-  "LEFT JOIN expense_share_allocations a ON a.line_id=l.id AND a.member_id=m.id AND a.book_id=l.book_id " +
-  "WHERE l.transaction_id=f.id AND l.book_id=f.book_id AND l.category_id=f.category_id AND a.id IS NULL)) " +
-  ") ";
+import { InstallmentBudgetSettings } from '../settings/InstallmentBudgetSettings';
+import { BUDGET_EXPENSE_FLOWS } from './BudgetExpenseFlowsSql';
+import { InstallmentBudgetUsage, installmentBudgetUsage } from './LedgerInstallmentBudget';
 
 const LEDGER_FEATURE_COLUMNS =
   "EXISTS(SELECT 1 FROM expense_share_members s WHERE s.transaction_id=t.id AND s.book_id=t.book_id) AS has_share," +
@@ -1685,9 +1679,15 @@ export class LedgerWorkspace {
         } } finally { recovery.close(); }
       }
       entries.sort((a: SavedLedgerEntry, b: SavedLedgerEntry) => b.occurredAtMs - a.occurredAtMs || a.id.localeCompare(b.id));
-      const usage = await db.querySql(BUDGET_EXPENSE_FLOWS + "SELECT CAST(COALESCE(SUM(amount_minor),0) AS TEXT) FROM budget_expense_flows",
-        [targetBookId, period.start, period.endExclusive]);
-      try { usage.goToFirstRow(); budgetUsed = BigInt(usage.getString(0)); } finally { usage.close(); }
+      let installmentUsage: InstallmentBudgetUsage | undefined = undefined;
+      if (InstallmentBudgetSettings.enabled()) {
+        installmentUsage = await installmentBudgetUsage(db, targetBookId, period);
+        budgetUsed = BigInt(installmentUsage.totalMinor);
+      } else {
+        const usage = await db.querySql(BUDGET_EXPENSE_FLOWS + "SELECT CAST(COALESCE(SUM(amount_minor),0) AS TEXT) FROM budget_expense_flows",
+          [targetBookId, period.start, period.endExclusive]);
+        try { usage.goToFirstRow(); budgetUsed = BigInt(usage.getString(0)); } finally { usage.close(); }
+      }
       const tagNames: Map<string, string[]> = new Map();
       const tagIds: Map<string, string[]> = new Map();
       const entryTagRows = await db.querySql('SELECT tt.transaction_id,g.id,g.name FROM transaction_tags tt ' +
@@ -1740,19 +1740,37 @@ export class LedgerWorkspace {
         }
       } finally { budget.close(); }
       const budgetNatureLines: BudgetNatureLine[] = [];
-      const lines = await db.querySql(BUDGET_EXPENSE_FLOWS +
-        "SELECT n.id,n.name,COALESCE(n.custom_color,n.color_token),CAST(COALESCE(l.amount_minor,0) AS TEXT)," +
-        "CAST(COALESCE((SELECT SUM(t.amount_minor) FROM budget_expense_flows t WHERE t.spending_nature_id=n.id),0) AS TEXT)," +
-        "n.archived_at_ms FROM spending_natures n LEFT JOIN budget_nature_lines l ON l.spending_nature_id=n.id AND l.budget_id=? " +
-        "WHERE n.book_id=? AND n.deleted_at_ms IS NULL AND (n.archived_at_ms IS NULL OR l.id IS NOT NULL OR EXISTS(" +
-        "SELECT 1 FROM budget_expense_flows f WHERE f.spending_nature_id=n.id)) ORDER BY n.sort_order,n.created_at_ms,n.id",
-        [targetBookId, period.start, period.endExclusive, budgetId, targetBookId]);
-      try {
-        while (lines.goToNextRow()) {
-          budgetNatureLines.push({ natureId: lines.getString(0), name: SeedNames.nature(lines.getString(1)), colorKey: lines.getString(2),
-            amountMinor: lines.getString(3), usedMinor: lines.getString(4), archived: !lines.isColumnNull(5) });
-        }
-      } finally { lines.close(); }
+      if (installmentUsage !== undefined) {
+        const lines = await db.querySql(
+          "SELECT n.id,n.name,COALESCE(n.custom_color,n.color_token),CAST(COALESCE(l.amount_minor,0) AS TEXT),n.archived_at_ms,l.id " +
+          "FROM spending_natures n LEFT JOIN budget_nature_lines l ON l.spending_nature_id=n.id AND l.budget_id=? " +
+          "WHERE n.book_id=? AND n.deleted_at_ms IS NULL ORDER BY n.sort_order,n.created_at_ms,n.id",
+          [budgetId, targetBookId]);
+        try {
+          while (lines.goToNextRow()) {
+            const natureId = lines.getString(0);
+            const usedMinor = installmentUsage.natureUsed.get(natureId);
+            const archived = !lines.isColumnNull(4);
+            if (archived && lines.isColumnNull(5) && usedMinor === undefined) { continue; }
+            budgetNatureLines.push({ natureId: natureId, name: SeedNames.nature(lines.getString(1)), colorKey: lines.getString(2),
+              amountMinor: lines.getString(3), usedMinor: usedMinor || '0', archived: archived });
+          }
+        } finally { lines.close(); }
+      } else {
+        const lines = await db.querySql(BUDGET_EXPENSE_FLOWS +
+          "SELECT n.id,n.name,COALESCE(n.custom_color,n.color_token),CAST(COALESCE(l.amount_minor,0) AS TEXT)," +
+          "CAST(COALESCE((SELECT SUM(t.amount_minor) FROM budget_expense_flows t WHERE t.spending_nature_id=n.id),0) AS TEXT)," +
+          "n.archived_at_ms FROM spending_natures n LEFT JOIN budget_nature_lines l ON l.spending_nature_id=n.id AND l.budget_id=? " +
+          "WHERE n.book_id=? AND n.deleted_at_ms IS NULL AND (n.archived_at_ms IS NULL OR l.id IS NOT NULL OR EXISTS(" +
+          "SELECT 1 FROM budget_expense_flows f WHERE f.spending_nature_id=n.id)) ORDER BY n.sort_order,n.created_at_ms,n.id",
+          [targetBookId, period.start, period.endExclusive, budgetId, targetBookId]);
+        try {
+          while (lines.goToNextRow()) {
+            budgetNatureLines.push({ natureId: lines.getString(0), name: SeedNames.nature(lines.getString(1)), colorKey: lines.getString(2),
+              amountMinor: lines.getString(3), usedMinor: lines.getString(4), archived: !lines.isColumnNull(5) });
+          }
+        } finally { lines.close(); }
+      }
       return { currencyId: bookCurrency.id, monthStartDay: monthStartDay, periodStart: period.start, periodEndExclusive: period.endExclusive, bookId: targetBookId, bookName: SeedNames.book(targetBookId, bookName), categories: categories, incomeCategories: incomeCategories,
         spendingNatures: spendingNatures, tags: tags, budgetNatureLines: budgetNatureLines, accounts: accounts,
         entries: entries, incomeMinor: income.toString(), expenseMinor: expense.toString(),

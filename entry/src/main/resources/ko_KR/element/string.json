@@ -6897,6 +6897,14 @@
       "value": "주 시작일"
     },
     {
+      "name": "settings_installment_budget_by_period",
+      "value": "할부 금액을 주기별 예산에 반영"
+    },
+    {
+      "name": "settings_installment_budget_by_period_desc",
+      "value": "켜면 할부 소비를 원래 지출로 한 번에 예산에 반영하지 않고, 회차별 상환 예정 금액을 해당 예산 주기에 반영합니다"
+    },
+    {
       "name": "settings_week_monday",
       "value": "월요일"
     },

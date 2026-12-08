@@ -4,6 +4,8 @@ import { Diag } from '../Diag';
 import { SeedNames } from '../../utils/SeedNames';
 import { I18nText } from '../../utils/I18nText';
 import { RdbRecoveryAllocation } from './RdbRecoveryAllocation';
+import { InstallmentBudgetSettings } from '../settings/InstallmentBudgetSettings';
+import { installmentBudgetUsage } from './LedgerInstallmentBudget';
 import { LedgerStatistics, StatisticsBucket, StatisticsBucketUnit, StatisticsBudgetCategory,
   StatisticsCategory, StatisticsEntry, StatisticsKind, StatisticsTagCategory } from '../../domain/model/LedgerStatistics';
 
@@ -314,6 +316,8 @@ export class RdbStatisticsRepository {
     const categories = await this.categories(bookId);
     const natures = await this.natures(bookId);
     const tagsByTransaction = await this.tagLinks(bookId, startDate, endDateExclusive);
+    const installmentBudget = kind === 'expense' && InstallmentBudgetSettings.enabled() ?
+      await installmentBudgetUsage(this.store, bookId, { start: startDate, endExclusive: endDateExclusive }) : undefined;
     const categoryTotals: Map<string, CategoryTotal> = new Map();
     const budgetTotals: Map<string, BudgetCategoryTotal> = new Map();
     const bucketTotals: Map<string, bigint> = new Map();
@@ -347,7 +351,7 @@ export class RdbStatisticsRepository {
         categoryTotals.set(category.id, { key: category.id, name: SeedNames.category(category.name), iconKey: category.iconKey,
           amount: (current?.amount || BigInt(0)) + amount });
       }
-      if (kind === 'expense' && entry.kind === 'expense' && entry.includeInBudget) {
+      if (kind === 'expense' && entry.kind === 'expense' && entry.includeInBudget && installmentBudget === undefined) {
         const nature = entry.natureId.length > 0 ? natures.get(entry.natureId) : undefined;
         const natureKey = nature?.id || UNASSIGNED_KEY;
         const current = budgetTotals.get(natureKey);
@@ -366,10 +370,22 @@ export class RdbStatisticsRepository {
       if (leftAmount === rightAmount) { return left.name.localeCompare(right.name, 'zh-CN'); }
       return leftAmount > rightAmount ? -1 : 1;
     });
+    if (installmentBudget !== undefined) {
+      budgetTotals.clear();
+      installmentBudget.natureUsed.forEach((amountMinor: string, rawNatureKey: string): void => {
+        const amount = BigInt(amountMinor);
+        if (amount === BigInt(0)) { return; }
+        const natureKey = rawNatureKey.length > 0 ? rawNatureKey : UNASSIGNED_KEY;
+        const nature = rawNatureKey.length > 0 ? natures.get(rawNatureKey) : undefined;
+        budgetTotals.set(natureKey, { key: natureKey, name: nature !== undefined ? SeedNames.nature(nature.name) : I18nText.get($r('app.string.seed_unassigned')),
+          colorKey: nature?.colorKey || 'neutral', amount: amount });
+      });
+    }
     const budgetValues: StatisticsBudgetCategory[] = [];
+    const budgetTotal = installmentBudget !== undefined ? BigInt(installmentBudget.totalMinor) : total;
     budgetTotals.forEach((value: BudgetCategoryTotal) => {
       budgetValues.push({ key: value.key, name: value.name, colorKey: value.colorKey, amountMinor: value.amount.toString(),
-        share: shareOf(value.amount, total) });
+        share: shareOf(value.amount, budgetTotal) });
     });
     budgetValues.sort((left: StatisticsBudgetCategory, right: StatisticsBudgetCategory): number => {
       const leftAmount = BigInt(left.amountMinor);

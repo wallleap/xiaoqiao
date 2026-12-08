@@ -141,7 +141,8 @@ try {
  const names=['snapshot','readBookSettings','books','createBook','updateBook','activeBookFromMeta','saveActiveBook','setMonthlyBudget','setBudgetNatureAmount'];
  const methods=names.map(n=>cls.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(tree)===n).getText(tree)).join('\n');
  const context={exports:{},currencyUnit,Money,MonthlyBudget,ValidatedLedgerBook,DEFAULT_BOOK_ID:'b1',DEFAULT_MONTHLY_BUDGET_MINOR:'250000',LEDGER_USAGE_ROWS_SQL:load(base+'/data/rdb/LedgerUsageQuery.ets').LEDGER_USAGE_ROWS_SQL,
-  SeedNames:load(base+'/utils/SeedNames.ets').SeedNames,LedgerDatabase:load(base+'/data/rdb/LedgerDatabase.ets').LedgerDatabase,RdbFxSnapshots:{read:async()=>undefined},prepaidEntryContext:()=>undefined,util:{generateRandomUUID:()=>crypto.randomUUID()},relationalStore:{RdbPredicates:Predicates}};
+  SeedNames:load(base+'/utils/SeedNames.ets').SeedNames,LedgerDatabase:load(base+'/data/rdb/LedgerDatabase.ets').LedgerDatabase,RdbFxSnapshots:{read:async()=>undefined},prepaidEntryContext:()=>undefined,util:{generateRandomUUID:()=>crypto.randomUUID()},relationalStore:{RdbPredicates:Predicates},
+  BUDGET_EXPENSE_FLOWS:load(base+'/data/rdb/BudgetExpenseFlowsSql.ets').BUDGET_EXPENSE_FLOWS,InstallmentBudgetSettings:{enabled:()=>false},installmentBudgetUsage:async()=>({totalMinor:'0',natureUsed:new Map()})};
  const constants=tree.statements.filter(ts.isVariableStatement).map(s=>s.getText(tree)).join('\n');
  vm.runInNewContext(ts.transpileModule(constants+'\nclass LedgerWorkspace {static ACTIVE_BOOK_KEY="active_book_id";'+methods+'}\nexports.Workspace=LedgerWorkspace;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,context);
  const workspace=new context.exports.Workspace();workspace.session=session;workspace.activeBookId='b2';workspace.currency=currencyUnit('CNY');

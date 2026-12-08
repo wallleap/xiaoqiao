@@ -34,6 +34,12 @@
   - `setInstallmentPeriodFee`：manual 模式逐期录入计划手续费（仅预览）。
   - 回看：`installmentPlans`（当前账本）/`installmentPlanById`/`installmentPeriods`/`installmentPlanAllocations`/`installmentAllocationsForRepayment`/`installmentPlansForTransaction`（账目详情 footer）/`installmentPlansForAccount`（跨账本账户入口）/`installmentRepaymentCandidates`（关联还款候选，transfer_in 腿 JOIN posted 转账、扣已分配、剩余 > 0、时间倒序 LIMIT 50）。
 
+## 分期预算口径（设置开关）
+
+设置 → 周期中的「分期金额按周期计入预算」默认关闭，继续保持购买发生期一次性计入预算。开启后不改写数据库和流水：读取预算时临时移除分期来源消费，把分期本金对应的本人预算金额按期次本金比例分配到各期 `due_local_date` 所在预算周期；未分期本金比例仍留在原始消费发生期。多人分摊先按本人份额形成预算金额，再按同一比例递延。退款、报销和实际还款手续费仍按既有实际发生日期冲减或计入，避免重复计算；计划页中的预计手续费仅作预览，不作为独立预算金额。
+
+该开关同时影响首页预算总 usage、预算分类已用额，以及统计页支出口径下的“预算分类”汇总；账目列表、收支总额、分类统计和标签统计仍按实际流水日期。删除分期计划后，原消费回到发生期一次性计入。此功能是运行时读取口径，不包含在备份设置内，也不改变 `v_budget_expense_flows` 数据库视图。
+
 ## UI
 
 - **创建入口**：账目详情页（支出、信用账户入账、按余额入账、`canEdit`）→ 右上更多 → 「添加分期」→ `InstallmentEditPage`。本金预填原额、期数快捷 3/6/12/24 + 自定义（≤120）、首期还款日默认原日期 +1 月（弹窗可选）、手续费四模式（manual 逐期输入）、预览卡（摘要 + 尾差 + 查看全部期次）。

@@ -6897,6 +6897,14 @@
       "value": "週の開始日"
     },
     {
+      "name": "settings_installment_budget_by_period",
+      "value": "分割金額を周期ごとに予算へ計上"
+    },
+    {
+      "name": "settings_installment_budget_by_period_desc",
+      "value": "オンにすると、分割払いの消費を元の支出として一括で予算に計上せず、各回の返済予定額を対応する予算期間に計上します"
+    },
+    {
       "name": "settings_week_monday",
       "value": "月曜日"
     },

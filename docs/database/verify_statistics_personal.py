@@ -13,6 +13,7 @@ REPOSITORY = (
     / 'entry/src/main/ets/data/rdb/RdbStatisticsRepository.ets'
 )
 WORKSPACE = REPOSITORY.with_name('LedgerWorkspace.ets')
+BUDGET_SQL = REPOSITORY.with_name('BudgetExpenseFlowsSql.ets')
 RECOVERY_ALLOCATION = REPOSITORY.with_name('RdbRecoveryAllocation.ets')
 
 
@@ -38,7 +39,7 @@ class StatisticsPersonalTests(unittest.TestCase):
 
     def budget_query(self, variable, args):
         source = WORKSPACE.read_text()
-        cte = source.split('const BUDGET_EXPENSE_FLOWS = ', 1)[1].split(';', 1)[0]
+        cte = BUDGET_SQL.read_text().split('export const BUDGET_EXPENSE_FLOWS = ', 1)[1].split(';', 1)[0]
         query = source.split(f'const {variable} = await db.querySql(BUDGET_EXPENSE_FLOWS +', 1)[1]
         sql = ''.join(json.loads(value) for value in re.findall(
             r'"(?:[^"\\]|\\.)*"', cte + query.split('[targetBookId, period.start, period.endExclusive', 1)[0]

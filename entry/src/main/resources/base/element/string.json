@@ -6897,6 +6897,14 @@
       "value": "周起始日"
     },
     {
+      "name": "settings_installment_budget_by_period",
+      "value": "分期金额按周期计入预算"
+    },
+    {
+      "name": "settings_installment_budget_by_period_desc",
+      "value": "开启后，分期消费不按原始支出一次性计入预算，改为将每期应还金额计入对应预算周期"
+    },
+    {
       "name": "settings_week_monday",
       "value": "周一"
     },

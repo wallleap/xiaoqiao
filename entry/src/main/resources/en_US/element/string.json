@@ -6897,6 +6897,14 @@
       "value": "Week start day"
     },
     {
+      "name": "settings_installment_budget_by_period",
+      "value": "Count installments into budgets by period"
+    },
+    {
+      "name": "settings_installment_budget_by_period_desc",
+      "value": "When on, installment purchases are not counted as a one-time expense in budgets; each scheduled installment is counted in its budget period"
+    },
+    {
       "name": "settings_week_monday",
       "value": "Monday"
     },
