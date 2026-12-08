@@ -47,8 +47,8 @@ class LedgerFeatureBadgeTests(unittest.TestCase):
         def features(book_id):
             rows = db.execute(query, (book_id, '2026-10-01', '2026-11-01'))
             self.assertEqual(['has_share', 'has_installment', 'has_recurring'],
-                             [column[0] for column in rows.description[43:]])
-            return {row[0]: row[43:] for row in rows}
+                             [column[0] for column in rows.description[43:46]])
+            return {row[0]: row[43:46] for row in rows}
 
         self.assertEqual({
             'card1': (1, 1, 1),

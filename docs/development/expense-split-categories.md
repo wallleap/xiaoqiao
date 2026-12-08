@@ -23,8 +23,9 @@
 
 ## UI
 
-- **编辑器**（`ExpenseEditor.ets`）：全高拆分 Sheet（`bindSheet $$this.showSplit` + HdsNavigation MODAL）；每行「分类 + 金额 + 移除」+ 行备注，上限 20 行；实时显示已分配/未分配；「完成」仅合计 == 实付时可用。入口：「更多分类」sheet 顶部行 + 分类卡片摘要（「食品 等」）；仅支出、非预付、非转账可用。编辑已有回款的账目时行结构锁定（`splitLocked()`），保存不下发 `categoryLines`，改金额由 `SUM_MISMATCH` 拦截并提示重排。
+- **编辑器**（`ExpenseEditor.ets`）：全高拆分 Sheet（`bindSheet $$this.showSplit` + HdsNavigation MODAL）；每行「分类 + 金额 + 移除」+ 行备注，上限 20 行；实时显示已分配/未分配；「完成」仅合计 == 实付时可用。入口：分类卡片标题行「管理分类」左侧的「拆分」文字按钮（任何分类均可进入，子分类 Sheet 不再放入口）+ 已拆分时的分类卡片摘要（「食品 等」）；仅支出、非预付、非转账可用。编辑已有回款的账目时行结构锁定（`splitLocked()`），保存不下发 `categoryLines`，改金额由 `SUM_MISMATCH` 拦截并提示重排。
 - **退款面板**（`ExpenseRecoveryPanel.ets`）：拆分父交易显示「退款来自哪些分类」；金额草稿变化按剩余可退比例自动预填，用户手改后停止联动，「全部剩余」恢复联动；单行不超剩余、合计必须等于退款额；`bookMinor` 锚定保证 seal 合计精确。
+- **账目列表**（`LedgerOverview.presentEntry` / `Index` / `BillDetailsPage` / `LedgerSearchPage`）：明细行 ≥ 2 时标题显示「主分类等 N 类」（`ledger_split_title`）并加「拆分」徽标；首页快照经 `LEDGER_FEATURE_COLUMNS` 读取 `split_line_count` 与行分类名（本地筛选可命中），搜索／流水投影追加 `split_line_count`（第 30 列，待报销金额顺延到第 31 列），`search_text` 拼入行分类名，按非主分类也能搜到。
 - **小票详情**（`EntryDetailPage.ets`）：分类路径后显示「分类明细」（每行分类名 + 说明 + 原金额；有退款附已退款 / 净额）。
 - **统计**（`RdbStatisticsRepository.ets` / `StatisticsPage.ets`）：`rawEntries` 按 `v_expense_flow_lines` 显式行展开——每行 `id = transactionId#sortOrder`（ForEach key 唯一）、分类归到行分类、本位币按行拆分；`StatisticsEntry.transactionId` 指回原交易用于打开详情。隐式行不展开（等价父交易行）。总额、预算（按 natureId）、标签金额合计均不变；标签条数按行计（同一拆分交易多行计多条）。
 

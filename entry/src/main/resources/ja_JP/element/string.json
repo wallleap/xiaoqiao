@@ -2386,7 +2386,7 @@
     },
     {
       "name": "editor_92",
-      "value": "親カテゴリを選択中。閉じても保持されます。サブカテゴリの選択も続けられます"
+      "value": "親カテゴリを選択中、閉じて保持するかサブカテゴリを選択"
     },
     {
       "name": "editor_93",
@@ -8183,6 +8183,22 @@
     {
       "name": "ledger_badge_recurring",
       "value": "定期"
+    },
+    {
+      "name": "ledger_badge_split",
+      "value": "内訳"
+    },
+    {
+      "name": "ledger_split_title",
+      "value": "%1$sほか（計%2$dカテゴリ）"
+    },
+    {
+      "name": "editor_split_action",
+      "value": "内訳"
+    },
+    {
+      "name": "editor_split_a11y",
+      "value": "複数のカテゴリに分ける"
     },
     {
       "name": "my_pending_reimbursements_empty",

@@ -88,7 +88,10 @@ const LEDGER_FEATURE_COLUMNS =
   "(EXISTS(SELECT 1 FROM recurring_rules r WHERE r.source_transaction_id=t.id " +
   "AND r.book_id=t.book_id AND r.deleted_at_ms IS NULL) OR " +
   "EXISTS(SELECT 1 FROM recurring_occurrences o JOIN recurring_rules r ON r.id=o.rule_id AND r.book_id=o.book_id " +
-  "WHERE o.transaction_id=t.id AND o.book_id=t.book_id AND r.deleted_at_ms IS NULL)) AS has_recurring ";
+  "WHERE o.transaction_id=t.id AND o.book_id=t.book_id AND r.deleted_at_ms IS NULL)) AS has_recurring," +
+  "(SELECT COUNT(*) FROM expense_category_lines l WHERE l.transaction_id=t.id AND l.book_id=t.book_id) AS split_line_count," +
+  "COALESCE((SELECT GROUP_CONCAT(lc.name,char(31)) FROM expense_category_lines l JOIN v_historical_categories lc " +
+  "ON lc.id=l.category_id WHERE l.transaction_id=t.id AND l.book_id=t.book_id),'') AS split_category_names ";
 
 /** Owns the store for the foreground ledger. All runtime SQL goes through its shared serial session. */
 export class LedgerWorkspace {
@@ -1643,7 +1646,9 @@ export class LedgerWorkspace {
             expectedReimbursementMinor: !isIncome && !isTransfer && !rows.isColumnNull(40) ? rows.getString(40) : undefined,
             voucherType: !isIncome && !isTransfer ? rows.getString(41) : undefined,
             voucherNumber: !isIncome && !isTransfer ? rows.getString(42) : undefined,
-            hasShare: rows.getLong(43) === 1, hasInstallment: rows.getLong(44) === 1, hasRecurring: rows.getLong(45) === 1 });
+            hasShare: rows.getLong(43) === 1, hasInstallment: rows.getLong(44) === 1, hasRecurring: rows.getLong(45) === 1,
+            splitLineCount: rows.getLong(46), splitCategoryNames: rows.getString(47).split(String.fromCharCode(31))
+              .filter((name: string) => name.length > 0).map((name: string) => SeedNames.category(name)) });
         }
       } finally { rows.close(); }
       const receipts = await db.querySql("SELECT r.id,r.transaction_id,r.kind,CAST(r.book_minor AS TEXT),COALESCE(a.name,'不使用账户'),COALESCE(r.account_id,''),r.local_date,r.occurred_at_ms,r.offset_minutes,r.note,c.name,COALESCE(c.icon_key,'other'),COALESCE(r.merchant_name_snapshot,''),COALESCE(r.address_text,''),r.latitude_e6,r.longitude_e6 FROM v_expense_recoveries r LEFT JOIN accounts a ON a.id=r.account_id LEFT JOIN v_historical_categories c ON c.id=r.category_id WHERE r.book_id=? AND r.local_date>=? AND r.local_date<?", [targetBookId, period.start, period.endExclusive]);

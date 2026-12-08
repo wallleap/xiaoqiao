@@ -2386,7 +2386,7 @@
     },
     {
       "name": "editor_92",
-      "value": "상위 카테고리 선택됨. 닫아도 유지되며, 하위 카테고리를 계속 선택할 수도 있습니다"
+      "value": "상위 카테고리 선택됨, 닫아서 유지하거나 하위 카테고리 선택"
     },
     {
       "name": "editor_93",
@@ -8183,6 +8183,22 @@
     {
       "name": "ledger_badge_recurring",
       "value": "반복"
+    },
+    {
+      "name": "ledger_badge_split",
+      "value": "분할"
+    },
+    {
+      "name": "ledger_split_title",
+      "value": "%1$s 등 %2$d개 분류"
+    },
+    {
+      "name": "editor_split_action",
+      "value": "나누기"
+    },
+    {
+      "name": "editor_split_a11y",
+      "value": "여러 분류로 나누기"
     },
     {
       "name": "my_pending_reimbursements_empty",

@@ -68,6 +68,10 @@ export interface SavedLedgerEntry {
   hasShare?: boolean;
   hasInstallment?: boolean;
   hasRecurring?: boolean;
+  /** 拆分类明细行数；未拆分为 0。 */
+  splitLineCount?: number;
+  /** 拆分类明细的分类名，仅首页本地筛选使用；搜索页由 SQL 匹配。 */
+  splitCategoryNames?: string[];
   includeInBudget?: boolean;
   spendingNatureName?: string;
   spendingNatureColor?: string;

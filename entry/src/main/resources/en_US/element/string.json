@@ -2386,7 +2386,7 @@
     },
     {
       "name": "editor_92",
-      "value": "Parent category selected; you can keep it by closing, or continue choosing a subcategory"
+      "value": "Parent category selected, close to keep it or choose a subcategory"
     },
     {
       "name": "editor_93",
@@ -8183,6 +8183,22 @@
     {
       "name": "ledger_badge_recurring",
       "value": "Recurring"
+    },
+    {
+      "name": "ledger_badge_split",
+      "value": "Itemized"
+    },
+    {
+      "name": "ledger_split_title",
+      "value": "%1$s · %2$d categories"
+    },
+    {
+      "name": "editor_split_action",
+      "value": "Itemize"
+    },
+    {
+      "name": "editor_split_a11y",
+      "value": "Split across multiple categories"
     },
     {
       "name": "my_pending_reimbursements_empty",

@@ -1618,7 +1618,14 @@ export struct ExpenseEditor {
           Text(this.prepaidMode() ? $r('app.string.editor_50') : this.isIncome ? $r('app.string.catmgmt_25') : $r('app.string.catmgmt_24')).fontSize('14fp').fontWeight(FontWeight.Regular)
             .fontColor($r('app.color.xq_font_secondary')).margin({ left: 8 }).id('expense-category-title')
           Blank()
-          this.managementButton(I18nText.get($r('app.string.editor_51')), 'categories', 'expense-manage-categories')
+          if (this.splitAvailable()) {
+            Button($r('app.string.editor_split_action'), { type: ButtonType.Capsule }).height(28).fontSize('12fp').fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
+              .enabled(!this.saving && !this.saved && !this.conflicted && !this.mapBusy && !this.attachmentBusy)
+              .accessibilityText(I18nText.get($r('app.string.editor_split_a11y')))
+              .id('expense-split-entry').onClick(() => { this.openSplit(); })
+          }
+          this.managementButton(I18nText.get($r('app.string.editor_55')), 'categories', 'expense-manage-categories')
         }.constraintSize({ minHeight: 32 }).width('100%').alignItems(VerticalAlign.Center)
         if (this.splitActive && this.splitAvailable()) {
           Row({ space: 6 }) {
@@ -2574,17 +2581,6 @@ export struct ExpenseEditor {
             }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
               .clip(false).id('transfer-purpose-options')
           } else if (this.optionKind === 0) {
-            if (this.splitAvailable()) {
-              Row({ space: 8 }) {
-                Text($r('app.string.split_title')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-                if (this.splitSummaryText().length > 0) {
-                  Text(this.splitSummaryText()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-                    .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).constraintSize({ maxWidth: '46%' })
-                }
-                Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-              }.width('100%').padding({ bottom: 8 }).alignItems(VerticalAlign.Center)
-                .onClick(() => { this.showOptions = false; this.openSplit(); }).id('expense-split-entry')
-            }
             Text($r('app.string.editor_92')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
             Scroll(this.optionSheetScroller) {
               Flex({ wrap: FlexWrap.Wrap }) {

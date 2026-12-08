@@ -17,12 +17,14 @@ const TRANSACTIONS = `SELECT t.id,t.occurred_at_ms AS sort_ms,t.occurred_local_d
  COALESCE(d.purpose,'transfer') AS purpose,'' AS prepaid_id,'0' AS remaining,'{}' AS context_json,
  COALESCE((SELECT GROUP_CONCAT(g.name,' ') FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id WHERE tt.transaction_id=t.id AND tt.book_id=t.book_id AND g.deleted_at_ms IS NULL),'') AS tags,
  t.note || ' ' || COALESCE(c.name,'转账') || ' ' || COALESCE(a.name,'') || ' ' || COALESCE(ai.name,'') || ' ' ||
- COALESCE((SELECT GROUP_CONCAT(g.name,' ') FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id WHERE tt.transaction_id=t.id AND tt.book_id=t.book_id AND g.deleted_at_ms IS NULL),'') ||
+ COALESCE((SELECT GROUP_CONCAT(g.name,' ') FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id WHERE tt.transaction_id=t.id AND tt.book_id=t.book_id AND g.deleted_at_ms IS NULL),'') || ' ' ||
+ COALESCE((SELECT GROUP_CONCAT(lc.name,' ') FROM expense_category_lines l JOIN v_historical_categories lc ON lc.id=l.category_id WHERE l.transaction_id=t.id AND l.book_id=t.book_id),'') ||
  CASE WHEN t.kind='transfer' THEN ' ' || CASE d.purpose WHEN 'credit_repayment' THEN '信用卡还款' WHEN 'loan_repayment' THEN '借款还款' WHEN 'topup' THEN '充值' WHEN 'withdrawal' THEN '提现' WHEN 'borrow' THEN '借入' WHEN 'lend' THEN '借出' WHEN 'external_receipt' THEN '单边收款' ELSE '转账' END ELSE '' END AS search_text,
  CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id),0) AS TEXT) AS recovered,
  CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='reimbursement'),0) AS TEXT) AS reimbursed,
  CAST(COALESCE((SELECT SUM(r.amount_minor) FROM v_expense_recoveries r WHERE r.transaction_id=t.id AND r.kind='refund'),0) AS TEXT) AS refunded,
- t.reimbursement_status AS pending,COALESCE(d.to_account_id,'') AS to_account_id
+ t.reimbursement_status AS pending,COALESCE(d.to_account_id,'') AS to_account_id,
+ (SELECT COUNT(*) FROM expense_category_lines l WHERE l.transaction_id=t.id AND l.book_id=t.book_id) AS split_line_count
  FROM v_posted_transactions t LEFT JOIN v_historical_categories c ON c.id=t.category_id LEFT JOIN v_transfer_details d ON d.transaction_id=t.id
  LEFT JOIN account_movements m ON m.transaction_id=t.id AND m.leg<>'transfer_in'
  LEFT JOIN accounts a ON a.id=COALESCE(m.account_id,d.from_account_id) LEFT JOIN accounts ai ON ai.id=d.to_account_id
@@ -33,14 +35,14 @@ const RECOVERIES = `SELECT r.id,r.occurred_at_ms,r.local_date,r.offset_minutes,r
  COALESCE((SELECT GROUP_CONCAT(g.name,' ') FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id WHERE tt.transaction_id=r.transaction_id AND tt.book_id=r.book_id AND g.deleted_at_ms IS NULL),''),
  r.note || ' ' || COALESCE(c.name,'') || ' ' || COALESCE(a.name,'') || CASE WHEN r.kind='refund' THEN ' 退款' ELSE ' 报销到账' END || ' ' ||
  COALESCE((SELECT GROUP_CONCAT(g.name,' ') FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id WHERE tt.transaction_id=r.transaction_id AND tt.book_id=r.book_id AND g.deleted_at_ms IS NULL),''),
- '0','0','0','none',''
+ '0','0','0','none','',0
  FROM v_expense_recoveries r LEFT JOIN v_historical_categories c ON c.id=r.category_id LEFT JOIN accounts a ON a.id=r.account_id WHERE r.book_id=?`;
 
 const PREPAID = `SELECT e.id,e.occurred_at_ms,e.local_date,e.offset_minutes,'prepaid_' || e.kind,
  p.name || CASE WHEN e.note<>'' THEN ' · ' || e.note ELSE '' END,CASE WHEN e.kind='refund' THEN '预付款退款' ELSE '预付款' END,'other',COALESCE(a.name,'不使用账户'),COALESCE(e.account_id,''),'',
  CAST(e.book_minor AS TEXT),CAST(e.amount_minor AS TEXT),'0',p.currency_id,CAST(e.amount_minor AS TEXT),e.account_currency_id,CAST(e.cash_minor AS TEXT),'0','',p.id,CAST(p.remaining_minor AS TEXT),e.quote_json,'',
  p.name || ' ' || e.note || ' ' || COALESCE(a.name,'') || ' ' || e.quote_json || CASE WHEN e.kind='refund' THEN ' 预付款退款' ELSE ' 预付款' END,
- '0','0','0','none',''
+ '0','0','0','none','',0
  FROM v_prepaid_events e JOIN v_prepaid_balances p ON p.id=e.project_id LEFT JOIN accounts a ON a.id=e.account_id WHERE p.book_id=? AND e.kind IN ('fund','refund')`;
 
 // Match the pending amount shown in the expense details, limited by unrecovered principal.
@@ -85,7 +87,7 @@ export class RdbLedgerSearch {
       try {
         while (rows.goToNextRow()) {
           const entry = RdbLedgerSearch.entry(rows);
-          entry.pendingReimbursementMinor = rows.getString(30);
+          entry.pendingReimbursementMinor = rows.getString(31);
           entries.push(entry);
         }
       } finally { rows.close(); }
@@ -113,7 +115,7 @@ export class RdbLedgerSearch {
         toAccount: rows.getString(10), minor: rows.getString(11), grossMinor: rows.getString(12), discountMinor: rows.getString(13),
         income: kind === 'income', transfer: kind === 'transfer', expenseMinor: rows.getString(18), transferPurpose: rows.getString(19),
         reimbursementPending: rows.getString(28) === 'pending', recoveredMinor: rows.getString(25), reimbursedMinor: rows.getString(26), refundedMinor: rows.getString(27),
-        tagNames: rows.getString(23) ? [rows.getString(23)] : [],
+        tagNames: rows.getString(23) ? [rows.getString(23)] : [], splitLineCount: rows.getLong(30),
         fx: { currencyId: rows.getString(14), paidMinor: rows.getString(15), grossMinor: rows.getString(12), discountMinor: rows.getString(13),
           bookMinor: rows.getString(11), accountCurrencyId: rows.getString(16), accountMinor: rows.getString(17) }
       };

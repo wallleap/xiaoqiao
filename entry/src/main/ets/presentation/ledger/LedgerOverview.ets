@@ -41,6 +41,9 @@ export interface LedgerEntry {
   pendingReimbursementMinor?: string;
   recoveryBadges?: string[];
   featureBadges?: string[];
+  /** 拆分类明细行数；不少于 2 时标题显示“主分类等 N 类”。 */
+  splitCount?: number;
+  splitCategories?: string[];
   toAccount?: string;
   expenseMinor?: string;
   transferFeeMinor?: string;
@@ -74,8 +77,14 @@ function expenseRecoveryBadges(entry: SavedLedgerEntry): string[] {
   return badges;
 }
 
+/** 拆分为多个分类时在主分类后注明总类数；单行或未拆分保持原分类名。 */
+export function splitCategoryLabel(category: string, splitCount: number = 0): string {
+  return splitCount >= 2 && category.length > 0 ? I18nText.format($r('app.string.ledger_split_title'), category, splitCount) : category;
+}
+
 function entryFeatureBadges(entry: SavedLedgerEntry): string[] {
   const badges: string[] = [];
+  if ((entry.splitLineCount || 0) >= 2) { badges.push(I18nText.get($r('app.string.ledger_badge_split'))); }
   if (entry.hasShare) { badges.push(I18nText.get($r('app.string.ledger_badge_share'))); }
   if (entry.hasInstallment) { badges.push(I18nText.get($r('app.string.ledger_badge_installment'))); }
   if (entry.hasRecurring) { badges.push(I18nText.get($r('app.string.ledger_badge_recurring'))); }
@@ -84,7 +93,7 @@ function entryFeatureBadges(entry: SavedLedgerEntry): string[] {
 
 export function presentEntry(entry: SavedLedgerEntry): LedgerEntry {
   const local = new Date(entry.occurredAtMs + entry.offsetMinutes * 60000);
-  const label = entry.recoveryKind ? (entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25'))) : entry.category.trim();
+  const label = entry.recoveryKind ? (entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25'))) : splitCategoryLabel(entry.category.trim(), entry.splitLineCount);
   const note = entry.note.trim().replace(/\s+/g, ' ');
   const title = note.length > 0 && note !== label ? (label.length > 0 ? label + ' (' + note + ')' : note) : label;
   return { prepaidId: entry.prepaidId, prepaidKind: entry.prepaidKind, fx: entry.fx, id: entry.id, title: title, category: entry.category,
@@ -94,6 +103,7 @@ export function presentEntry(entry: SavedLedgerEntry): LedgerEntry {
     grossMinor: entry.grossMinor, discountMinor: entry.discountMinor, tags: entry.tagNames || [],
     tagIds: entry.tagIds || [], recoveryBadges: expenseRecoveryBadges(entry), featureBadges: entryFeatureBadges(entry),
     pendingReimbursementMinor: entry.pendingReimbursementMinor,
+    splitCount: entry.splitLineCount || 0, splitCategories: entry.splitCategoryNames || [],
     icon: entry.prepaidId ? $r('app.media.colorful_icon00350') : entry.transfer ? $r('app.media.colorful_icon00372') : categoryIcon(entry.iconKey, entry.income) };
 }
 
@@ -105,7 +115,7 @@ export function filterEntries(entries: LedgerEntry[], kind: LedgerKind, query: s
     (account.length === 0 || entry.account === account || entry.toAccount === account) &&
     tagIds.every((tagId: string) => (entry.tagIds || []).includes(tagId)) &&
     (keyword.length === 0 || (entry.title + entry.category + entry.account + (entry.toAccount || '') +
-      (entry.tags || []).join(' ')).toLowerCase().includes(keyword)));
+      (entry.tags || []).join(' ') + ' ' + (entry.splitCategories || []).join(' ')).toLowerCase().includes(keyword)));
 }
 
 /** Explicit UI test fixture only. Normal launch has no example transactions. Never persisted. */

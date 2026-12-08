@@ -74,7 +74,7 @@ import { EntryDetail } from '../domain/model/EntryDetail';
 import { MonthlyBudget, BudgetProgress, DEFAULT_MONTHLY_BUDGET_MINOR } from '../domain/model/MonthlyBudget';
 import { Money } from '../core/money/Money';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
-import { LedgerEntry, LedgerKind, DailyTotals, displayAmount, filterEntries, previewEntries, presentEntry, dailyTotals, isToday, navigationHandoff } from '../presentation/ledger/LedgerOverview';
+import { LedgerEntry, LedgerKind, DailyTotals, displayAmount, filterEntries, previewEntries, presentEntry, dailyTotals, isToday, navigationHandoff, splitCategoryLabel } from '../presentation/ledger/LedgerOverview';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
@@ -362,7 +362,7 @@ struct Index {
           });
         }
         rows.push({
-          id: entry.id + ':' + entry.date + ':' + entry.minor + ':' + entry.category + ':' +
+          id: entry.id + ':' + entry.date + ':' + entry.minor + ':' + entry.category + ':' + (entry.splitCount || 0) + ':' +
             (entry.recoveryBadges || []).join(',') + ':' + (entry.featureBadges || []).join(','),
           entry: entry,
           date: dates[g],
@@ -2043,7 +2043,7 @@ struct Index {
 
   private entryCategoryTitle(entry: LedgerEntry): string {
     if (entry.recoveryKind) { return entry.recoveryKind === 'refund' ? I18nText.get($r('app.string.recovery_4')) : I18nText.get($r('app.string.recovery_25')); }
-    return entry.category;
+    return splitCategoryLabel(entry.category, entry.splitCount);
   }
 
   @Builder

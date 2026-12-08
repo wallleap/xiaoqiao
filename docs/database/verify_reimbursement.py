@@ -150,13 +150,13 @@ class ReimbursementTests(unittest.TestCase):
         self.assertEqual([f'pending-{index:02}' for index in reversed(range(50))], [row[0] for row in first[:50]])
         self.assertEqual(51, len(first))
         remaining = page('b1', first[49])
-        self.assertEqual([('partial', '300')], [(row[0], row[30]) for row in remaining])
+        self.assertEqual([('partial', '300')], [(row[0], row[31]) for row in remaining])
         self.assertEqual((1,), self.one(count, ('b2',)))
         self.assertEqual(['other-book'], [row[0] for row in page('b2')])
 
         self.db.execute("UPDATE expense_recoveries SET deleted_at_ms=3 WHERE id='refunded-refund'")
         self.assertEqual((52,), self.one(count, ('b1',)))
-        self.assertEqual([('refunded', '2800')], [(row[0], row[30]) for row in page('b1') if row[0] == 'refunded'])
+        self.assertEqual([('refunded', '2800')], [(row[0], row[31]) for row in page('b1') if row[0] == 'refunded'])
 
     def test_vch01_vch02_pending_amounts(self):
         self.h.expense('t', paid_minor=30000, gross_minor=30000, book_minor=30000)

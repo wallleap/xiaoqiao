@@ -2386,7 +2386,7 @@
     },
     {
       "name": "editor_92",
-      "value": "已选中父分类；关闭可保留，或继续选择子分类"
+      "value": "已选中父分类，可直接关闭或继续选择子分类"
     },
     {
       "name": "editor_93",
@@ -8183,6 +8183,22 @@
     {
       "name": "ledger_badge_recurring",
       "value": "周期"
+    },
+    {
+      "name": "ledger_badge_split",
+      "value": "拆分"
+    },
+    {
+      "name": "ledger_split_title",
+      "value": "%1$s等%2$d类"
+    },
+    {
+      "name": "editor_split_action",
+      "value": "拆分"
+    },
+    {
+      "name": "editor_split_a11y",
+      "value": "拆分到多个分类"
     },
     {
       "name": "my_pending_reimbursements_empty",

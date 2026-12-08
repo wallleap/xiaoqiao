@@ -320,5 +320,31 @@ class ExpenseLineTests(unittest.TestCase):
         self.assertIn('EXPENSE_LINE_IDENTITY_LOCKED', str(locked.exception))
 
 
+    def test_ledger_lists_show_split_count_and_search_line_categories(self):
+        import re
+        from verify_account_statement import ts_string_value
+        self.split()
+        self.seal()
+        self.h.expense('plain')
+        workspace = (ROOT / 'entry/src/main/ets/data/rdb/LedgerWorkspace.ets').read_text()
+        columns = ts_string_value(re.search(r'const LEDGER_FEATURE_COLUMNS =\s*(.*?);', workspace, re.S)[1], {})
+        snapshot = ts_string_value(re.search(r'db\.querySql\(("SELECT t\.id,t\.note,CASE .*?), \[targetBookId',
+                                             workspace, re.S)[1], {'LEDGER_FEATURE_COLUMNS': columns})
+        rows = self.db.execute(snapshot, ('b1', '2000-01-01', '2100-01-01'))
+        self.assertEqual(['split_line_count', 'split_category_names'], [c[0] for c in rows.description[46:]])
+        found = {row[0]: (row[46], sorted(row[47].split(chr(31))) if row[47] else []) for row in rows}
+        self.assertEqual((2, ['b1daily', 'b1expense']), found['t'])
+        self.assertEqual((0, []), found['plain'])
+
+        search = (ROOT / 'entry/src/main/ets/data/rdb/RdbLedgerSearch.ets').read_text()
+        transactions = re.search(r'const TRANSACTIONS = `([^`]+)`;', search)[1]
+        entries = self.db.execute('SELECT * FROM (' + transactions + ')', ('b1',))
+        self.assertEqual('split_line_count', entries.description[30][0])
+        listed = {row[0]: row for row in entries}
+        self.assertEqual((2, 0), (listed['t'][30], listed['plain'][30]))
+        # Searching a non-primary line category finds the split entry only.
+        matched = self.rows('SELECT id FROM (' + transactions + ') WHERE instr(lower(search_text),lower(?))>0', ('b1', 'b1daily'))
+        self.assertEqual([('t',)], matched)
+
 if __name__ == '__main__':
     unittest.main()
