@@ -245,6 +245,14 @@ export struct AttachmentCloudPage {
   }
 
   @Builder
+  private cellFeedbackEdge() {
+    Row()
+      .width('100%').height('100%').borderRadius(20)
+      .border({ width: 4, color: $r('app.color.xq_app_surface_card') })
+      .hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
+  }
+
+  @Builder
   private cellContent(title: Resource, trailing: string, chevron: boolean) {
     Row() {
       Text(title).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
@@ -256,7 +264,7 @@ export struct AttachmentCloudPage {
       if (chevron) {
         Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
       }
-    }.width('100%').padding({ left: 16, right: 16 })
+    }.width('100%').height('100%').padding({ left: 16, right: 16 })
   }
 
   private statusBarColor(): string {
@@ -289,18 +297,21 @@ export struct AttachmentCloudPage {
           Column({ space: 8 }) {
             Column() {
               Button({ type: ButtonType.Normal }) {
-                // Inlined: @Builder by-value params are captured once, so a trailing Text fed by
-                // cellContent($r(...), this.targetLabel, true) never repaints on target changes.
-                Row() {
-                  Text($r('app.string.acl_target')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
-                    .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-                  if (this.targetLabel.length > 0) {
-                    Text(this.targetLabel).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
+                Stack() {
+                  this.cellFeedbackEdge()
+                  // Inlined: @Builder by-value params are captured once, so a trailing Text fed by
+                  // cellContent($r(...), this.targetLabel, true) never repaints on target changes.
+                  Row() {
+                    Text($r('app.string.acl_target')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1)
                       .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-                  }
-                  Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
-                }.width('100%').padding({ left: 16, right: 16 })
-              }.width('100%').height(52).padding(0)
+                    if (this.targetLabel.length > 0) {
+                      Text(this.targetLabel).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize'))
+                        .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                    }
+                    Image($r('app.media.lucide_chevron_right1')).width(16).height(16).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
+                  }.width('100%').height('100%').padding({ left: 16, right: 16 })
+                }.width('100%').height('100%')
+              }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
                 .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
                 .id('acl-target-cell').onClick(() => { this.showTargetSheet = true; })
                 .bindSheet($$this.showTargetSheet, this.targetSheet(), this.sheetOptions())
@@ -308,8 +319,11 @@ export struct AttachmentCloudPage {
                 Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
               }.width('100%').padding({ left: 16, right: 16 })
               Button({ type: ButtonType.Normal }) {
-                this.cellContent($r('app.string.acl_s3_config'), '', true)
-              }.width('100%').height(52).padding(0)
+                Stack() {
+                  this.cellFeedbackEdge()
+                  this.cellContent($r('app.string.acl_s3_config'), '', true)
+                }.width('100%').height('100%')
+              }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
                 .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
                 .id('acl-s3-config-cell').onClick(() => { this.showS3 = true; })
             }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)

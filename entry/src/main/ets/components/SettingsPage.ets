@@ -324,13 +324,16 @@ export struct SettingsPage {
   @Builder
   private storageAction(label: Resource, id: string, danger: boolean, enabled: boolean, action: () => void) {
     Button({ type: ButtonType.Normal }) {
-      Row({ space: 12 }) {
-        Text(label).fontSize('14fp').fontColor(danger ? $r('app.color.xq_warning') : $r('app.color.xq_font_primary'))
-          .layoutWeight(1)
-        Image($r('app.media.lucide_chevron_right1')).width(16).height(16)
-          .fillColor($r('app.color.xq_icon_secondary')).draggable(false).flexShrink(0)
-      }.width('100%').constraintSize({ minHeight: 52 }).padding({ left: 16, right: 16, top: 8, bottom: 8 })
-    }.width('100%').padding(0).borderRadius(20).clip(true)
+      Stack() {
+        this.cellFeedbackEdge()
+        Row({ space: 12 }) {
+          Text(label).fontSize('14fp').fontColor(danger ? $r('app.color.xq_warning') : $r('app.color.xq_font_primary'))
+            .layoutWeight(1)
+          Image($r('app.media.lucide_chevron_right1')).width(16).height(16)
+            .fillColor($r('app.color.xq_icon_secondary')).draggable(false).flexShrink(0)
+        }.width('100%').height('100%').padding({ left: 16, right: 16 })
+      }.width('100%').height('100%')
+    }.width('100%').height(52).padding(0).borderRadius(20).clip(true)
       .fontColor(danger ? $r('app.color.xq_warning') : $r('app.color.xq_font_primary')).backgroundColor(Color.Transparent)
       .enabled(enabled && !this.storageBusy).onClick(() => { action(); }).id(id)
   }
