@@ -104,18 +104,21 @@ try {
  assert.equal(await workspace.transactionColors('new-book'),D);
  assert.equal((await workspace.tags()).length,0);
  const categories=await workspace.categories();
- assert.equal(categories.length,124);
+ assert.equal(categories.length,131);
  const income=categories.filter(category=>category.kind==='income');
- assert.equal(income.length,13);
- assert.equal(income.filter(category=>category.parentId.length===0).length,11);
+ assert.equal(income.length,20);
+ assert.equal(income.filter(category=>category.parentId.length===0).length,17);
  const incomeCategory=suffix=>income.find(category=>category.id.endsWith(':income-'+suffix));
  assert.equal(incomeCategory('salary')?.iconKey,'icon00137');
  assert.ok(incomeCategory('bonus-annual')?.parentId.endsWith(':income-bonus'));
  assert.ok(incomeCategory('gift-new-year')?.parentId.endsWith(':income-gift'));
+ assert.ok(incomeCategory('gift-cash-gifts')?.parentId.endsWith(':income-gift'));
+ assert.equal(incomeCategory('gift')?.name,'收红包');
  assert.equal(incomeCategory('investment')?.name,'理财收益');
  assert.equal(incomeCategory('other')?.iconKey,'other');
- assert.deepEqual(['interest','rent','dividend','subsidy','resale'].map(key=>incomeCategory(key)?.name),
-  ['利息','租金','分红','福利补贴','闲置转卖']);
+ assert.deepEqual(['interest','rent','dividend','subsidy','resale','business','pension','living','prize','insurance-claim','tax-refund']
+  .map(key=>incomeCategory(key)?.name),
+  ['利息','租金','分红','福利补贴','闲置转卖','经营所得','养老金','生活费','中奖','保险理赔','退税']);
  assert(!categories.some(category=>category.name==='Modified default'));
  const parents=new Map(categories.filter(category=>category.parentId.length===0).map(category=>[category.id,category]));
  const children=categories.filter(category=>category.kind==='expense'&&category.parentId.length>0);

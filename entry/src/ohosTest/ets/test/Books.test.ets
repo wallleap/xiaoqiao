@@ -56,7 +56,7 @@ export default function booksTest() {
         let travel = await workspace.snapshot('2027-01');
         expect(travel.bookName).assertEqual('旅行账本');
         expect(travel.categories.length).assertEqual(111);
-        expect(travel.incomeCategories.length).assertEqual(13);
+        expect(travel.incomeCategories.length).assertEqual(20);
         expect(travel.tags.length).assertEqual(0);
         expect(travel.spendingNatures.length).assertEqual(4);
         expect(travel.spendingNatures.some((item) => item.id === 'nature-survival' || item.id === 'home-nature')).assertFalse();

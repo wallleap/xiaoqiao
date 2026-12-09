@@ -13,7 +13,7 @@ import { Diag } from '../Diag';
 
 export const DEFAULT_BOOK_ID: string = 'book-default';
 
-/** Creates schema only for an empty database. Compatible stores may receive one-time, nonoverwriting income defaults. */
+/** Creates schema only for an empty database. Non-empty stores are only checked against the baseline guard. */
 export class LedgerDatabase {
   static requireName(name: string): void {
     if (name !== 'xiaoqiao.db' && !/^xiaoqiao_app_test_[a-zA-Z0-9_-]+\.db$/.test(name)) {
@@ -43,33 +43,11 @@ export class LedgerDatabase {
           });
         } else {
           await session.read(async (db: relationalStore.RdbStore): Promise<void> => LedgerSchemaGuard.require(db));
-          await session.write(async (db: relationalStore.RdbStore): Promise<void> => { await LedgerDatabase.ensureIncomeCategories(db); });
         }
         return store;
       } catch (error) { await store.close(); throw error as Error; }
     } catch (error) {
       Diag.error('LedgerDatabase.open', error);
-      throw error as Error;
-    }
-  }
-
-  /** Add defaults only once, only when this book has never had income categories. */
-  private static async ensureIncomeCategories(db: relationalStore.RdbStore): Promise<void> {
-    try {
-      const marker = await db.querySql("SELECT value FROM db_meta WHERE key='income_categories_v1'");
-      try { if (marker.goToFirstRow()) { return; } } finally { marker.close(); }
-      const book = await db.querySql("SELECT id FROM books WHERE id=? AND deleted_at_ms IS NULL", [DEFAULT_BOOK_ID]);
-      const bookExists = book.rowCount > 0;
-      book.close();
-      const existing = await db.querySql("SELECT id FROM categories WHERE book_id=? AND kind='income' LIMIT 1", [DEFAULT_BOOK_ID]);
-      const hasIncome = existing.rowCount > 0;
-      existing.close();
-      if (bookExists && !hasIncome) {
-        await LedgerDatabase.seedLegacyIncomeCategories(db, Date.now());
-      }
-      await db.insert('db_meta', { key: 'income_categories_v1', value: '1' });
-    } catch (error) {
-      Diag.error('LedgerDatabase.ensureIncomeCategories', error);
       throw error as Error;
     }
   }
@@ -91,7 +69,6 @@ export class LedgerDatabase {
       // The reader connection cannot see a freshly inserted book before the bootstrap transaction commits.
       await LedgerDatabase.seedIncomeCategories(db, DEFAULT_BOOK_ID, '', now);
       await LedgerDatabase.seedSpendingNatures(db, DEFAULT_BOOK_ID, '', now);
-      await db.insert('db_meta', { key: 'income_categories_v1', value: '1' });
       // No fabricated transactions, budgets, accounts, or opening balances.
     } catch (error) {
       Diag.error('LedgerDatabase.seed', error);
@@ -166,22 +143,6 @@ export class LedgerDatabase {
       }
     } catch (error) {
       Diag.error('LedgerDatabase.seedIncomeCategories', error);
-      throw error as Error;
-    }
-  }
-
-  /** Preserve the original one-time backfill for older databases. */
-  private static async seedLegacyIncomeCategories(db: relationalStore.RdbStore, now: number): Promise<void> {
-    try {
-      const names: string[] = ['工资', '奖金', '兼职', '理财', '红包', '其他收入'];
-      const icons: string[] = ['salary', 'bonus', 'sidejob', 'investment', 'gift', 'other'];
-      for (let index = 0; index < names.length; index++) {
-        await db.insert('categories', { id: 'income-' + icons[index], book_id: DEFAULT_BOOK_ID, kind: 'income',
-          name: names[index], name_key: names[index], icon_key: icons[index], sort_order: index,
-          created_at_ms: now, updated_at_ms: now });
-      }
-    } catch (error) {
-      Diag.error('LedgerDatabase.seedLegacyIncomeCategories', error);
       throw error as Error;
     }
   }

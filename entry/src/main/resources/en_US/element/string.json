@@ -6169,6 +6169,38 @@
       "value": "Other Income"
     },
     {
+      "name": "seed_cat_business_income",
+      "value": "Business Income"
+    },
+    {
+      "name": "seed_cat_pension",
+      "value": "Pension"
+    },
+    {
+      "name": "seed_cat_living_allowance",
+      "value": "Living Allowance"
+    },
+    {
+      "name": "seed_cat_income_redpacket",
+      "value": "Red Packets Received"
+    },
+    {
+      "name": "seed_cat_income_cash_gifts",
+      "value": "Cash Gifts Received"
+    },
+    {
+      "name": "seed_cat_prize",
+      "value": "Prize Winnings"
+    },
+    {
+      "name": "seed_cat_insurance_claim",
+      "value": "Insurance Claims"
+    },
+    {
+      "name": "seed_cat_tax_refund",
+      "value": "Tax Refunds"
+    },
+    {
       "name": "seed_nature_survival",
       "value": "Essentials"
     },

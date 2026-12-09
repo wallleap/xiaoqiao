@@ -6126,7 +6126,7 @@
     },
     {
       "name": "seed_cat_redpacket",
-      "value": "お年玉"
+      "value": "紅包"
     },
     {
       "name": "seed_cat_annual_bonus",
@@ -6158,7 +6158,7 @@
     },
     {
       "name": "seed_cat_new_year_money",
-      "value": "旧正月のお年玉"
+      "value": "お年玉"
     },
     {
       "name": "seed_cat_resale_income",
@@ -6167,6 +6167,38 @@
     {
       "name": "seed_cat_other_income",
       "value": "その他の収入"
+    },
+    {
+      "name": "seed_cat_business_income",
+      "value": "事業収入"
+    },
+    {
+      "name": "seed_cat_pension",
+      "value": "年金"
+    },
+    {
+      "name": "seed_cat_living_allowance",
+      "value": "仕送り"
+    },
+    {
+      "name": "seed_cat_income_redpacket",
+      "value": "もらった紅包"
+    },
+    {
+      "name": "seed_cat_income_cash_gifts",
+      "value": "いただいたご祝儀"
+    },
+    {
+      "name": "seed_cat_prize",
+      "value": "当選金"
+    },
+    {
+      "name": "seed_cat_insurance_claim",
+      "value": "保険金"
+    },
+    {
+      "name": "seed_cat_tax_refund",
+      "value": "税金還付"
     },
     {
       "name": "seed_nature_survival",

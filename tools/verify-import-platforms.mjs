@@ -476,6 +476,30 @@ assert.equal(route.projectedEntry(yen).minor, '1200');
 assert.match(badCurrency.issues.join(), /货币不受支持/);
 assert.equal(badCurrency.valid, false);
 assert.equal(badTransfer.valid, false);
+// Legacy income names fall back to renamed preset categories only when the exact name is absent.
+const presetSnapshot = {
+  ...snapshot,
+  incomeCategories: [
+    { id: 'income-salary', name: '工资', parentId: '', iconKey: 'icon00137' },
+    { id: 'income-sidejob', name: '兼职外快', parentId: '', iconKey: 'icon00048' },
+    { id: 'income-investment', name: '理财收益', parentId: '', iconKey: 'icon00334' },
+    { id: 'income-gift', name: '收红包', parentId: '', iconKey: 'icon00281' },
+    { id: 'income-gift-cash', name: '收礼金', parentId: 'income-gift', iconKey: 'icon00403' }]
+};
+const aliasRows = parseCsvRows(signedHeaders + '\n' + [
+  '红包,2026.11.16 23:46:09,21.00,微信零钱,账本,人民币,',
+  '礼金,2026.11.16 23:46:09,500.00,微信零钱,账本,人民币,',
+  '兼职,2026.11.16 23:46:09,300.00,微信零钱,账本,人民币,',
+  '理财,2026.11.16 23:46:09,88.00,微信零钱,账本,人民币,'
+].join('\n'), ',');
+const [aliasPacket, aliasCash, aliasSidejob, aliasInvest] =
+  previewCsv(tableFromRows(aliasRows, ',', 0), detectCsvMapping(signedTable.headers, 'miaomiao'), presetSnapshot,
+    { platform: 'miaomiao', createMissingCategories: true, createMissingAccounts: true, existingIds: [] });
+assert.equal(aliasPacket.categoryId, 'income-gift');
+assert.equal(aliasCash.categoryId, 'income-gift-cash');
+assert.equal(aliasSidejob.categoryId, 'income-sidejob');
+assert.equal(aliasInvest.categoryId, 'income-investment');
+assert.equal(aliasPacket.createCategory, false);
 const externalRows = parseCsvRows(signedHeaders + '\n' + [
   '借入,2026.11.22 08:35:10,500.00,不计入账户>现金,账本,人民币,',
   '还款,2026.11.22 08:35:10,-50.00,现金>不计入账户,账本,人民币,',

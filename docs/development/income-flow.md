@@ -18,7 +18,7 @@
 
 `RdbLedgerRepository`的private saveRecord/updateRecord复用支出已验证的串行事务；公开收入接口显式使用kind=income、leg=income、正向delta。支出接口仍使用kind=expense、负向delta。编辑按kind+ID+账本+revision读取和进入draft，检查分类类型和账户，替换本笔movement再发布；失败整体回滚。收入规则不依赖UI隐藏，域层和SQL约束均保持discount=0、include_in_budget=0。
 
-在已确认兼容的schema下，LedgerDatabase通过db_meta的income_categories_v1执行一次默认分类补充：工资、奖金、兼职、理财、红包、其他收入。只在默认账本从未有过任何收入分类时插入；判断包含归档/删除记录。若已有收入分类则只写标记，不重命名、不覆盖、不复活。插入及标记同属原初始化事务，失败回滚。此为经用户确认的数据初始化补充，不进行结构迁移或历史账目重写；未知/不兼容数据库仍拒绝打开。
+历史上 LedgerDatabase 曾通过 db_meta 的 income_categories_v1 执行一次默认分类补充（工资、奖金、兼职、理财、红包、其他收入）。V28 合并基线后，首次建库在同一事务内直接写入 `IncomeCategoryPreset` 全部收入分类，V28 备份恢复同样带有完整收入分类，这条补种路径实际不会再执行；2026-12-08 已连同标记写入一并移除，对应主机回归 `verify_income_categories.py` 同步删除。`SeedNames` 保留「兼职」「理财」「外卖」等遗留名的显示映射，仅用于兼容老账本数据。收入预设现为 17 个一级分类（含经营所得、养老金、生活费、中奖、保险理赔、退税）加 3 个二级分类；收入组「红包」改名「收红包」并新增子类「收礼金」，支出人情「红包」不变。六语言中日韩的红包/压岁钱译文修正为互不相同。CSV 导入收入分类按整名精确匹配，失败时按别名兜底：红包→收红包、礼金→收礼金、兼职→兼职外快、理财→理财收益；别名不处理多级路径中的单段。
 
 LedgerSnapshot新增incomeCategories，原categories继续仅表示支出分类，避免改变旧调用语义。类别图标复用现有彩色资源和稳定语义key。
 

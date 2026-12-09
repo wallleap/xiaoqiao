@@ -1583,6 +1583,34 @@
     {
       "name": "xq_category_bg_icon00396",
       "value": "#1FA39DFF"
+    },
+    {
+      "name": "xq_category_bg_icon00397",
+      "value": "#1F0DBB81"
+    },
+    {
+      "name": "xq_category_bg_icon00398",
+      "value": "#1F825CE9"
+    },
+    {
+      "name": "xq_category_bg_icon00399",
+      "value": "#1F168CE5"
+    },
+    {
+      "name": "xq_category_bg_icon00400",
+      "value": "#1FFF9A18"
+    },
+    {
+      "name": "xq_category_bg_icon00401",
+      "value": "#1F0BA879"
+    },
+    {
+      "name": "xq_category_bg_icon00402",
+      "value": "#1FFC7151"
+    },
+    {
+      "name": "xq_category_bg_icon00403",
+      "value": "#1FF34C78"
     }
   ]
 }

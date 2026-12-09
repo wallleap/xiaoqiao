@@ -122,17 +122,26 @@ export class SeedNames {
       case '寿险': return I18nText.get($r('app.string.seed_cat_life_insurance'));
       case '工资': return I18nText.get($r('app.string.seed_cat_salary'));
       case '奖金': return I18nText.get($r('app.string.seed_cat_bonus'));
+      // 兼职、理财、外卖：遗留分类名，当前预设已不再写入，仅为兼容老账本显示保留。
       case '兼职': return I18nText.get($r('app.string.seed_cat_sidejob'));
       case '理财': return I18nText.get($r('app.string.seed_cat_investment'));
       case '红包': return I18nText.get($r('app.string.seed_cat_redpacket'));
       case '年终奖': return I18nText.get($r('app.string.seed_cat_annual_bonus'));
       case '兼职外快': return I18nText.get($r('app.string.seed_cat_side_income'));
+      case '经营所得': return I18nText.get($r('app.string.seed_cat_business_income'));
       case '福利补贴': return I18nText.get($r('app.string.seed_cat_income_subsidy'));
+      case '养老金': return I18nText.get($r('app.string.seed_cat_pension'));
+      case '生活费': return I18nText.get($r('app.string.seed_cat_living_allowance'));
       case '利息': return I18nText.get($r('app.string.seed_cat_interest'));
       case '租金': return I18nText.get($r('app.string.seed_cat_rental_income'));
       case '理财收益': return I18nText.get($r('app.string.seed_cat_investment_returns'));
       case '分红': return I18nText.get($r('app.string.seed_cat_dividend'));
+      case '收红包': return I18nText.get($r('app.string.seed_cat_income_redpacket'));
       case '压岁钱': return I18nText.get($r('app.string.seed_cat_new_year_money'));
+      case '收礼金': return I18nText.get($r('app.string.seed_cat_income_cash_gifts'));
+      case '中奖': return I18nText.get($r('app.string.seed_cat_prize'));
+      case '保险理赔': return I18nText.get($r('app.string.seed_cat_insurance_claim'));
+      case '退税': return I18nText.get($r('app.string.seed_cat_tax_refund'));
       case '闲置转卖': return I18nText.get($r('app.string.seed_cat_resale_income'));
       case '其他收入': return I18nText.get($r('app.string.seed_cat_other_income'));
       case '转账': return I18nText.get($r('app.string.seed_purpose_transfer'));

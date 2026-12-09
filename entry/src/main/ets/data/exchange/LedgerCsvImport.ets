@@ -461,6 +461,14 @@ export function importStatusIssue(status: string, rawType: string): string {
   return `交易状态需确认：${normalized}`;
 }
 
+/** 收入分类改名前的旧名 → 当前预设名；只在整名精确匹配不到时兜底。 */
+const LEGACY_INCOME_CATEGORY_ALIASES: Record<string, string> = {
+  '红包': '收红包',
+  '礼金': '收礼金',
+  '兼职': '兼职外快',
+  '理财': '理财收益'
+};
+
 function categoryPathMap(categories: ExpenseCategory[]): Map<string, string> {
   const result: Map<string, string> = new Map();
   const byId: Map<string, ExpenseCategory> = new Map();
@@ -701,6 +709,10 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
     let categoryId = kind === 'transfer' || recovery || balanceSnapshot ? '' : (kind === 'income' ?
       incomeCategoryIds.get(normalizeHeader(rawCategory)) :
       expenseCategoryIds.get(normalizeHeader(rawCategory))) || '';
+    if (!categoryId && kind === 'income' && !recovery && !balanceSnapshot && !/[/>]/.test(rawCategory)) {
+      const aliasTarget = LEGACY_INCOME_CATEGORY_ALIASES[normalizeHeader(rawCategory)];
+      if (aliasTarget !== undefined) { categoryId = incomeCategoryIds.get(normalizeHeader(aliasTarget)) || ''; }
+    }
     if (miaomiao && kind !== 'transfer' && !recovery && !balanceSnapshot) {
       categoryId = miaomiaoCategoryId(kind === 'income' ? snapshot.incomeCategories : snapshot.categories,
         categoryId, rawCategory, note);

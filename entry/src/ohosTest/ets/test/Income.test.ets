@@ -32,7 +32,7 @@ export default function incomeTest() {
         } finally { await db.close(); }
         let workspace = await LedgerWorkspace.open(host, name);
         const incomeCategories = (await workspace.snapshot('2027-01')).incomeCategories;
-        expect(incomeCategories.length).assertEqual(13);
+        expect(incomeCategories.length).assertEqual(20);
         expect(incomeCategories.find((category) => category.id === 'income-bonus-annual')?.parentId ?? '')
           .assertEqual('income-bonus');
         await workspace.saveIncome(command(workspace, '100'));
@@ -106,7 +106,6 @@ export default function incomeTest() {
         await db.executeSql("DELETE FROM categories WHERE kind='income' AND parent_id IS NOT NULL");
         await db.executeSql("DELETE FROM categories WHERE kind='income' AND id<>'custom-income'");
         await db.executeSql("UPDATE categories SET archived_at_ms=2 WHERE id='custom-income'");
-        await db.executeSql("DELETE FROM db_meta WHERE key='income_categories_v1'");
         await db.close();
         db = await LedgerDatabase.open(host, name);
         try {

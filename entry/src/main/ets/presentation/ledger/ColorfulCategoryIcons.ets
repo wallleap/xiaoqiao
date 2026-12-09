@@ -402,6 +402,13 @@ export const COLORFUL_CATEGORY_ICONS: ColorfulCategoryIcon[] = [
   { key: 'icon00394', resource: $r('app.media.colorful_icon00394'), background: $r('app.color.xq_category_bg_icon00394') },
   { key: 'icon00395', resource: $r('app.media.colorful_icon00395'), background: $r('app.color.xq_category_bg_icon00395') },
   { key: 'icon00396', resource: $r('app.media.colorful_icon00396'), background: $r('app.color.xq_category_bg_icon00396') },
+  { key: 'icon00397', resource: $r('app.media.colorful_icon00397'), background: $r('app.color.xq_category_bg_icon00397') },
+  { key: 'icon00398', resource: $r('app.media.colorful_icon00398'), background: $r('app.color.xq_category_bg_icon00398') },
+  { key: 'icon00399', resource: $r('app.media.colorful_icon00399'), background: $r('app.color.xq_category_bg_icon00399') },
+  { key: 'icon00400', resource: $r('app.media.colorful_icon00400'), background: $r('app.color.xq_category_bg_icon00400') },
+  { key: 'icon00401', resource: $r('app.media.colorful_icon00401'), background: $r('app.color.xq_category_bg_icon00401') },
+  { key: 'icon00402', resource: $r('app.media.colorful_icon00402'), background: $r('app.color.xq_category_bg_icon00402') },
+  { key: 'icon00403', resource: $r('app.media.colorful_icon00403'), background: $r('app.color.xq_category_bg_icon00403') },
 ];
 
 export const LEGACY_COLORFUL_ICON_KEYS: Record<string, string> = {

@@ -6126,7 +6126,7 @@
     },
     {
       "name": "seed_cat_redpacket",
-      "value": "세뱃돈"
+      "value": "홍바오"
     },
     {
       "name": "seed_cat_annual_bonus",
@@ -6167,6 +6167,38 @@
     {
       "name": "seed_cat_other_income",
       "value": "기타 수입"
+    },
+    {
+      "name": "seed_cat_business_income",
+      "value": "사업 소득"
+    },
+    {
+      "name": "seed_cat_pension",
+      "value": "연금"
+    },
+    {
+      "name": "seed_cat_living_allowance",
+      "value": "생활비"
+    },
+    {
+      "name": "seed_cat_income_redpacket",
+      "value": "받은 홍바오"
+    },
+    {
+      "name": "seed_cat_income_cash_gifts",
+      "value": "받은 축의금"
+    },
+    {
+      "name": "seed_cat_prize",
+      "value": "당첨금"
+    },
+    {
+      "name": "seed_cat_insurance_claim",
+      "value": "보험금"
+    },
+    {
+      "name": "seed_cat_tax_refund",
+      "value": "세금 환급"
     },
     {
       "name": "seed_nature_survival",
