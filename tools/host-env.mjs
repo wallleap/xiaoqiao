@@ -2,7 +2,18 @@
  * Shared by tools/verify-*.mjs: host tooling paths (local DevEco Studio by default, CI sets XQ_TYPESCRIPT_PATH /
  * XQ_SDK_ROOT) and the small host stand-ins for kits, `$r` and I18nText that production modules reach.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+
+/** Recursively lists .ets files under dir, sorted; portable replacement for `rg --files` (not present on CI). */
+export function listEtsFiles(dir) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) out.push(...listEtsFiles(path));
+    else if (entry.name.endsWith('.ets')) out.push(path);
+  }
+  return out.sort();
+}
 const DEVECO = '/Applications/DevEco-Studio.app/Contents';
 export const TYPESCRIPT_PATH = process.env.XQ_TYPESCRIPT_PATH ?? `${DEVECO}/tools/hvigor/hvigor/node_modules/typescript/lib/typescript.js`;
 export const SDK_ROOT = process.env.XQ_SDK_ROOT ?? `${DEVECO}/sdk/default`;

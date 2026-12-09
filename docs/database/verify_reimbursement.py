@@ -27,9 +27,15 @@ class ReimbursementTests(unittest.TestCase):
         self.db.execute("UPDATE transactions SET expected_reimbursement_minor=20000 WHERE id='t'")
         self.assertEqual((20000,), self.one('SELECT expected_reimbursement_minor FROM transactions'))
         # Integer column affinity coerces numeric text; non-integer reals are rejected.
-        self.db.execute("UPDATE transactions SET expected_reimbursement_minor='20000' WHERE id='t'")
-        self.assertEqual((20000, 'integer'), self.one(
-            'SELECT expected_reimbursement_minor,typeof(expected_reimbursement_minor) FROM transactions'))
+        # SQLite applies affinity before CHECK only since 3.37.0; older versions reject numeric text
+        # against the typeof check, so both outcomes enforce integer-only storage.
+        if sqlite3.sqlite_version_info >= (3, 37, 0):
+            self.db.execute("UPDATE transactions SET expected_reimbursement_minor='20000' WHERE id='t'")
+            self.assertEqual((20000, 'integer'), self.one(
+                'SELECT expected_reimbursement_minor,typeof(expected_reimbursement_minor) FROM transactions'))
+        else:
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.db.execute("UPDATE transactions SET expected_reimbursement_minor='20000' WHERE id='t'")
         for bad in (0, -1, 30001, 20000.5):
             with self.subTest(value=bad), self.assertRaises(sqlite3.IntegrityError):
                 self.db.execute('UPDATE transactions SET expected_reimbursement_minor=? WHERE id=?', (bad, 't'))

@@ -1,5 +1,4 @@
-import { TYPESCRIPT_PATH } from './host-env.mjs';
-import { execFileSync } from 'node:child_process';
+import { TYPESCRIPT_PATH, listEtsFiles } from './host-env.mjs';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
@@ -26,8 +25,7 @@ function isRawStringResource(node) {
   return false;
 }
 
-const files = execFileSync('rg', ['--files', 'entry/src/main/ets', '-g', '*.ets'], { encoding: 'utf8' })
-  .trim().split('\n').sort();
+const files = listEtsFiles('entry/src/main/ets');
 const violations = [];
 
 for (const path of files) {
