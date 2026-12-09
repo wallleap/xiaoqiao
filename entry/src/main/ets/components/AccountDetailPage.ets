@@ -24,6 +24,11 @@ import { DateRangeFields, FormFieldContainer, InlineFieldLabel } from './FormFie
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
+import { TransactionTagSheet } from './TransactionTagSheet';
+import { TagBatchBar } from './TagBatchBar';
+import { TagBatchSelection } from '../presentation/ledger/TagBatchSelection';
+import { TransactionTagBatchResult } from '../domain/model/EntryTagging';
+import { Diag } from '../data/Diag';
 
 interface CalendarDayCell { key: string; day: number; inMonth: boolean; }
 
@@ -43,10 +48,23 @@ export struct AccountDetailPage {
   onOpenPrepaid: (projectId: string, action: string) => void = () => {};
   onOpenAdjustments: () => void = () => {};
   onOpenInstallments: () => void = () => {};
+  onEntryTagsSaved: () => void = () => {};
+  onBatchTagsApplied: (result: TransactionTagBatchResult) => void = () => {};
+  onRegisterTagBack: (handler: () => boolean) => void = () => {};
   editable: boolean = true;
   @Prop busy: boolean = false;
   menuMaterial: SystemUiMaterial | undefined = undefined;
   @State private activeSwipeId: string = '';
+  @State private tagBatchActive: boolean = false;
+  @State private tagBatchVersion: number = 0;
+  @State private tagBatchCount: number = 0;
+  @State private tagBatchResolving: boolean = false;
+  @State private showEntryTagSheet: boolean = false;
+  @State private entryTagMode: 'single' | 'batch' = 'single';
+  @State private entryTagTransactionId: string = '';
+  @State private entryTagRequestToken: number = 0;
+  private readonly tagSelection: TagBatchSelection = new TagBatchSelection();
+  private tagCountRequest: number = 0;
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   segmentMaterial: SystemUiMaterial | undefined = undefined;
   weekStartDay: number = 1;
@@ -108,6 +126,7 @@ export struct AccountDetailPage {
 
   aboutToAppear(): void {
     this.active = true;
+    this.onRegisterTagBack(() => this.tagBackHandler());
     const options: SegmentButtonOptions = SegmentButtonOptions.tab({
       buttons: [{ text: $r('app.string.bill_26') }, { text: $r('app.string.bill_9') },
         { text: $r('app.string.bill_8') }, { text: $r('app.string.bill_27') }] as ItemRestriction<SegmentButtonTextItem>,
@@ -152,6 +171,12 @@ export struct AccountDetailPage {
     if (this.active) { this.reload(); }
   }
 
+  private tagBackHandler(): boolean {
+    if (this.showEntryTagSheet) { this.showEntryTagSheet = false; return true; }
+    if (this.tagBatchActive) { this.exitTagBatch(); return true; }
+    return false;
+  }
+
   private monthStartDay(): number { return this.workspace?.monthStartDay || 1; }
 
   private reload(): void {
@@ -187,7 +212,125 @@ export struct AccountDetailPage {
     } catch (_) {
       if (request === this.request) { this.error = I18nText.get($r('app.string.acctdetail_17')); }
     } finally {
-      if (request === this.request) { this.loading = false; this.loadingMore = false; }
+      if (request === this.request) { this.loading = false; this.loadingMore = false; this.refreshTagBatchCount(); }
+    }
+  }
+
+  private taggableItem(item: AccountStatementItem): boolean {
+    return item.transactionId.length > 0 && item.transactionBookId === (this.workspace?.bookId() || '') &&
+      (item.kind === 'expense' || item.kind === 'income' || item.kind === 'transfer_out' || item.kind === 'transfer_in');
+  }
+
+  private async resolveTagTargets(): Promise<string[]> {
+    if (!this.tagSelection.allFilter) { return this.tagSelection.resolve([]); }
+    if (!this.workspace) { return []; }
+    const ids = await this.workspace.accountTaggableTransactionIds({
+      accountId: this.account.id,
+      startDate: this.range.startDate,
+      endDateExclusive: this.range.endDateExclusive,
+      reconcileStatus: this.reconcileFilter,
+      dateKind: this.dateKind
+    });
+    return this.tagSelection.resolve(ids);
+  }
+
+  private refreshTagBatchCount(): void {
+    if (!this.tagBatchActive) {
+      this.tagBatchCount = 0; this.tagBatchResolving = false;
+      return;
+    }
+    if (!this.tagSelection.allFilter) {
+      this.tagBatchCount = this.tagSelection.resolve([]).length;
+      this.tagBatchResolving = false;
+      return;
+    }
+    const request = ++this.tagCountRequest;
+    this.tagBatchResolving = true;
+    this.resolveTagTargets().then((ids: string[]) => {
+      if (this.active && request === this.tagCountRequest) {
+        this.tagBatchCount = ids.length; this.tagBatchResolving = false;
+      }
+    }).catch((error: Error) => {
+      Diag.error('AccountDetailPage.tagBatchCount', error);
+      if (this.active && request === this.tagCountRequest) { this.tagBatchResolving = false; }
+    });
+  }
+
+  private tagBatchCountText(): string {
+    if (this.tagSelection.allFilter) {
+      return this.tagBatchResolving ? I18nText.get($r('app.string.entrytag_filter_pending')) :
+        I18nText.format($r('app.string.entrytag_filter_count'), this.tagBatchCount);
+    }
+    return I18nText.format($r('app.string.entrytag_selected_count'), this.tagBatchCount);
+  }
+
+  private startTagBatch(id: string): void {
+    if (!this.editable || this.workspace === undefined) { return; }
+    this.activeSwipeId = '';
+    this.tagSelection.reset(id);
+    this.tagBatchActive = true;
+    this.refreshTagBatchCount();
+    this.tagBatchVersion++;
+  }
+
+  private exitTagBatch(): void {
+    this.tagBatchActive = false;
+    this.tagSelection.reset();
+    this.tagBatchCount = 0;
+    this.tagBatchVersion++;
+  }
+
+  private toggleTagBatchSelection(id: string): void {
+    this.tagSelection.toggle(id, true);
+    this.refreshTagBatchCount();
+    this.tagBatchVersion++;
+  }
+
+  private openEntryTags(id: string): void {
+    if (!this.editable || this.workspace === undefined) { return; }
+    this.entryTagMode = 'single';
+    this.entryTagTransactionId = id;
+    this.entryTagRequestToken++;
+    this.showEntryTagSheet = true;
+  }
+
+  private openBatchTagSheet(): void {
+    if (this.tagBatchCount === 0 || this.workspace === undefined) { return; }
+    this.entryTagMode = 'batch';
+    this.entryTagTransactionId = '';
+    this.entryTagRequestToken++;
+    this.showEntryTagSheet = true;
+  }
+
+  private entryTagSheetOptions(): SheetOptions {
+    const options: SheetOptions = { height: 480, showClose: false,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
+    if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
+    else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
+    return options;
+  }
+
+  @Builder
+  private entryTagSheet() {
+    TransactionTagSheet({ workspace: this.workspace, mode: this.entryTagMode, transactionId: this.entryTagTransactionId,
+      requestToken: this.entryTagRequestToken, chipMaterial: this.sheetMaterial, segmentMaterial: this.segmentMaterial,
+      resolveTargets: (): Promise<string[]> => this.resolveTagTargets(),
+      onClose: () => { this.showEntryTagSheet = false; },
+      onSingleSaved: () => { this.onEntryTagsSaved(); },
+      onBatchApplied: (result: TransactionTagBatchResult) => {
+        this.exitTagBatch();
+        this.onBatchTagsApplied(result);
+      } })
+  }
+
+  @Builder
+  private tagBatchOverlay() {
+    if (this.tagBatchActive) {
+      TagBatchBar({ countText: this.tagBatchCountText(), allFilter: this.tagSelection.allFilter,
+        busy: this.tagBatchResolving, actionEnabled: this.tagBatchCount > 0, bottomOffset: 12, includeSystemInset: true,
+        onToggleAll: () => { this.tagSelection.toggleAll(); this.refreshTagBatchCount(); this.tagBatchVersion++; },
+        onOpenTags: () => { this.openBatchTagSheet(); },
+        onExit: () => { this.exitTagBatch(); } })
     }
   }
 
@@ -1267,6 +1410,7 @@ export struct AccountDetailPage {
                      if (item.kind === 'prepaid_fund' || item.kind === 'prepaid_refund') {
                        LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
                          editable: this.editable, prepaid: true, menuMaterial: this.menuMaterial,
+                         selectionMode: this.tagBatchActive,
                          onPrepaidAction: (action: string) => { this.onOpenPrepaid(item.projectId, action); },
                          reconcileEnabled: true,
                          onReconcile: () => { this.openReconcileSheet(item); },
@@ -1274,11 +1418,18 @@ export struct AccountDetailPage {
                      } else if (item.kind === 'share_received' || item.kind === 'share_returned') {
                        LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
                          viewOnly: true, menuMaterial: this.menuMaterial,
+                         selectionMode: this.tagBatchActive,
                          onView: () => { this.onOpenEntry(item.transactionId); },
                          content: () => { this.entryRow(item); } }).width('100%')
                      } else if (item.transactionId.length > 0) {
                        LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
                          editable: this.editable, menuMaterial: this.menuMaterial,
+                         taggable: this.taggableItem(item),
+                         selectionMode: this.tagBatchActive,
+                         selected: this.tagBatchActive && this.tagBatchVersion >= 0 && this.tagSelection.isSelected(item.transactionId, true),
+                         onTags: () => { this.openEntryTags(item.transactionId); },
+                         onBatchSelect: () => { this.startTagBatch(item.transactionId); },
+                         onToggleSelection: () => { this.toggleTagBatchSelection(item.transactionId); },
                          onEdit: () => { this.onEditEntry(item.transactionId); },
                          onDelete: () => { this.onDeleteEntry(item, this.displayTitle(item)); },
                          reconcileEnabled: this.reconcilable(item),
@@ -1287,6 +1438,7 @@ export struct AccountDetailPage {
                      } else {
                       LedgerSwipeActions({ entryId: item.id, activeId: $activeSwipeId, busy: this.busy,
                         viewOnly: true, menuMaterial: this.menuMaterial,
+                        selectionMode: this.tagBatchActive,
                         onView: () => { this.onOpenAdjustments(); },
                         content: () => { this.entryRow(item); } }).width('100%')
                     }
@@ -1313,16 +1465,18 @@ export struct AccountDetailPage {
           }
         }
       }.width('100%').height('100%').padding({ left: 16, right: 16, top: 8 }).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
-        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).contentEndOffset(24).sticky(StickyStyle.Header)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).contentEndOffset(this.tagBatchActive ? 112 : 24).sticky(StickyStyle.Header)
         .onReachEnd(() => { if (this.hasMore && !this.loading && !this.loadingMore) { this.load(true); } })
       Column().width(0).height(0).hitTestBehavior(HitTestMode.None)
         .bindSheet($$this.showReconcileSheet, this.reconcileSheet(), this.sheetOptions(520))
+      Column().width(0).height(0).hitTestBehavior(HitTestMode.None)
+        .bindSheet($$this.showEntryTagSheet, this.entryTagSheet(), this.entryTagSheetOptions())
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true,
         content: { title: { mainTitle: $r('app.string.acctdetail_1') },
           divider: { showType: DividerShowType.OFF },
-          backIcon: { action: () => { this.onClose(); } },
+          backIcon: { action: () => { if (this.tagBatchActive) { this.exitTagBatch(); } else { this.onClose(); } } },
           menu: { maxCount: 2, value: [
             { content: { icon: $r('app.media.lucide_pencil1'), label: $r('app.string.acctdetail_2'),
               componentId: 'account-detail-edit', action: () => { this.onEdit(this.account); } } },
@@ -1343,6 +1497,7 @@ export struct AccountDetailPage {
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+      .overlay(this.tagBatchOverlay(), { align: Alignment.Bottom })
       .bindSheet($$this.showRangeSheet, this.periodSheet(), this.sheetOptions())
       .id('account-detail-page')
   }

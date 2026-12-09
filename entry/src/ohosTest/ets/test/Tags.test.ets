@@ -150,5 +150,54 @@ export default function tagsTest() {
         await relationalStore.deleteRdbStore(host, name);
       }
     });
+
+    it('quick_replaces_and_batches_tags_with_revision_guard_and_undo', 0, async () => {
+      const host = await testContext();
+      const name = 'xiaoqiao_app_test_entry_tagging_' + util.generateRandomUUID() + '.db';
+      try {
+        const workspace = await LedgerWorkspace.open(host, name);
+        await workspace.createTag({ id: 'quick-a', name: '快A', colorKey: 'brand' });
+        await workspace.createTag({ id: 'quick-b', name: '快B', colorKey: 'neutral' });
+        await workspace.createTag({ id: 'quick-c', name: '快C', colorKey: 'income' });
+        await workspace.saveExpense(expense(workspace, 'quick-one', ['quick-a']));
+        await workspace.saveExpense(expense(workspace, 'quick-two', []));
+
+        const detail = await workspace.entryDetail('quick-one');
+        expect(await workspace.replaceTransactionTags('quick-one', ['quick-a', 'quick-b'], detail.revision)).assertTrue();
+        const replaced = await workspace.entryDetail('quick-one');
+        expect(replaced.tags?.map(tag => tag.id).join(',')).assertEqual('quick-a,quick-b');
+        expect(await workspace.replaceTransactionTags('quick-one', ['quick-b', 'quick-a'], replaced.revision)).assertFalse();
+        let conflict = false;
+        try { await workspace.replaceTransactionTags('quick-one', ['quick-a'], detail.revision); }
+        catch (_) { conflict = true; }
+        expect(conflict).assertTrue();
+
+        const added = await workspace.applyTransactionTagBatch(['quick-one', 'quick-two'], ['quick-b', 'quick-c'], 'add');
+        expect(added.changedCount).assertEqual(2);
+        expect(added.addedCount).assertEqual(3);
+        expect(added.alreadyCount).assertEqual(1);
+        expect((await workspace.entryDetail('quick-two')).tags?.length).assertEqual(2);
+        const noop = await workspace.applyTransactionTagBatch(['quick-one', 'quick-two'], ['quick-b', 'quick-c'], 'add');
+        expect(noop.changedCount).assertEqual(0);
+        expect(noop.undo === undefined).assertTrue();
+
+        const removed = await workspace.applyTransactionTagBatch(['quick-one', 'quick-two'], ['quick-c'], 'remove');
+        expect(removed.changedCount).assertEqual(2);
+        expect(removed.removedCount).assertEqual(2);
+        expect((await workspace.entryDetail('quick-one')).tags?.some(tag => tag.id === 'quick-c') ?? false).assertFalse();
+        const undone = await workspace.undoTransactionTagBatch(removed.undo!);
+        expect(undone.changedCount).assertEqual(2);
+        expect(undone.skippedCount).assertEqual(0);
+        expect((await workspace.entryDetail('quick-one')).tags?.some(tag => tag.id === 'quick-c') ?? false).assertTrue();
+
+        let invalid = false;
+        try { await workspace.applyTransactionTagBatch(['quick-one', 'missing-target'], ['quick-a'], 'add'); }
+        catch (_) { invalid = true; }
+        expect(invalid).assertTrue();
+      } finally {
+        await LedgerWorkspace.close(name);
+        await relationalStore.deleteRdbStore(host, name);
+      }
+    });
   });
 }

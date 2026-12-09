@@ -9159,6 +9159,142 @@
     {
       "name": "settings_clear_app_failed",
       "value": "清除未完成，請重試，雲端儲存憑證可能需要重新設定"
+    },
+    {
+      "name": "entrytag_menu_tags",
+      "value": "標籤"
+    },
+    {
+      "name": "entrytag_menu_batch",
+      "value": "批量選擇"
+    },
+    {
+      "name": "entrytag_sheet_title",
+      "value": "標籤"
+    },
+    {
+      "name": "entrytag_add",
+      "value": "新增"
+    },
+    {
+      "name": "entrytag_remove",
+      "value": "移除"
+    },
+    {
+      "name": "entrytag_save",
+      "value": "儲存"
+    },
+    {
+      "name": "entrytag_retry",
+      "value": "重試"
+    },
+    {
+      "name": "entrytag_selected_limit",
+      "value": "已選 %1$d/20"
+    },
+    {
+      "name": "entrytag_targets",
+      "value": "將套用至 %1$d 筆賬目"
+    },
+    {
+      "name": "entrytag_deleted_group",
+      "value": "已刪除"
+    },
+    {
+      "name": "entrytag_search_placeholder",
+      "value": "搜尋標籤或群組"
+    },
+    {
+      "name": "entrytag_empty",
+      "value": "暫無可選標籤"
+    },
+    {
+      "name": "entrytag_no_removable",
+      "value": "所選賬目沒有可移除的標籤"
+    },
+    {
+      "name": "entrytag_no_matches",
+      "value": "沒有匹配標籤"
+    },
+    {
+      "name": "entrytag_load_failed",
+      "value": "標籤載入失敗，請重試"
+    },
+    {
+      "name": "entrytag_save_failed",
+      "value": "標籤儲存失敗，請重試"
+    },
+    {
+      "name": "entrytag_updated",
+      "value": "標籤已更新"
+    },
+    {
+      "name": "entrytag_targets_changed",
+      "value": "賬目已變更，請重新整理後重試"
+    },
+    {
+      "name": "entrytag_select_all",
+      "value": "全選"
+    },
+    {
+      "name": "entrytag_selected_all",
+      "value": "已全選"
+    },
+    {
+      "name": "entrytag_exit",
+      "value": "退出"
+    },
+    {
+      "name": "entrytag_batch_action",
+      "value": "標籤"
+    },
+    {
+      "name": "entrytag_batch_mode",
+      "value": "批量選擇"
+    },
+    {
+      "name": "entrytag_selected_count",
+      "value": "已選 %1$d 筆"
+    },
+    {
+      "name": "entrytag_filter_count",
+      "value": "整個篩選 · %1$d 筆"
+    },
+    {
+      "name": "entrytag_filter_pending",
+      "value": "整個篩選"
+    },
+    {
+      "name": "entrytag_batch_add_done",
+      "value": "已新增標籤，更新 %1$d 筆賬目"
+    },
+    {
+      "name": "entrytag_batch_remove_done",
+      "value": "已移除標籤，更新 %1$d 筆賬目"
+    },
+    {
+      "name": "entrytag_batch_noop",
+      "value": "沒有需要更新的賬目"
+    },
+    {
+      "name": "entrytag_undo",
+      "value": "復原"
+    },
+    {
+      "name": "entrytag_undo_done",
+      "value": "已復原 %1$d 筆賬目的標籤變更"
+    },
+    {
+      "name": "entrytag_undo_partial",
+      "value": "已復原 %1$d 筆，%2$d 筆因已繼續編輯而未復原"
+    },
+    {
+      "name": "entrytag_undo_failed",
+      "value": "復原失敗，請重試"
+    },
+    {
+      "name": "entrytag_batch_add_done_cap",
+      "value": "已新增標籤，更新 %1$d 筆賬目；%2$d 個標籤關係因超過 20 個上限未新增"
     }
   ]
 }

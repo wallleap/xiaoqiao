@@ -39,6 +39,8 @@ export interface AccountStatementItem {
   /** 保留余额的导入记录：只在账户明细展示，不计入运行余额、区间合计和账户余额。 */
   balancePreserved: boolean;
   transactionId: string;
+  /** 交易所属账本；非交易行为空字符串。标签批量操作只允许当前活动账本。 */
+  transactionBookId: string;
   /** 分类名、转账用途、预付款项目名、调整原因或分摊成员名；展示时按 kind 二次本地化。 */
   title: string;
   note: string;

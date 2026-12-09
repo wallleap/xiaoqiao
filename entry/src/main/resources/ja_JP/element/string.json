@@ -9159,6 +9159,142 @@
     {
       "name": "settings_clear_app_failed",
       "value": "消去が完了しませんでした、クラウドストレージの認証情報を再設定する場合があります"
+    },
+    {
+      "name": "entrytag_menu_tags",
+      "value": "タグ"
+    },
+    {
+      "name": "entrytag_menu_batch",
+      "value": "複数選択"
+    },
+    {
+      "name": "entrytag_sheet_title",
+      "value": "タグ"
+    },
+    {
+      "name": "entrytag_add",
+      "value": "追加"
+    },
+    {
+      "name": "entrytag_remove",
+      "value": "削除"
+    },
+    {
+      "name": "entrytag_save",
+      "value": "保存"
+    },
+    {
+      "name": "entrytag_retry",
+      "value": "再試行"
+    },
+    {
+      "name": "entrytag_selected_limit",
+      "value": "%1$d/20 選択中"
+    },
+    {
+      "name": "entrytag_targets",
+      "value": "%1$d 件の記録に適用"
+    },
+    {
+      "name": "entrytag_deleted_group",
+      "value": "削除済み"
+    },
+    {
+      "name": "entrytag_search_placeholder",
+      "value": "タグまたはグループを検索"
+    },
+    {
+      "name": "entrytag_empty",
+      "value": "選択できるタグがありません"
+    },
+    {
+      "name": "entrytag_no_removable",
+      "value": "選択した記録に削除できるタグがありません"
+    },
+    {
+      "name": "entrytag_no_matches",
+      "value": "一致するタグがありません"
+    },
+    {
+      "name": "entrytag_load_failed",
+      "value": "タグを読み込めませんでした。再試行してください。"
+    },
+    {
+      "name": "entrytag_save_failed",
+      "value": "タグを保存できませんでした。再試行してください。"
+    },
+    {
+      "name": "entrytag_updated",
+      "value": "タグを更新しました"
+    },
+    {
+      "name": "entrytag_targets_changed",
+      "value": "記録が変更されました。更新して再試行してください。"
+    },
+    {
+      "name": "entrytag_select_all",
+      "value": "すべて選択"
+    },
+    {
+      "name": "entrytag_selected_all",
+      "value": "すべて選択済み"
+    },
+    {
+      "name": "entrytag_exit",
+      "value": "終了"
+    },
+    {
+      "name": "entrytag_batch_action",
+      "value": "タグ"
+    },
+    {
+      "name": "entrytag_batch_mode",
+      "value": "一括選択"
+    },
+    {
+      "name": "entrytag_selected_count",
+      "value": "%1$d 件選択中"
+    },
+    {
+      "name": "entrytag_filter_count",
+      "value": "フィルター全体 · %1$d 件"
+    },
+    {
+      "name": "entrytag_filter_pending",
+      "value": "フィルター全体"
+    },
+    {
+      "name": "entrytag_batch_add_done",
+      "value": "%1$d 件にタグを追加しました"
+    },
+    {
+      "name": "entrytag_batch_remove_done",
+      "value": "%1$d 件からタグを削除しました"
+    },
+    {
+      "name": "entrytag_batch_noop",
+      "value": "更新が必要な記録はありません"
+    },
+    {
+      "name": "entrytag_undo",
+      "value": "元に戻す"
+    },
+    {
+      "name": "entrytag_undo_done",
+      "value": "%1$d 件のタグ変更を元に戻しました"
+    },
+    {
+      "name": "entrytag_undo_partial",
+      "value": "%1$d 件を元に戻しました。%2$d 件は後で編集されました"
+    },
+    {
+      "name": "entrytag_undo_failed",
+      "value": "元に戻せませんでした。再試行してください。"
+    },
+    {
+      "name": "entrytag_batch_add_done_cap",
+      "value": "%1$d件の取引にタグを追加しました。20件の上限を超えた%2$d件の関連は追加されませんでした"
     }
   ]
 }

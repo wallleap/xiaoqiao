@@ -57,6 +57,52 @@ const PENDING_REIMBURSEMENTS = `SELECT t.id,
  HAVING pending_minor>0`;
 
 export class RdbLedgerSearch {
+  /** All real transaction IDs matching normal keyword search, without pagination. */
+  static async searchTransactionIds(db: relationalStore.RdbStore, bookId: string, keyword: string,
+    accountId: string = ''): Promise<string[]> {
+    try {
+      const query = keyword.trim();
+      if (query.length > 200) { throw new Error('INVALID_SEARCH_QUERY'); }
+      if (!query) { return []; }
+      const args: relationalStore.ValueType[] = [bookId, query];
+      let account = '';
+      if (accountId) { account = ' AND (account_id=? OR to_account_id=?)'; args.push(accountId, accountId); }
+      const rows = await db.querySql('WITH entries AS (' + TRANSACTIONS + ') SELECT id FROM entries ' +
+        'WHERE instr(lower(search_text),lower(?))>0' + account, args);
+      const result = new Set<string>();
+      try { while (rows.goToNextRow()) { result.add(rows.getString(0)); } } finally { rows.close(); }
+      return Array.from(result);
+    } catch (error) {
+      Diag.error('RdbLedgerSearch.searchTransactionIds', error);
+      throw error as Error;
+    }
+  }
+
+  /** All real transaction IDs matching the flow range/kind filter, without pagination or synthetic rows. */
+  static async flowTransactionIds(db: relationalStore.RdbStore, bookId: string, query: LedgerFlowQuery): Promise<string[]> {
+    try {
+      if (![0, 1, 2].includes(query.kind) ||
+        (query.startDate !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(query.startDate)) ||
+        (query.endDateExclusive !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(query.endDateExclusive)) ||
+        (query.startDate && query.endDateExclusive && query.startDate >= query.endDateExclusive)) {
+        throw new Error('INVALID_FLOW_QUERY');
+      }
+      const args: relationalStore.ValueType[] = [bookId];
+      let where = ' WHERE 1=1';
+      if (query.startDate) { where += ' AND local_date>=?'; args.push(query.startDate); }
+      if (query.endDateExclusive) { where += ' AND local_date<?'; args.push(query.endDateExclusive); }
+      if (query.kind === 1) { where += " AND (kind='expense' OR (kind='transfer' AND CAST(expense_fee AS INTEGER)>0))"; }
+      if (query.kind === 2) { where += " AND kind='income'"; }
+      const rows = await db.querySql('WITH entries AS (' + TRANSACTIONS + ') SELECT id FROM entries' + where, args);
+      const result = new Set<string>();
+      try { while (rows.goToNextRow()) { result.add(rows.getString(0)); } } finally { rows.close(); }
+      return Array.from(result);
+    } catch (error) {
+      Diag.error('RdbLedgerSearch.flowTransactionIds', error);
+      throw error as Error;
+    }
+  }
+
   static async pendingReimbursementCount(db: relationalStore.RdbStore, bookId: string): Promise<number> {
     try {
       const rows = await db.querySql('SELECT COUNT(*) FROM (' + PENDING_REIMBURSEMENTS + ')', [bookId]);

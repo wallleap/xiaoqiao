@@ -9159,6 +9159,142 @@
     {
       "name": "settings_clear_app_failed",
       "value": "초기화를 완료하지 못했습니다. 클라우드 저장소 인증 정보를 다시 설정해야 할 수 있습니다"
+    },
+    {
+      "name": "entrytag_menu_tags",
+      "value": "태그"
+    },
+    {
+      "name": "entrytag_menu_batch",
+      "value": "여러 개 선택"
+    },
+    {
+      "name": "entrytag_sheet_title",
+      "value": "태그"
+    },
+    {
+      "name": "entrytag_add",
+      "value": "추가"
+    },
+    {
+      "name": "entrytag_remove",
+      "value": "제거"
+    },
+    {
+      "name": "entrytag_save",
+      "value": "저장"
+    },
+    {
+      "name": "entrytag_retry",
+      "value": "다시 시도"
+    },
+    {
+      "name": "entrytag_selected_limit",
+      "value": "%1$d/20 선택됨"
+    },
+    {
+      "name": "entrytag_targets",
+      "value": "%1$d개 항목에 적용"
+    },
+    {
+      "name": "entrytag_deleted_group",
+      "value": "삭제됨"
+    },
+    {
+      "name": "entrytag_search_placeholder",
+      "value": "태그 또는 그룹 검색"
+    },
+    {
+      "name": "entrytag_empty",
+      "value": "선택할 태그가 없습니다"
+    },
+    {
+      "name": "entrytag_no_removable",
+      "value": "선택한 항목에 제거할 태그가 없습니다"
+    },
+    {
+      "name": "entrytag_no_matches",
+      "value": "일치하는 태그가 없습니다"
+    },
+    {
+      "name": "entrytag_load_failed",
+      "value": "태그를 불러오지 못했습니다. 다시 시도하세요."
+    },
+    {
+      "name": "entrytag_save_failed",
+      "value": "태그를 저장하지 못했습니다. 다시 시도하세요."
+    },
+    {
+      "name": "entrytag_updated",
+      "value": "태그가 업데이트되었습니다"
+    },
+    {
+      "name": "entrytag_targets_changed",
+      "value": "항목이 변경되었습니다. 새로고침 후 다시 시도하세요."
+    },
+    {
+      "name": "entrytag_select_all",
+      "value": "모두 선택"
+    },
+    {
+      "name": "entrytag_selected_all",
+      "value": "모두 선택됨"
+    },
+    {
+      "name": "entrytag_exit",
+      "value": "종료"
+    },
+    {
+      "name": "entrytag_batch_action",
+      "value": "태그"
+    },
+    {
+      "name": "entrytag_batch_mode",
+      "value": "일괄 선택"
+    },
+    {
+      "name": "entrytag_selected_count",
+      "value": "%1$d개 선택됨"
+    },
+    {
+      "name": "entrytag_filter_count",
+      "value": "전체 필터 · %1$d개"
+    },
+    {
+      "name": "entrytag_filter_pending",
+      "value": "전체 필터"
+    },
+    {
+      "name": "entrytag_batch_add_done",
+      "value": "%1$d개 항목에 태그를 추가했습니다"
+    },
+    {
+      "name": "entrytag_batch_remove_done",
+      "value": "%1$d개 항목에서 태그를 제거했습니다"
+    },
+    {
+      "name": "entrytag_batch_noop",
+      "value": "업데이트할 항목이 없습니다"
+    },
+    {
+      "name": "entrytag_undo",
+      "value": "실행 취소"
+    },
+    {
+      "name": "entrytag_undo_done",
+      "value": "%1$d개 항목의 태그 변경을 취소했습니다"
+    },
+    {
+      "name": "entrytag_undo_partial",
+      "value": "%1$d개를 취소했고 %2$d개는 이후 편집되어 제외되었습니다"
+    },
+    {
+      "name": "entrytag_undo_failed",
+      "value": "실행 취소에 실패했습니다. 다시 시도하세요."
+    },
+    {
+      "name": "entrytag_batch_add_done_cap",
+      "value": "%1$d개 거래에 태그를 추가했습니다. 20개 제한을 초과한 관계 %2$d개는 추가되지 않았습니다"
     }
   ]
 }

@@ -60,6 +60,7 @@ const page = Object.assign(new context.exports.Index(), {
   pendingAccount: 'cash', pendingTagIds: ['home-tag'], activeSwipeId: 'old-entry',
   ledgerVersion: 0, todayText: () => '2026-11-20', bodyScroller: { scrollTo() {} },
   refreshAccountOverview: async () => undefined, refreshUsage: async () => undefined,
+  exitTagBatch: () => undefined,
 });
 await page.loadLedger();
 assert.equal(page.ledger.month, '2026-09');

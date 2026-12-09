@@ -163,6 +163,45 @@ export default function tagFlowTest() {
       expect(await (await driver.waitForComponent(ON.id('tag-recommend-add-all'), 5000)).isEnabled()).assertFalse();
       await driver.pressBack();
       await (await driver.waitForComponent(ON.id('tag-close'), 5000)).click();
+
+      // Quick single-entry tagging and batch add/undo share the same long-press entry points.
+      await (await driver.findComponent(ON.id('ledger-tab-0'))).click();
+      await (await driver.waitForComponent(ON.id('ledger-filter-action'), 5000)).click();
+      await (await driver.waitForComponent(ON.text('重置'), 5000)).click();
+      await (await driver.findComponent(ON.text('完成'))).click();
+      await driver.delayMs(1500);
+      const taggedRow = await driver.waitForComponent(ON.id('tag-ui-expense'), 5000);
+      await taggedRow.longClick();
+      await (await driver.waitForComponent(ON.id('ledger-menu-tags-tag-ui-expense'), 5000)).click();
+      await (await driver.waitForComponent(ON.id('entrytag-choice-' + delivery.id), 5000)).click();
+      await (await driver.waitForComponent(ON.id('entrytag-save'), 5000)).click();
+      for (let attempt = 0; attempt < 20; attempt++) {
+        if (await driver.findComponent(ON.id('entrytag-save')) === null) { break; }
+        await driver.delayMs(100);
+      }
+      const quickDetail = await workspace.entryDetail('tag-ui-expense');
+      expect(quickDetail.tags?.some((tagValue) => tagValue.id === delivery.id) ?? false).assertTrue();
+
+      await driver.waitForComponent(ON.id('tag-ui-untagged'), 5000);
+      const batchStartRow = await driver.waitForComponent(ON.id('tag-ui-expense'), 5000);
+      await batchStartRow.longClick();
+      await (await driver.waitForComponent(ON.id('ledger-menu-batch-tag-ui-expense'), 5000)).click();
+      await driver.waitForComponent(ON.id('tag-batch-bar'), 5000);
+      await (await driver.waitForComponent(ON.id('tag-ui-untagged'), 5000)).click();
+      await (await driver.waitForComponent(ON.id('tag-batch-open'), 5000)).click();
+      await (await driver.waitForComponent(ON.id('entrytag-choice-' + gift.id), 5000)).click();
+      await (await driver.waitForComponent(ON.id('entrytag-save'), 5000)).click();
+      for (let attempt = 0; attempt < 20; attempt++) {
+        if (await driver.findComponent(ON.id('entrytag-save')) === null) { break; }
+        await driver.delayMs(100);
+      }
+      expect((await workspace.entryDetail('tag-ui-expense')).tags?.some((tagValue) => tagValue.id === gift.id) ?? false).assertTrue();
+      expect((await workspace.entryDetail('tag-ui-untagged')).tags?.some((tagValue) => tagValue.id === gift.id) ?? false).assertTrue();
+      const undo = await driver.waitForComponent(ON.text('撤销'), 5000);
+      await undo.click();
+      await driver.delayMs(1000);
+      expect((await workspace.entryDetail('tag-ui-expense')).tags?.some((tagValue) => tagValue.id === gift.id) ?? false).assertFalse();
+      expect((await workspace.entryDetail('tag-ui-untagged')).tags?.some((tagValue) => tagValue.id === gift.id) ?? false).assertFalse();
     });
   });
 }

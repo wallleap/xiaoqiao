@@ -9159,6 +9159,142 @@
     {
       "name": "settings_clear_app_failed",
       "value": "Could not complete the reset. Try again. You may need to reconfigure cloud storage credentials"
+    },
+    {
+      "name": "entrytag_menu_tags",
+      "value": "Tags"
+    },
+    {
+      "name": "entrytag_menu_batch",
+      "value": "Select multiple"
+    },
+    {
+      "name": "entrytag_sheet_title",
+      "value": "Tags"
+    },
+    {
+      "name": "entrytag_add",
+      "value": "Add"
+    },
+    {
+      "name": "entrytag_remove",
+      "value": "Remove"
+    },
+    {
+      "name": "entrytag_save",
+      "value": "Save"
+    },
+    {
+      "name": "entrytag_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "entrytag_selected_limit",
+      "value": "%1$d/20 selected"
+    },
+    {
+      "name": "entrytag_targets",
+      "value": "Applies to %1$d entries"
+    },
+    {
+      "name": "entrytag_deleted_group",
+      "value": "Deleted"
+    },
+    {
+      "name": "entrytag_search_placeholder",
+      "value": "Search tags or groups"
+    },
+    {
+      "name": "entrytag_empty",
+      "value": "No tags available"
+    },
+    {
+      "name": "entrytag_no_removable",
+      "value": "Selected entries have no removable tags"
+    },
+    {
+      "name": "entrytag_no_matches",
+      "value": "No matching tags"
+    },
+    {
+      "name": "entrytag_load_failed",
+      "value": "Failed to load tags. Try again."
+    },
+    {
+      "name": "entrytag_save_failed",
+      "value": "Failed to save tags. Try again."
+    },
+    {
+      "name": "entrytag_updated",
+      "value": "Tags updated"
+    },
+    {
+      "name": "entrytag_targets_changed",
+      "value": "Entries changed. Refresh and try again."
+    },
+    {
+      "name": "entrytag_select_all",
+      "value": "Select all"
+    },
+    {
+      "name": "entrytag_selected_all",
+      "value": "All selected"
+    },
+    {
+      "name": "entrytag_exit",
+      "value": "Exit"
+    },
+    {
+      "name": "entrytag_batch_action",
+      "value": "Tags"
+    },
+    {
+      "name": "entrytag_batch_mode",
+      "value": "Batch selection"
+    },
+    {
+      "name": "entrytag_selected_count",
+      "value": "%1$d selected"
+    },
+    {
+      "name": "entrytag_filter_count",
+      "value": "Entire filter · %1$d entries"
+    },
+    {
+      "name": "entrytag_filter_pending",
+      "value": "Entire filter"
+    },
+    {
+      "name": "entrytag_batch_add_done",
+      "value": "Tags added to %1$d entries"
+    },
+    {
+      "name": "entrytag_batch_remove_done",
+      "value": "Tags removed from %1$d entries"
+    },
+    {
+      "name": "entrytag_batch_noop",
+      "value": "No entries needed updating"
+    },
+    {
+      "name": "entrytag_undo",
+      "value": "Undo"
+    },
+    {
+      "name": "entrytag_undo_done",
+      "value": "Undid tag changes for %1$d entries"
+    },
+    {
+      "name": "entrytag_undo_partial",
+      "value": "Undid %1$d entries; %2$d were edited later"
+    },
+    {
+      "name": "entrytag_undo_failed",
+      "value": "Undo failed. Try again."
+    },
+    {
+      "name": "entrytag_batch_add_done_cap",
+      "value": "Tags added in %1$d entries; %2$d relations skipped over the 20-tag limit"
     }
   ]
 }

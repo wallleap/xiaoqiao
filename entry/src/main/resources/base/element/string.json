@@ -9159,6 +9159,142 @@
     {
       "name": "settings_clear_app_failed",
       "value": "清除未完成，请重试，云存储凭据可能需要重新配置"
+    },
+    {
+      "name": "entrytag_menu_tags",
+      "value": "标签"
+    },
+    {
+      "name": "entrytag_menu_batch",
+      "value": "批量选择"
+    },
+    {
+      "name": "entrytag_sheet_title",
+      "value": "标签"
+    },
+    {
+      "name": "entrytag_add",
+      "value": "添加"
+    },
+    {
+      "name": "entrytag_remove",
+      "value": "移除"
+    },
+    {
+      "name": "entrytag_save",
+      "value": "保存"
+    },
+    {
+      "name": "entrytag_retry",
+      "value": "重试"
+    },
+    {
+      "name": "entrytag_selected_limit",
+      "value": "已选 %1$d/20"
+    },
+    {
+      "name": "entrytag_targets",
+      "value": "将作用于 %1$d 笔账目"
+    },
+    {
+      "name": "entrytag_deleted_group",
+      "value": "已删除"
+    },
+    {
+      "name": "entrytag_search_placeholder",
+      "value": "搜索标签或分组"
+    },
+    {
+      "name": "entrytag_empty",
+      "value": "暂无可选标签"
+    },
+    {
+      "name": "entrytag_no_removable",
+      "value": "所选账目没有可移除的标签"
+    },
+    {
+      "name": "entrytag_no_matches",
+      "value": "无匹配标签"
+    },
+    {
+      "name": "entrytag_load_failed",
+      "value": "标签加载失败，请重试"
+    },
+    {
+      "name": "entrytag_save_failed",
+      "value": "标签保存失败，请重试"
+    },
+    {
+      "name": "entrytag_updated",
+      "value": "标签已更新"
+    },
+    {
+      "name": "entrytag_targets_changed",
+      "value": "账目已变化，请刷新后重试"
+    },
+    {
+      "name": "entrytag_select_all",
+      "value": "全选"
+    },
+    {
+      "name": "entrytag_selected_all",
+      "value": "已全选"
+    },
+    {
+      "name": "entrytag_exit",
+      "value": "退出"
+    },
+    {
+      "name": "entrytag_batch_action",
+      "value": "标签"
+    },
+    {
+      "name": "entrytag_batch_mode",
+      "value": "批量选择"
+    },
+    {
+      "name": "entrytag_selected_count",
+      "value": "已选 %1$d 笔"
+    },
+    {
+      "name": "entrytag_filter_count",
+      "value": "整个筛选 · %1$d 笔"
+    },
+    {
+      "name": "entrytag_filter_pending",
+      "value": "整个筛选"
+    },
+    {
+      "name": "entrytag_batch_add_done",
+      "value": "已添加标签，更新 %1$d 笔账目"
+    },
+    {
+      "name": "entrytag_batch_remove_done",
+      "value": "已移除标签，更新 %1$d 笔账目"
+    },
+    {
+      "name": "entrytag_batch_noop",
+      "value": "没有需要更新的账目"
+    },
+    {
+      "name": "entrytag_undo",
+      "value": "撤销"
+    },
+    {
+      "name": "entrytag_undo_done",
+      "value": "已撤销 %1$d 笔账目的标签变化"
+    },
+    {
+      "name": "entrytag_undo_partial",
+      "value": "已撤销 %1$d 笔，%2$d 笔因已继续编辑未撤销"
+    },
+    {
+      "name": "entrytag_undo_failed",
+      "value": "撤销失败，请重试"
+    },
+    {
+      "name": "entrytag_batch_add_done_cap",
+      "value": "已添加标签，更新 %1$d 笔账目；%2$d 个标签关系因超过 20 个上限未添加"
     }
   ]
 }

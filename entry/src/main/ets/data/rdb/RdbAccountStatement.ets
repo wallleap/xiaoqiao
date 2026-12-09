@@ -143,12 +143,15 @@ export class RdbAccountStatement {
       const pageArgs = args.slice();
       let after = '';
       if (cursor !== undefined) {
-        after = ' AND (sort_ms<? OR (sort_ms=? AND id<?))';
+        after = ' AND (running.sort_ms<? OR (running.sort_ms=? AND running.id<?))';
         pageArgs.push(cursor.occurredAtMs, cursor.occurredAtMs, cursor.id);
       }
       const items: AccountStatementItem[] = [];
-      const rows = await db.querySql(cte + 'SELECT id,sort_ms,local_date,offset_minutes,kind,delta_minor,transaction_id,title,note,counterparty,icon_key,project_id,' +
-        'CAST(balance_after AS TEXT),balance_preserved,reconcile_status,bank_posted_date,reconciliation_id FROM running' + where + after + ' ORDER BY sort_ms DESC,id DESC LIMIT 51', pageArgs);
+      const rows = await db.querySql(cte + 'SELECT running.id,running.sort_ms,running.local_date,running.offset_minutes,running.kind,running.delta_minor,running.transaction_id,' +
+        'running.title,running.note,running.counterparty,running.icon_key,running.project_id,' +
+        'CAST(running.balance_after AS TEXT),running.balance_preserved,running.reconcile_status,running.bank_posted_date,running.reconciliation_id,' +
+        'COALESCE(txbook.book_id,\'\') FROM running LEFT JOIN (SELECT id,book_id FROM transactions) txbook ON txbook.id=running.transaction_id' +
+        where + after + ' ORDER BY running.sort_ms DESC,running.id DESC LIMIT 51', pageArgs);
       try {
         while (rows.goToNextRow()) {
           items.push({
@@ -158,7 +161,8 @@ export class RdbAccountStatement {
             projectId: rows.getString(11), balanceAfterMinor: rows.getString(12), balancePreserved: rows.getLong(13) === 1,
             reconcileStatus: (rows.getString(14) === null ? 'none' : rows.getString(14) as AccountReconcileStatus),
             bankPostedDate: rows.getString(15) === null ? '' : rows.getString(15),
-            reconciliationId: rows.getString(16) === null ? '' : rows.getString(16)
+            reconciliationId: rows.getString(16) === null ? '' : rows.getString(16),
+            transactionBookId: rows.getString(17) === null ? '' : rows.getString(17)
           });
         }
       } finally { rows.close(); }
@@ -171,6 +175,50 @@ export class RdbAccountStatement {
       return result;
     } catch (error) {
       Diag.error('RdbAccountStatement.page', error);
+      throw error as Error;
+    }
+  }
+
+  /** All distinct real transaction IDs in the current account-statement filter, without pagination. */
+  static async transactionIds(db: relationalStore.RdbStore, query: AccountStatementQuery, bookId: string): Promise<string[]> {
+    try {
+      if (!query.accountId || bookId.trim().length === 0 ||
+        (query.startDate !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(query.startDate)) ||
+        (query.endDateExclusive !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(query.endDateExclusive)) ||
+        (query.startDate && query.endDateExclusive && query.startDate >= query.endDateExclusive) ||
+        (query.reconcileStatus !== 'all' && query.reconcileStatus !== 'unreconciled' &&
+          query.reconcileStatus !== 'reconciled') ||
+        (query.dateKind !== 'transaction' && query.dateKind !== 'bank')) {
+        throw new Error('INVALID_ACCOUNT_STATEMENT_QUERY');
+      }
+      const cte = 'WITH entries AS (' + TRANSACTIONS + ' UNION ALL ' + RECOVERIES + ' UNION ALL ' +
+        PREPAID + ' UNION ALL ' + ADJUSTMENTS + ' UNION ALL ' + PRESERVED_IMPORTS + ' UNION ALL ' +
+        SETTLEMENTS + ') ';
+      const args: relationalStore.ValueType[] = [query.accountId, query.accountId, query.accountId,
+        query.accountId, query.accountId, query.accountId, bookId];
+      let where = " WHERE entries.transaction_id<>'' AND entries.kind IN ('expense','income','transfer_out','transfer_in') AND txbook.book_id=?";
+      if (query.dateKind === 'bank') {
+        if (query.startDate || query.endDateExclusive) {
+          where += " AND entries.bank_posted_date<>''";
+          if (query.startDate) { where += ' AND entries.bank_posted_date>=?'; args.push(query.startDate); }
+          if (query.endDateExclusive) { where += ' AND entries.bank_posted_date<?'; args.push(query.endDateExclusive); }
+        }
+      } else {
+        if (query.startDate) { where += ' AND entries.local_date>=?'; args.push(query.startDate); }
+        if (query.endDateExclusive) { where += ' AND entries.local_date<?'; args.push(query.endDateExclusive); }
+      }
+      if (query.reconcileStatus === 'reconciled') {
+        where += " AND entries.reconcile_status='reconciled'";
+      } else if (query.reconcileStatus === 'unreconciled') {
+        where += " AND (entries.reconcile_status IS NULL OR entries.reconcile_status<>'reconciled')";
+      }
+      const rows = await db.querySql(cte + 'SELECT DISTINCT entries.transaction_id FROM entries ' +
+        'JOIN (SELECT id,book_id FROM transactions) txbook ON txbook.id=entries.transaction_id' + where, args);
+      const result: string[] = [];
+      try { while (rows.goToNextRow()) { result.push(rows.getString(0)); } } finally { rows.close(); }
+      return result;
+    } catch (error) {
+      Diag.error('RdbAccountStatement.transactionIds', error);
       throw error as Error;
     }
   }

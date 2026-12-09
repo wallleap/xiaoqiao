@@ -1,5 +1,5 @@
 import { deviceInfo } from '@kit.BasicServicesKit';
-import { applySegmentMaterial } from '../presentation/materials/MaterialOptions';
+import { applyPopupMaterial, applySegmentMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { MonthlyBudget } from '../domain/model/MonthlyBudget';
@@ -19,6 +19,11 @@ import { Money } from '../core/money/Money';
 import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { I18nText } from '../utils/I18nText';
 import { DateRangeFields } from './FormFieldContainer';
+import { TransactionTagSheet } from './TransactionTagSheet';
+import { TagBatchBar } from './TagBatchBar';
+import { TagBatchSelection } from '../presentation/ledger/TagBatchSelection';
+import { TransactionTagBatchResult } from '../domain/model/EntryTagging';
+import { Diag } from '../data/Diag';
 
 const TITLE_SEARCH_ID = 'bill-details-title-search';
 
@@ -41,10 +46,24 @@ export struct BillDetailsPage {
   onEditEntry: (entry: LedgerEntry) => void = () => {};
   onDeleteEntry: (entry: LedgerEntry) => void = () => {};
   onPrepaidAction: (entry: LedgerEntry, action: string) => void = () => {};
+  onEntryTagsSaved: () => void = () => {};
+  onBatchTagsApplied: (result: TransactionTagBatchResult) => void = () => {};
+  onRegisterTagBack: (handler: () => boolean) => void = () => {};
   editable: boolean = true;
   @Prop busy: boolean = false;
   menuMaterial: SystemUiMaterial | undefined = undefined;
+  chipMaterial: SystemUiMaterial | undefined = undefined;
   @State private activeSwipeId: string = '';
+  @State private tagBatchActive: boolean = false;
+  @State private tagBatchVersion: number = 0;
+  @State private tagBatchCount: number = 0;
+  @State private tagBatchResolving: boolean = false;
+  @State private showEntryTagSheet: boolean = false;
+  @State private entryTagMode: 'single' | 'batch' = 'single';
+  @State private entryTagTransactionId: string = '';
+  @State private entryTagRequestToken: number = 0;
+  private readonly tagSelection: TagBatchSelection = new TagBatchSelection();
+  private tagCountRequest: number = 0;
   @State private month: string = '';
   @State @Watch('viewChanged') private viewSelection: number[] = [1];
   @State private showTitleSearch: boolean = false;
@@ -84,6 +103,7 @@ export struct BillDetailsPage {
 
   aboutToAppear(): void {
     this.active = true;
+    this.onRegisterTagBack(() => this.tagBackHandler());
     if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.rangeMaterial !== undefined) { applySegmentMaterial(this.viewOptions, this.rangeMaterial); }
     }
@@ -93,11 +113,18 @@ export struct BillDetailsPage {
     this.rebuildCalendar(); this.reload();
   }
   aboutToDisappear(): void { this.active = false; this.request++; }
+  private tagBackHandler(): boolean {
+    if (this.showEntryTagSheet) { this.showEntryTagSheet = false; return true; }
+    if (this.tagBatchActive) { this.exitTagBatch(); return true; }
+    return false;
+  }
+
   private isFlow(): boolean { return this.viewSelection[0] === 0; }
   private viewChanged(): void {
     this.selectedDate = ''; this.entries = []; this.searchBottom = 0; this.showTitleSearch = false;
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 }); this.reload();
   }
+
   private flowRangeName(): StatisticsRange {
     return this.flowRange === 1 ? 'year' : this.flowRange === 2 ? 'month' : this.flowRange === 3 ? 'week' : 'custom';
   }
@@ -190,7 +217,7 @@ export struct BillDetailsPage {
       const days: LedgerFlowDay[] = append ? this.flowDays.filter((day: LedgerFlowDay) => !page.days.some((next: LedgerFlowDay) => next.date === day.date)) : [];
       this.flowDays = days.concat(page.days); this.hasMore = page.hasMore; this.flowCursor = page.nextCursor;
     } catch (_) { if (this.active && request === this.request) { this.error = I18nText.get($r('app.string.bill_7')); } }
-    finally { if (this.active && request === this.request) { this.loading = false; this.loadingMore = false; } }
+    finally { if (this.active && request === this.request) { this.loading = false; this.loadingMore = false; this.refreshTagBatchCount(); } }
   }
   private totals(date: string): DailyTotals {
     if (!this.isFlow()) { return dailyTotals(this.visible(), date); }
@@ -208,6 +235,7 @@ export struct BillDetailsPage {
     if (this.kind === index) { return; }
     this.kind = index;
     if (this.isFlow()) { this.resetFlow(); }
+    this.refreshTagBatchCount();
   }
 
   private async reload(): Promise<void> {
@@ -221,9 +249,116 @@ export struct BillDetailsPage {
       const snapshot = await this.workspace.snapshot(this.month);
       if (request === this.request) { this.entries = snapshot.entries.map(presentEntry); this.rebuildCalendar(); }
     } catch (_) { if (request === this.request) { this.error = I18nText.get($r('app.string.bill_12')); } }
-    finally { if (request === this.request) { this.loading = false; } }
+    finally { if (request === this.request) { this.loading = false; this.refreshTagBatchCount(); } }
   }
   private visible(): LedgerEntry[] { return filterEntries(this.entries, this.kind, '', '').filter((entry: LedgerEntry) => !this.selectedDate || entry.date === this.selectedDate); }
+
+  private taggableEntry(entry: LedgerEntry): boolean { return !entry.prepaidId && !entry.recoveryKind; }
+
+  private currentFlowQuery(): LedgerFlowQuery {
+    return { startDate: this.flowRange === 0 ? '' : this.flowPeriod.startDate,
+      endDateExclusive: this.flowRange === 0 ? '' : this.flowPeriod.endDateExclusive, kind: this.kind };
+  }
+
+  private async resolveTagTargets(): Promise<string[]> {
+    if (!this.tagSelection.allFilter) { return this.tagSelection.resolve([]); }
+    if (!this.workspace) { return []; }
+    if (!this.isFlow()) {
+      return this.tagSelection.resolve(this.visible().filter((entry: LedgerEntry) => this.taggableEntry(entry)).map((entry: LedgerEntry) => entry.id));
+    }
+    const ids = await this.workspace.flowTaggableTransactionIds(this.currentFlowQuery());
+    return this.tagSelection.resolve(ids);
+  }
+
+  private refreshTagBatchCount(): void {
+    if (!this.tagBatchActive) {
+      this.tagBatchCount = 0; this.tagBatchResolving = false;
+      return;
+    }
+    if (!this.tagSelection.allFilter) {
+      this.tagBatchCount = this.tagSelection.resolve([]).length;
+      this.tagBatchResolving = false;
+      return;
+    }
+    const request = ++this.tagCountRequest;
+    this.tagBatchResolving = true;
+    this.resolveTagTargets().then((ids: string[]) => {
+      if (this.active && request === this.tagCountRequest) {
+        this.tagBatchCount = ids.length; this.tagBatchResolving = false;
+      }
+    }).catch((error: Error) => {
+      Diag.error('BillDetailsPage.tagBatchCount', error);
+      if (this.active && request === this.tagCountRequest) { this.tagBatchResolving = false; }
+    });
+  }
+
+  private tagBatchCountText(): string {
+    if (this.tagSelection.allFilter) {
+      return this.tagBatchResolving ? I18nText.get($r('app.string.entrytag_filter_pending')) :
+        I18nText.format($r('app.string.entrytag_filter_count'), this.tagBatchCount);
+    }
+    return I18nText.format($r('app.string.entrytag_selected_count'), this.tagBatchCount);
+  }
+
+  private startTagBatch(id: string): void {
+    if (!this.editable || this.workspace === undefined) { return; }
+    this.activeSwipeId = '';
+    this.tagSelection.reset(id);
+    this.tagBatchActive = true;
+    this.refreshTagBatchCount();
+    this.tagBatchVersion++;
+  }
+
+  private exitTagBatch(): void {
+    this.tagBatchActive = false;
+    this.tagSelection.reset();
+    this.tagBatchCount = 0;
+    this.tagBatchVersion++;
+  }
+
+  private toggleTagBatchSelection(id: string): void {
+    this.tagSelection.toggle(id, true);
+    this.refreshTagBatchCount();
+    this.tagBatchVersion++;
+  }
+
+  private openEntryTags(id: string): void {
+    if (!this.editable || this.workspace === undefined) { return; }
+    this.entryTagMode = 'single';
+    this.entryTagTransactionId = id;
+    this.entryTagRequestToken++;
+    this.showEntryTagSheet = true;
+  }
+
+  private openBatchTagSheet(): void {
+    if (this.tagBatchCount === 0 || this.workspace === undefined) { return; }
+    this.entryTagMode = 'batch';
+    this.entryTagTransactionId = '';
+    this.entryTagRequestToken++;
+    this.showEntryTagSheet = true;
+  }
+
+  private entryTagSheetOptions(): SheetOptions {
+    const options: SheetOptions = { height: 480, showClose: false,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
+    if (deviceInfo.apiAvailable('26.0.0') && this.menuMaterial !== undefined) { applyPopupMaterial(options, this.menuMaterial); }
+    else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
+    return options;
+  }
+
+  @Builder
+  private entryTagSheet() {
+    TransactionTagSheet({ workspace: this.workspace, mode: this.entryTagMode, transactionId: this.entryTagTransactionId,
+      requestToken: this.entryTagRequestToken, chipMaterial: this.chipMaterial, segmentMaterial: this.rangeMaterial,
+      resolveTargets: (): Promise<string[]> => this.resolveTagTargets(),
+      onClose: () => { this.showEntryTagSheet = false; },
+      onSingleSaved: () => { this.onEntryTagsSaved(); },
+      onBatchApplied: (result: TransactionTagBatchResult) => {
+        this.exitTagBatch();
+        this.onBatchTagsApplied(result);
+      } })
+  }
+
   private dates(): string[] { return Array.from(new Set(this.visible().map((entry: LedgerEntry) => entry.date))).sort().reverse(); }
   private shift(offset: number): void {
     if (this.isFlow()) {
@@ -265,6 +400,7 @@ export struct BillDetailsPage {
       this.month = MonthlyBudget.monthForDate(day.date, this.workspace?.monthStartDay || 1); this.entries = []; this.rebuildCalendar(); this.reload();
     }
     this.selectedDate = this.selectedDate === day.date ? '' : day.date;
+    this.refreshTagBatchCount();
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
   }
   @Builder
@@ -409,6 +545,17 @@ export struct BillDetailsPage {
       this.monthNavigator()
     }.width('100%').height(this.isFlow() ? 104 : 56)
   }
+
+  @Builder
+  private tagBatchOverlay() {
+    if (this.tagBatchActive) {
+      TagBatchBar({ countText: this.tagBatchCountText(), allFilter: this.tagSelection.allFilter,
+        busy: this.tagBatchResolving, actionEnabled: this.tagBatchCount > 0, bottomOffset: 12, includeSystemInset: true,
+        onToggleAll: () => { this.tagSelection.toggleAll(); this.refreshTagBatchCount(); this.tagBatchVersion++; },
+        onOpenTags: () => { this.openBatchTagSheet(); },
+        onExit: () => { this.exitTagBatch(); } })
+    }
+  }
   @Builder
   private flowRangeControls() {
     Row({ space: 4 }) {
@@ -494,6 +641,12 @@ export struct BillDetailsPage {
                     ForEach(this.visible().filter((entry: LedgerEntry) => entry.date === date), (entry: LedgerEntry) => {
                       LedgerSwipeActions({ entryId: entry.id, activeId: $activeSwipeId, busy: this.busy,
                         editable: this.editable, prepaid: !!entry.prepaidId,
+                        taggable: this.taggableEntry(entry),
+                        selectionMode: this.tagBatchActive,
+                        selected: this.tagBatchActive && this.tagBatchVersion >= 0 && this.tagSelection.isSelected(entry.id, true),
+                        onTags: () => { this.openEntryTags(entry.id); },
+                        onBatchSelect: () => { this.startTagBatch(entry.id); },
+                        onToggleSelection: () => { this.toggleTagBatchSelection(entry.id); },
                         onPrepaidAction: (action: string) => { this.onPrepaidAction(entry, action); },
                         onEdit: () => { this.onEditEntry(entry); },
                         onDelete: () => { this.onDeleteEntry(entry); },
@@ -518,13 +671,14 @@ export struct BillDetailsPage {
       }.padding({ left: 16, right: 16 }).width('100%').height('100%')
         .onDidScroll(() => { this.updateTitleSearch(); })
         .onReachEnd(() => { if (this.isFlow()) { this.fetchFlow(true); } })
-        .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).contentEndOffset(24).clip(false)
+        .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        .contentEndOffset(this.tagBatchActive ? 112 : 24).clip(false)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: $r('app.string.bill_41') },
         stackBuilder: (): void => { this.viewAction(); },
         bottomBuilder: { builder: (): void => { this.fixedPeriodControls(); }, height: this.isFlow() ? 104 : 56 },
-        divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { this.onClose(); } } },
+        divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { if (this.tagBatchActive) { this.exitTagBatch(); } else { this.onClose(); } } } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
@@ -534,5 +688,7 @@ export struct BillDetailsPage {
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       .bindSheet($$this.showRangeSheet, this.customRangeSheet(), { height: 320, showClose: false,
         backgroundColor: $r('app.color.xq_app_surface_page') })
+      .bindSheet($$this.showEntryTagSheet, this.entryTagSheet(), this.entryTagSheetOptions())
+      .overlay(this.tagBatchOverlay(), { align: Alignment.Bottom })
   }
 }

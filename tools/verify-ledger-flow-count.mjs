@@ -104,6 +104,7 @@ const Page = execute(fetchFlow, { presentEntry: value => value, $r: key => key, 
 const pending = [];
 const page = Object.assign(new Page(), {
   active: true, isFlow: () => true, flowRange: 0, kind: 0, request: 0,
+  refreshTagBatchCount: () => undefined,
   workspace: { flowEntries(query, cursor) { return new Promise(resolve => pending.push({ query, cursor, resolve })); } },
 });
 const obsolete = page.fetchFlow(false);

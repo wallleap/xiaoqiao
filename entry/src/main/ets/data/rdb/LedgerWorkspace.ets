@@ -78,6 +78,9 @@ import { LedgerInstallmentStore } from './LedgerInstallmentStore';
 import { InstallmentBudgetSettings } from '../settings/InstallmentBudgetSettings';
 import { BUDGET_EXPENSE_FLOWS } from './BudgetExpenseFlowsSql';
 import { InstallmentBudgetUsage, installmentBudgetUsage } from './LedgerInstallmentBudget';
+import { TransactionTagBatchOperation, TransactionTagBatchResult, TransactionTagBatchUndo,
+  TransactionTagBatchUndoResult, TransactionTagChoice } from '../../domain/model/EntryTagging';
+import { RdbTransactionTags } from './RdbTransactionTags';
 
 const LEDGER_FEATURE_COLUMNS =
   "EXISTS(SELECT 1 FROM expense_share_members s WHERE s.transaction_id=t.id AND s.book_id=t.book_id) AS has_share," +
@@ -558,6 +561,39 @@ export class LedgerWorkspace {
         new relationalStore.RdbPredicates('tags').equalTo('id', id).equalTo('book_id', this.activeBookId)
           .equalTo('revision', revision).isNull('deleted_at_ms'));
       if (changed !== 1) { throw new Error('TAG_CHANGED'); }
+    });
+  }
+
+  /** Replace one posted transaction's complete tag set without touching financial fields. */
+  async replaceTransactionTags(transactionId: string, tagIds: string[], expectedRevision: number): Promise<boolean> {
+    return this.session.write(async (db: relationalStore.RdbStore): Promise<boolean> => {
+      this.activeBookId = await this.activeBookFromMeta(db);
+      return RdbTransactionTags.replace(db, this.activeBookId, transactionId, tagIds, expectedRevision);
+    });
+  }
+
+  /** Apply one atomic batch tag operation to explicit transaction IDs. */
+  async applyTransactionTagBatch(targetIds: string[], tagIds: string[],
+    operation: TransactionTagBatchOperation): Promise<TransactionTagBatchResult> {
+    return this.session.write(async (db: relationalStore.RdbStore): Promise<TransactionTagBatchResult> => {
+      this.activeBookId = await this.activeBookFromMeta(db);
+      return RdbTransactionTags.applyBatch(db, this.activeBookId, targetIds, tagIds, operation);
+    });
+  }
+
+  /** Restore the inverse pairs of a recent batch when the affected transactions have not changed. */
+  async undoTransactionTagBatch(undo: TransactionTagBatchUndo): Promise<TransactionTagBatchUndoResult> {
+    return this.session.write(async (db: relationalStore.RdbStore): Promise<TransactionTagBatchUndoResult> => {
+      this.activeBookId = await this.activeBookFromMeta(db);
+      return RdbTransactionTags.undoBatch(db, this.activeBookId, undo);
+    });
+  }
+
+  /** Distinct tag choices already present on a batch target set, including soft-deleted tags for removal. */
+  async tagChoicesForTransactions(targetIds: string[]): Promise<TransactionTagChoice[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<TransactionTagChoice[]> => {
+      this.activeBookId = await this.activeBookFromMeta(db);
+      return RdbTransactionTags.tagChoicesForTransactions(db, this.activeBookId, targetIds);
     });
   }
 
@@ -1509,11 +1545,27 @@ export class LedgerWorkspace {
     });
   }
 
+  /** All real transaction IDs in the current flow filter, independent of paging. */
+  async flowTaggableTransactionIds(query: LedgerFlowQuery): Promise<string[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<string[]> => {
+      const bookId = await this.activeBookFromMeta(db);
+      return RdbLedgerSearch.flowTransactionIds(db, bookId, query);
+    });
+  }
+
   /** 账户详情流水跨账本汇总，与账户余额同源（有效账户变动）。 */
   async accountStatement(query: AccountStatementQuery,
     cursor: AccountStatementCursor | undefined = undefined): Promise<AccountStatementPage> {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<AccountStatementPage> => {
       return RdbAccountStatement.page(db, query, cursor);
+    });
+  }
+
+  /** All real transaction IDs in the current account-statement filter, independent of paging. */
+  async accountTaggableTransactionIds(query: AccountStatementQuery): Promise<string[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<string[]> => {
+      this.activeBookId = await this.activeBookFromMeta(db);
+      return RdbAccountStatement.transactionIds(db, query, this.activeBookId);
     });
   }
 
@@ -1578,6 +1630,14 @@ export class LedgerWorkspace {
     return this.session.read(async (db: relationalStore.RdbStore): Promise<LedgerSearchPageResult> => {
       this.activeBookId = await this.activeBookFromMeta(db);
       return RdbLedgerSearch.search(db, this.activeBookId, keyword, cursor, pageSize, accountId);
+    });
+  }
+
+  /** All real transaction IDs in normal keyword search, independent of paging. */
+  async searchTaggableTransactionIds(keyword: string, accountId: string = ''): Promise<string[]> {
+    return this.session.read(async (db: relationalStore.RdbStore): Promise<string[]> => {
+      this.activeBookId = await this.activeBookFromMeta(db);
+      return RdbLedgerSearch.searchTransactionIds(db, this.activeBookId, keyword, accountId);
     });
   }
 

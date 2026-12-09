@@ -79,6 +79,10 @@ import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { Diag } from '../data/Diag';
+import { TransactionTagSheet } from '../components/TransactionTagSheet';
+import { TagBatchBar } from '../components/TagBatchBar';
+import { TagBatchSelection } from '../presentation/ledger/TagBatchSelection';
+import { TransactionTagBatchResult, TransactionTagBatchUndo, TransactionTagBatchUndoResult } from '../domain/model/EntryTagging';
 
 const SEARCH_ACTION_ID = 'ledger-search-action';
 const FILTER_ACTION_ID = 'ledger-filter-action';
@@ -190,6 +194,9 @@ struct Index {
   private accountSortBackHandler: () => boolean = () => false;
   @State private supportPage: SupportPageKind | '' = '';
   private supportBackHandler: () => boolean = () => false;
+  private billTagBackHandler: () => boolean = () => false;
+  private searchTagBackHandler: () => boolean = () => false;
+  private accountTagBackHandler: () => boolean = () => false;
   private supportReturnOffset: number = 0;
   @State private showExchangeRates: boolean = false;
   @State private accountOverview: AccountOverview | undefined = undefined;
@@ -279,6 +286,15 @@ struct Index {
   @State private navigationFilterOffset: number = 56;
   private readonly filterHeight: number = 56;
   @State private activeSwipeId: string = '';
+  @State private tagBatchActive: boolean = false;
+  @State private tagBatchVersion: number = 0;
+  @State private tagBatchCount: number = 0;
+  @State private showEntryTagSheet: boolean = false;
+  @State private entryTagMode: 'single' | 'batch' = 'single';
+  @State private entryTagTransactionId: string = '';
+  @State private entryTagRequestToken: number = 0;
+  private readonly tagSelection: TagBatchSelection = new TagBatchSelection();
+  private tagUndoBusy: boolean = false;
   @State private deleting: boolean = false;
   private deletePromptOpen: boolean = false;
   private filterStartOffset: number = Number.POSITIVE_INFINITY;
@@ -378,6 +394,107 @@ struct Index {
   /** 数据或关键字/账户/标签变化时重建行；切换全部/支出/收入不触发重建。 */
   private syncRecordSource(): void {
     this.recordRows = this.buildRecordRows();
+    this.refreshTagBatchCount();
+  }
+
+  private taggableLedgerEntry(entry: LedgerEntry): boolean {
+    return !entry.prepaidId && !entry.recoveryKind;
+  }
+
+  private homeTagFilterIds(): string[] {
+    return this.entries(LedgerKind.All)
+      .filter((entry: LedgerEntry) => this.taggableLedgerEntry(entry) && this.matchesKind(entry, this.kind))
+      .map((entry: LedgerEntry) => entry.id);
+  }
+
+  private resolveHomeTagTargets(): Promise<string[]> {
+    return Promise.resolve(this.tagSelection.resolve(this.homeTagFilterIds()));
+  }
+
+  private refreshTagBatchCount(): void {
+    if (!this.tagBatchActive) {
+      if (this.tagBatchCount !== 0) { this.tagBatchCount = 0; }
+      return;
+    }
+    this.tagBatchCount = this.tagSelection.resolve(this.homeTagFilterIds()).length;
+  }
+
+  private tagBatchCountText(): string {
+    if (this.tagSelection.allFilter) {
+      return I18nText.format($r('app.string.entrytag_filter_count'), this.tagBatchCount);
+    }
+    return I18nText.format($r('app.string.entrytag_selected_count'), this.tagBatchCount);
+  }
+
+  private startTagBatch(id: string): void {
+    if (this.preview || this.workspace === undefined) { return; }
+    this.activeSwipeId = '';
+    this.tagSelection.reset(id);
+    this.tagBatchActive = true;
+    this.refreshTagBatchCount();
+    this.tagBatchVersion++;
+  }
+
+  private exitTagBatch(): void {
+    this.tagBatchActive = false;
+    this.tagSelection.reset();
+    this.tagBatchCount = 0;
+    this.tagBatchVersion++;
+  }
+
+  private toggleTagBatchSelection(id: string): void {
+    if (!this.tagBatchActive) { return; }
+    this.tagSelection.toggle(id, true);
+    this.refreshTagBatchCount();
+    this.tagBatchVersion++;
+  }
+
+  private openEntryTags(id: string): void {
+    if (this.preview || this.workspace === undefined) { return; }
+    this.entryTagMode = 'single';
+    this.entryTagTransactionId = id;
+    this.entryTagRequestToken++;
+    this.showEntryTagSheet = true;
+  }
+
+  private openBatchTagSheet(): void {
+    this.refreshTagBatchCount();
+    if (this.tagBatchCount === 0 || this.workspace === undefined) { return; }
+    this.entryTagMode = 'batch';
+    this.entryTagTransactionId = '';
+    this.entryTagRequestToken++;
+    this.showEntryTagSheet = true;
+  }
+
+  private entryTagSheetOptions(): SheetOptions {
+    const options: SheetOptions = { height: 480, showClose: false,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
+    if (ApiInfo.isLightSenseApiAvailable() && this.materialReady && !this.forceLegacyMaterials &&
+      this.filterMaterials !== undefined) {
+      applyPopupMaterial(options, this.filterMaterials.menu);
+    } else {
+      options.backgroundColor = $r('app.color.xq_app_surface_page');
+    }
+    return options;
+  }
+
+  @Builder
+  private entryTagSheet() {
+    TransactionTagSheet({ workspace: this.workspace, mode: this.entryTagMode, transactionId: this.entryTagTransactionId,
+      requestToken: this.entryTagRequestToken,
+      chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
+      segmentMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
+      resolveTargets: (): Promise<string[]> => this.resolveHomeTagTargets(),
+      onClose: () => { this.showEntryTagSheet = false; },
+      onSingleSaved: () => {
+        this.loadLedger();
+        this.notify(I18nText.get($r('app.string.entrytag_updated')));
+      },
+      onBatchApplied: (result: TransactionTagBatchResult) => {
+        this.exitTagBatch();
+        this.loadLedger();
+        this.notifyTagBatch(result);
+      } })
   }
 
   private rowView(row: LedgerRecordRow): LedgerKindView {
@@ -499,6 +616,7 @@ struct Index {
       if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return; }
       if (bookChanged) {
         this.kind = LedgerKind.All;
+        this.exitTagBatch();
         this.account = ''; this.selectedTagIds = []; this.keyword = ''; this.activeSwipeId = '';
         this.pendingAccount = ''; this.pendingTagIds = [];
         this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
@@ -1143,6 +1261,9 @@ struct Index {
         onOpenPrepaid: (projectId: string, action: string) => { this.openDetailPrepaid(projectId, action); },
         onOpenAdjustments: () => { this.showDetailAdjustments = true; },
         onOpenInstallments: () => { this.openInstallmentManageForAccount(account.id, account.name); },
+        onEntryTagsSaved: () => { this.loadLedger(); this.notify(I18nText.get($r('app.string.entrytag_updated'))); },
+        onBatchTagsApplied: (result: TransactionTagBatchResult) => { this.loadLedger(); this.notifyTagBatch(result); },
+        onRegisterTagBack: (handler: () => boolean) => { this.accountTagBackHandler = handler; },
         editable: !this.preview, busy: this.deleting,
         menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
     }
@@ -1551,6 +1672,7 @@ struct Index {
   }
 
   onBackPress(): boolean {
+    if (this.showEntryTagSheet) { this.showEntryTagSheet = false; return true; }
     if (this.showAccountSort) { if (!this.accountSortBackHandler()) { this.showAccountSort = false; } return true; }
     if (this.supportPage !== '') { if (!this.supportBackHandler()) { this.supportPage = ''; } return true; }
     if (this.showBookManagement) { if (!this.bookManagementBackHandler()) { this.closeBookManagement(); } return true; }
@@ -1595,11 +1717,21 @@ struct Index {
     if (this.showShareManage) { this.showShareManage = false; return true; }
     if (this.showRecurrenceManage) { this.closeRecurrenceManage(); return true; }
     if (this.showInstallmentManage) { this.showInstallmentManage = false; return true; }
-    if (this.showAccountDetail) { this.closeAccountDetail(); return true; }
-    if (this.showSearchPage) {
-      this.getUIContext().getFocusController().clearFocus(); this.showSearchPage = false; return true;
+    if (this.showAccountDetail) {
+      if (!this.accountTagBackHandler()) { this.closeAccountDetail(); }
+      return true;
     }
-    if (this.showBillDetails) { this.showBillDetails = false; return true; }
+    if (this.showSearchPage) {
+      if (!this.searchTagBackHandler()) {
+        this.getUIContext().getFocusController().clearFocus(); this.showSearchPage = false;
+      }
+      return true;
+    }
+    if (this.showBillDetails) {
+      if (!this.billTagBackHandler()) { this.showBillDetails = false; }
+      return true;
+    }
+    if (this.tagBatchActive) { this.exitTagBatch(); return true; }
     return false;
   }
 
@@ -1697,6 +1829,54 @@ struct Index {
     });
   }
 
+  private notifyTagBatch(result: TransactionTagBatchResult): void {
+    if (result.changedCount === 0 || result.undo === undefined) {
+      this.notify(I18nText.get($r('app.string.entrytag_batch_noop')));
+      return;
+    }
+    const undo = result.undo;
+    const message = result.operation === 'add' && result.capSkippedCount > 0 ?
+      I18nText.format($r('app.string.entrytag_batch_add_done_cap'), result.changedCount, result.capSkippedCount) :
+      I18nText.format(result.operation === 'add' ?
+        $r('app.string.entrytag_batch_add_done') : $r('app.string.entrytag_batch_remove_done'), result.changedCount);
+    if (this.snackBar === undefined) { this.snackBar = new HdsSnackBar(this.getUIContext()); }
+    this.dismissPrepaidNotice();
+    this.snackBar.dismiss();
+    const bottomTabBarVisible = !this.subpageOpen() && !(this.showDetail && !this.showSearchPage);
+    this.snackBar.show({ icon: $r('sys.symbol.info_circle') }, { content: message }, {
+      operationType: SnackBarOperationType.HIGHLIGHT_TEXT_WITH_CLOSE,
+      content: $r('app.string.entrytag_undo'),
+      contentAccessibilityText: $r('app.string.entrytag_undo'),
+      onContentClick: () => { this.undoTagBatch(undo); },
+      onCloseButtonClick: () => { this.snackBar?.dismiss(); },
+      closeButtonAccessibilityText: $r('app.string.idx_74')
+    }, {
+      duration: 6000,
+      keyboardDownAvoidHeight: bottomTabBarVisible ?
+        LengthMetrics.vp(HOME_TAB_BAR_HEIGHT_VP + HOME_TAB_BAR_BOTTOM_MARGIN_VP + HOME_SNACKBAR_TAB_GAP_VP) : undefined,
+      pressBackCallback: () => {
+        this.snackBar?.dismiss();
+        this.onBackPress();
+      }
+    });
+  }
+
+  private undoTagBatch(undo: TransactionTagBatchUndo): void {
+    if (this.tagUndoBusy || this.workspace === undefined) { return; }
+    this.tagUndoBusy = true;
+    this.snackBar?.dismiss();
+    const workspace = this.workspace;
+    workspace.undoTransactionTagBatch(undo).then(async (result: TransactionTagBatchUndoResult) => {
+      await this.loadLedger();
+      this.notify(result.skippedCount > 0 ?
+        I18nText.format($r('app.string.entrytag_undo_partial'), result.changedCount, result.skippedCount) :
+        I18nText.format($r('app.string.entrytag_undo_done'), result.changedCount));
+    }).catch((error: Error) => {
+      Diag.error('Index.undoTagBatch', error);
+      this.notify(I18nText.get($r('app.string.entrytag_undo_failed')));
+    }).finally(() => { this.tagUndoBusy = false; });
+  }
+
   @Builder
   private searchGlyph() {
     Image($r('app.media.lucide_search1')).width(22).height(22).draggable(false)
@@ -1727,6 +1907,7 @@ struct Index {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_76'))); return; }
     if (this.loading || this.workspace === undefined || this.backupBusy) { return; }
     this.dismissPrepaidNotice(); this.snackBar?.dismiss();
+    if (this.tagBatchActive) { this.exitTagBatch(); }
     this.searchPendingReimbursements = pendingReimbursements;
     this.showSearchPage = true;
   }
@@ -2209,6 +2390,7 @@ struct Index {
     this.kindSlideDirection = next > this.kind ? 1 : -1;
     this.kindReveal = 0;
     this.kind = next;
+    this.refreshTagBatchCount();
     this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
       this.kindReveal = 1;
     });
@@ -2362,6 +2544,12 @@ struct Index {
       }
       LedgerSwipeActions({ entryId: row.entry.id, activeId: this.activeSwipeId, busy: this.deleting,
         editable: !this.preview, prepaid: !!row.entry.prepaidId,
+        taggable: this.taggableLedgerEntry(row.entry),
+        selectionMode: this.tagBatchActive,
+        selected: this.tagBatchActive && this.tagBatchVersion >= 0 && this.tagSelection.isSelected(row.entry.id, true),
+        onTags: () => { this.openEntryTags(row.entry.id); },
+        onBatchSelect: () => { this.startTagBatch(row.entry.id); },
+        onToggleSelection: () => { this.toggleTagBatchSelection(row.entry.id); },
         onPrepaidAction: (action: string) => { this.openPrepaidAction(row.entry, action); },
         onEdit: () => { this.openDetail(row.entry.id, true); },
         menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
@@ -2761,7 +2949,7 @@ struct Index {
           onOpenAccounts: () => { this.selectedTab = 3; },
           onOpenBudget: () => { this.openBudget(); },
           onOpenStatistics: () => { this.selectedTab = 1; },
-          onOpenRecords: () => { this.showBillDetails = true; },
+          onOpenRecords: () => { if (this.tagBatchActive) { this.exitTagBatch(); } this.showBillDetails = true; },
         })
       }.tabBar(this.tabItem(4))
     }.width('100%').height(LayoutPolicy.matchParent).scrollable(false).barHeight(HOME_TAB_BAR_HEIGHT_VP)
@@ -2776,6 +2964,7 @@ struct Index {
       .onContentWillChange((_current: number, next: number): boolean => {
         if (this.backupBusy) { return false; }
         if (next === 0 || next === 1 || next === 3 || next === 4) {
+          if (next !== 0 && this.tagBatchActive) { this.exitTagBatch(); }
           this.selectedTab = next;
           if (next === 4 && this.workspace !== undefined && !this.loading) {
             this.refreshUsage(this.workspace); this.refreshAccountOverview(this.workspace); this.refreshMyOperationCounts(this.workspace);
@@ -2810,6 +2999,14 @@ struct Index {
           this.homeTabs()
           if (this.prepaidNoticeId.length > 0) {
             Column() { this.prepaidNotice() }.width('100%').padding({ left: 16, right: 16, bottom: 104 }).zIndex(10)
+          }
+          if (this.tagBatchActive && this.selectedTab === 0) {
+            TagBatchBar({ countText: this.tagBatchCountText(), allFilter: this.tagSelection.allFilter,
+              busy: false, actionEnabled: this.tagBatchCount > 0,
+              bottomOffset: HOME_TAB_BAR_HEIGHT_VP + HOME_TAB_BAR_BOTTOM_MARGIN_VP + 12,
+              onToggleAll: () => { this.tagSelection.toggleAll(); this.refreshTagBatchCount(); this.tagBatchVersion++; },
+              onOpenTags: () => { this.openBatchTagSheet(); },
+              onExit: () => { this.exitTagBatch(); } }).zIndex(9)
           }
         }.width('100%').height('100%')
           .visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
@@ -2927,7 +3124,11 @@ struct Index {
               onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
               onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
               onPrepaidAction: (entry: LedgerEntry, action: string) => { this.openPrepaidAction(entry, action); },
+              onEntryTagsSaved: () => { this.loadLedger(); this.notify(I18nText.get($r('app.string.entrytag_updated'))); },
+              onBatchTagsApplied: (result: TransactionTagBatchResult) => { this.loadLedger(); this.notifyTagBatch(result); },
+              onRegisterTagBack: (handler: () => boolean) => { this.billTagBackHandler = handler; },
               editable: !this.preview, busy: this.deleting,
+              chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
               menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
           }.width('100%').height('100%').visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
           if (this.showDetail && !this.showSearchPage) { this.detailPage() }
@@ -2955,12 +3156,16 @@ struct Index {
               onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
               onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
               onPrepaidAction: (entry: LedgerEntry, action: string) => { this.openPrepaidAction(entry, action); },
+              onEntryTagsSaved: () => { this.loadLedger(); this.notify(I18nText.get($r('app.string.entrytag_updated'))); },
+              onBatchTagsApplied: (result: TransactionTagBatchResult) => { this.loadLedger(); this.notifyTagBatch(result); },
+              onRegisterTagBack: (handler: () => boolean) => { this.searchTagBackHandler = handler; },
               editable: !this.preview, busy: this.deleting })
           }.width('100%').height('100%').visibility(this.showDetail ? Visibility.Hidden : Visibility.Visible)
           if (this.showDetail && !this.searchCovered()) { this.detailPage() }
         }.width('100%').height('100%').visibility(this.searchCovered() ? Visibility.Hidden : Visibility.Visible)
       }
     }.width('100%').height('100%')
+      .bindSheet($$this.showEntryTagSheet, this.entryTagSheet(), this.entryTagSheetOptions())
   }
 
 }
