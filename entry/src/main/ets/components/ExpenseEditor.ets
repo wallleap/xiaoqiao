@@ -22,7 +22,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { ApiInfo } from '../utils/ApiInfo';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { picker } from '@kit.CoreFileKit';
-import { FrameCallback, KeyboardAvoidMode, ChipGroup, ChipSize, curves, window } from '@kit.ArkUI';
+import { FrameCallback, KeyboardAvoidMode, ChipGroup, ChipSize, curves, LengthMetrics, window } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { TransferCommand, transferPurposeLabel, canOmitTransferAccount, validTransferAccounts } from '../domain/model/TransferRecord';
@@ -36,6 +36,7 @@ import { ExpenseLineInput, ExpenseLineView } from '../domain/model/ExpenseLine';
 import { ExpenseShareMemberInput, ExpenseShareMemberView, ExpenseShareSettlementView, expenseShareError } from '../domain/model/ExpenseShare';
 import { Money } from '../core/money/Money';
 import { ExpenseCategory, LedgerAccount, SpendingNatureChoice, TagChoice } from '../domain/model/LedgerSnapshot';
+import { groupTags, TagGroup } from '../presentation/ledger/TagGroups';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
 import { AmountInputSymbol } from './AmountInputSymbol';
@@ -950,14 +951,15 @@ export struct ExpenseEditor {
     }));
   }
   private async measureCurrencyBottomInset(): Promise<void> {
-    this.currencyBottomInset = 0;
+    let inset = 0;
     try {
       const ui = this.getUIContext();
       const host = ui.getHostContext() as common.UIAbilityContext;
       const mainWindow = await window.getLastWindow(host);
       const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
-      this.currencyBottomInset = Math.max(0, ui.px2vp(area.bottomRect.height));
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
     } catch (_) { /* Keep the normal 16 vp list clearance if the window is unavailable. */ }
+    if (inset !== this.currencyBottomInset) { this.currencyBottomInset = inset; }
   }
   private async loadCurrencyMaterial(): Promise<void> {
     // The host's THICK menu material retains system press elasticity; this picker has no long-press actions.
@@ -1787,30 +1789,60 @@ export struct ExpenseEditor {
     }.width('100%').height(60).padding({ left: 16, right: 16, top: 8, bottom: 8 })
   }
   @Builder
+  private tagChoiceChip(tag: TagChoice) {
+    Button({ type: ButtonType.Capsule }) {
+      Row({ space: 4 }) {
+        Text('# ' + tag.name).fontSize('14fp').flexShrink(1)
+          .fontColor(this.selectedTagIds.includes(tag.id) ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
+        // Reserve only the icon's space so a selection does not reflow the chips.
+        Stack() {
+          if (this.selectedTagIds.includes(tag.id)) {
+            Image($r('app.media.lucide_check1')).width(14).height(14).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
+          }
+        }.width(14).height(14).flexShrink(0).hitTestBehavior(HitTestMode.None)
+      }
+    }.constraintSize({ minHeight: 36, maxWidth: '100%' }).padding({ left: 12, right: 12, top: 4, bottom: 4 })
+      .backgroundColor(this.selectedTagIds.includes(tag.id) ?
+        $r('app.color.xq_comp_emphasize_tertiary') : $r('app.color.xq_exchange_form_field_background'))
+      .enabled(this.selectedTagIds.includes(tag.id) || this.selectedTagIds.length < 20)
+      .accessibilityText(tag.name).accessibilityDescription(this.selectedTagIds.includes(tag.id) ?
+        $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
+      .id('expense-tag-choice-' + tag.id).onClick(() => { this.toggleTag(tag.id); })
+  }
+
+  @Builder
+  private tagPickerList(groups: TagGroup<TagChoice>[]) {
+    Column({ space: 16 }) {
+      ForEach(groups, (group: TagGroup<TagChoice>) => {
+        Column({ space: 8 }) {
+          Text(group.name || I18nText.get($r('app.string.tag_group_ungrouped'))).fontSize('14fp')
+            .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_secondary'))
+            .width('100%').padding({ left: 8, right: 8 }).id('expense-tag-group-' + group.name)
+          Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) } }) {
+            ForEach(group.tags, (tag: TagChoice) => {
+              this.tagChoiceChip(tag)
+            }, (tag: TagChoice) => tag.id)
+          }.width('100%')
+        }.width('100%')
+      }, (group: TagGroup<TagChoice>) => JSON.stringify([group.name, group.tags.map((tag: TagChoice) => [tag.id, tag.name])]))
+      if (this.tags.length === 0) {
+        Button($r('app.string.editor_61'), { type: ButtonType.Capsule }).constraintSize({ minHeight: 40 })
+          .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_emphasize'))
+          .backgroundColor(Color.Transparent).onClick(() => { this.openManagement('tags'); })
+      } else if (groups.length === 0) {
+        Text($r('app.string.editor_62')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(16)
+      }
+    }.width('100%')
+  }
+
+  @Builder
   private tagPicker() {
     HdsNavigation() {
       Column({ space: 12 }) {
         Scroll(this.tagPickerScroller) {
-        Column() {
-          ForEach(this.tags.filter((tag: TagChoice) => tag.name.toLowerCase().includes(this.tagSearch.trim().toLowerCase())), (tag: TagChoice) => {
-            Row({ space: 12 }) {
-              Text('# ' + tag.name).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
-                .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Checkbox({ name: tag.id }).select(this.selectedTagIds.includes(tag.id))
-                .selectedColor($r('app.color.xq_brand'))
-                .enabled(this.selectedTagIds.includes(tag.id) || this.selectedTagIds.length < 20)
-                .onChange((selected: boolean) => { if (selected !== this.selectedTagIds.includes(tag.id)) { this.toggleTag(tag.id); } })
-                .accessibilityText(tag.name).id('expense-tag-choice-' + tag.id)
-            }.height(48).width('100%')
-          }, (tag: TagChoice) => tag.id)
-          if (this.tags.length === 0) {
-            Button($r('app.string.editor_61')).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize'))
-              .backgroundColor(Color.Transparent).onClick(() => { this.openManagement('tags'); })
-          } else if (!this.tags.some((tag: TagChoice) => tag.name.toLowerCase().includes(this.tagSearch.trim().toLowerCase()))) {
-            Text($r('app.string.editor_62')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(16)
-          }
-        }.width('100%')
-      }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
+          this.tagPickerList(groupTags(this.tags, this.tagSearch))
+        }.id('expense-tag-scroll').layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
         Column() {
           Button(I18nText.get($r('app.string.editor_63')) + this.selectedTagIds.length + '）', { type: ButtonType.Capsule })
             .width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
@@ -1819,6 +1851,7 @@ export struct ExpenseEditor {
         }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
       }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 0 })
         .justifyContent(FlexAlign.Start).expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+        .onSizeChange(() => { this.measureCurrencyBottomInset(); })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
         enableComponentSafeArea: true,

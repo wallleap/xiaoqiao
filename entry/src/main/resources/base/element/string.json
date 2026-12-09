@@ -4461,6 +4461,122 @@
       "value": "重新读取版本"
     },
     {
+      "name": "tag_group_field",
+      "value": "分组"
+    },
+    {
+      "name": "tag_group_ungrouped",
+      "value": "未分组"
+    },
+    {
+      "name": "tag_group_create",
+      "value": "新建分组"
+    },
+    {
+      "name": "tag_group_placeholder",
+      "value": "输入分组名称"
+    },
+    {
+      "name": "tag_group_use",
+      "value": "使用此分组"
+    },
+    {
+      "name": "tag_group_invalid",
+      "value": "请输入 1 至 20 个字符的分组名称"
+    },
+    {
+      "name": "tag_group_reserved",
+      "value": "不能使用「未分组」作为组名"
+    },
+    {
+      "name": "tag_group_section",
+      "value": "%1$s · %2$d"
+    },
+    {
+      "name": "tag_recommend",
+      "value": "推荐标签"
+    },
+    {
+      "name": "tag_recommend_exists",
+      "value": "已存在"
+    },
+    {
+      "name": "tag_recommend_add",
+      "value": "添加（%1$d）"
+    },
+    {
+      "name": "tag_recommend_add_all",
+      "value": "全部添加"
+    },
+    {
+      "name": "tag_recommend_added",
+      "value": "已添加 %1$d 个，跳过 %2$d 个同名标签"
+    },
+    {
+      "name": "tag_recommend_failed",
+      "value": "无法添加推荐标签，请重试"
+    },
+    {
+      "name": "tag_recommend_refresh_failed",
+      "value": "标签已保存，刷新列表失败，请重试刷新"
+    },
+    {
+      "name": "tag_recommend_book_changed",
+      "value": "当前账本已切换，请重新选择"
+    },
+    {
+      "name": "tag_group_scene",
+      "value": "场景"
+    },
+    {
+      "name": "tag_group_purpose",
+      "value": "用途"
+    },
+    {
+      "name": "tag_group_review",
+      "value": "复盘"
+    },
+    {
+      "name": "tag_seed_travel",
+      "value": "旅行"
+    },
+    {
+      "name": "tag_seed_business_trip",
+      "value": "出差"
+    },
+    {
+      "name": "tag_seed_gathering",
+      "value": "聚会"
+    },
+    {
+      "name": "tag_seed_food_delivery",
+      "value": "外卖"
+    },
+    {
+      "name": "tag_seed_gift",
+      "value": "送礼"
+    },
+    {
+      "name": "tag_seed_buy_for_others",
+      "value": "代买"
+    },
+    {
+      "name": "tag_seed_setting_up",
+      "value": "置办"
+    },
+    {
+      "name": "tag_seed_large_expense",
+      "value": "大额支出"
+    },
+    {
+      "name": "tag_seed_impulse_buy",
+      "value": "冲动消费"
+    },
+    {
+      "name": "tag_seed_buy_again",
+      "value": "值得复购"
+    },
+    {
       "name": "tag_1",
       "value": "标签暂时无法读取，请返回后重试"
     },

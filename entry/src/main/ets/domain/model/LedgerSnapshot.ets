@@ -20,6 +20,7 @@ export interface TagChoice {
   id: string;
   name: string;
   colorKey: string;
+  groupName: string;
 }
 
 export interface LedgerAccount {

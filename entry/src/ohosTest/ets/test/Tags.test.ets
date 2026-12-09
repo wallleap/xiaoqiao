@@ -39,6 +39,40 @@ function expense(workspace: LedgerWorkspace, id: string, tagIds: string[]): Expe
 
 export default function tagsTest() {
   describe('Tags', () => {
+    it('writes_recommendations_atomically_and_keeps_grouped_links_on_expenses', 0, async () => {
+      const host = await testContext();
+      const name = 'xiaoqiao_app_test_tag_recs_' + util.generateRandomUUID() + '.db';
+      try {
+        const workspace = await LedgerWorkspace.open(host, name);
+        expect((await workspace.tags()).length).assertEqual(0);
+        const result = await workspace.addRecommendedTags(DEFAULT_BOOK_ID, [
+          { id: 'delivery', name: '外卖', groupName: '场景', colorKey: 'brand' },
+          { id: 'gift', name: '送礼', groupName: '用途', colorKey: 'neutral' }
+        ]);
+        expect(result.added).assertEqual(2);
+        let failed = false;
+        try {
+          await workspace.addRecommendedTags(DEFAULT_BOOK_ID, [
+            { id: 'party', name: '聚会', groupName: '场景', colorKey: 'brand' },
+            { id: 'delivery', name: '出差', groupName: '场景', colorKey: 'brand' }
+          ]);
+        } catch (_) { failed = true; }
+        expect(failed).assertTrue();
+        const snapshot = await workspace.snapshot('2027-03');
+        expect(snapshot.tags.length).assertEqual(2);
+        expect(snapshot.tags.map(tag => tag.groupName).join(',')).assertEqual('场景,用途');
+        await workspace.saveExpense(expense(workspace, 'expense-with-two-groups', ['delivery', 'gift']));
+        await workspace.updateTag({ id: 'delivery', name: '外卖', groupName: '', colorKey: 'brand' }, 1);
+        const detail = await workspace.entryDetail('expense-with-two-groups');
+        expect(detail.tags?.map(tag => tag.id).join(',')).assertEqual('delivery,gift');
+        expect(detail.tags?.find(tag => tag.id === 'delivery')?.groupName).assertEqual('');
+        expect(detail.tags?.find(tag => tag.id === 'gift')?.groupName).assertEqual('用途');
+      } finally {
+        await LedgerWorkspace.close(name);
+        await relationalStore.deleteRdbStore(host, name);
+      }
+    });
+
     it('manages_tags_links_all_record_kinds_updates_clears_deletes_and_searches', 0, async () => {
       const host = await testContext();
       const name = 'xiaoqiao_app_test_tags_' + util.generateRandomUUID() + '.db';

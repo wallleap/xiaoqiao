@@ -52,7 +52,7 @@ import { MonthlyBudget } from '../../domain/model/MonthlyBudget';
 import { BookAppearance, LedgerBook, ValidatedLedgerBook } from '../../domain/model/LedgerBook';
 import { BudgetNatureLine, SpendingNatureCommand, SpendingNatureProfile, ValidatedSpendingNature, isCustomNatureColor } from '../../domain/model/SpendingNature';
 import { CategoryCommand, CategoryOrderItem, CategoryProfile, CategoryPrepaidReference, ValidatedCategory } from '../../domain/model/CategoryProfile';
-import { TagCommand, TagProfile, ValidatedTag } from '../../domain/model/TagProfile';
+import { TagCommand, TagProfile, TagRecommendationResult, ValidatedTag } from '../../domain/model/TagProfile';
 import { LedgerDatabase, DEFAULT_BOOK_ID } from './LedgerDatabase';
 import { RdbLedgerRepository } from './RdbLedgerRepository';
 import { RdbSession } from './RdbSession';
@@ -496,6 +496,35 @@ export class LedgerWorkspace {
       const now = Date.now();
       await db.insert('tags', { id: draft.id, book_id: this.activeBookId, name: draft.name, name_key: draft.name,
         color_token: draft.colorKey, group_name: draft.groupName ?? '', sort_order: sortOrder, created_at_ms: now, updated_at_ms: now });
+    });
+  }
+
+  async addRecommendedTags(expectedBookId: string, commands: TagCommand[]): Promise<TagRecommendationResult> {
+    const drafts = commands.map((command: TagCommand): TagCommand => new ValidatedTag(command).command);
+    return this.session.write(async (db: relationalStore.RdbStore): Promise<TagRecommendationResult> => {
+      const bookId = await this.activeBookFromMeta(db);
+      if (bookId !== expectedBookId) { throw new Error('TAG_BOOK_CHANGED'); }
+      const names = new Set<string>();
+      const current = await db.querySql('SELECT name_key FROM tags WHERE book_id=? AND deleted_at_ms IS NULL', [bookId]);
+      try {
+        while (current.goToNextRow()) { names.add(current.getString(0)); }
+      } finally { current.close(); }
+      const order = await db.querySql('SELECT COALESCE(MAX(sort_order),-1)+1 FROM tags WHERE book_id=?', [bookId]);
+      let sortOrder = 0;
+      try { if (order.goToFirstRow()) { sortOrder = order.getLong(0); } } finally { order.close(); }
+      const result: TagRecommendationResult = { added: 0, skipped: 0 };
+      const now = Date.now();
+      for (const draft of drafts) {
+        if (names.has(draft.name)) { result.skipped++; continue; }
+        const rowId = await db.insert('tags', { id: draft.id, book_id: bookId, name: draft.name, name_key: draft.name,
+          color_token: draft.colorKey, group_name: draft.groupName ?? '', sort_order: sortOrder,
+          created_at_ms: now, updated_at_ms: now });
+        if (rowId === -1) { throw new Error('TAG_INSERT_FAILED'); }
+        names.add(draft.name);
+        sortOrder++;
+        result.added++;
+      }
+      return result;
     });
   }
 
@@ -1121,11 +1150,12 @@ export class LedgerWorkspace {
       }
       detail.categoryPath = path.length > 0 ? path.join(' / ') : detail.categoryName;
       const tags: TagChoice[] = [];
-      const tagRows = await db.querySql('SELECT g.id,g.name,COALESCE(g.color_token,\'neutral\') FROM transaction_tags tt ' +
+      const tagRows = await db.querySql('SELECT g.id,g.name,COALESCE(g.color_token,\'neutral\'),g.group_name FROM transaction_tags tt ' +
         'JOIN tags g ON g.id=tt.tag_id WHERE tt.transaction_id=? ORDER BY g.sort_order,g.created_at_ms,g.id', [detail.id]);
       try {
         while (tagRows.goToNextRow()) {
-          tags.push({ id: tagRows.getString(0), name: tagRows.getString(1), colorKey: tagRows.getString(2) });
+          tags.push({ id: tagRows.getString(0), name: tagRows.getString(1), colorKey: tagRows.getString(2),
+            groupName: tagRows.getString(3) });
         }
       } finally { tagRows.close(); }
       detail.tags = tags;
@@ -1591,11 +1621,12 @@ export class LedgerWorkspace {
         }
       } finally { natureRows.close(); }
       const tags: TagChoice[] = [];
-      const tagRows = await db.querySql("SELECT id,name,COALESCE(color_token,'neutral') FROM tags " +
+      const tagRows = await db.querySql("SELECT id,name,COALESCE(color_token,'neutral'),group_name FROM tags " +
         'WHERE book_id=? AND deleted_at_ms IS NULL ORDER BY sort_order,created_at_ms,id', [targetBookId]);
       try {
         while (tagRows.goToNextRow()) {
-          tags.push({ id: tagRows.getString(0), name: tagRows.getString(1), colorKey: tagRows.getString(2) });
+          tags.push({ id: tagRows.getString(0), name: tagRows.getString(1), colorKey: tagRows.getString(2),
+            groupName: tagRows.getString(3) });
         }
       } finally { tagRows.close(); }
       const accounts: LedgerAccount[] = [];

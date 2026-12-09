@@ -4461,6 +4461,122 @@
       "value": "重新讀取版本"
     },
     {
+      "name": "tag_group_field",
+      "value": "分組"
+    },
+    {
+      "name": "tag_group_ungrouped",
+      "value": "未分組"
+    },
+    {
+      "name": "tag_group_create",
+      "value": "新增分組"
+    },
+    {
+      "name": "tag_group_placeholder",
+      "value": "輸入分組名稱"
+    },
+    {
+      "name": "tag_group_use",
+      "value": "使用此分組"
+    },
+    {
+      "name": "tag_group_invalid",
+      "value": "請輸入 1 至 20 個字元的分組名稱"
+    },
+    {
+      "name": "tag_group_reserved",
+      "value": "不能使用「未分組」作為組名"
+    },
+    {
+      "name": "tag_group_section",
+      "value": "%1$s · %2$d"
+    },
+    {
+      "name": "tag_recommend",
+      "value": "推薦標籤"
+    },
+    {
+      "name": "tag_recommend_exists",
+      "value": "已存在"
+    },
+    {
+      "name": "tag_recommend_add",
+      "value": "新增（%1$d）"
+    },
+    {
+      "name": "tag_recommend_add_all",
+      "value": "全部新增"
+    },
+    {
+      "name": "tag_recommend_added",
+      "value": "已新增 %1$d 個，略過 %2$d 個同名標籤"
+    },
+    {
+      "name": "tag_recommend_failed",
+      "value": "未能新增推薦標籤，請重試"
+    },
+    {
+      "name": "tag_recommend_refresh_failed",
+      "value": "標籤已儲存，未能重新整理清單，請重試"
+    },
+    {
+      "name": "tag_recommend_book_changed",
+      "value": "目前帳簿已切換，請重新選擇"
+    },
+    {
+      "name": "tag_group_scene",
+      "value": "情境"
+    },
+    {
+      "name": "tag_group_purpose",
+      "value": "用途"
+    },
+    {
+      "name": "tag_group_review",
+      "value": "回顧"
+    },
+    {
+      "name": "tag_seed_travel",
+      "value": "旅行"
+    },
+    {
+      "name": "tag_seed_business_trip",
+      "value": "出差"
+    },
+    {
+      "name": "tag_seed_gathering",
+      "value": "聚會"
+    },
+    {
+      "name": "tag_seed_food_delivery",
+      "value": "外賣"
+    },
+    {
+      "name": "tag_seed_gift",
+      "value": "送禮"
+    },
+    {
+      "name": "tag_seed_buy_for_others",
+      "value": "代買"
+    },
+    {
+      "name": "tag_seed_setting_up",
+      "value": "添置"
+    },
+    {
+      "name": "tag_seed_large_expense",
+      "value": "大額支出"
+    },
+    {
+      "name": "tag_seed_impulse_buy",
+      "value": "衝動消費"
+    },
+    {
+      "name": "tag_seed_buy_again",
+      "value": "值得回購"
+    },
+    {
       "name": "tag_1",
       "value": "標籤暫時無法讀取，請返回後重試"
     },

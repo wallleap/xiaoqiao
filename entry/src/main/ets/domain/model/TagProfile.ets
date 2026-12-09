@@ -22,6 +22,11 @@ export interface TagCommand {
   groupName?: string;
 }
 
+export interface TagRecommendationResult {
+  added: number;
+  skipped: number;
+}
+
 export class ValidatedTag {
   readonly command: TagCommand;
 

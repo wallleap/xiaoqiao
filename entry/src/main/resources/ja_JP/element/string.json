@@ -4461,6 +4461,122 @@
       "value": "バージョンを再取得"
     },
     {
+      "name": "tag_group_field",
+      "value": "グループ"
+    },
+    {
+      "name": "tag_group_ungrouped",
+      "value": "未分類"
+    },
+    {
+      "name": "tag_group_create",
+      "value": "グループを作成"
+    },
+    {
+      "name": "tag_group_placeholder",
+      "value": "グループ名を入力"
+    },
+    {
+      "name": "tag_group_use",
+      "value": "このグループを使う"
+    },
+    {
+      "name": "tag_group_invalid",
+      "value": "グループ名を1〜20文字で入力してください"
+    },
+    {
+      "name": "tag_group_reserved",
+      "value": "「未分類」はグループ名に使えません"
+    },
+    {
+      "name": "tag_group_section",
+      "value": "%1$s · %2$d"
+    },
+    {
+      "name": "tag_recommend",
+      "value": "おすすめタグ"
+    },
+    {
+      "name": "tag_recommend_exists",
+      "value": "追加済み"
+    },
+    {
+      "name": "tag_recommend_add",
+      "value": "追加（%1$d）"
+    },
+    {
+      "name": "tag_recommend_add_all",
+      "value": "すべて追加"
+    },
+    {
+      "name": "tag_recommend_added",
+      "value": "%1$d件を追加し、同名の%2$d件をスキップしました"
+    },
+    {
+      "name": "tag_recommend_failed",
+      "value": "おすすめタグを追加できませんでした、もう一度お試しください"
+    },
+    {
+      "name": "tag_recommend_refresh_failed",
+      "value": "タグは保存済みですが一覧を更新できませんでした、更新をお試しください"
+    },
+    {
+      "name": "tag_recommend_book_changed",
+      "value": "帳簿が切り替わりました、タグを選び直してください"
+    },
+    {
+      "name": "tag_group_scene",
+      "value": "シーン"
+    },
+    {
+      "name": "tag_group_purpose",
+      "value": "目的"
+    },
+    {
+      "name": "tag_group_review",
+      "value": "振り返り"
+    },
+    {
+      "name": "tag_seed_travel",
+      "value": "旅行"
+    },
+    {
+      "name": "tag_seed_business_trip",
+      "value": "出張"
+    },
+    {
+      "name": "tag_seed_gathering",
+      "value": "集まり"
+    },
+    {
+      "name": "tag_seed_food_delivery",
+      "value": "出前"
+    },
+    {
+      "name": "tag_seed_gift",
+      "value": "贈り物"
+    },
+    {
+      "name": "tag_seed_buy_for_others",
+      "value": "代理購入"
+    },
+    {
+      "name": "tag_seed_setting_up",
+      "value": "買いそろえ"
+    },
+    {
+      "name": "tag_seed_large_expense",
+      "value": "高額支出"
+    },
+    {
+      "name": "tag_seed_impulse_buy",
+      "value": "衝動買い"
+    },
+    {
+      "name": "tag_seed_buy_again",
+      "value": "また買いたい"
+    },
+    {
       "name": "tag_1",
       "value": "タグを一時的に読み込めません。戻ってからもう一度お試しください"
     },

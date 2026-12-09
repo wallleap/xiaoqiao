@@ -4461,6 +4461,122 @@
       "value": "버전 다시 불러오기"
     },
     {
+      "name": "tag_group_field",
+      "value": "그룹"
+    },
+    {
+      "name": "tag_group_ungrouped",
+      "value": "미분류"
+    },
+    {
+      "name": "tag_group_create",
+      "value": "새 그룹"
+    },
+    {
+      "name": "tag_group_placeholder",
+      "value": "그룹 이름 입력"
+    },
+    {
+      "name": "tag_group_use",
+      "value": "이 그룹 사용"
+    },
+    {
+      "name": "tag_group_invalid",
+      "value": "그룹 이름을 1~20자로 입력하세요"
+    },
+    {
+      "name": "tag_group_reserved",
+      "value": "‘미분류’는 그룹 이름으로 사용할 수 없어요"
+    },
+    {
+      "name": "tag_group_section",
+      "value": "%1$s · %2$d"
+    },
+    {
+      "name": "tag_recommend",
+      "value": "추천 태그"
+    },
+    {
+      "name": "tag_recommend_exists",
+      "value": "이미 추가됨"
+    },
+    {
+      "name": "tag_recommend_add",
+      "value": "추가 (%1$d)"
+    },
+    {
+      "name": "tag_recommend_add_all",
+      "value": "모두 추가"
+    },
+    {
+      "name": "tag_recommend_added",
+      "value": "%1$d개를 추가했고 같은 이름의 태그 %2$d개는 건너뛰었어요"
+    },
+    {
+      "name": "tag_recommend_failed",
+      "value": "추천 태그를 추가하지 못했어요, 다시 시도하세요"
+    },
+    {
+      "name": "tag_recommend_refresh_failed",
+      "value": "태그는 저장됐지만 목록을 새로 고치지 못했어요, 다시 시도하세요"
+    },
+    {
+      "name": "tag_recommend_book_changed",
+      "value": "장부가 변경됐어요, 태그를 다시 선택하세요"
+    },
+    {
+      "name": "tag_group_scene",
+      "value": "상황"
+    },
+    {
+      "name": "tag_group_purpose",
+      "value": "용도"
+    },
+    {
+      "name": "tag_group_review",
+      "value": "되돌아보기"
+    },
+    {
+      "name": "tag_seed_travel",
+      "value": "여행"
+    },
+    {
+      "name": "tag_seed_business_trip",
+      "value": "출장"
+    },
+    {
+      "name": "tag_seed_gathering",
+      "value": "모임"
+    },
+    {
+      "name": "tag_seed_food_delivery",
+      "value": "배달 음식"
+    },
+    {
+      "name": "tag_seed_gift",
+      "value": "선물"
+    },
+    {
+      "name": "tag_seed_buy_for_others",
+      "value": "대신 구매"
+    },
+    {
+      "name": "tag_seed_setting_up",
+      "value": "살림 장만"
+    },
+    {
+      "name": "tag_seed_large_expense",
+      "value": "큰 지출"
+    },
+    {
+      "name": "tag_seed_impulse_buy",
+      "value": "충동구매"
+    },
+    {
+      "name": "tag_seed_buy_again",
+      "value": "재구매 추천"
+    },
+    {
       "name": "tag_1",
       "value": "태그를 일시적으로 불러올 수 없습니다. 돌아가서 다시 시도해 주세요"
     },

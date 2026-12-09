@@ -4461,6 +4461,122 @@
       "value": "Reload version"
     },
     {
+      "name": "tag_group_field",
+      "value": "Group"
+    },
+    {
+      "name": "tag_group_ungrouped",
+      "value": "Ungrouped"
+    },
+    {
+      "name": "tag_group_create",
+      "value": "New group"
+    },
+    {
+      "name": "tag_group_placeholder",
+      "value": "Enter a group name"
+    },
+    {
+      "name": "tag_group_use",
+      "value": "Use this group"
+    },
+    {
+      "name": "tag_group_invalid",
+      "value": "Enter a group name of 1 to 20 characters"
+    },
+    {
+      "name": "tag_group_reserved",
+      "value": "“Ungrouped” is reserved"
+    },
+    {
+      "name": "tag_group_section",
+      "value": "%1$s · %2$d"
+    },
+    {
+      "name": "tag_recommend",
+      "value": "Recommended tags"
+    },
+    {
+      "name": "tag_recommend_exists",
+      "value": "Already added"
+    },
+    {
+      "name": "tag_recommend_add",
+      "value": "Add (%1$d)"
+    },
+    {
+      "name": "tag_recommend_add_all",
+      "value": "Add all"
+    },
+    {
+      "name": "tag_recommend_added",
+      "value": "Added %1$d, skipped %2$d existing tags"
+    },
+    {
+      "name": "tag_recommend_failed",
+      "value": "Couldn’t add the recommended tags, please try again"
+    },
+    {
+      "name": "tag_recommend_refresh_failed",
+      "value": "Tags were saved, but the list couldn’t refresh, please try again"
+    },
+    {
+      "name": "tag_recommend_book_changed",
+      "value": "The ledger changed, please select your tags again"
+    },
+    {
+      "name": "tag_group_scene",
+      "value": "Occasion"
+    },
+    {
+      "name": "tag_group_purpose",
+      "value": "Purpose"
+    },
+    {
+      "name": "tag_group_review",
+      "value": "Review"
+    },
+    {
+      "name": "tag_seed_travel",
+      "value": "Travel"
+    },
+    {
+      "name": "tag_seed_business_trip",
+      "value": "Business trip"
+    },
+    {
+      "name": "tag_seed_gathering",
+      "value": "Gathering"
+    },
+    {
+      "name": "tag_seed_food_delivery",
+      "value": "Food delivery"
+    },
+    {
+      "name": "tag_seed_gift",
+      "value": "Gifts"
+    },
+    {
+      "name": "tag_seed_buy_for_others",
+      "value": "Buying for others"
+    },
+    {
+      "name": "tag_seed_setting_up",
+      "value": "Setting up"
+    },
+    {
+      "name": "tag_seed_large_expense",
+      "value": "Large expense"
+    },
+    {
+      "name": "tag_seed_impulse_buy",
+      "value": "Impulse buy"
+    },
+    {
+      "name": "tag_seed_buy_again",
+      "value": "Worth buying again"
+    },
+    {
       "name": "tag_1",
       "value": "Tags cannot be loaded right now. Please go back and retry"
     },

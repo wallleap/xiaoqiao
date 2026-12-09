@@ -140,6 +140,7 @@ struct Index {
   @State private showBudgetPage: boolean = false;
   @State private showCategories: boolean = false;
   private categoryBackHandler: () => boolean = () => false;
+  private tagBackHandler: () => boolean = () => false;
   @State private showTags: boolean = false;
   @State private showShareManage: boolean = false;
   @State private showRecurrenceManage: boolean = false;
@@ -857,6 +858,7 @@ struct Index {
     TagManagementPage({
       workspace: this.workspace,
       onCreated: (id: string) => { if (this.showExpense) { this.expenseCreatedOption = 'tags:' + id; } },
+      onRegisterBack: (handler: () => boolean) => { this.tagBackHandler = handler; },
       sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onClose: () => {
         this.showTags = false;
@@ -1565,7 +1567,10 @@ struct Index {
       if (this.categoryBackHandler()) { return true; }
       this.showCategories = false; this.loadLedger(); return true;
     }
-    if (this.showTags) { this.showTags = false; this.loadLedger(); return true; }
+    if (this.showTags) {
+      if (!this.tagBackHandler()) { this.showTags = false; this.loadLedger(); }
+      return true;
+    }
     if (this.showLedgerImport) {
       if (!this.ledgerImportBackHandler()) { this.showLedgerImport = false; this.loadLedger(); }
       return true;
