@@ -34,7 +34,8 @@ import { TagChoice } from '../domain/model/LedgerSnapshot';
 import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
-import { LedgerAttachment, MAX_LEDGER_ATTACHMENTS, attachmentSizeLabel } from '../domain/model/LedgerAttachment';
+import { LedgerAttachment, MAX_LEDGER_ATTACHMENTS, attachmentSizeLabel, sanitizeAttachmentName,
+  attachmentDisplayName } from '../domain/model/LedgerAttachment';
 import { I18nText } from '../utils/I18nText';
 import { AttachmentAddButton } from './AttachmentAddButton';
 import { attachmentActionsMenu, GallerySaveOverlay, ledgerAttachmentViewer, LedgerAttachmentActions,
@@ -378,11 +379,21 @@ export struct EntryDetailPage {
         ForEach(this.entry?.attachments || [], (attachment: LedgerAttachment) => {
           Stack() {
             if (attachment.mimeType === 'application/pdf') {
-              Column({ space: 4 }) {
-                Image($r('app.media.attachment_pdf_icon')).width(42).height(42).draggable(false)
+              Column({ space: 3 }) {
+                Image($r('app.media.attachment_pdf_icon'))
+                  .width(attachmentDisplayName(attachment.originalName).length > 0 ? 26 : 42)
+                  .height(attachmentDisplayName(attachment.originalName).length > 0 ? 26 : 42).draggable(false)
+                if (attachmentDisplayName(attachment.originalName).length > 0) {
+                  Text(attachmentDisplayName(attachment.originalName)).fontSize('10fp')
+                    .fontColor($r('app.color.xq_font_secondary')).maxLines(2)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Center)
+                    .width('100%').padding({ left: 4, right: 4 })
+                }
                 Text(attachmentSizeLabel(attachment.bytes)).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary'))
+                  .maxLines(1)
               }.width('100%').height('100%').justifyContent(FlexAlign.Center)
-                .accessibilityText($r('app.string.attachment_pdf_tile'))
+                .accessibilityText(attachmentDisplayName(attachment.originalName).length > 0 ?
+                  attachmentDisplayName(attachment.originalName) : I18nText.get($r('app.string.attachment_pdf_tile')))
             } else if (this.loadingThumbnailPaths.includes(attachment.filePath)) {
               LoadingProgress().width(22).height(22).color($r('app.color.xq_brand'))
                 .accessibilityText($r('app.string.attachment_cloud_downloading'))
@@ -654,9 +665,17 @@ export struct EntryDetailPage {
       const context = this.getUIContext().getHostContext();
       if (context === undefined) { throw new Error('PREVIEW_CONTEXT'); }
       const title = I18nText.get($r('app.string.attachment_pdf_title'));
-      const voucher = (this.entry?.voucherNumber || '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, ' ').trim();
-      const suffix = Array.from(voucher).slice(0, 40).join('');
-      const fileName = (suffix.length > 0 ? suffix + ' · ' + title : title) + '.pdf';
+      let base: string = '';
+      if (attachment.originalName !== undefined) {
+        const cleaned = sanitizeAttachmentName(attachment.originalName).replace(/\.pdf$/i, '').trim();
+        if (cleaned.length > 0) { base = Array.from(cleaned).slice(0, 60).join(''); }
+      }
+      if (base.length === 0) {
+        const voucher = (this.entry?.voucherNumber || '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, ' ').trim();
+        const suffix = Array.from(voucher).slice(0, 40).join('');
+        base = suffix.length > 0 ? suffix + ' · ' + title : title;
+      }
+      const fileName = base + '.pdf';
       directory = context.cacheDir + '/xiaoqiao-pdf-preview';
       await BackupFiles.remove(directory);
       await BackupFiles.mkdir(directory);

@@ -45,7 +45,7 @@ import { ExpenseSplitSheet } from './ExpenseSplitSheet';
 import { AllocationDraft } from '../presentation/ledger/AllocationDraft';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
 import { spendingNatureBackground, spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
-import { LedgerAttachment, LedgerAttachmentDraft, attachmentSizeLabel } from '../domain/model/LedgerAttachment';
+import { LedgerAttachment, LedgerAttachmentDraft, attachmentSizeLabel, attachmentDisplayName } from '../domain/model/LedgerAttachment';
 import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
@@ -278,9 +278,12 @@ export struct ExpenseEditor {
       this.occurredAtMs = entry.occurredAtMs; this.note = entry.note;
       this.merchantName = entry.merchantName || ''; this.addressText = entry.addressText || '';
       this.location = entry.location;
-      this.attachments = (entry.attachments || []).map((attachment: LedgerAttachment): ExpenseImageAttachment => ({
-        relativePath: attachment.relativePath, sha256: attachment.sha256, bytes: attachment.bytes,
-        mimeType: attachment.mimeType, filePath: attachment.filePath, persisted: true }));
+      this.attachments = (entry.attachments || []).map((attachment: LedgerAttachment): ExpenseImageAttachment => {
+        const item: ExpenseImageAttachment = { relativePath: attachment.relativePath, sha256: attachment.sha256, bytes: attachment.bytes,
+          mimeType: attachment.mimeType, filePath: attachment.filePath, persisted: true };
+        if (attachment.originalName !== undefined) { item.originalName = attachment.originalName; }
+        return item;
+      });
     }
     this.occurredAtLabel = this.dateLabel();
     this.active = true;
@@ -472,9 +475,12 @@ export struct ExpenseEditor {
   }
 
   private attachmentDrafts(): LedgerAttachmentDraft[] {
-    return this.attachments.map((attachment: ExpenseImageAttachment): LedgerAttachmentDraft => ({
-      relativePath: attachment.relativePath, sha256: attachment.sha256,
-      bytes: attachment.bytes, mimeType: attachment.mimeType }));
+    return this.attachments.map((attachment: ExpenseImageAttachment): LedgerAttachmentDraft => {
+      const draft: LedgerAttachmentDraft = { relativePath: attachment.relativePath, sha256: attachment.sha256,
+        bytes: attachment.bytes, mimeType: attachment.mimeType };
+      if (attachment.originalName !== undefined) { draft.originalName = attachment.originalName; }
+      return draft;
+    });
   }
 
   /** 备注卡片的图片附件：排除 PDF 凭证。与 PDF 共用每笔 9 个附件上限。 */
@@ -561,9 +567,11 @@ export struct ExpenseEditor {
           return;
         }
         if (this.attachments.some((attachment: ExpenseImageAttachment) => attachment.sha256 === draft.sha256)) { continue; }
-        this.attachments = [...this.attachments, { relativePath: draft.relativePath, sha256: draft.sha256, bytes: draft.bytes,
+        const item: ExpenseImageAttachment = { relativePath: draft.relativePath, sha256: draft.sha256, bytes: draft.bytes,
           mimeType: draft.mimeType, filePath: workspace.backup.resources.root + '/' + draft.relativePath,
-          persisted: false }];
+          persisted: false };
+        if (draft.originalName !== undefined) { item.originalName = draft.originalName; }
+        this.attachments = [...this.attachments, item];
         if (this.attachments.length >= 9) { break; }
       }
     } catch (error) {
@@ -596,9 +604,11 @@ export struct ExpenseEditor {
           return;
         }
         if (this.attachments.some((attachment: ExpenseImageAttachment) => attachment.sha256 === draft.sha256)) { continue; }
-        this.attachments = [...this.attachments, { relativePath: draft.relativePath, sha256: draft.sha256, bytes: draft.bytes,
+        const item: ExpenseImageAttachment = { relativePath: draft.relativePath, sha256: draft.sha256, bytes: draft.bytes,
           mimeType: draft.mimeType, filePath: workspace.backup.resources.root + '/' + draft.relativePath,
-          persisted: false }];
+          persisted: false };
+        if (draft.originalName !== undefined) { item.originalName = draft.originalName; }
+        this.attachments = [...this.attachments, item];
         if (this.attachments.length >= 9) { break; }
       }
     } catch (error) {
@@ -2005,11 +2015,21 @@ export struct ExpenseEditor {
         ForEach(this.imageAttachments(), (attachment: ExpenseImageAttachment) => {
           Stack({ alignContent: Alignment.TopEnd }) {
             if (attachment.mimeType === 'application/pdf') {
-              Column({ space: 4 }) {
-                Image($r('app.media.attachment_pdf_icon')).width(42).height(42).draggable(false)
+              Column({ space: 3 }) {
+                Image($r('app.media.attachment_pdf_icon'))
+                  .width(attachmentDisplayName(attachment.originalName).length > 0 ? 26 : 42)
+                  .height(attachmentDisplayName(attachment.originalName).length > 0 ? 26 : 42).draggable(false)
+                if (attachmentDisplayName(attachment.originalName).length > 0) {
+                  Text(attachmentDisplayName(attachment.originalName)).fontSize('10fp')
+                    .fontColor($r('app.color.xq_font_secondary')).maxLines(2)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Center)
+                    .width('100%').padding({ left: 4, right: 4 })
+                }
                 Text(attachmentSizeLabel(attachment.bytes)).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary'))
+                  .maxLines(1)
               }.width('100%').height('100%').justifyContent(FlexAlign.Center)
-                .accessibilityText($r('app.string.attachment_pdf_tile'))
+                .accessibilityText(attachmentDisplayName(attachment.originalName).length > 0 ?
+                  attachmentDisplayName(attachment.originalName) : I18nText.get($r('app.string.attachment_pdf_tile')))
             } else {
               LedgerImageThumbnail({ localPath: attachment.filePath, sha256: attachment.sha256,
                 edgeLength: 84, imageLabel: $r('app.string.editor_70') })
@@ -2299,11 +2319,21 @@ export struct ExpenseEditor {
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(this.pdfAttachments(), (attachment: ExpenseImageAttachment) => {
                 Stack({ alignContent: Alignment.TopEnd }) {
-                  Column({ space: 4 }) {
-                    Image($r('app.media.attachment_pdf_icon')).width(42).height(42).draggable(false)
+                  Column({ space: 3 }) {
+                    Image($r('app.media.attachment_pdf_icon'))
+                      .width(attachmentDisplayName(attachment.originalName).length > 0 ? 26 : 42)
+                      .height(attachmentDisplayName(attachment.originalName).length > 0 ? 26 : 42).draggable(false)
+                    if (attachmentDisplayName(attachment.originalName).length > 0) {
+                      Text(attachmentDisplayName(attachment.originalName)).fontSize('10fp')
+                        .fontColor($r('app.color.xq_font_secondary')).maxLines(2)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis }).textAlign(TextAlign.Center)
+                        .width('100%').padding({ left: 4, right: 4 })
+                    }
                     Text(attachmentSizeLabel(attachment.bytes)).fontSize('10fp').fontColor($r('app.color.xq_font_tertiary'))
+                      .maxLines(1)
                   }.width('100%').height('100%').justifyContent(FlexAlign.Center)
-                    .accessibilityText($r('app.string.attachment_pdf_tile'))
+                    .accessibilityText(attachmentDisplayName(attachment.originalName).length > 0 ?
+                      attachmentDisplayName(attachment.originalName) : I18nText.get($r('app.string.attachment_pdf_tile')))
                   Button({ type: ButtonType.Circle }) {
                     Image($r('app.media.lucide_x1')).width(14).height(14).fillColor(Color.White).draggable(false)
                   }.width(24).height(24).padding(0).backgroundColor('#99000000').margin(4)

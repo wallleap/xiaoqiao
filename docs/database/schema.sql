@@ -298,6 +298,7 @@ CREATE TABLE attachments (
   relative_path TEXT NOT NULL UNIQUE CHECK(relative_path NOT LIKE '/%' AND instr(relative_path,'..')=0 AND instr(relative_path,char(92))=0),
   mime_type TEXT NOT NULL,
   byte_size INTEGER NOT NULL CHECK(typeof(byte_size)='integer' AND byte_size>0),
+  original_name TEXT CHECK(original_name IS NULL OR (length(original_name) BETWEEN 1 AND 255 AND instr(original_name,'/')=0 AND instr(original_name,char(92))=0)),
   width INTEGER CHECK(width>0),
   height INTEGER CHECK(height>0),
   state TEXT NOT NULL CHECK(state IN ('staged','ready','missing')),

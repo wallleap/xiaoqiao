@@ -89,6 +89,7 @@
 | relative_path | TEXT | 是 | — | — |
 | mime_type | TEXT | 是 | — | — |
 | byte_size | INTEGER | 是 | — | — |
+| original_name | TEXT | 否 | — | — |
 | width | INTEGER | 否 | — | — |
 | height | INTEGER | 否 | — | — |
 | state | TEXT | 是 | — | — |

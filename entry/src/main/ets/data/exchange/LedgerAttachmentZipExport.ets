@@ -5,9 +5,17 @@ import { LedgerSnapshot } from '../../domain/model/LedgerSnapshot';
 import { BackupFileInfo, BackupFiles } from '../backup/BackupFiles';
 import { BackupZip } from '../backup/BackupZip';
 
+interface AttachmentZipEntryItem {
+  relativePath: string;
+  sha256: string;
+  bytes: number;
+  mimeType: string;
+  originalName?: string;
+}
+
 interface AttachmentZipEntry {
   entryId: string;
-  attachments: LedgerAttachmentDraft[];
+  attachments: AttachmentZipEntryItem[];
 }
 
 interface AttachmentZipManifest {
@@ -34,7 +42,12 @@ export class LedgerAttachmentZipExport {
       for (const entry of snapshot.entries) {
         const attachments = entry.attachments || [];
         if (attachments.length === 0) { continue; }
-        entries.push({ entryId: entry.id, attachments: attachments });
+        entries.push({ entryId: entry.id, attachments: attachments.map((attachment: LedgerAttachmentDraft): AttachmentZipEntryItem => {
+          const item: AttachmentZipEntryItem = { relativePath: attachment.relativePath, sha256: attachment.sha256,
+            bytes: attachment.bytes, mimeType: attachment.mimeType };
+          if (attachment.originalName !== undefined) { item.originalName = attachment.originalName; }
+          return item;
+        }) });
         for (const attachment of attachments) {
           unique.set(attachment.sha256, attachment);
         }

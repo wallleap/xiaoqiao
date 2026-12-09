@@ -5,6 +5,39 @@ export interface LedgerAttachmentDraft {
   sha256: string;
   bytes: number;
   mimeType: string;
+  originalName?: string;
+}
+
+/** 清洗原始文件名：去除路径分隔符与控制字符、trim、按字符截断到 120；清洗后为空返回 ''。 */
+export function sanitizeAttachmentName(raw: string): string {
+  if (typeof raw !== 'string') { return ''; }
+  const cleaned = Array.from(raw.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, ' ').trim()).slice(0, 120).join('').trim();
+  return cleaned;
+}
+
+/** 磁贴/列表展示用文件名：清洗并去掉扩展名；无可用名字返回 ''。 */
+export function attachmentDisplayName(originalName: string | undefined): string {
+  if (originalName === undefined) { return ''; }
+  const cleaned = sanitizeAttachmentName(originalName);
+  if (cleaned.length === 0) { return ''; }
+  return cleaned.replace(/\.pdf$/i, '').trim();
+}
+
+/** 从 picker 返回的 uri 提取可读文件名并清洗；失败或为空返回 undefined。 */
+export function pickedAttachmentName(uri: string): string | undefined {
+  try {
+    const segment = uri.split('/').pop() || '';
+    const cleaned = sanitizeAttachmentName(decodeURIComponent(segment));
+    return cleaned.length > 0 ? cleaned : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function validOriginalName(name: string | undefined): boolean {
+  if (name === undefined) { return true; }
+  return typeof name === 'string' && name.length >= 1 && Array.from(name).length <= 255 &&
+    !/[\\/\u0000-\u001f\u007f]/.test(name);
 }
 
 export interface LedgerAttachment extends LedgerAttachmentDraft {
@@ -38,8 +71,9 @@ export function validateAttachmentDrafts(attachments?: LedgerAttachmentDraft[]):
       throw new Error('INVALID_ATTACHMENT');
     }
     hashes.add(attachment.sha256);
+    if (!validOriginalName(attachment.originalName)) { throw new Error('INVALID_ATTACHMENT'); }
     result.push({ relativePath: attachment.relativePath, sha256: attachment.sha256,
-      bytes: attachment.bytes, mimeType: attachment.mimeType });
+      bytes: attachment.bytes, mimeType: attachment.mimeType, originalName: attachment.originalName });
   }
   return result;
 }

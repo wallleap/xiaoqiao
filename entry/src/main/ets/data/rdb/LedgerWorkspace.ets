@@ -64,7 +64,7 @@ import { LedgerImportSourceValue } from '../exchange/LedgerCsvExport';
 import { CsvColumnMapping } from '../exchange/LedgerCsvImport';
 import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportProfile,
   ImportProfileOptions } from '../exchange/ImportProfile';
-import { LedgerAttachment, LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS, validateAttachmentDrafts } from '../../domain/model/LedgerAttachment';
+import { LedgerAttachment, LedgerAttachmentDraft, MAX_LEDGER_ATTACHMENTS, validateAttachmentDrafts, pickedAttachmentName } from '../../domain/model/LedgerAttachment';
 import { RdbAttachmentLinks, StoredAttachmentRecord } from './RdbAttachmentLinks';
 import { BackupFiles } from '../backup/BackupFiles';
 import { Diag } from '../Diag';
@@ -570,17 +570,23 @@ export class LedgerWorkspace {
     return this.imports.importBatchRows(batchId);
   }
 
-  async saveImageAttachment(uri: string, qualityKey: string = 'standard'): Promise<LedgerAttachmentDraft> {
+  async saveImageAttachment(uri: string, qualityKey: string = 'standard', originalName?: string): Promise<LedgerAttachmentDraft> {
     const stored = await this.backup.resources.putImage(uri, qualityKey);
-    return { relativePath: stored.relativePath, sha256: stored.sha256, bytes: stored.bytes,
+    const name = originalName !== undefined ? originalName : pickedAttachmentName(uri);
+    const draft: LedgerAttachmentDraft = { relativePath: stored.relativePath, sha256: stored.sha256, bytes: stored.bytes,
       mimeType: stored.mimeType };
+    if (name !== undefined) { draft.originalName = name; }
+    return draft;
   }
 
   /** 保存 PDF 凭证附件；单文件超过 8 MiB 抛出 PDF_SIZE。 */
-  async savePdfAttachment(uri: string): Promise<LedgerAttachmentDraft> {
+  async savePdfAttachment(uri: string, originalName?: string): Promise<LedgerAttachmentDraft> {
     const stored = await this.backup.resources.put('documents', uri);
-    return { relativePath: stored.relativePath, sha256: stored.sha256, bytes: stored.bytes,
+    const name = originalName !== undefined ? originalName : pickedAttachmentName(uri);
+    const draft: LedgerAttachmentDraft = { relativePath: stored.relativePath, sha256: stored.sha256, bytes: stored.bytes,
       mimeType: stored.mimeType };
+    if (name !== undefined) { draft.originalName = name; }
+    return draft;
   }
 
   /** Append images to the current revision of a posted entry. */
@@ -1125,9 +1131,11 @@ export class LedgerWorkspace {
       detail.tags = tags;
       const attachments: LedgerAttachment[] = [];
       for (const attachment of await RdbAttachmentLinks.load(db, detail.id)) {
-        attachments.push({ id: attachment.id, relativePath: attachment.relativePath,
+        const item: LedgerAttachment = { id: attachment.id, relativePath: attachment.relativePath,
           sha256: attachment.sha256, bytes: attachment.bytes, mimeType: attachment.mimeType,
-          filePath: this.backup.resources.root + '/' + attachment.relativePath });
+          filePath: this.backup.resources.root + '/' + attachment.relativePath };
+        if (attachment.originalName !== undefined) { item.originalName = attachment.originalName; }
+        attachments.push(item);
       }
       detail.attachments = attachments;
       const extras = await db.querySql("SELECT COALESCE(t.merchant_name_snapshot,m.name,'')," +
@@ -1726,7 +1734,7 @@ export class LedgerWorkspace {
       }
       const entryAttachments: Map<string, LedgerAttachmentDraft[]> = new Map();
       const attachmentRows = await db.querySql('SELECT ta.transaction_id,a.relative_path,a.content_sha256,' +
-        'a.byte_size,a.mime_type FROM transaction_attachments ta JOIN attachments a ON a.id=ta.attachment_id ' +
+        'a.byte_size,a.mime_type,a.original_name FROM transaction_attachments ta JOIN attachments a ON a.id=ta.attachment_id ' +
         'JOIN v_posted_transactions tx ON tx.id=ta.transaction_id WHERE tx.book_id=? ' +
         'AND tx.occurred_local_date>=? AND tx.occurred_local_date<? AND a.state=\'ready\' AND a.deleted_at_ms IS NULL ' +
         'ORDER BY ta.transaction_id,ta.sort_order', [targetBookId, period.start, period.endExclusive]);
@@ -1734,8 +1742,10 @@ export class LedgerWorkspace {
         while (attachmentRows.goToNextRow()) {
           const transactionId = attachmentRows.getString(0);
           const values = entryAttachments.get(transactionId) || [];
-          values.push({ relativePath: attachmentRows.getString(1), sha256: attachmentRows.getString(2),
-            bytes: attachmentRows.getLong(3), mimeType: attachmentRows.getString(4) });
+          const draft: LedgerAttachmentDraft = { relativePath: attachmentRows.getString(1), sha256: attachmentRows.getString(2),
+            bytes: attachmentRows.getLong(3), mimeType: attachmentRows.getString(4) };
+          if (!attachmentRows.isColumnNull(5)) { draft.originalName = attachmentRows.getString(5); }
+          values.push(draft);
           entryAttachments.set(transactionId, values);
         }
       } finally { attachmentRows.close(); }
