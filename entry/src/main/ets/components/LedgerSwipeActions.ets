@@ -158,19 +158,16 @@ export struct LedgerSwipeActions {
       this.swipeSurface()
       if (this.selectionMode && this.taggable) {
         Column() {
-          Row() {
-            Blank()
-            Column() {
-              if (this.selected) {
-                Image($r('app.media.lucide_check1')).width(13).height(13).fillColor($r('app.color.xq_font_on_primary')).draggable(false)
-              }
-            }.width(22).height(22).borderRadius(11).justifyContent(FlexAlign.Center)
-              .backgroundColor(this.selected ? $r('app.color.xq_brand') : Color.Transparent)
-              .border({ width: 1.5, color: this.selected ? $r('app.color.xq_brand') : $r('app.color.xq_icon_secondary') })
-              .hitTestBehavior(HitTestMode.None)
-              .id('tag-batch-check-' + this.entryId)
-          }.width('100%').padding({ top: 6, right: 6 })
-        }.width('100%').height('100%').hitTestBehavior(HitTestMode.None)
+          if (this.selected) {
+            Image($r('app.media.lucide_check1')).width(13).height(13).fillColor($r('app.color.xq_font_on_primary')).draggable(false)
+          }
+        }.width(22).height(22).borderRadius(11).justifyContent(FlexAlign.Center)
+          .backgroundColor(this.selected ? $r('app.color.xq_brand') : Color.Transparent)
+          .border({ width: 1.5, color: this.selected ? $r('app.color.xq_brand') : $r('app.color.xq_icon_secondary') })
+          .margin({ top: 6, right: 6 })
+          .align(Alignment.TopEnd)
+          .hitTestBehavior(HitTestMode.None)
+          .id('tag-batch-check-' + this.entryId)
       }
     }.width('100%').borderRadius(16).clip(true).id('ledger-swipe-' + this.entryId)
       .border({ width: this.selectionMode && this.selected ? 2 : 0, color: $r('app.color.xq_brand') })
