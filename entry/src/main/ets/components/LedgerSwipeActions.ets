@@ -120,6 +120,7 @@ export struct LedgerSwipeActions {
     } else {
       Stack() {
         Column() { this.content() }.width('100%')
+          .padding({ right: 30 })
           .onAreaChange((_old: Area, area: Area) => {
             const height = Number(area.height);
             if (height !== this.contentHeight) { this.contentHeight = height; }
