@@ -264,7 +264,7 @@ export struct AttachmentCloudPage {
             .id('acl-target-custom').onClick(() => { this.selectCustom(); })
         }
       }.width('100%').align(Alignment.Top)
-        .padding({ left: 16, right: 16, top: 12, bottom: 16 + this.targetBottomInset })
+        .padding({ left: 16, right: 16, top: 12, bottom: this.targetBottomInset })
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
@@ -400,8 +400,8 @@ export struct AttachmentCloudPage {
               .backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_primary'))
               .id('acl-stats-cell').onClick(() => { this.showRecords = true; })
             if (this.failed > 0) {
-              Button($r('app.string.acl_retry')).width('100%').constraintSize({ minHeight: 44 }).fontSize('15fp')
-                .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White)
+              Button($r('app.string.acl_retry')).width('100%').constraintSize({ minHeight: 44 }).fontSize('14fp')
+                .fontWeight(FontWeight.Medium).backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
                 .enabled(!this.busy && this.autoUpload).id('acl-retry').onClick(() => { this.retry(); })
             }
             Text($r('app.string.acl_queue_hint')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')

@@ -264,8 +264,8 @@ export struct CustomS3ConfigPage {
             Button($r('app.string.s3_test')).fontSize('14fp').constraintSize({ minHeight: 44 }).layoutWeight(1)
               .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))
               .enabled(!this.busy).id('s3-test').onClick(() => { this.test(); })
-            Button($r('app.string.s3_save')).fontSize('16fp').constraintSize({ minHeight: 44 }).layoutWeight(1)
-              .fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
+            Button($r('app.string.s3_save')).fontSize('14fp').fontWeight(FontWeight.Medium).constraintSize({ minHeight: 44 }).layoutWeight(1)
+              .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
               .enabled(!this.busy).id('s3-save').onClick(() => { this.save(); })
           }.width('100%')
           if (this.busy) {

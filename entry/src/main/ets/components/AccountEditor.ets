@@ -224,7 +224,7 @@ export struct AccountEditor {
         }, (currency: CurrencyDefinition) => currency.code)
       }.width('100%').height('100%').padding({ left: 16, right: 16 })
         .clip(false).cachedCount(3, true)
-        .contentStartOffset(12).contentEndOffset(16 + this.currencyBottomInset)
+        .contentStartOffset(12).contentEndOffset(this.currencyBottomInset)
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
@@ -627,7 +627,7 @@ export struct AccountEditor {
                 .onChange((value: boolean) => { this.includeNet = value; }).id('account-include-net')
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             if (this.error.length > 0) { Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning')).id('account-error').width('100%').padding({ left: 8, right: 8 }) }
-          }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 24 })
+          }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 88 })
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off).clip(false).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         Row({ space: 12 }) {
           if (this.original !== undefined) {
@@ -638,7 +638,7 @@ export struct AccountEditor {
           Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.acctedit_38'), { type: ButtonType.Capsule }).height(48).layoutWeight(2)
             .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.busy && !this.operationBusy && !this.conflict).id('account-save').onClick(() => { this.save(); })
-        }.padding({ left: 16, right: 16, top: 12, bottom: 16 + this.currencyBottomInset }).width('100%')
+        }.padding({ left: 16, right: 16, top: 12, bottom: this.currencyBottomInset }).width('100%')
           .zIndex(1)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }.width('100%').height('100%').constraintSize({ maxWidth: 720 }).align(Alignment.Top)

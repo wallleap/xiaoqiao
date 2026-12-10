@@ -19,6 +19,8 @@ import { tagTextColor } from '../presentation/ledger/TagStyles';
 import { currentRange, localDate, parseLocalDate, rangeTitle, shiftedRange,
   StatisticsDateRange, StatisticsRange } from '../presentation/statistics/StatisticsPeriod';
 import { Diag } from '../data/Diag';
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { I18nText } from '../utils/I18nText';
 import { DateRangeFields } from './FormFieldContainer';
 
@@ -106,6 +108,7 @@ export struct StatisticsPage {
   @State private customEnd: string = '';
   @State private customError: string = '';
   @State private showSheet: boolean = false;
+  @State private bottomInset: number = 0;
   @State private sheetMode: number = 0;
   @State private selectedCategory: StatisticsCategory | undefined = undefined;
   @State private selectedTagId: string = '';
@@ -1075,10 +1078,11 @@ export struct StatisticsPage {
               .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
               .onClick(() => { this.showSheet = false; })
             Button($r('app.string.stat_43'), { type: ButtonType.Capsule }).layoutWeight(1).height(48)
+              .fontSize('14fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).id('statistics-custom-apply')
               .onClick(() => { this.applyCustomRange(); })
           }.width('100%')
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 })
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
@@ -1104,6 +1108,8 @@ export struct StatisticsPage {
         }
       })
       .bindToScrollable([this.customSheetScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .onSizeChange(() => { this.measureBottomInset(); })
   }
 
   @Builder
@@ -1175,7 +1181,7 @@ export struct StatisticsPage {
           }, (entry: StatisticsEntry) => entry.id)
         }
       }.width('100%').height('100%').padding({ left: 16, right: 16 })
-        .clip(false).cachedCount(3, true).contentStartOffset(12).contentEndOffset(16)
+        .clip(false).cachedCount(3, true).contentStartOffset(12).contentEndOffset(this.bottomInset)
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('statistics-entries-sheet')
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
@@ -1201,6 +1207,7 @@ export struct StatisticsPage {
         }
       })
       .bindToScrollable([this.entriesSheetScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 
   @Builder
@@ -1208,8 +1215,21 @@ export struct StatisticsPage {
     if (this.sheetMode === 0) { this.customSheet() } else { this.entriesSheet() }
   }
 
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('StatisticsPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
+
   private sheetOptions(): SheetOptions {
     const options: SheetOptions = { height: this.sheetMode === 0 ? 360 : 620, showClose: false,
+      onAppear: () => { this.measureBottomInset(); },
       onDisappear: () => {
         if (this.rangeSelection[0] !== this.range) { this.rangeSelection = [this.range]; }
       } };

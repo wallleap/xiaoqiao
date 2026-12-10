@@ -291,10 +291,10 @@ export struct BookManagementPage {
         .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
         .enabled(!this.busy).onClick(() => { this.back(); })
       Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule, stateEffect: false }).layoutWeight(1).height(44).fontSize('14fp')
-        .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
+        .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
         .id('ledger-book-save').onClick(() => { this.save(); })
     }.width('100%').constraintSize({ maxWidth: 640 })
-      .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+      .padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
       .zIndex(1)
   }
 
@@ -309,7 +309,7 @@ export struct BookManagementPage {
       }.width('100%').height(48).borderRadius(14).backgroundColor($r('app.color.xq_app_surface_card'))
         .enabled(!this.busy && !this.preview).id('ledger-book-management-new').onClick(() => { this.beginCreate(); })
     }.width('100%').constraintSize({ maxWidth: 640 })
-      .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+      .padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
       .zIndex(1)
   }
 
@@ -355,7 +355,7 @@ export struct BookManagementPage {
         }, (currency: CurrencyDefinition) => currency.code)
       }.width('100%').height('100%').padding({ left: 16, right: 16 })
         .clip(false).cachedCount(3, true)
-        .contentStartOffset(12).contentEndOffset(16 + this.bottomInset)
+        .contentStartOffset(12).contentEndOffset(this.bottomInset)
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
@@ -401,7 +401,7 @@ export struct BookManagementPage {
               onArchive: (book: LedgerBook) => { this.archiveBook(book); },
               onDelete: (book: LedgerBook) => { this.deleteBook(book); } })
           }
-          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
+          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
         }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         if (this.error.length > 0) {
@@ -420,7 +420,7 @@ export struct BookManagementPage {
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .bindToScrollable([this.scroller]).systemBarStyle({ statusBarContentColor: this.statusBarColor }, { statusBarContentColor: this.statusBarColor })
       .backgroundColor($r('app.color.xq_app_surface_page'))
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]).id('book-management-page')
       .bindSheet($$this.showCurrencySheet, this.currencySheet(), this.currencySheetOptions())
   }

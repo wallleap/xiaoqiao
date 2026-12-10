@@ -50,6 +50,7 @@ export struct TagManagementPage {
   aboutToAppear(): void {
     this.onRegisterBack((): boolean => this.navigateBack());
     this.load();
+    this.measureBottomInset();
   }
 
   aboutToDisappear(): void { this.onRegisterBack((): boolean => false); }
@@ -320,7 +321,7 @@ export struct TagManagementPage {
             if (this.pane === 'groups') { this.groupPicker() }
             else if (this.pane === 'recommend') { this.recommendations() }
             else { this.editorForm() }
-          }.width('100%').padding({ top: 12, bottom: this.pane === 'recommend' ? 16 : 16 + this.bottomInset })
+          }.width('100%').padding({ top: 12, bottom: this.bottomInset })
         }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
         if (this.pane === 'recommend') {
@@ -332,7 +333,7 @@ export struct TagManagementPage {
               .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
               .enabled(!this.busy && this.recommendationKeys.length > 0).id('tag-recommend-add')
               .onClick(() => { this.addRecommendations(); })
-          }.width('100%').padding({ bottom: 16 + this.bottomInset })
+          }.width('100%').padding({ bottom: this.bottomInset })
         }
       }.width('100%').height('100%').padding({ left: 16, right: 16 })
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
@@ -499,6 +500,7 @@ export struct TagManagementPage {
               .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
               .enabled(!this.busy).onClick(() => { this.showEditor = false; })
             Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
+              .fontSize('14fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
               .id('tag-save').onClick(() => { this.save(); })
           }.width('100%')
@@ -577,16 +579,16 @@ export struct TagManagementPage {
               }.width('100%')
             }, (group: TagGroup<TagProfile>) => JSON.stringify([group.name, group.tags.map((item: TagProfile) => item.id + ':' + item.revision)]))
           }
-        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
+        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
       }.id('tag-scroll').width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         Row() {
-          Button($r('app.string.tag_8'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('15fp')
-            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+          Button($r('app.string.tag_8'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('14fp')
+            .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.busy && !this.loading)
             .id(TAG_CREATE_ID).onClick(() => { this.beginCreate(); })
         }.width('100%').constraintSize({ maxWidth: 640 })
-          .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+          .padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
           .zIndex(1)
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
@@ -604,7 +606,7 @@ export struct TagManagementPage {
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() },
         { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       .bindSheet($$this.showEditor, this.editorSheet(), this.sheetOptions()).id('tag-page')
   }

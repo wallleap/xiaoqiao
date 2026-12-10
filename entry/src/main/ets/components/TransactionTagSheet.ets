@@ -264,6 +264,7 @@ export struct TransactionTagSheet {
         Column({ space: 12 }) {
           Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           Button($r('app.string.entrytag_retry'), { type: ButtonType.Capsule }).height(40).padding({ left: 20, right: 20 })
+            .fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .id('entrytag-retry').onClick(() => { this.load(); })
         }.layoutWeight(1).width('100%').justifyContent(FlexAlign.Center)
@@ -299,7 +300,7 @@ export struct TransactionTagSheet {
               .onClick(() => { this.save('remove'); })
           }.width('100%')
         }
-      }.width('100%').padding({ left: 16, right: 16, bottom: 16 + this.bottomInset })
+      }.width('100%').padding({ left: 16, right: 16, bottom: this.bottomInset })
     }.width('100%').height('100%').justifyContent(FlexAlign.Start)
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }

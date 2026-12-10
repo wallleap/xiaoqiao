@@ -1,3 +1,5 @@
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
@@ -49,11 +51,13 @@ export struct RecurrenceEditPage {
   private request: number = 0;
   private deletePromptOpen: boolean = false;
   private readonly scroller: Scroller = new Scroller();
+  @State private bottomInset: number = 0;
   /** 卡片在滚动内容中的纵坐标，校验失败时用于把对应字段滚入可视区。 */
   private basicCardY: number = 0;
   private endCardY: number = 0;
 
-  aboutToAppear(): void { this.load(); this.onRegisterBack((): boolean => this.attemptClose()); }
+  aboutToAppear(): void {
+    this.measureBottomInset(); this.load(); this.onRegisterBack((): boolean => this.attemptClose()); }
   aboutToDisappear(): void { this.request++; }
 
   /** 保存中拦截系统返回；正常时关闭页面并告知已消费。 */
@@ -67,6 +71,18 @@ export struct RecurrenceEditPage {
     this.onClose();
     return true;
   }
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('RecurrenceEditPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
+
 
   private toast(message: string): void {
     if (message.length === 0) { return; }
@@ -834,7 +850,7 @@ export struct RecurrenceEditPage {
               this.templateCard()
               if (this.mode === 'edit') { this.lifecycleCard() }
             }
-          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 16 })
+          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
         }.id('recurring-edit-scroll').width('100%').layoutWeight(1).align(Alignment.Top)
           .scrollBar(BarState.Off).clip(false).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         if (!this.loading && this.loadError.length === 0) {
@@ -854,7 +870,7 @@ export struct RecurrenceEditPage {
               .enabled(!this.saving).id('recurring-save-button').onClick(() => {
                 if (this.editingAmount) { this.saveAmountChange(); } else { this.save(); }
               })
-          }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 })
+          }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
             .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         }
       }.width('100%').height('100%')
@@ -875,7 +891,7 @@ export struct RecurrenceEditPage {
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() },
         { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]).id('recurring-edit-page')
   }
 }

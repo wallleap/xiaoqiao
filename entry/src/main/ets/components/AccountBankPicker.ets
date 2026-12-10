@@ -170,7 +170,7 @@ export struct AccountBankPicker {
             }, (letter: string) => letter)
           }
         }.width('100%').height(LayoutPolicy.matchParent).padding({ left: 16, right: 36 })
-          .contentEndOffset(16 + this.bottomInset).clip(false).cachedCount(2)
+          .contentEndOffset(this.bottomInset).clip(false).cachedCount(2)
           .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .onScrollIndex((first: number) => {
             if (first >= 0 && first < this.letters().length) { this.selectedLetter = first; }

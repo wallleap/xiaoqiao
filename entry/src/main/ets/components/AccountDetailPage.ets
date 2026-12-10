@@ -29,6 +29,8 @@ import { TagBatchBar } from './TagBatchBar';
 import { TagBatchSelection } from '../presentation/ledger/TagBatchSelection';
 import { TransactionTagBatchResult } from '../domain/model/EntryTagging';
 import { Diag } from '../data/Diag';
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 
 interface CalendarDayCell { key: string; day: number; inMonth: boolean; }
 
@@ -104,6 +106,7 @@ export struct AccountDetailPage {
   @State private error: string = '';
   @State private hasMore: boolean = false;
   @State private showRangeSheet: boolean = false;
+  @State private bottomInset: number = 0;
   @State @Watch('pickerChanged') private pickerSelection: number[] = [1];
   @State private pickerOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
     buttons: [{ text: $r('app.string.bill_26') }, { text: $r('app.string.bill_9') },
@@ -417,8 +420,21 @@ export struct AccountDetailPage {
     this.yearPageStart = this.yearPageStartFor(this.pickerYear);
   }
 
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('AccountDetailPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
+
   private sheetOptions(height: number = 420): SheetOptions {
-    const options: SheetOptions = { height: height, showClose: false };
+    const options: SheetOptions = { height: height, showClose: false,
+      onAppear: () => { this.measureBottomInset(); } };
     if (ApiInfo.isLightSenseApiAvailable() && this.sheetMaterial !== undefined) {
       applyPopupMaterial(options, this.sheetMaterial);
     } else {
@@ -1209,6 +1225,7 @@ export struct AccountDetailPage {
               onPickEnd: () => { this.pickRangeDate(false); }
             })
             Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(48)
+              .fontSize('14fp').fontWeight(FontWeight.Medium)
               .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
               .onClick(() => { this.applyCustom(); })
           } else {
@@ -1229,7 +1246,7 @@ export struct AccountDetailPage {
                   else if (event.offsetX >= 28) { this.shiftPicker(-1); }
                 }))
           }
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset }).alignItems(HorizontalAlign.Start)
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
@@ -1250,6 +1267,8 @@ export struct AccountDetailPage {
         }
       })
       .bindToScrollable([this.periodSheetScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .onSizeChange(() => { this.measureBottomInset(); })
   }
 
   @Builder
@@ -1334,6 +1353,7 @@ export struct AccountDetailPage {
               Text(this.reconcileError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
             }
             Button($r('app.string.acctdetail_52'), { type: ButtonType.Capsule }).width('100%').height(48)
+              .fontSize('14fp').fontWeight(FontWeight.Medium)
               .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
               .enabled(!this.reconcileBusy && !this.bankDateFuture())
               .opacity(!this.reconcileBusy && !this.bankDateFuture() ? 1 : 0.5)
@@ -1346,7 +1366,7 @@ export struct AccountDetailPage {
                 .onClick(() => { this.unmarkCurrent(); })
             }
           }
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset }).alignItems(HorizontalAlign.Start)
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
@@ -1370,6 +1390,8 @@ export struct AccountDetailPage {
         }
       })
       .bindToScrollable([this.reconcileSheetScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .onSizeChange(() => { this.measureBottomInset(); })
   }
 
   build() {
@@ -1398,6 +1420,7 @@ export struct AccountDetailPage {
             Column({ space: 12 }) {
               Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
               Button($r('app.string.acctdetail_18'), { type: ButtonType.Capsule }).height(40).padding({ left: 20, right: 20 })
+                .fontSize('14fp').fontWeight(FontWeight.Medium)
                 .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
                 .onClick(() => { this.load(false); })
             }.width('100%').alignItems(HorizontalAlign.Center).padding(32)
@@ -1463,6 +1486,7 @@ export struct AccountDetailPage {
           } else if (this.error) {
             ListItem() {
               Button($r('app.string.acctdetail_18'), { type: ButtonType.Capsule }).height(40).padding({ left: 20, right: 20 })
+                .fontSize('14fp').fontWeight(FontWeight.Medium)
                 .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
                 .onClick(() => { this.load(true); })
             }

@@ -878,7 +878,7 @@ export struct ExpenseRecoveryPanel {
             Text(this.formError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
           }
           Button(this.working ? $r('app.string.accksort_9') : this.editing === undefined ? I18nText.get($r('app.string.recovery_23')) + this.kindLabel() : $r('app.string.editor_109'), { type: ButtonType.Capsule })
-            .height(48).width('100%').fontSize('16fp').fontWeight(FontWeight.Medium)
+            .height(48).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.working)
             .onClick(() => { this.save(); }).id('recovery-save')
           if (this.editing !== undefined) {
@@ -886,7 +886,7 @@ export struct ExpenseRecoveryPanel {
               .fontColor($r('app.color.xq_warning')).backgroundColor(Color.Transparent).enabled(!this.working)
               .onClick(() => { const item = this.editing; if (item !== undefined) { this.remove(item); } }).id('recovery-delete')
           }
-        }.width('100%').padding({ top: 12 }).margin({ bottom: 16 + this.formBottomInset })
+        }.width('100%').padding({ top: 12 }).margin({ bottom: this.formBottomInset })
       }.padding({ left: 16, right: 16, top: 12 }).width('100%').height('100%')
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         .onAreaChange((previous: Area, current: Area) => {

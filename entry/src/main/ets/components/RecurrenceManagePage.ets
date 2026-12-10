@@ -305,7 +305,7 @@ export struct RecurrenceManagePage {
               Text(this.adjustmentError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
             }
             Button($r('app.string.recurring_adjust_save'), { type: ButtonType.Capsule }).width('100%').height(44)
-              .fontSize('14fp').fontColor($r('app.color.xq_font_on_primary'))
+              .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary'))
               .backgroundColor($r('app.color.xq_brand')).enabled(this.workingId.length === 0)
               .id('recurring-adjust-save').onClick(() => { this.saveAdjustment(); })
           }
@@ -313,7 +313,7 @@ export struct RecurrenceManagePage {
           .backgroundColor($r('app.color.xq_exchange_form_panel_background'))
           .border({ width: 1, color: $r('app.color.xq_exchange_form_border') })
       }.width('100%').height('100%').align(Alignment.Top).clip(false)
-        .padding({ left: 16, right: 16, top: 12 }).contentEndOffset(16 + this.adjustmentInset)
+        .padding({ left: 16, right: 16, top: 12 }).contentEndOffset(this.adjustmentInset)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)

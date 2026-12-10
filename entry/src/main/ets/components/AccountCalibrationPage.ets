@@ -1,3 +1,6 @@
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { Diag } from '../data/Diag';
 import { currencyUnit } from '../core/money/Currencies';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
@@ -26,13 +29,15 @@ export struct AccountCalibrationPage {
   @State private busy: boolean = false;
   @State private conflict: boolean = false;
   @State private error: string = '';
+  @State private bottomInset: number = 0;
   private readonly operationId: string = util.generateRandomUUID();
   private amountCurrency(): CurrencyUnit { return currencyUnit(this.account?.currencyId || 'CNY'); }
   private readonly scroller: Scroller = new Scroller();
   private readonly amountController: TextInputController = new TextInputController();
   private readonly reasonController: TextInputController = new TextInputController();
 
-  aboutToAppear(): void { this.initialize(); }
+  aboutToAppear(): void {
+    this.measureBottomInset(); this.initialize(); }
   private async initialize(): Promise<void> {
     this.busy = true; this.onBusy(true);
     try {
@@ -48,6 +53,18 @@ export struct AccountCalibrationPage {
     } catch (_) { this.conflict = true; this.error = I18nText.get($r('app.string.calib_1')); }
     finally { this.busy = false; this.onBusy(false); }
   }
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('AccountCalibrationPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
+
   private money(minor: string): string { return Money.fromMinorText(minor, this.amountCurrency()).toDecimalString(); }
   private after(): Money {
     const value = ExpenseAmountInput.nonnegative(this.amount, this.amountCurrency());
@@ -156,20 +173,20 @@ export struct AccountCalibrationPage {
               Text($r('app.string.calib_26')).fontSize('12fp').lineHeight('18fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
             if (this.error) { Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning')).id('calibration-error').width('100%').padding({ left: 8, right: 8 }) }
-          }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 24 })
+          }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 88 })
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off).clip(false).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         Column() {
           if (this.conflict) {
-            Button(this.busy ? $r('app.string.calib_27') : $r('app.string.calib_28'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('16fp')
-              .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
+            Button(this.busy ? $r('app.string.calib_27') : $r('app.string.calib_28'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('14fp')
+              .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
               .onClick(() => { this.refresh(); }).id('calibration-refresh')
           } else {
-            Button(this.busy ? $r('app.string.calib_29') : $r('app.string.calib_30'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('16fp')
-              .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy && this.valid())
+            Button(this.busy ? $r('app.string.calib_29') : $r('app.string.calib_30'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('14fp')
+              .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy && this.valid())
               .onClick(() => { this.confirm(); }).id('calibration-confirm')
           }
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 8 })
-          .backgroundColor($r('app.color.xq_app_surface_page')).zIndex(1)
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
+          .zIndex(1)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }.width('100%').height('100%').constraintSize({ maxWidth: 720 }).align(Alignment.Top)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
@@ -179,7 +196,7 @@ export struct AccountCalibrationPage {
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]).id('account-calibration-page')
   }
 }

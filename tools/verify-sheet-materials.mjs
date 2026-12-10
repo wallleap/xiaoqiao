@@ -90,7 +90,7 @@ assert.match(method(read('EntryDetailPage'), 'recoveryPanel'),
 const recoveryPanel = read('ExpenseRecoveryPanel');
 const recoveryForm = method(recoveryPanel, 'form');
 assert.match(method(recoveryPanel, 'formSheetOptions'), /applyPopupMaterial\(options, this\.sheetMaterial\)/);
-assert.match(recoveryForm, /\.margin\(\{ bottom: 16 \+ this\.formBottomInset \}\)/);
+assert.match(recoveryForm, /\.margin\(\{ bottom: this\.formBottomInset \}\)/);
 assert.match(recoveryForm, /\.expandSafeArea\(\[SafeAreaType\.SYSTEM\], \[SafeAreaEdge\.BOTTOM\]\)/);
 assert.match(recoveryForm, /recovery_12[^\n]+\n\s+\.padding\(\{ left: 8, right: 8 \}\)/);
 assert.match(recoveryForm, /recovery_22[^\n]+\n[^\n]+\n\s+\.padding\(\{ left: 8, right: 8 \}\)/);
@@ -133,7 +133,7 @@ assert.match(bankPage, /\.hideToolBar\(true\)[\s\S]+?titleBar\(\{ avoidLayoutSaf
 assert.doesNotMatch(bankPage, /\.contentStartOffset\(/);
 assert.match(bankPage, /\.ignoreLayoutSafeArea\(\[LayoutSafeAreaType\.SYSTEM\], \[LayoutSafeAreaEdge\.BOTTOM\]\)\s+this\.bankIndex\(\)/);
 assert.match(method(bankPicker, 'titleScrollEffect'), /MaterialType\.NONE[\s\S]+?ScrollEffectType\.GRADIENT_BLUR : ScrollEffectType\.IMMERSIVE_GRADIENT_BLUR/);
-assert.match(bankPage, /\.contentEndOffset\(16 \+ this\.bottomInset\)/);
+assert.match(bankPage, /\.contentEndOffset\(this\.bottomInset\)/);
 assert.match(bankPage, /\.ignoreLayoutSafeArea\(\[LayoutSafeAreaType\.SYSTEM\], \[LayoutSafeAreaEdge\.TOP, LayoutSafeAreaEdge\.BOTTOM\]\)/);
 assert.match(method(bankPicker, 'indexAvailableHeight'), /- this\.bottomInset/);
 assert.equal((bankPage.match(/\.height\(LayoutPolicy\.matchParent\)/g) ?? []).length, 3,

@@ -2,6 +2,9 @@ import { HdsNavigation, HdsNavigationTitleMode, HdsNavigationMenuItemOptions, hd
   ScrollEffectType, IconStyleMode, TextStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { I18nText } from '../utils/I18nText';
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { Diag } from '../data/Diag';
 
 /** 当年只能选到本月，此后年份不可选；month 为 0 起始。 */
 export function ledgerMonthSelectable(year: number, month: number): boolean {
@@ -21,6 +24,19 @@ export struct LedgerMonthPicker {
   onPick: (year: number, month: number) => void = () => {};
   onClose: () => void = () => {};
   @State private year: number = new Date().getFullYear();
+  @State private bottomInset: number = 0;
+
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('LedgerMonthPicker.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
   private readonly scroller: Scroller = new Scroller();
 
   aboutToAppear(): void { this.year = this.initialYear; }
@@ -135,7 +151,7 @@ export struct LedgerMonthPicker {
         Column({ space: 12 }) {
           this.header()
           this.grid()
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset }).alignItems(HorizontalAlign.Start)
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
@@ -156,5 +172,7 @@ export struct LedgerMonthPicker {
         }
       })
       .bindToScrollable([this.scroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .onSizeChange(() => { this.measureBottomInset(); })
   }
 }

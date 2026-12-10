@@ -686,7 +686,7 @@ export struct InstallmentDetailPage {
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(this.selectedRepayment !== undefined && !this.linking)
             .id('installment-link-confirm').onClick(() => { this.confirmLink(); })
-        }.width('100%').padding({ bottom: 16 + this.linkBottomInset })
+        }.width('100%').padding({ bottom: this.linkBottomInset })
       }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 0 })
         .justifyContent(FlexAlign.Start).expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)

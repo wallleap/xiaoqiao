@@ -475,16 +475,15 @@ export struct PrepaidPage {
       }.layoutWeight(1).width('100%').align(Alignment.Top).scrollable(ScrollDirection.Vertical)
         .scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
       Button(this.working ? $r('app.string.cloud_64') : this.action==='edit' ? $r('app.string.editor_109') : this.action==='consume' ? $r('app.string.prepaid_55') : this.action==='refund' ? $r('app.string.prepaid_56') : $r('app.string.prepaid_57'))
-        .height(48).width('100%').borderRadius(24).fontSize('16fp').fontWeight(FontWeight.Medium)
-        .fontColor(this.action === 'refund' ? $r('app.color.xq_font_on_primary') : Color.White)
+        .height(48).width('100%').borderRadius(24).fontSize('14fp').fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.xq_font_on_primary'))
         .backgroundColor($r('app.color.xq_brand')).enabled(!this.working)
-        .margin({ bottom: this.action === 'refund' ? 16 + this.refundBottomInset : 0 })
+        .margin({ bottom: this.refundBottomInset })
         .id('prepaid-form-submit').onClick(()=>{this.save();})
-      }.padding({ left: 16, right: 16, top: 12, bottom: this.action === 'refund' ? 0 : 24 })
+      }.padding({ left: 16, right: 16, top: 12, bottom: 0 })
         .width('100%').height('100%')
         .justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
-        .expandSafeArea(this.action === 'refund' ? [SafeAreaType.SYSTEM] : [],
-          this.action === 'refund' ? [SafeAreaEdge.BOTTOM] : [])
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         .onAreaChange((previous: Area, current: Area) => {
           if (previous.width !== current.width || previous.height !== current.height) { this.measureRefundBottomInset(); }
         })
@@ -735,8 +734,8 @@ export struct PrepaidPage {
               }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
             }
             if (this.listAction.length === 0) {
-              Button($r('app.string.prepaid_1')).width('100%').height(44).fontSize('15fp').fontColor(Color.White)
-                .backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading).onClick(()=>{this.onCreate();})
+              Button($r('app.string.prepaid_1')).width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading).onClick(()=>{this.onCreate();})
             }
           } else { this.detailBody() }
           if (this.loading) { Text($r('app.string.adjhist_7')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 }) }

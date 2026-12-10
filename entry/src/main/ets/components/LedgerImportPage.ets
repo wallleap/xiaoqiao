@@ -220,6 +220,7 @@ export struct LedgerImportPage {
   private readonly receiptAccountScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
+    this.measureGenericSheetBottomInset();
     this.onRegisterBack(() => this.handleBack());
     this.load();
   }
@@ -1667,7 +1668,7 @@ export struct LedgerImportPage {
           }.width('100%')
         }, (account: LedgerAccount) => account.id)
       }.width('100%').height('100%').padding({ left: 16, right: 16 })
-        .contentStartOffset(12).contentEndOffset(16 + this.genericSheetBottomInset)
+        .contentStartOffset(12).contentEndOffset(this.genericSheetBottomInset)
         .scrollBar(BarState.Off).cachedCount(3, true).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
@@ -1721,7 +1722,7 @@ export struct LedgerImportPage {
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.importBusy).id('data-import-generic-choose-file')
             .onClick(() => { this.choosePlatformFile('generic'); })
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 + this.genericSheetBottomInset })
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.genericSheetBottomInset })
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
@@ -1770,7 +1771,7 @@ export struct LedgerImportPage {
           .enabled(!this.importBusy && this.importPreview.some((row: CsvPreviewRow) => row.valid && row.selected))
           .id('data-import-confirm').onClick(() => { this.confirmImportCsv(); })
       }.width('100%')
-    }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 8, bottom: 8 })
+    }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 8, bottom: this.genericSheetBottomInset })
       .id('data-import-preview-actions')
   }
 
@@ -1853,7 +1854,7 @@ export struct LedgerImportPage {
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() },
         { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       .bindSheet($$this.showGenericImport, this.genericImportSheet(), this.genericImportSheetOptions())
       .id(pageId)

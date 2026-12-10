@@ -269,7 +269,7 @@ export struct CurrencyManagerSheet {
       }, (profile: CurrencyProfile) => this.profileKey(profile))
     }.width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .clip(false).cachedCount(3, true)
-      .contentEndOffset(16 + this.bottomInset)
+      .contentEndOffset(this.bottomInset)
       .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
   }
   @Builder
@@ -368,7 +368,8 @@ export struct CurrencyManagerSheet {
           }.width('100%').alignItems(VerticalAlign.Top)
         }
         Button(this.working ? $r('app.string.accksort_9') : this.mode === 'rate' ? $r('app.string.curr_38') : $r('app.string.curr_39')).stateEffect(false).width('100%').height(46)
-          .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White).enabled(!this.working).onClick(() => { this.save(); })
+          .fontSize('14fp').fontWeight(FontWeight.Medium)
+          .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary')).enabled(!this.working).onClick(() => { this.save(); })
         if (this.canRestoreOnline()) {
           Button($r('app.string.curr_40')).stateEffect(false).width('100%').height(40).backgroundColor(Color.Transparent).fontColor($r('app.color.xq_font_emphasize'))
             .enabled(!this.working).onClick(() => { this.resetRate(); })
@@ -380,7 +381,7 @@ export struct CurrencyManagerSheet {
       }.width('100%').padding(12).justifyContent(FlexAlign.Start).alignItems(HorizontalAlign.Start)
         .borderRadius(16).backgroundColor($r('app.color.xq_exchange_form_panel_background'))
     }.width('100%').layoutWeight(1).align(Alignment.TopStart).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-      .clip(false).padding({ bottom: 16 + this.bottomInset })
+      .clip(false).padding({ bottom: this.bottomInset })
       .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
   }
   @Builder
@@ -412,7 +413,7 @@ export struct CurrencyManagerSheet {
         }.height(72)
       }, (flag: RegionFlag) => flag.region)
     }.columnsTemplate(gridColumnsTemplate(this.flagColumns)).columnsGap(8).rowsGap(8).width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-      .clip(false).cachedCount(2, true).padding({ bottom: 16 + this.bottomInset })
+      .clip(false).cachedCount(2, true).padding({ bottom: this.bottomInset })
       .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
       .onAreaChange((_old: Area, area: Area) => { const ui = this.getUIContext(); this.flagColumns = adaptiveColumns(Number(area.width),64,8,8,ui.fp2px(12)/ui.vp2px(12)); })
   }

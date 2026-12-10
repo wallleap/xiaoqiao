@@ -84,7 +84,7 @@
 - 系统 Sheet 提供外层形态。项目当前 Sheet 顶部两个圆角为 32 vp，底部贴屏为 0。标题栏安全区和关闭入口由 HDS 标题栏统一处理。
 - 外层优先使用系统沉浸材质（THICK、applyShadow: true），先准备材质再打开。仅在支持的 API／设备动态加载，不支持时使用主题表面色回退。默认保留系统交互弹性，不把现有 ExchangeSheetMaterial 的历史 interactive: false 写法作为新 Sheet 模板。
 - Sheet 默认保留系统弹性及正常点击反馈，不统一禁用 interactive 或 stateEffect。仅存在长按操作且确认与形变／手势冲突时，才在对应面板或操作区域局部关闭，记录原因。面板形变、拖拽高度与列表边缘回弹是独立行为：列表／Scroll 保留 EdgeEffect.Spring；detents 与 dragBar 按业务高度和拖拽需求决定，不为了取消弹性而一律锁死。
-- 底部手势区：Sheet 根内容向底部系统安全区延伸，背景连续覆盖手势条区域；移除根容器固定 bottom padding，把底部留白放到 List.contentEndOffset（基础 16 vp ＋系统手势区实际高度，px 转 vp）。每次打开读取当前窗口 TYPE_NAVIGATION_INDICATOR，读取失败回退为 0 额外高度；不要叠加原来的固定底部 padding。列表保留弹性，最后一项须能滚到手势条上方。非 List 的滚动容器采用等价末尾留白，不能直接套用 List API；旋转／窗口变化时重新读取，避免使用旧尺寸。参考 ExpenseEditor.currencyPicker／measureCurrencyBottomInset；该做法已由用户查看设备效果确认，推广到其它 Sheet 时仍检查各自键盘与安全区。
+- 底部手势区：Sheet 根内容向底部系统安全区延伸，背景连续覆盖手势条区域；移除根容器固定 bottom padding。底部留白（含固定底部操作条的内边距、Sheet 内按钮 margin、滚动列表末尾留白）统一为 0 固定间距，只保留系统手势区实际高度（px 转 vp），不再叠加 16 vp 等任何固定值：底部操作条用 `padding({ bottom: inset })`，滚动列表末尾留白用 `List.contentEndOffset(inset)`，与记一笔浮动按钮的做法一致（按钮底边即手势条顶边）。每次打开读取当前窗口 TYPE_NAVIGATION_INDICATOR，读取失败回退为 0；不要叠加原来的固定底部 padding。列表保留弹性，最后一项须能滚到手势条上方。非 List 的滚动容器采用等价末尾留白，不能直接套用 List API；旋转／窗口变化时重新读取，避免使用旧尺寸。参考 ExpenseEditor.currencyPicker／measureCurrencyBottomInset；该做法已由用户查看设备效果确认，推广到其它 Sheet 时仍检查各自键盘与安全区。子页面与子页固定底部按钮组同样适用：忽略底部布局安全区（避免 inset 双重计入），底条只留系统手势区高度。
 - 键盘使用既有避让机制（当前汇率 Sheet 为 TRANSLATE_AND_RESIZE），保证正在输入的字段和操作能滚动到可见范围。
 - 普通表单字段使用半透明背景和浅描边。外层面板与字段背景分层，透明度只应用于背景层。
 

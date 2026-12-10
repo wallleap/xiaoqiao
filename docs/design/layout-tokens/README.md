@@ -70,8 +70,8 @@
 安全区不是间距 Token：状态栏、导航条高度由系统和窗口决定，不能写死成固定的 16／28 vp，也不能在固定留白上再叠加。
 
 - 页面与子页面：根视图同时处理顶部系统布局安全区和上下系统安全区，内容不顶进状态栏；标题材质按 HDS 沉浸配置，见 [表单、Sheet 与子页面规范](../forms-sheets-subpages.md) 的「HDS 子页面的固定做法」。
-- Sheet：根内容 `padding({ bottom: 0 })` 并 `expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])`，背景连续覆盖手势条；末尾留白放到滚动容器的末尾偏移，List 用 `contentEndOffset(16 + 实测导航条高度)`。列表不能直接贴底，也不在根容器保留固定 bottom padding。
-- 导航条高度在每次打开前读取 `window.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR)` 并 px 转 vp；读取失败回退 0，保留 16 vp 基础间距；旋转或窗口变化后重新读取。
+- Sheet：根内容 `padding({ bottom: 0 })` 并 `expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])`，背景连续覆盖手势条；末尾留白放到滚动容器的末尾偏移，List 用 `contentEndOffset(实测导航条高度)`。列表不在根容器保留固定 bottom padding。所有底部留白（固定操作条内边距、按钮 margin、列表末尾留白）的固定部分一律为 0，只保留系统手势区实际高度，与记一笔浮动按钮一致。
+- 导航条高度在每次打开前读取 `window.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR)` 并 px 转 vp；读取失败回退 0；旋转或窗口变化后重新读取。
 - 完整实现约定见 [表单、Sheet 与子页面规范](../forms-sheets-subpages.md) 的「底部手势区」条目，参考实现 `ExpenseEditor.currencyPicker` / `measureCurrencyBottomInset`。
 
 已按此实现的：ExpenseEditor 的币种、账户与转账用途列表，LedgerExportPage 的账户选择 Sheet。其它既有 Sheet 尚未逐个复核。

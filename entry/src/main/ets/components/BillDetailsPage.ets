@@ -16,7 +16,7 @@ import { LedgerFlowQuery, LedgerFlowDay, LedgerSearchCursor } from '../domain/mo
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { currentRange, shiftedRange, rangeTitle, StatisticsDateRange, StatisticsRange, localDate, parseLocalDate } from '../presentation/statistics/StatisticsPeriod';
 import { Money } from '../core/money/Money';
-import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
+import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem, window } from '@kit.ArkUI';
 import { I18nText } from '../utils/I18nText';
 import { DateRangeFields } from './FormFieldContainer';
 import { TransactionTagSheet } from './TransactionTagSheet';
@@ -24,6 +24,7 @@ import { TagBatchBar } from './TagBatchBar';
 import { TagBatchSelection } from '../presentation/ledger/TagBatchSelection';
 import { TransactionTagBatchResult } from '../domain/model/EntryTagging';
 import { Diag } from '../data/Diag';
+import { common } from '@kit.AbilityKit';
 
 const TITLE_SEARCH_ID = 'bill-details-title-search';
 
@@ -79,6 +80,7 @@ export struct BillDetailsPage {
   @State private flowRange: number = 0;
   @State private showRangeSheet: boolean = false;
   @State private draftStart: string = '';
+  @State private bottomInset: number = 0;
   @State private draftEnd: string = '';
   @State private flowPeriod: StatisticsDateRange = currentRange('month');
   @State private flowDays: LedgerFlowDay[] = [];
@@ -164,12 +166,13 @@ export struct BillDetailsPage {
             onPickEnd: () => { this.pickRangeDate(false); }
           })
           Button($r('app.string.bill_6'), { type: ButtonType.Capsule }).width('100%').height(48)
+            .fontSize('14fp').fontWeight(FontWeight.Medium)
             .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
             .onClick(() => {
               this.flowPeriod = currentRange('custom', new Date(), this.draftStart, this.draftEnd);
               this.flowRange = 4; this.showRangeSheet = false; this.resetFlow();
             })
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).alignItems(HorizontalAlign.Start)
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset }).alignItems(HorizontalAlign.Start)
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
@@ -195,7 +198,21 @@ export struct BillDetailsPage {
         }
       })
       .bindToScrollable([this.rangeSheetScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .onSizeChange(() => { this.measureBottomInset(); })
   }
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('BillDetailsPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
+
   private resetFlow(): void {
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 }); this.showTitleSearch = false; this.reload();
   }
@@ -696,6 +713,7 @@ export struct BillDetailsPage {
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       .bindSheet($$this.showRangeSheet, this.customRangeSheet(), { height: 320, showClose: false,
+        onAppear: () => { this.measureBottomInset(); },
         backgroundColor: $r('app.color.xq_app_surface_page') })
       .bindSheet($$this.showEntryTagSheet, this.entryTagSheet(), this.entryTagSheetOptions())
       .overlay(this.tagBatchOverlay(), { align: Alignment.Bottom })

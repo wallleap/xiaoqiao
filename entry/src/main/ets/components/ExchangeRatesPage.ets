@@ -1,4 +1,6 @@
 import { deviceInfo } from '@kit.BasicServicesKit';
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
@@ -43,6 +45,19 @@ export struct ExchangeRatesPage {
   @State private error: string = '';
   @State private baseGridColumns: number = 3;
   @State private baseGridFontScale: number = 1;
+  @State private bottomInset: number = 0;
+
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('ExchangeRatesPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
   private active: boolean = false;
   private request: number = 0;
   private readonly scroller: Scroller = new Scroller();
@@ -149,6 +164,7 @@ export struct ExchangeRatesPage {
   private baseSheetOptions(): SheetOptions {
     const height: SheetSize | Length = this.showManager && this.managerMode === 'rate' ? '55%' : SheetSize.LARGE;
     const options: SheetOptions = { height: height, detents: [height], dragBar: false, showClose: false, onDisappear: () => { this.sheetClosed(); },
+      onAppear: () => { this.measureBottomInset(); },
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
     if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.quietSheetMaterial !== undefined) { applyPopupMaterial(options, this.quietSheetMaterial); }
@@ -247,7 +263,7 @@ export struct ExchangeRatesPage {
         .clip(false).cachedCount(2, true)
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
-      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 })
+      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
         enableComponentSafeArea: true,
@@ -272,6 +288,8 @@ export struct ExchangeRatesPage {
         }
       })
       .bindToScrollable([this.baseGridScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .onSizeChange(() => { this.measureBottomInset(); })
   }
   @Builder
   private baseSelector() {

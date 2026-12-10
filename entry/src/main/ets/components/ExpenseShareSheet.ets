@@ -229,11 +229,11 @@ export struct ExpenseShareSheet {
             Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
           }
           Button($r('app.string.split_done'), { type: ButtonType.Capsule }).height(44).width('100%')
-            .fontSize('15fp').fontWeight(FontWeight.Medium)
+            .fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(this.valid())
             .onClick(() => { this.apply(); }).id('expense-share-done')
-        }.width('100%').padding({ left: 16, right: 16, top: 4, bottom: 16 + this.bottomInset })
+        }.width('100%').padding({ left: 16, right: 16, top: 4, bottom: this.bottomInset })
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })

@@ -1,3 +1,5 @@
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -107,14 +109,28 @@ export struct EntryDetailPage {
   @State private attachmentFetching: boolean = false;
   private pdfOpening: boolean = false;
   private readonly scroller: Scroller = new Scroller();
+  @State private bottomInset: number = 0;
 
   /** 拆分类明细：仅支出且存在显式明细行（隐式单行 id 为空串）时展示。 */
   aboutToAppear(): void {
+    this.measureBottomInset();
     this.onRegisterBack((): boolean => this.backFromImagePreview());
     this.loadRecurringSource();
     this.loadInstallmentPlans();
     this.refreshPublicLinks();
   }
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('EntryDetailPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
+
 
   aboutToDisappear(): void {
     ++this.galleryRequest;
@@ -1117,7 +1133,7 @@ export struct EntryDetailPage {
                 .backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
                 .onClick(() => { this.onRetry(); }).id('entry-detail-retry')
             } else { this.receipt() }
-          }.width('100%').padding({ left: 16, right: 16, top: 16, bottom: 16 })
+          }.width('100%').padding({ left: 16, right: 16, top: 16, bottom: 88 })
         }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('entry-detail-scroll')
         if (!this.loading && this.error.length === 0 && this.entry !== undefined) {
@@ -1125,7 +1141,7 @@ export struct EntryDetailPage {
             if (this.crossBook) {
               if (this.canSwitchBook) {
                 Button($r('app.string.detail_switch_book'), { type: ButtonType.Capsule })
-                  .constraintSize({ minHeight: 48 }).layoutWeight(1).fontSize('16fp')
+                  .constraintSize({ minHeight: 48 }).layoutWeight(1).fontSize('14fp').fontWeight(FontWeight.Medium)
                   .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
                   .enabled(!this.busy).onClick(() => { this.onSwitchBook(); }).id('entry-detail-switch-book')
               } else {
@@ -1134,13 +1150,13 @@ export struct EntryDetailPage {
               }
             } else {
               Button($r('app.string.detail_41'), { type: ButtonType.Capsule }).height(48).layoutWeight(1)
-                .fontSize('16fp').fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
+                .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_warning')).backgroundColor($r('app.color.xq_app_surface_card'))
                 .enabled(!this.busy && !this.recoveryWorking && !this.shareWorking && !this.entry.prepaidLinked).onClick(() => { this.onDelete(); }).id('entry-detail-delete')
               Button($r('app.string.detail_42'), { type: ButtonType.Capsule }).height(48).layoutWeight(2)
-                .fontSize('16fp').fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+                .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
                 .enabled(!this.busy && !this.recoveryWorking && !this.shareWorking && this.entry.canEdit).onClick(() => { this.onEdit(); }).id('entry-detail-edit')
             }
-          }.padding({ left: 16, right: 16, top: 12, bottom: 8 }).width('100%')
+          }.padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset }).width('100%')
             .zIndex(1)
             .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         }
@@ -1156,7 +1172,7 @@ export struct EntryDetailPage {
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
       .bindSheet($$this.showAttachmentPreview, this.attachmentPreview(),
         { height: '88%', showClose: false, backgroundColor: $r('app.color.xq_app_surface_card') })
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]).id('entry-detail-page')
   }
 

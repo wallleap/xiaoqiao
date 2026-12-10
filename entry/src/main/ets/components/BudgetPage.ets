@@ -13,6 +13,9 @@ import { displayAmount } from '../presentation/ledger/LedgerOverview';
 import { spendingNatureText } from '../presentation/ledger/SpendingNatureStyles';
 import { MoneyAmountField } from './MoneyAmountField';
 import { I18nText } from '../utils/I18nText';
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { Diag } from '../data/Diag';
 
 @Component
 export struct BudgetPage {
@@ -29,6 +32,7 @@ export struct BudgetPage {
   @State private natureInput: string = '0';
   @State private showNatureEditor: boolean = false;
   @State private error: string = '';
+  @State private bottomInset: number = 0;
   // Read the code at each render call; do not rely on a component accessor-backed property.
   private amountCurrency(): CurrencyUnit {
     return currencyUnit(this.snapshot?.currencyId || this.workspace?.bookCurrency?.id || 'CNY');
@@ -130,7 +134,8 @@ export struct BudgetPage {
   }
 
   private sheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: 360, showClose: false };
+    const options: SheetOptions = { height: 360, showClose: false,
+      onAppear: () => { this.measureBottomInset(); } };
     if (ApiInfo.isLightSenseApiAvailable()) {
       if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
@@ -138,6 +143,18 @@ export struct BudgetPage {
       options.backgroundColor = $r('app.color.xq_app_surface_card');
     }
     return options;
+  }
+
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('BudgetPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
   }
 
   @Builder
@@ -156,7 +173,7 @@ export struct BudgetPage {
           Button($r('app.string.calib_9'), { type: ButtonType.Capsule }).width('100%').height(44)
             .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
             .enabled(!this.busy).onClick(() => { this.showNatureEditor = false; })
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 })
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
@@ -182,6 +199,8 @@ export struct BudgetPage {
         }
       })
       .bindToScrollable([this.natureScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .onSizeChange(() => { this.measureBottomInset(); })
   }
 
   @Builder

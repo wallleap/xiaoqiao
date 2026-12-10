@@ -1,3 +1,5 @@
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
@@ -36,6 +38,7 @@ export struct InstallmentEditPage {
   @State private saveError: string = '';
   @State private saving: boolean = false;
   private readonly scroller: Scroller = new Scroller();
+  @State private bottomInset: number = 0;
   private readonly principalController: TextInputController = new TextInputController();
   private readonly feeController: TextInputController = new TextInputController();
   private manualFeeControllers: TextInputController[] = [];
@@ -96,7 +99,8 @@ export struct InstallmentEditPage {
       onKey: (key: string) => { this.pressManualFee(index, key); } })
   }
 
-  aboutToAppear(): void { this.initState(); this.onRegisterBack((): boolean => this.attemptClose()); }
+  aboutToAppear(): void {
+    this.measureBottomInset(); this.initState(); this.onRegisterBack((): boolean => this.attemptClose()); }
 
   /** 保存中拦截系统返回；正常时关闭页面并告知已消费。 */
   private attemptClose(): boolean {
@@ -104,6 +108,18 @@ export struct InstallmentEditPage {
     this.onClose();
     return true;
   }
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('InstallmentEditPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
+
 
   private initState(): void {
     const entry = this.sourceEntry;
@@ -640,7 +656,7 @@ export struct InstallmentEditPage {
               Text(this.saveError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
                 .id('installment-save-error')
             }
-          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 16 })
+          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
         }.id('installment-edit-scroll').width('100%').layoutWeight(1).align(Alignment.Top)
           .scrollBar(BarState.Off).clip(false).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         Column() {
@@ -648,7 +664,7 @@ export struct InstallmentEditPage {
             .width('100%').constraintSize({ minHeight: 44 }).fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.saving).id('installment-save-button').onClick(() => { this.save(); })
-        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 8 })
+        }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
@@ -667,7 +683,7 @@ export struct InstallmentEditPage {
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() },
         { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]).id('installment-edit-page')
   }
 }

@@ -2,6 +2,9 @@ import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, Sc
 import { TagChoice } from '../domain/model/LedgerSnapshot';
 import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { Diag } from '../data/Diag';
 
 /** 首页账目筛选 Sheet 内容：账户单选与标签多选，确认后由首页应用到列表。 */
 @Component
@@ -15,6 +18,21 @@ export struct LedgerFilterSheet {
   onApply: () => void = () => {};
   onClose: () => void = () => {};
   private readonly scroller: Scroller = new Scroller();
+  @State private bottomInset: number = 0;
+
+  aboutToAppear(): void { this.measureBottomInset(); }
+
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('LedgerFilterSheet.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
 
   private toggleTag(id: string): void {
     this.pendingTagIds = this.pendingTagIds.includes(id) ?
@@ -63,10 +81,12 @@ export struct LedgerFilterSheet {
           Button($r('app.string.idx_133')).layoutWeight(1).height(48)
             .backgroundColor($r('app.color.xq_app_surface_page')).fontColor($r('app.color.xq_font_primary'))
             .onClick(() => { this.pendingAccount = ''; this.pendingTagIds = []; })
-          Button($r('app.string.fxfield_1')).layoutWeight(1).height(48).backgroundColor($r('app.color.xq_brand')).fontColor(Color.White)
+          Button($r('app.string.fxfield_1')).layoutWeight(1).height(48).fontSize('14fp').fontWeight(FontWeight.Medium)
+            .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
             .onClick(() => { this.onApply(); })
         }.width('100%')
-      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 16 }).id('ledger-filter-sheet')
+      }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset }).id('ledger-filter-sheet')
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
         enableComponentSafeArea: true,

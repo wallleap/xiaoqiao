@@ -419,14 +419,14 @@ export struct ExpenseSharePanel {
               }
               Button(this.settleDirection === 'received' ? $r('app.string.share_settle_button') : $r('app.string.share_settle_returned'),
                 { type: ButtonType.Capsule })
-                .height(48).width('100%').fontSize('16fp').fontWeight(FontWeight.Medium)
-                .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.working)
+                .height(48).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.working)
                 .onClick(() => { this.save(); }).id('share-settlement-save')
             }.width('100%').padding(12).borderRadius(16).backgroundColor($r('app.color.xq_exchange_form_panel_background'))
           }.width('100%').enabled(!this.working)
         }.layoutWeight(1).width('100%').align(Alignment.TopStart).scrollBar(BarState.Off)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
-          .padding({ bottom: 16 + this.bottomInset })
+          .padding({ bottom: this.bottomInset })
           .onAppear(() => { this.formScroller.scrollTo({ xOffset: 0, yOffset: 0 }); })
       }.padding({ left: 16, right: 16, top: 12, bottom: 0 }).width('100%').height('100%')
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])

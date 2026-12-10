@@ -1069,7 +1069,7 @@ export struct ExpenseEditor {
       }.width('100%').height('100%').padding({ left: 16, right: 16 })
         // Keep rows rendered as they scroll behind the title and its search builder.
         .clip(false).cachedCount(3, true)
-        .contentStartOffset(12).contentEndOffset(16 + this.currencyBottomInset)
+        .contentStartOffset(12).contentEndOffset(this.currencyBottomInset)
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
@@ -1867,7 +1867,7 @@ export struct ExpenseEditor {
             .width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .id('expense-tag-done').onClick(() => { this.showTagPicker = false; })
-        }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
+        }.width('100%').padding({ bottom: this.currencyBottomInset })
       }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 0 })
         .justifyContent(FlexAlign.Start).expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         .onSizeChange(() => { this.measureCurrencyBottomInset(); })
@@ -2671,7 +2671,7 @@ export struct ExpenseEditor {
         }.width('100%').height('100%').padding({ left: 16, right: 16 })
           // Keep cards rendered behind the HDS title bar as they leave the list viewport.
           .clip(false).cachedCount(3, true)
-          .contentStartOffset(12).contentEndOffset(16 + this.currencyBottomInset)
+          .contentStartOffset(12).contentEndOffset(this.currencyBottomInset)
           .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
           .id('expense-account-options')
@@ -2691,7 +2691,7 @@ export struct ExpenseEditor {
                     }.width('100%')
                   }.width('100%').alignItems(HorizontalAlign.Start)
                 }, (group: TransferPurposeGroup) => group.key)
-              }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
+              }.width('100%').padding({ bottom: this.currencyBottomInset })
             }.layoutWeight(1).width('100%').align(Alignment.Top).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
               .clip(false).id('transfer-purpose-options')
           } else if (this.optionKind === 0) {
@@ -2713,7 +2713,7 @@ export struct ExpenseEditor {
               Button($r('app.string.editor_96')).layoutWeight(1).height(44).fontSize('14fp')
                 .backgroundColor($r('app.color.xq_app_surface_page'))
                 .fontColor($r('app.color.xq_font_primary')).onClick(() => { this.showOptions = false; })
-            }.width('100%').padding({ bottom: 16 + this.currencyBottomInset })
+            }.width('100%').padding({ bottom: this.currencyBottomInset })
           }
         }.width('100%').height('100%')
           .padding({ left: 16, right: 16, top: 12 })
@@ -2738,32 +2738,32 @@ export struct ExpenseEditor {
     if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.sheetMaterial !== undefined) {
         Row() {
-          Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+          Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(44).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
             .backgroundColor(Color.Transparent)
             .systemMaterial(this.sheetMaterial)
             .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
             .onClick(() => { this.focusAmount(); })
-        }.width('100%').height(40).borderRadius(20)
+        }.width('100%').height(44).borderRadius(22)
           .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
           .id(EXPENSE_RESUME_SURFACE_IMMERSIVE_ID)
       } else {
         Row() {
-          Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+          Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(44).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
             .backgroundColor(Color.Transparent)
             .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
             .onClick(() => { this.focusAmount(); })
-        }.width('100%').height(40).borderRadius(20)
+        }.width('100%').height(44).borderRadius(22)
           .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
           .border({ width: 1, color: '#66FFFFFF' })
           .shadow({ radius: 16, color: '#14000000', offsetY: 4 }).id(EXPENSE_RESUME_SURFACE_BLUR_ID)
       }
     } else {
       Row() {
-        Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(40).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+        Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(44).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
           .backgroundColor(Color.Transparent)
           .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
           .onClick(() => { this.focusAmount(); })
-      }.width('100%').height(40).borderRadius(20)
+      }.width('100%').height(44).borderRadius(22)
         .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
         .border({ width: 1, color: '#66FFFFFF' })
         .shadow({ radius: 16, color: '#14000000', offsetY: 4 }).id(EXPENSE_RESUME_SURFACE_BLUR_ID)
@@ -2937,7 +2937,7 @@ export struct ExpenseEditor {
                 Column() { this.resumeAmountButton() }.layoutWeight(1)
                 if (!this.saved && !this.conflicted && this.canSaveAmounts(this.expression, this.discount)) {
                   Button(this.saving ? $r('app.string.acctedit_37') : this.editingEntry !== undefined ? $r('app.string.editor_109') : this.prepaidMode() ? $r('app.string.editor_110') : $r('app.string.editor_111'),
-                    { type: ButtonType.Capsule }).height(40).layoutWeight(1)
+                    { type: ButtonType.Capsule }).height(44).layoutWeight(1)
                     .fontSize('14fp').fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
                     .enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)

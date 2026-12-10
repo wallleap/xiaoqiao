@@ -2759,7 +2759,7 @@ struct Index {
           onEdit: (book: LedgerBook) => { this.beginEditBook(book); },
           onArchive: (book: LedgerBook) => { this.archiveBook(book); } })
       }.width('100%').align(Alignment.Top)
-        .padding({ left: 16, right: 16, top: 12, bottom: 16 + this.bookBottomInset })
+        .padding({ left: 16, right: 16, top: 12, bottom: this.bookBottomInset })
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
@@ -2812,7 +2812,7 @@ struct Index {
               fontFamily: 'XiaoQiaoDINRegular', fieldHeight: 56, controller: this.budgetController,
               disabled: this.budgetSaving, onSubmit: () => { this.saveBudget(); } }).layoutWeight(1)
             Button(this.budgetSaving ? $r('app.string.acctedit_37') : $r('app.string.budget_6')).id('ledger-budget-save').width(80).height(48)
-              .fontSize('16fp').fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.budgetSaving && this.validBudget())
+              .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.budgetSaving && this.validBudget())
               .onClick(() => { this.saveBudget(); })
           }.width('100%')
           Text($r('app.string.idx_134')).fontSize('12fp')
@@ -2822,7 +2822,7 @@ struct Index {
           }
         }.width('100%')
       }.width('100%').height('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
-        .padding({ left: 16, right: 16, top: 12, bottom: 16 })
+        .padding({ left: 16, right: 16, top: 12, bottom: this.bookBottomInset })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
         enableComponentSafeArea: true,
@@ -2846,6 +2846,7 @@ struct Index {
         }
       })
       .bindToScrollable([this.budgetSheetScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 
   @Builder

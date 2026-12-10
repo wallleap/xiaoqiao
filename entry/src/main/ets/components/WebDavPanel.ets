@@ -107,8 +107,8 @@ export struct WebDavPanel {
         .onFocus(() => { this.focusedField = 'password'; }).onBlur(() => { this.focusedField = ''; })
         .enabled(this.canOperate && !this.loading).id('dav-password').onChange((value: string) => { this.password = value; this.changed(); })
       Row({ space: 8 }) { this.action(I18nText.get($r('app.string.webdav_12')), 'save'); this.action(I18nText.get($r('app.string.webdav_13')), 'list'); }.width('100%')
-      Button($r('app.string.webdav_14')).width('100%').constraintSize({ minHeight: 44 }).fontSize('16fp')
-        .backgroundColor($r('app.color.xq_brand')).fontColor(Color.White).enabled(this.canOperate && !this.loading)
+      Button($r('app.string.webdav_14')).width('100%').constraintSize({ minHeight: 44 }).fontSize('14fp')
+        .fontWeight(FontWeight.Medium).backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary')).enabled(this.canOperate && !this.loading)
         .id('dav-upload').onClick(() => { this.run('upload'); })
       ForEach(this.files, (file: DavFile) => {
         Button() {

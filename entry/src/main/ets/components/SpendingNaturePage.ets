@@ -42,6 +42,7 @@ export struct SpendingNaturePage {
 
   @State private showEditor: boolean = false;
   @State private editorBottomInset: number = 0;
+  @State private listBottomInset: number = 0;
   @State private editing: SpendingNatureProfile | undefined = undefined;
   @State private name: string = '';
   @State private nameFocused: boolean = false;
@@ -54,7 +55,7 @@ export struct SpendingNaturePage {
   private readonly scroller: Scroller = new Scroller();
   private readonly editorScroller: Scroller = new Scroller();
 
-  aboutToAppear(): void { this.applyArchiveMaterial(); this.load(); }
+  aboutToAppear(): void { this.applyArchiveMaterial(); this.load(); this.measureListBottomInset(); }
 
   private applyArchiveMaterial(): void {
     const options = SegmentButtonOptions.tab({
@@ -185,6 +186,18 @@ export struct SpendingNaturePage {
     } finally { this.busy = false; }
   }
 
+  private async measureListBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('SpendingNaturePage.measureListBottomInset', error as Error); }
+    if (inset !== this.listBottomInset) { this.listBottomInset = inset; }
+  }
+
   private async measureEditorBottomInset(): Promise<void> {
     try {
       const ui = this.getUIContext();
@@ -293,7 +306,8 @@ export struct SpendingNaturePage {
       }.width('100%')
       if (this.colorError.length > 0) { Text(this.colorError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%') }
       Button($r('app.string.nature_17'), { type: ButtonType.Capsule }).width('100%').height(44)
-        .fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
+        .fontSize('14fp').fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
         .onClick(() => { this.acceptPickedColor(this.customColor); })
     }.width('100%')
   }
@@ -371,9 +385,9 @@ export struct SpendingNaturePage {
             .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
             .enabled(!this.busy).onClick(() => { this.showEditor = false; })
           Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44).fontSize('14fp')
-            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
+            .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
             .id('spending-nature-save').onClick(() => { this.save(); })
-        }.width('100%').margin({ bottom: 16 + this.editorBottomInset })
+        }.width('100%').margin({ bottom: this.editorBottomInset })
       }.padding({ left: 16, right: 16, top: 12, bottom: 0 }).width('100%').height('100%')
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         .onAreaChange((previous: Area, current: Area) => {
@@ -436,16 +450,16 @@ export struct SpendingNaturePage {
               }.width('100%')
             }
           }
-        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
+        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
       }.id('spending-nature-scroll').width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         Row() {
           Button($r('app.string.nature_28'), { type: ButtonType.Capsule }).width('100%').height(48)
-            .fontSize('15fp').fontWeight(FontWeight.Medium)
+            .fontSize('14fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.busy && !this.loading).id('spending-nature-create').onClick(() => { this.beginCreate(); })
         }.width('100%').constraintSize({ maxWidth: 640 })
-          .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+          .padding({ left: 16, right: 16, top: 12, bottom: this.listBottomInset })
           .zIndex(1)
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
@@ -461,7 +475,7 @@ export struct SpendingNaturePage {
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       .bindSheet($$this.showEditor, this.editorSheet(), this.sheetOptions()).id('spending-nature-page')
   }

@@ -176,7 +176,7 @@ export struct SupportPage {
     Text($r('app.string.support_26')).fontSize('12fp')
       .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
     Button(this.working ? $r('app.string.cloud_64') : $r('app.string.support_27'), { type: ButtonType.Capsule }).width('100%').height(48)
-      .fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+      .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
       .enabled(!this.working && !this.versionLoading).onClick(() => { this.openMail(); }).id('feedback-open-mail')
     Button($r('app.string.support_28'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_card'))

@@ -1,3 +1,6 @@
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { Diag } from '../data/Diag';
 import { applyPopupMaterial, applySegmentMaterial } from '../presentation/materials/MaterialOptions';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { MascotIllustration } from './MascotIllustration';
@@ -84,12 +87,26 @@ export struct CategoryManagementPage {
   @State private blockedCategoryName: string = '';
   private readonly scroller: Scroller = new Scroller();
   private readonly editorScroller: Scroller = new Scroller();
+  @State private bottomInset: number = 0;
 
   aboutToAppear(): void {
+    this.measureBottomInset();
     this.active = true;
     this.onRegisterBack((): boolean => this.navigateBack());
     this.applyKindMaterial(); this.load();
   }
+  private async measureBottomInset(): Promise<void> {
+    let inset = 0;
+    try {
+      const ui = this.getUIContext();
+      const host = ui.getHostContext() as common.UIAbilityContext;
+      const mainWindow = await window.getLastWindow(host);
+      const area = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      inset = Math.max(0, ui.px2vp(area.bottomRect.height));
+    } catch (error) { Diag.error('CategoryManagementPage.measureBottomInset', error as Error); }
+    if (inset !== this.bottomInset) { this.bottomInset = inset; }
+  }
+
 
   aboutToDisappear(): void {
     this.active = false;
@@ -478,10 +495,12 @@ export struct CategoryManagementPage {
             .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_keyboard'))
             .enabled(!this.busy).onClick(() => { this.showEditor = false; })
           Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.budget_6'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
-            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
+            .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.busy)
             .id('category-save').onClick(() => { this.save(); })
         }.width('100%')
-      }.padding({ left: 16, right: 16, bottom: 16 }).width('100%').height('100%')
+      }.width('100%').height('100%')
+        .padding({ left: 16, right: 16, bottom: this.bottomInset })
+        .onSizeChange(() => { this.measureBottomInset(); })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
         enableComponentSafeArea: true,
@@ -505,6 +524,7 @@ export struct CategoryManagementPage {
         }
       })
       .bindToScrollable([this.editorScroller])
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 
   @Builder
@@ -596,17 +616,17 @@ export struct CategoryManagementPage {
               .padding({ left: 20, right: 20 }).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
               .enabled(!this.interactionLocked()).onClick(() => { this.load(); }).id('category-refresh')
           }
-        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })
+        }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
       }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .scrollable(this.draggedId.length > 0 ? ScrollDirection.None : ScrollDirection.Vertical)
         .onAreaChange((_old: Area, area: Area) => { this.viewportTop = Number(area.globalPosition.y); this.viewportHeight = Number(area.height); })
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         Row() {
-          Button(this.browsingParentId.length > 0 ? $r('app.string.catmgmt_36') : $r('app.string.catmgmt_22'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('15fp')
-            .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).enabled(!this.interactionLocked())
+          Button(this.browsingParentId.length > 0 ? $r('app.string.catmgmt_36') : $r('app.string.catmgmt_22'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('14fp')
+            .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.interactionLocked())
             .id('category-create').onClick(() => { this.beginCreate(); })
         }.width('100%').constraintSize({ maxWidth: 640 })
-          .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+          .padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
           .zIndex(1)
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
@@ -621,7 +641,7 @@ export struct CategoryManagementPage {
           scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR } } })
       .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .bindToScrollable([this.scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       .bindSheet($$this.showEditor, this.editorSheet(), this.sheetOptions()).id('category-management-page')
   }

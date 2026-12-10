@@ -421,7 +421,8 @@ export struct HuaweiCloudPage {
               Button($r('app.string.cloud_63')).height(40).width('100%').fontSize('14fp')
                 .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_app_surface_page'))
                 .enabled(!this.busy).onClick(() => { this.openCloudSettings(); })
-              Button(this.busy ? $r('app.string.cloud_64') : $r('app.string.cloud_65')).height(44).width('100%').fontSize('14fp').fontColor(Color.White)
+              Button(this.busy ? $r('app.string.cloud_64') : $r('app.string.cloud_65')).height(44).width('100%').fontSize('14fp')
+                .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary'))
                 .backgroundColor($r('app.color.xq_brand')).enabled(this.ready && this.connected && !this.busy && !this.recoveryRequired && this.preview === undefined && HuaweiCloudBackup.available())
                 .onClick(() => { this.createBackup(); })
               if (this.syncHealth === 'attention') {
@@ -481,7 +482,8 @@ export struct HuaweiCloudPage {
                   Button($r('app.string.calib_9')).layoutWeight(1).height(44).enabled(!this.busy).onClick(() => { this.discard(); })
                     .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_page'))
                   Button($r('app.string.cloud_74')).layoutWeight(1).height(44).enabled(this.ready && !this.busy && !this.recoveryRequired)
-                    .fontColor(Color.White).backgroundColor($r('app.color.xq_brand')).onClick(() => { this.restore(); })
+                    .fontSize('14fp').fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).onClick(() => { this.restore(); })
                 }.width('100%')
               }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
             }

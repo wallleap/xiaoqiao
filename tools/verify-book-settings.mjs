@@ -86,7 +86,8 @@ const categoryPage=fs.readFileSync(base+'/components/CategoryManagementPage.ets'
 function titleStyle(text,bar=text.indexOf('.titleBar(')){const start=text.indexOf('style:',bar),begin=text.indexOf('{',start);let level=0;for(let i=begin;i<text.length;i++){if(text[i]==='{')level++;else if(text[i]==='}'&&--level===0)return text.slice(begin,i+1).replace(/\s+/g,'');}throw Error('Missing title style');}
 // Compare with the category page's back-navigable title bar (the first one is its menu-only root).
 assert.equal(titleStyle(pageBuilder),titleStyle(categoryPage,categoryPage.lastIndexOf('.titleBar(')));
-for(const api of ['ignoreLayoutSafeArea','expandSafeArea']){const expression=new RegExp('\\.'+api+'\\([^\\n]+');assert.equal(pageBuilder.match(expression)[0].split('.id(')[0],categoryPage.match(expression)[0]);}
+const categoryBuilder=categoryPage.slice(categoryPage.indexOf('  build() {'));
+for(const api of ['ignoreLayoutSafeArea','expandSafeArea']){const expression=new RegExp('\\.'+api+'\\([^\\n]+');assert.equal(pageBuilder.match(expression)[0].split('.id(')[0],categoryBuilder.match(expression)[0]);}
 assert(!/backgroundStyle|maskExtraHeight|blurRadius|dynamicHideTitleBar/.test(pageBuilder));
 assert.match(fs.readFileSync(base+'/components/BookList.ets','utf8'),/this.management \? \$r\('app.color.xq_app_surface_card'\) : \$r\('app.color.xq_exchange_currency_card_background'\)/);
 index.selectionKind=0;index.books=[{id:'b'}];
@@ -96,7 +97,7 @@ bookOptions=index.selectionSheetOptions();assert.equal(bookOptions.systemMateria
 index.selectionKind=1;assert.equal(index.selectionSheetOptions().systemMaterial,index.filterMaterials.menu);
 const bookSheetBuilder=indexSource.slice(indexSource.indexOf('private bookSheet()'),indexSource.indexOf('private filterSheet()'));
 // Sheet root keeps 16 vp sides and extends the list end by the measured gesture area; HDS modal title owns the close action.
-assert.match(bookSheetBuilder,/padding\(\{ left: 16, right: 16, top: 12, bottom: 16 \+ this.bookBottomInset \}\)/);
+assert.match(bookSheetBuilder,/padding\(\{ left: 16, right: 16, top: 12, bottom: this\.bookBottomInset \}\)/);
 assert.match(bookSheetBuilder,/titleMode\(HdsNavigationTitleMode.MODAL\)/);assert.match(bookSheetBuilder,/sys.symbol.xmark/);
 assert.match(bookSheetBuilder,/bindToScrollable\(\[this.bookSheetScroller\]\)/);assert.match(bookSheetBuilder,/IMMERSIVE_GRADIENT_BLUR/);
 assert.match(bookSheetBuilder,/NestedScrollMode.SELF_ONLY/);

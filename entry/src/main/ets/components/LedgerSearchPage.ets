@@ -401,7 +401,7 @@ export struct LedgerSearchPage {
           else if (this.error) {
             ListItem() {
               Button(this.error + I18nText.get($r('app.string.bill_34')), { type: ButtonType.Capsule })
-                .fontSize('14fp').fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+                .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
                 .constraintSize({ minHeight: 40 })
                 .onClick(() => { if (this.entries.length > 0) { this.fetchPage(true); } else { this.reload(); } })
             }

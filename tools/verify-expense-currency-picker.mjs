@@ -118,7 +118,7 @@ assert.match(picker, /bottomBuilder: \{ builder: \(\): void => \{ this\.currency
 assert.match(picker, /scrollEffectType: ScrollEffectType\.IMMERSIVE_GRADIENT_BLUR/);
 assert.match(picker, /HdsNavigation\(\) \{\s*List\(\{ space: 8, scroller: this\.currencyPickerScroller \}\)/);
 assert.match(picker, /\.clip\(false\)\.cachedCount\(3, true\)/);
-assert.match(picker, /\.contentStartOffset\(12\)\.contentEndOffset\(16 \+ this\.currencyBottomInset\)/);
+assert.match(picker, /\.contentStartOffset\(12\)\.contentEndOffset\(this\.currencyBottomInset\)/);
 assert.match(picker, /\.bindToScrollable\(\[this\.currencyPickerScroller\]\)/);
 assert.match(picker, /edgeEffect\(EdgeEffect.Spring, \{ alwaysEnabled: true \}\)/);
 assert.match(picker, /stateEffect: true/); assert.match(picker, /currency\.code\)\.onClick/);
@@ -130,7 +130,7 @@ const accountList = optionSheet.slice(0, optionSheet.indexOf(".id('expense-accou
 assert.match(accountList, /HdsNavigation\(\) \{\s*if \(this\.optionKind === 1 \|\| this\.optionKind === 2\) \{\s*List\(\{ space: 8, scroller: this\.accountOptionScroller \}\)/);
 assert.match(accountList, /ListItem\(\) \{ this\.accountOption\(item\.id, item\.name\) \}/);
 assert.match(accountList, /\.clip\(false\)\.cachedCount\(3, true\)/);
-assert.match(accountList, /\.contentStartOffset\(12\)\.contentEndOffset\(16 \+ this\.currencyBottomInset\)/);
+assert.match(accountList, /\.contentStartOffset\(12\)\.contentEndOffset\(this\.currencyBottomInset\)/);
 assert.match(optionSheet, /scrollEffectType: ScrollEffectType\.IMMERSIVE_GRADIENT_BLUR/);
 assert.match(optionSheet, /\.bindToScrollable\(\[this\.accountOptionScroller, this\.optionSheetScroller\]\)/);
 
