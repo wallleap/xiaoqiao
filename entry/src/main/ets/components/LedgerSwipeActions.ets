@@ -165,8 +165,8 @@ export struct LedgerSwipeActions {
         }.width(22).height(22).borderRadius(11).justifyContent(FlexAlign.Center)
           .backgroundColor(this.selected ? $r('app.color.xq_brand') : Color.Transparent)
           .border({ width: 1.5, color: this.selected ? $r('app.color.xq_brand') : $r('app.color.xq_icon_secondary') })
-          .margin({ top: 6, right: 6 })
-          .align(Alignment.TopEnd)
+          .margin({ right: 6 })
+          .align(Alignment.End)
           .hitTestBehavior(HitTestMode.None)
           .id('tag-batch-check-' + this.entryId)
       }
