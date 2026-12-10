@@ -35,7 +35,7 @@ import { EntryDetail } from '../domain/model/EntryDetail';
 import { ExpenseLineInput, ExpenseLineView } from '../domain/model/ExpenseLine';
 import { ExpenseShareMemberInput, ExpenseShareMemberView, ExpenseShareSettlementView, expenseShareError } from '../domain/model/ExpenseShare';
 import { Money } from '../core/money/Money';
-import { ExpenseCategory, LedgerAccount, SpendingNatureChoice, TagChoice } from '../domain/model/LedgerSnapshot';
+import { ExpenseCategory, LedgerAccount, RecentAccountIds, SpendingNatureChoice, TagChoice } from '../domain/model/LedgerSnapshot';
 import { groupTags, TagGroup } from '../presentation/ledger/TagGroups';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
@@ -104,6 +104,7 @@ export struct ExpenseEditor {
   editingEntry: EntryDetail | undefined = undefined;
   @Prop @Watch('categoryChoicesChanged') categories: ExpenseCategory[] = [];
   @Prop @Watch('categoryChoicesChanged') incomeCategories: ExpenseCategory[] = [];
+  @Prop recentAccountIds: RecentAccountIds = { expense: '', income: '', transferFrom: '', transferTo: '' };
   @Prop @Watch('natureChoicesChanged') spendingNatures: SpendingNatureChoice[] = [];
   @Prop @Watch('tagChoicesChanged') tags: TagChoice[] = [];
   @State private isIncome: boolean = false;
@@ -223,7 +224,8 @@ export struct ExpenseEditor {
     this.isIncome = entry?.kind === 'income';
     this.isTransfer = entry?.kind === 'transfer';
     this.selectedKinds = [this.isTransfer ? 2 : this.isIncome ? 1 : 0];
-    this.selectedId = this.activeCategories().length > 0 ? this.activeCategories()[0].id : '';
+    this.selectedId = this.defaultCategoryId();
+    if (entry === undefined) { this.applyAccountDefaults(); }
     if (entry !== undefined) {
       this.currencyCode = entry.currencyId;
       this.bookRate = entry.bookFx?.rate || '';
@@ -451,6 +453,22 @@ export struct ExpenseEditor {
   private activeCategories(): ExpenseCategory[] { return this.isIncome ? this.incomeCategories : this.categories; }
   private effectiveDiscount(): string { return this.isIncome || this.isTransfer ? '0' : this.discount; }
 
+  private defaultCategoryId(): string {
+    const list = this.activeCategories();
+    return (list.find((item: ExpenseCategory) => item.parentId.length === 0) || list[0])?.id || '';
+  }
+
+  private defaultAccountId(): string {
+    const recent = this.isTransfer ? this.recentAccountIds.transferFrom : this.isIncome ? this.recentAccountIds.income : this.recentAccountIds.expense;
+    return this.accounts.some((item: LedgerAccount) => item.id === recent) ? recent : '';
+  }
+
+  private applyAccountDefaults(): void {
+    this.accountId = this.defaultAccountId();
+    this.toAccountId = this.isTransfer && this.accounts.some((item: LedgerAccount) => item.id === this.recentAccountIds.transferTo) ?
+      this.recentAccountIds.transferTo : '';
+  }
+
   private selectKind(selected: number[]): void {
     if (selected.length !== 1 || this.saving || this.editingEntry !== undefined) { return; }
     if (selected[0] === this.selectedKinds[0]) { return; }
@@ -458,7 +476,8 @@ export struct ExpenseEditor {
     this.isIncome = selected[0] === 1; this.isTransfer = selected[0] === 2;
     this.selectedKinds = [selected[0]];
     this.editingDiscount = false; this.transferTarget = 0; this.errorText = ''; this.parentId = ''; this.showOptions = false;
-    this.selectedId = this.activeCategories()[0]?.id || '';
+    this.selectedId = this.defaultCategoryId();
+    this.applyAccountDefaults();
     if (this.isIncome || this.isTransfer) { this.selectedNatureId = ''; }
     this.categoryPage = 0;
   }

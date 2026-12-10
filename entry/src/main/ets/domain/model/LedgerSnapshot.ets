@@ -91,6 +91,14 @@ export interface SavedLedgerEntry {
   voucherNumber?: string;
 }
 
+/** 各类型最近一笔已入账流水使用的账户；新建账目时作为默认账户，无历史或账户已删除时为空字符串。 */
+export interface RecentAccountIds {
+  expense: string;
+  income: string;
+  transferFrom: string;
+  transferTo: string;
+}
+
 export interface LedgerSnapshot {
   currencyId?: string; monthStartDay?: number; periodStart?: string; periodEndExclusive?: string;
   bookId: string;
@@ -106,6 +114,7 @@ export interface LedgerSnapshot {
   expenseMinor: string;
   budgetTotalMinor: string;
   budgetUsedMinor: string;
+  recentAccountIds: RecentAccountIds;
 }
 
 /** All posted user transactions across books; recovery receipts are not separate entries. */

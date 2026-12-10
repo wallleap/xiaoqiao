@@ -98,6 +98,7 @@ export struct AccountEditor {
       this.nextDueDateMs = this.original.nextDueDateMs || 0;
       this.nextDueMinor = Money.fromMinorText(this.original.nextDueMinor || '0', this.amountCurrency()).toDecimalString();
     }
+    this.measureCurrencyBottomInset();
   }
   private metadataDirty(): boolean {
     return this.original !== undefined && (this.name.trim() !== this.original.name || this.styleKey !== this.original.iconKey || this.includeNet !== this.original.includeInNetAssets || this.note.trim() !== (this.original.note || '') || this.cardTail !== (this.original.cardTail || '') || this.issuerKey !== (this.original.issuerKey || '') || this.typeKey !== (this.original.accountType || (this.original.kind === 'liability' ? 'other_credit' : 'other_asset')) || this.creditDirty());
@@ -635,10 +636,10 @@ export struct AccountEditor {
               .enabled(!this.busy && !this.operationBusy && !this.conflict).id('account-archive').onClick(() => { this.onArchive(); })
           }
           Button(this.busy ? $r('app.string.acctedit_37') : $r('app.string.acctedit_38'), { type: ButtonType.Capsule }).height(48).layoutWeight(2)
-            .fontSize('16fp').fontColor(Color.White).backgroundColor($r('app.color.xq_brand'))
+            .fontSize('14fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
             .enabled(!this.busy && !this.operationBusy && !this.conflict).id('account-save').onClick(() => { this.save(); })
-        }.padding({ left: 16, right: 16, top: 12, bottom: 8 }).width('100%')
-          .backgroundColor($r('app.color.xq_app_surface_page')).zIndex(1)
+        }.padding({ left: 16, right: 16, top: 12, bottom: 16 + this.currencyBottomInset }).width('100%')
+          .zIndex(1)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }.width('100%').height('100%').constraintSize({ maxWidth: 720 }).align(Alignment.Top)
       }

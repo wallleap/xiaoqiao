@@ -44,7 +44,7 @@ import { IncomeCommand } from '../../domain/model/IncomeRecord';
 import { IncomeService } from '../../domain/services/IncomeService';
 import { ExpenseCommand } from '../../domain/model/ExpenseRecord';
 import { ExpenseCategory, LedgerAccount, LedgerSnapshot, SavedLedgerEntry, SpendingNatureChoice,
-  TagChoice, LedgerUsageSummary } from '../../domain/model/LedgerSnapshot';
+  RecentAccountIds, TagChoice, LedgerUsageSummary } from '../../domain/model/LedgerSnapshot';
 import { RecordExpense } from '../../domain/services/RecordExpense';
 import { UpdateExpense } from '../../domain/services/UpdateExpense';
 import { EntryDetail } from '../../domain/model/EntryDetail';
@@ -1885,10 +1885,24 @@ export class LedgerWorkspace {
           }
         } finally { lines.close(); }
       }
+      const recentAccountIds: RecentAccountIds = { expense: '', income: '', transferFrom: '', transferTo: '' };
+      const recentRows = await db.querySql("SELECT m.leg,m.account_id FROM account_movements m JOIN transactions t ON t.id=m.transaction_id " +
+        "WHERE t.posting_state='posted' AND t.deleted_at_ms IS NULL AND m.leg IN ('expense','income','transfer_out','transfer_in') " +
+        "AND EXISTS(SELECT 1 FROM accounts a WHERE a.id=m.account_id AND a.deleted_at_ms IS NULL AND a.archived_at_ms IS NULL) " +
+        "ORDER BY t.occurred_at_ms DESC,t.created_at_ms DESC,t.id DESC", []);
+      try {
+        while (recentRows.goToNextRow()) {
+          const leg = recentRows.getString(0);
+          if (leg === 'expense' && !recentAccountIds.expense) { recentAccountIds.expense = recentRows.getString(1); }
+          if (leg === 'income' && !recentAccountIds.income) { recentAccountIds.income = recentRows.getString(1); }
+          if (leg === 'transfer_out' && !recentAccountIds.transferFrom) { recentAccountIds.transferFrom = recentRows.getString(1); }
+          if (leg === 'transfer_in' && !recentAccountIds.transferTo) { recentAccountIds.transferTo = recentRows.getString(1); }
+        }
+      } finally { recentRows.close(); }
       return { currencyId: bookCurrency.id, monthStartDay: monthStartDay, periodStart: period.start, periodEndExclusive: period.endExclusive, bookId: targetBookId, bookName: SeedNames.book(targetBookId, bookName), categories: categories, incomeCategories: incomeCategories,
         spendingNatures: spendingNatures, tags: tags, budgetNatureLines: budgetNatureLines, accounts: accounts,
         entries: entries, incomeMinor: income.toString(), expenseMinor: expense.toString(),
-        budgetTotalMinor: budgetTotal, budgetUsedMinor: budgetUsed.toString() };
+        budgetTotalMinor: budgetTotal, budgetUsedMinor: budgetUsed.toString(), recentAccountIds: recentAccountIds };
     });
   }
 }

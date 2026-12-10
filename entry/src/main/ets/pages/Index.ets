@@ -1674,6 +1674,7 @@ struct Index {
         chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.chip : undefined,
         sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
         editingEntry: this.editingEntry, categories: this.editCategories(), incomeCategories: this.editCategories(true), accounts: this.editAccounts(),
+        recentAccountIds: this.ledger.recentAccountIds,
         spendingNatures: this.editSpendingNatures(),
         accountProfiles: this.accountError.length === 0 ? (this.accountOverview?.accounts || []) : [],
         tags: this.editTags(), managementCreatedOption: this.expenseCreatedOption, managementVisible: this.expenseManagementVisible(),

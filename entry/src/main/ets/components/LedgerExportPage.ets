@@ -14,7 +14,7 @@ import { DEFAULT_LEDGER_EXPORT_KEYS, exportLedgerCsv, filterLedgerEntries, LEDGE
   LedgerExportColumn, LedgerImportSourceValue } from '../data/exchange/LedgerCsvExport';
 import { LedgerXlsxExport } from '../data/exchange/LedgerXlsxExport';
 import { LedgerAttachmentZipExport } from '../data/exchange/LedgerAttachmentZipExport';
-import { LedgerAccount, LedgerSnapshot, SavedLedgerEntry } from '../domain/model/LedgerSnapshot';
+import { LedgerAccount, LedgerSnapshot, RecentAccountIds, SavedLedgerEntry } from '../domain/model/LedgerSnapshot';
 import { AccountProfile } from '../domain/model/AccountProfile';
 import { LedgerBook } from '../domain/model/LedgerBook';
 import { AccountAvatar } from './AccountAvatar';
@@ -185,7 +185,8 @@ export struct LedgerExportPage {
       categories: this.snapshot?.categories || [], incomeCategories: this.snapshot?.incomeCategories || [],
       spendingNatures: this.snapshot?.spendingNatures || [], tags: this.snapshot?.tags || [],
       budgetNatureLines: [], accounts: this.snapshot?.accounts || [], entries: entries,
-      incomeMinor: '0', expenseMinor: '0', budgetTotalMinor: '0', budgetUsedMinor: '0' };
+      incomeMinor: '0', expenseMinor: '0', budgetTotalMinor: '0', budgetUsedMinor: '0',
+      recentAccountIds: this.snapshot?.recentAccountIds || ({ expense: '', income: '', transferFrom: '', transferTo: '' } as RecentAccountIds) };
   }
 
   private selectExportKind(kind: string): void {
