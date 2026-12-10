@@ -171,6 +171,6 @@ export struct LedgerSwipeActions {
           .id('tag-batch-check-' + this.entryId)
       }
     }.width('100%').borderRadius(16).clip(true).id('ledger-swipe-' + this.entryId)
-      .border({ width: this.selectionMode && this.selected ? 2 : 0, color: $r('app.color.xq_brand') })
+      .outline({ width: this.selectionMode && this.selected ? 1 : 0, color: $r('app.color.xq_brand'), radius: 16 })
   }
 }

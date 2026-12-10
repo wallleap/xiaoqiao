@@ -1,14 +1,12 @@
 import { common } from '@kit.AbilityKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode, BottomBuilderShowType } from '@kit.UIDesignKit';
-import { ItemRestriction, LengthMetrics, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem, window } from '@kit.ArkUI';
+import { LengthMetrics, window } from '@kit.ArkUI';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TransactionTagBatchResult, TransactionTagChoice } from '../domain/model/EntryTagging';
 import { TagChoice } from '../domain/model/LedgerSnapshot';
 import { TagProfile } from '../domain/model/TagProfile';
 import { groupTags, TagGroup } from '../presentation/ledger/TagGroups';
-import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
-import { applySegmentMaterial } from '../presentation/materials/MaterialOptions';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { I18nText } from '../utils/I18nText';
 import { Diag } from '../data/Diag';
@@ -21,7 +19,6 @@ export struct TransactionTagSheet {
   @Prop transactionId: string = '';
   @Prop @Watch('reload') requestToken: number = 0;
   chipMaterial: SystemUiMaterial | undefined = undefined;
-  segmentMaterial: SystemUiMaterial | undefined = undefined;
   resolveTargets: () => Promise<string[]> = async (): Promise<string[]> => [];
   onClose: () => void = () => {};
   onSingleSaved: () => void = () => {};
@@ -37,13 +34,6 @@ export struct TransactionTagSheet {
   @State private selectedTagIds: string[] = [];
   @State private tagSearch: string = '';
   @State private bottomInset: number = 0;
-  @State @Watch('operationChanged') private operationSelection: number[] = [0];
-  @State private operationOptions: SegmentButtonOptions = SegmentButtonOptions.tab({
-    buttons: [{ text: $r('app.string.entrytag_add') }, { text: $r('app.string.entrytag_remove') }] as ItemRestriction<SegmentButtonTextItem>,
-    fontSize: '13fp', selectedFontSize: '13fp',
-    fontColor: $r('app.color.xq_font_primary'), selectedFontColor: $r('app.color.xq_font_on_primary'),
-    backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
-  });
   private initialTagIds: string[] = [];
   private revision: number = 0;
   private request: number = 0;
@@ -52,9 +42,6 @@ export struct TransactionTagSheet {
 
   aboutToAppear(): void {
     this.active = true;
-    if (deviceInfo.apiAvailable('26.0.0') && this.segmentMaterial !== undefined) {
-      applySegmentMaterial(this.operationOptions, this.segmentMaterial);
-    }
     this.measureBottomInset();
     this.load();
   }
@@ -80,7 +67,6 @@ export struct TransactionTagSheet {
     if (this.active && inset !== this.bottomInset) { this.bottomInset = inset; }
   }
 
-  private operation(): 'add' | 'remove' { return this.operationSelection[0] === 1 ? 'remove' : 'add'; }
 
   private async load(): Promise<void> {
     const request = ++this.request;
@@ -124,7 +110,6 @@ export struct TransactionTagSheet {
         this.initialTagIds = selected.slice();
         this.revision = revision;
         this.tagSearch = '';
-        this.operationSelection = [0];
         this.loading = false;
       }
     } catch (error) {
@@ -137,12 +122,7 @@ export struct TransactionTagSheet {
   }
 
   private availableTags(): TagChoice[] {
-    if (this.mode === 'single') { return this.activeTags.concat(this.linkedTags); }
-    if (this.operation() === 'remove') {
-      const linkedIds = new Set<string>(this.targetLinkedIds);
-      return this.activeTags.filter((tag: TagChoice) => linkedIds.has(tag.id)).concat(this.linkedTags);
-    }
-    return this.activeTags;
+    return this.activeTags.concat(this.linkedTags);
   }
 
   private groups(): TagGroup<TagChoice>[] {
@@ -154,13 +134,6 @@ export struct TransactionTagSheet {
       groups.push(deleted[0]);
     }
     return groups;
-  }
-
-  private operationChanged(): void {
-    if (this.operation() === 'add') {
-      const active = new Set<string>(this.activeTags.map((tag: TagChoice) => tag.id));
-      this.selectedTagIds = this.selectedTagIds.filter((id: string) => active.has(id));
-    }
   }
 
   private toggleTag(id: string): void {
@@ -183,14 +156,20 @@ export struct TransactionTagSheet {
     return this.availableTags().filter((tag: TagChoice) => selected.has(tag.id)).map((tag: TagChoice) => tag.id);
   }
 
-  private canSave(): boolean {
+  private idsForOperation(operation: 'add' | 'remove'): string[] {
+    const activeIds = new Set<string>(this.activeTags.map((tag: TagChoice) => tag.id));
+    const linkedIds = new Set<string>(this.targetLinkedIds);
+    return this.orderedSelectedIds().filter((id: string) => operation === 'add' ? activeIds.has(id) : linkedIds.has(id));
+  }
+
+  private canApply(operation: 'add' | 'remove' = 'add'): boolean {
     if (this.loading || this.saving || !this.dirty()) { return false; }
-    if (this.mode === 'batch') { return this.targetIds.length > 0 && this.selectedTagIds.length > 0; }
+    if (this.mode === 'batch') { return this.targetIds.length > 0 && this.idsForOperation(operation).length > 0; }
     return this.transactionId.trim().length > 0 && this.revision > 0;
   }
 
-  private async save(): Promise<void> {
-    if (!this.canSave() || this.workspace === undefined) { return; }
+  private async save(operation: 'add' | 'remove' = 'add'): Promise<void> {
+    if (!this.canApply(operation) || this.workspace === undefined) { return; }
     this.saving = true;
     this.error = '';
     try {
@@ -200,7 +179,7 @@ export struct TransactionTagSheet {
       } else {
         const targets = await this.resolveTargets();
         if (targets.length === 0) { throw new Error('INVALID_TAG_BATCH'); }
-        const result = await this.workspace.applyTransactionTagBatch(targets, this.orderedSelectedIds(), this.operation());
+        const result = await this.workspace.applyTransactionTagBatch(targets, this.idsForOperation(operation), operation);
         this.onBatchApplied(result);
       }
       this.onClose();
@@ -220,8 +199,6 @@ export struct TransactionTagSheet {
       if (this.mode === 'batch') {
         Text(I18nText.format($r('app.string.entrytag_targets'), this.targetIds.length)).fontSize('13fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
-        SegmentButton({ options: this.operationOptions, selectedIndexes: $operationSelection })
-          .width(176).height(36).id('entrytag-operation')
       }
       SearchField({ value: this.tagSearch, placeholder: I18nText.get($r('app.string.entrytag_search_placeholder')),
         material: this.chipMaterial, fieldId: 'entrytag-search', disabled: this.loading || this.saving,
@@ -234,7 +211,7 @@ export struct TransactionTagSheet {
     Button({ type: ButtonType.Capsule }) {
       Row({ space: 4 }) {
         Text('# ' + tag.name).fontSize('14fp').flexShrink(1)
-          .fontColor(this.selectedTagIds.includes(tag.id) ? $r('app.color.xq_font_emphasize') : tagTextColor(tag.colorKey))
+          .fontColor(this.selectedTagIds.includes(tag.id) ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
         Stack() {
           if (this.selectedTagIds.includes(tag.id)) {
             Image($r('app.media.lucide_check1')).width(14).height(14).fillColor($r('app.color.xq_font_emphasize')).draggable(false)
@@ -242,7 +219,8 @@ export struct TransactionTagSheet {
         }.width(14).height(14).flexShrink(0).hitTestBehavior(HitTestMode.None)
       }
     }.constraintSize({ minHeight: 36, maxWidth: '100%' }).padding({ left: 12, right: 12, top: 4, bottom: 4 })
-      .backgroundColor(this.selectedTagIds.includes(tag.id) ? $r('app.color.xq_comp_emphasize_tertiary') : tagBackground(tag.colorKey))
+      .backgroundColor(this.selectedTagIds.includes(tag.id) ?
+        $r('app.color.xq_comp_emphasize_tertiary') : $r('app.color.xq_exchange_form_field_background'))
       .border({ width: 1, color: this.selectedTagIds.includes(tag.id) ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_exchange_form_border') })
       .enabled(!this.saving && (this.selectedTagIds.includes(tag.id) || this.selectedTagIds.length < 20))
       .accessibilityText(tag.name)
@@ -266,8 +244,7 @@ export struct TransactionTagSheet {
         }.width('100%')
       }, (group: TagGroup<TagChoice>) => JSON.stringify([group.name, group.tags.map((tag: TagChoice) => [tag.id, tag.name])]))
       if (!this.loading && this.availableTags().length === 0) {
-        Text(this.mode === 'batch' && this.operation() === 'remove' ? I18nText.get($r('app.string.entrytag_no_removable')) :
-          I18nText.get($r('app.string.entrytag_empty'))).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        Text($r('app.string.entrytag_empty')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
           .width('100%').textAlign(TextAlign.Center).padding(24)
       } else if (!this.loading && this.groups().length === 0) {
         Text($r('app.string.entrytag_no_matches')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
@@ -300,16 +277,28 @@ export struct TransactionTagSheet {
         Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 16, right: 16 })
       }
       Column({ space: 8 }) {
-        Text(this.mode === 'single' ? I18nText.format($r('app.string.entrytag_selected_limit'), this.selectedTagIds.length) :
-          I18nText.format($r('app.string.entrytag_selected_limit'), this.selectedTagIds.length)).fontSize('12fp')
+        Text(I18nText.format($r('app.string.entrytag_selected_limit'), this.selectedTagIds.length)).fontSize('12fp')
           .fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.End)
-        Button(this.mode === 'single' ? $r('app.string.entrytag_save') :
-          this.operation() === 'add' ? $r('app.string.entrytag_add') : $r('app.string.entrytag_remove'), { type: ButtonType.Capsule })
-          .width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.xq_font_on_primary'))
-          .backgroundColor(this.mode === 'batch' && this.operation() === 'remove' ? $r('app.color.xq_warning') : $r('app.color.xq_brand'))
-          .enabled(this.canSave()).id('entrytag-save')
-          .onClick(() => { this.save(); })
+        if (this.mode === 'single') {
+          Button($r('app.string.entrytag_save'), { type: ButtonType.Capsule })
+            .width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+            .enabled(this.canApply()).id('entrytag-save')
+            .onClick(() => { this.save(); })
+        } else {
+          Row({ space: 12 }) {
+            Button($r('app.string.entrytag_add'), { type: ButtonType.Capsule })
+              .layoutWeight(1).height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+              .enabled(this.canApply('add')).id('entrytag-add')
+              .onClick(() => { this.save('add'); })
+            Button($r('app.string.entrytag_remove'), { type: ButtonType.Capsule })
+              .layoutWeight(1).height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_warning'))
+              .enabled(this.canApply('remove')).id('entrytag-remove')
+              .onClick(() => { this.save('remove'); })
+          }.width('100%')
+        }
       }.width('100%').padding({ left: 16, right: 16, bottom: 16 + this.bottomInset })
     }.width('100%').height('100%').justifyContent(FlexAlign.Start)
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
@@ -331,7 +320,7 @@ export struct TransactionTagSheet {
               }
             }]
           },
-          bottomBuilder: { builder: (): void => { this.searchBar(); }, height: this.mode === 'batch' ? 138 : 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
+          bottomBuilder: { builder: (): void => { this.searchBar(); }, height: this.mode === 'batch' ? 92 : 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },
           divider: { showType: DividerShowType.OFF }
         },
         style: {

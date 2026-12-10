@@ -11,9 +11,20 @@ export class TagBatchSelection {
     if (initialId.trim().length > 0) { this.included.add(initialId); }
   }
 
+  selectAll(): void {
+    this.allFilter = true;
+    this.excluded.clear();
+  }
+
+  clearSelection(): void {
+    this.allFilter = false;
+    this.included.clear();
+    this.excluded.clear();
+  }
+
   toggleAll(): void {
-    this.allFilter = !this.allFilter;
-    if (!this.allFilter) { this.excluded.clear(); }
+    if (this.allFilter) { this.clearSelection(); }
+    else { this.selectAll(); }
   }
 
   isSelected(id: string, inCurrentFilter: boolean): boolean {

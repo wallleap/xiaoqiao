@@ -23,7 +23,7 @@ import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { installmentErrorText } from '../domain/model/InstallmentPlan';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
-import { ChipGroup, ChipSize, LengthMetrics, window } from '@kit.ArkUI';
+import { ChipGroup, ChipSize, ColorMetrics, LengthMetrics, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
   HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
@@ -289,6 +289,7 @@ struct Index {
   @State private tagBatchActive: boolean = false;
   @State private tagBatchVersion: number = 0;
   @State private tagBatchCount: number = 0;
+  @State private tagBatchAllSelected: boolean = false;
   @State private showEntryTagSheet: boolean = false;
   @State private entryTagMode: 'single' | 'batch' = 'single';
   @State private entryTagTransactionId: string = '';
@@ -414,9 +415,13 @@ struct Index {
   private refreshTagBatchCount(): void {
     if (!this.tagBatchActive) {
       if (this.tagBatchCount !== 0) { this.tagBatchCount = 0; }
+      if (this.tagBatchAllSelected) { this.tagBatchAllSelected = false; }
       return;
     }
-    this.tagBatchCount = this.tagSelection.resolve(this.homeTagFilterIds()).length;
+    const filterIds = this.homeTagFilterIds();
+    this.tagBatchCount = this.tagSelection.resolve(filterIds).length;
+    this.tagBatchAllSelected = filterIds.length > 0 &&
+      filterIds.every((id: string) => this.tagSelection.isSelected(id, true));
   }
 
   private tagBatchCountText(): string {
@@ -439,6 +444,14 @@ struct Index {
     this.tagBatchActive = false;
     this.tagSelection.reset();
     this.tagBatchCount = 0;
+    this.tagBatchAllSelected = false;
+    this.tagBatchVersion++;
+  }
+
+  private toggleTagBatchAll(): void {
+    if (this.tagBatchAllSelected) { this.tagSelection.clearSelection(); }
+    else { this.tagSelection.selectAll(); }
+    this.refreshTagBatchCount();
     this.tagBatchVersion++;
   }
 
@@ -483,7 +496,6 @@ struct Index {
     TransactionTagSheet({ workspace: this.workspace, mode: this.entryTagMode, transactionId: this.entryTagTransactionId,
       requestToken: this.entryTagRequestToken,
       chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
-      segmentMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
       resolveTargets: (): Promise<string[]> => this.resolveHomeTagTargets(),
       onClose: () => { this.showEntryTagSheet = false; },
       onSingleSaved: () => {
@@ -1844,8 +1856,9 @@ struct Index {
     this.snackBar.dismiss();
     const bottomTabBarVisible = !this.subpageOpen() && !(this.showDetail && !this.showSearchPage);
     this.snackBar.show({ icon: $r('sys.symbol.info_circle') }, { content: message }, {
-      operationType: SnackBarOperationType.HIGHLIGHT_TEXT_WITH_CLOSE,
+      operationType: SnackBarOperationType.TEXT_WITH_CLOSE,
       content: $r('app.string.entrytag_undo'),
+      contentColor: ColorMetrics.resourceColor($r('app.color.xq_font_emphasize')),
       contentAccessibilityText: $r('app.string.entrytag_undo'),
       onContentClick: () => { this.undoTagBatch(undo); },
       onCloseButtonClick: () => { this.snackBar?.dismiss(); },
@@ -3001,10 +3014,10 @@ struct Index {
             Column() { this.prepaidNotice() }.width('100%').padding({ left: 16, right: 16, bottom: 104 }).zIndex(10)
           }
           if (this.tagBatchActive && this.selectedTab === 0) {
-            TagBatchBar({ countText: this.tagBatchCountText(), allFilter: this.tagSelection.allFilter,
+            TagBatchBar({ countText: this.tagBatchCountText(), allSelected: this.tagBatchAllSelected,
               busy: false, actionEnabled: this.tagBatchCount > 0,
               bottomOffset: HOME_TAB_BAR_HEIGHT_VP + HOME_TAB_BAR_BOTTOM_MARGIN_VP + 12,
-              onToggleAll: () => { this.tagSelection.toggleAll(); this.refreshTagBatchCount(); this.tagBatchVersion++; },
+              onToggleAll: () => { this.toggleTagBatchAll(); },
               onOpenTags: () => { this.openBatchTagSheet(); },
               onExit: () => { this.exitTagBatch(); } }).zIndex(9)
           }

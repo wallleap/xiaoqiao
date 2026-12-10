@@ -31,6 +31,8 @@ import { RecurringOccurrenceView } from '../domain/model/RecurringEntry';
 import { InstallmentPlanView } from '../domain/model/InstallmentPlan';
 import { ExpenseLineView } from '../domain/model/ExpenseLine';
 import { TagChoice } from '../domain/model/LedgerSnapshot';
+import { tagBackground, tagTextColor } from '../presentation/ledger/TagStyles';
+import { LengthMetrics } from '@kit.ArkUI';
 import { Money } from '../core/money/Money';
 import { CurrencyUnit } from '../core/money/CurrencyUnit';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
@@ -316,6 +318,25 @@ export struct EntryDetailPage {
       Text(value).fontSize('14fp').fontColor(color).textAlign(TextAlign.End)
         .constraintSize({ maxWidth: '68%' }).maxLines(3).textOverflow({ overflow: TextOverflow.Ellipsis })
     }.width('100%').padding({ top: 9, bottom: 9 })
+  }
+
+  @Builder
+  private tagField(tags: TagChoice[]) {
+    Row({ space: 16 }) {
+      Text($r('app.string.detail_34')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
+        .flexShrink(0).padding({ top: 4 })
+      Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.End, alignItems: ItemAlign.Center,
+        space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) } }) {
+        ForEach(tags, (tag: TagChoice) => {
+          Text('# ' + tag.name).fontSize('12fp').fontColor(tagTextColor(tag.colorKey))
+            .backgroundColor(tagBackground(tag.colorKey)).borderRadius(8)
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+            .constraintSize({ maxWidth: '100%' })
+            .id('entry-detail-tag-' + tag.id)
+        }, (tag: TagChoice) => tag.id)
+      }.layoutWeight(1).id('entry-detail-tags')
+    }.width('100%').alignItems(VerticalAlign.Top).padding({ top: 8, bottom: 8 })
   }
 
   @Builder
@@ -1045,7 +1066,7 @@ export struct EntryDetailPage {
           }.width('100%').padding({ top: 4, bottom: 4 })
         }
         if ((this.entry.tags || []).length > 0) {
-          this.field(I18nText.get($r('app.string.detail_34')), (this.entry.tags || []).map((tag: TagChoice) => '#' + tag.name).join('  '))
+          this.tagField(this.entry.tags || [])
         }
         if ((this.entry.merchantName || '').length > 0) { this.field(I18nText.get($r('app.string.detail_35')), this.entry.merchantName || '') }
         if ((this.entry.addressText || '').length > 0) { this.field(I18nText.get($r('app.string.detail_36')), this.entry.addressText || '') }

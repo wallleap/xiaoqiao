@@ -9238,7 +9238,7 @@
     },
     {
       "name": "entrytag_selected_all",
-      "value": "すべて選択済み"
+      "value": "選択解除"
     },
     {
       "name": "entrytag_exit",

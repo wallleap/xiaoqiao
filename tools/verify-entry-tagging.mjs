@@ -105,6 +105,18 @@ test('selection model supports dynamic filter exceptions and manual supplements'
   assert.deepEqual(selection.resolve(['a', 'b']), ['a', 'b']);
   selection.toggleAll();
   assert.deepEqual(selection.resolve(['a', 'b']), []);
+
+  selection.reset('manual');
+  selection.toggleAll();
+  selection.toggleAll();
+  assert.deepEqual(selection.resolve(['a', 'b']), []);
+
+  selection.reset();
+  selection.selectAll();
+  selection.toggle('a', true);
+  assert.equal(selection.isSelected('a', true), false);
+  selection.selectAll();
+  assert.equal(selection.isSelected('a', true), true);
 });
 
 test('single replacement writes only diffs, keeps revision stable when unchanged and enforces conflicts', async t => {
@@ -205,6 +217,8 @@ test('page wiring exposes long-press tag actions, floating batch bar and shared 
     assert.match(source, /TransactionTagSheet\(/, path);
     assert.match(source, /TagBatchBar\(/, path);
     assert.match(source, /resolveTargets/, path);
+    assert.match(source, /tagBatchAllSelected/, path);
+    assert.match(source, /filterIds\.every/, path);
     assert.match(source, /onRegisterTagBack/);
   }
   assert.match(read('entry/src/main/ets/pages/Index.ets'), /notifyTagBatch/);

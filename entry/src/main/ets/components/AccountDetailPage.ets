@@ -58,6 +58,7 @@ export struct AccountDetailPage {
   @State private tagBatchActive: boolean = false;
   @State private tagBatchVersion: number = 0;
   @State private tagBatchCount: number = 0;
+  @State private tagBatchAllSelected: boolean = false;
   @State private tagBatchResolving: boolean = false;
   @State private showEntryTagSheet: boolean = false;
   @State private entryTagMode: 'single' | 'batch' = 'single';
@@ -221,34 +222,34 @@ export struct AccountDetailPage {
       (item.kind === 'expense' || item.kind === 'income' || item.kind === 'transfer_out' || item.kind === 'transfer_in');
   }
 
-  private async resolveTagTargets(): Promise<string[]> {
-    if (!this.tagSelection.allFilter) { return this.tagSelection.resolve([]); }
+  private async resolveTagFilterIds(): Promise<string[]> {
     if (!this.workspace) { return []; }
-    const ids = await this.workspace.accountTaggableTransactionIds({
+    return this.workspace.accountTaggableTransactionIds({
       accountId: this.account.id,
       startDate: this.range.startDate,
       endDateExclusive: this.range.endDateExclusive,
       reconcileStatus: this.reconcileFilter,
       dateKind: this.dateKind
     });
-    return this.tagSelection.resolve(ids);
+  }
+
+  private async resolveTagTargets(): Promise<string[]> {
+    return this.tagSelection.resolve(await this.resolveTagFilterIds());
   }
 
   private refreshTagBatchCount(): void {
     if (!this.tagBatchActive) {
-      this.tagBatchCount = 0; this.tagBatchResolving = false;
-      return;
-    }
-    if (!this.tagSelection.allFilter) {
-      this.tagBatchCount = this.tagSelection.resolve([]).length;
-      this.tagBatchResolving = false;
+      this.tagBatchCount = 0; this.tagBatchResolving = false; this.tagBatchAllSelected = false;
       return;
     }
     const request = ++this.tagCountRequest;
     this.tagBatchResolving = true;
-    this.resolveTagTargets().then((ids: string[]) => {
+    this.resolveTagFilterIds().then((filterIds: string[]) => {
       if (this.active && request === this.tagCountRequest) {
-        this.tagBatchCount = ids.length; this.tagBatchResolving = false;
+        this.tagBatchCount = this.tagSelection.resolve(filterIds).length;
+        this.tagBatchAllSelected = filterIds.length > 0 &&
+          filterIds.every((id: string) => this.tagSelection.isSelected(id, true));
+        this.tagBatchResolving = false;
       }
     }).catch((error: Error) => {
       Diag.error('AccountDetailPage.tagBatchCount', error);
@@ -277,6 +278,14 @@ export struct AccountDetailPage {
     this.tagBatchActive = false;
     this.tagSelection.reset();
     this.tagBatchCount = 0;
+    this.tagBatchAllSelected = false;
+    this.tagBatchVersion++;
+  }
+
+  private toggleTagBatchAll(): void {
+    if (this.tagBatchAllSelected) { this.tagSelection.clearSelection(); }
+    else { this.tagSelection.selectAll(); }
+    this.refreshTagBatchCount();
     this.tagBatchVersion++;
   }
 
@@ -313,7 +322,7 @@ export struct AccountDetailPage {
   @Builder
   private entryTagSheet() {
     TransactionTagSheet({ workspace: this.workspace, mode: this.entryTagMode, transactionId: this.entryTagTransactionId,
-      requestToken: this.entryTagRequestToken, chipMaterial: this.sheetMaterial, segmentMaterial: this.segmentMaterial,
+      requestToken: this.entryTagRequestToken, chipMaterial: this.sheetMaterial,
       resolveTargets: (): Promise<string[]> => this.resolveTagTargets(),
       onClose: () => { this.showEntryTagSheet = false; },
       onSingleSaved: () => { this.onEntryTagsSaved(); },
@@ -326,9 +335,9 @@ export struct AccountDetailPage {
   @Builder
   private tagBatchOverlay() {
     if (this.tagBatchActive) {
-      TagBatchBar({ countText: this.tagBatchCountText(), allFilter: this.tagSelection.allFilter,
+      TagBatchBar({ countText: this.tagBatchCountText(), allSelected: this.tagBatchAllSelected,
         busy: this.tagBatchResolving, actionEnabled: this.tagBatchCount > 0, bottomOffset: 12, includeSystemInset: true,
-        onToggleAll: () => { this.tagSelection.toggleAll(); this.refreshTagBatchCount(); this.tagBatchVersion++; },
+        onToggleAll: () => { this.toggleTagBatchAll(); },
         onOpenTags: () => { this.openBatchTagSheet(); },
         onExit: () => { this.exitTagBatch(); } })
     }

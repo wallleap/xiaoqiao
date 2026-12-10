@@ -7,7 +7,7 @@ import { I18nText } from '../utils/I18nText';
 @Component
 export struct TagBatchBar {
   @Prop countText: string = '';
-  @Prop allFilter: boolean = false;
+  @Prop allSelected: boolean = false;
   @Prop busy: boolean = false;
   @Prop actionEnabled: boolean = false;
   @Prop bottomOffset: number = 0;
@@ -43,9 +43,9 @@ export struct TagBatchBar {
       Text(this.countText).fontSize('13fp').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).layoutWeight(1).maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
-      Button(this.allFilter ? $r('app.string.entrytag_selected_all') : $r('app.string.entrytag_select_all'), { type: ButtonType.Capsule })
+      Button(this.allSelected ? $r('app.string.entrytag_selected_all') : $r('app.string.entrytag_select_all'), { type: ButtonType.Capsule })
         .height(34).fontSize('12fp').padding({ left: 10, right: 10 })
-        .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
+        .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_comp_background_secondary'))
         .enabled(!this.busy).id('tag-batch-select-all')
         .onClick(() => { this.onToggleAll(); })
       Button($r('app.string.entrytag_batch_action'), { type: ButtonType.Capsule })
@@ -55,7 +55,7 @@ export struct TagBatchBar {
         .onClick(() => { this.onOpenTags(); })
       Button($r('app.string.entrytag_exit'), { type: ButtonType.Capsule })
         .height(34).fontSize('12fp').padding({ left: 10, right: 10 })
-        .fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent)
+        .fontColor($r('app.color.xq_font_secondary')).backgroundColor(Color.Transparent)
         .enabled(!this.busy).id('tag-batch-exit')
         .onClick(() => { this.onExit(); })
     }.width('calc(100% - 32vp)').height(56).padding({ left: 14, right: 8 })

@@ -190,9 +190,9 @@ export default function tagFlowTest() {
       await (await driver.waitForComponent(ON.id('tag-ui-untagged'), 5000)).click();
       await (await driver.waitForComponent(ON.id('tag-batch-open'), 5000)).click();
       await (await driver.waitForComponent(ON.id('entrytag-choice-' + gift.id), 5000)).click();
-      await (await driver.waitForComponent(ON.id('entrytag-save'), 5000)).click();
+      await (await driver.waitForComponent(ON.id('entrytag-add'), 5000)).click();
       for (let attempt = 0; attempt < 20; attempt++) {
-        if (await driver.findComponent(ON.id('entrytag-save')) === null) { break; }
+        if (await driver.findComponent(ON.id('entrytag-add')) === null) { break; }
         await driver.delayMs(100);
       }
       expect((await workspace.entryDetail('tag-ui-expense')).tags?.some((tagValue) => tagValue.id === gift.id) ?? false).assertTrue();
