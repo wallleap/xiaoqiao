@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode, BottomBuilderShowType } from '@kit.UIDesignKit';
-import { ItemRestriction, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem, window } from '@kit.ArkUI';
+import { ItemRestriction, LengthMetrics, SegmentButton, SegmentButtonOptions, SegmentButtonTextItem, window } from '@kit.ArkUI';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
 import { TransactionTagBatchResult, TransactionTagChoice } from '../domain/model/EntryTagging';
 import { TagChoice } from '../domain/model/LedgerSnapshot';

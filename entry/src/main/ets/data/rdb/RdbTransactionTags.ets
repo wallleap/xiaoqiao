@@ -29,7 +29,7 @@ function chunks(values: string[], size: number): string[][] {
 }
 
 function placeholders(count: number): string {
-  return Array.from({ length: count }, () => '?').join(',');
+  return Array.from({ length: count }, (_value: number, _index: number) => '?').join(',');
 }
 
 function pairKey(transactionId: string, tagId: string): string {
