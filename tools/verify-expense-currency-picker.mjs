@@ -51,19 +51,21 @@ assert.equal(prepareCurrencySwitch({ ...draft, amount: '1.2345' }, currencyUnit(
 const source = fs.readFileSync(base + '/components/ExpenseEditor.ets', 'utf8');
 const tree = ts.createSourceFile('editor.ts', source.replace('export struct', 'class'), ts.ScriptTarget.Latest, true);
 const cls = tree.statements.find(s => ts.isClassDeclaration(s) && s.name.text === 'ExpenseEditor');
-const names = ['applyCurrency', 'currencyChoices', 'selectCurrency', 'measureCurrencyBottomInset', 'focusAmount', 'currencySheetOptions', 'prepareSaveRates', 'save', 'refreshPreviewRate', 'bookAmountPreview', 'converted', 'effectiveDiscount', 'amountCurrency', 'transferOutgoing', 'isRepayment', 'splitLocked', 'shareAvailable', 'shareLocked', 'lockedAmountMismatch'];
+const names = ['applyCurrency', 'currencyChoices', 'selectCurrency', 'measureCurrencyBottomInset', 'focusAmount', 'focusAmountAfterFrame', 'beginEditorSheet', 'finishEditorSheet', 'openOptionSheet', 'optionSheetOptions', 'currencySheetOptions', 'prepareSaveRates', 'save', 'refreshPreviewRate', 'bookAmountPreview', 'converted', 'effectiveDiscount', 'amountCurrency', 'transferOutgoing', 'isRepayment', 'splitLocked', 'shareAvailable', 'shareLocked', 'lockedAmountMismatch'];
 const methods = names.map(name => cls.members.find(m => ts.isMethodDeclaration(m) && m.name.getText(tree) === name).getText(tree)).join('\n');
-const code = ts.transpileModule('class Editor {' + methods + '}\nexports.Editor=Editor;', { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
+const sheetEnum = tree.statements.find(node => ts.isEnumDeclaration(node) && node.name.text === 'ExpenseEditorSheet');
+assert.ok(sheetEnum);
+const code = ts.transpileModule(sheetEnum.getText(tree) + '\nexports.Sheet = ExpenseEditorSheet;\nclass Editor {' + methods + '}\nexports.Editor=Editor;', { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 const service = { quote: async (from, to, date) => ({ from, to, rate: from === to ? '1' : '7.2', date, source: from === to ? 'same_currency' : 'manual' }) };
 const { ExpenseAmountInput } = load(base + '/presentation/ledger/ExpenseAmountInput.ets');
 const { Money } = load(base + '/core/money/Money.ets');
 const { ExchangeRate } = load(base + '/core/money/ExchangeRate.ets');
 const { applyPopupMaterial, applySegmentMaterial } = load(base + '/presentation/materials/MaterialOptions.ets');
-const context = { deviceInfo, applyPopupMaterial, Money, ExchangeRate, currencyDefinition, OfficialExchangeRates: service, ExpenseAmountInput, ExpenseErrorField: { Amount: 'amount', Category: 'category', Save: 'save' }, exports: {}, prepareCurrencySwitch, currencyUnit, enabledCurrencies, I18nText, $r: resource, ApiInfo: { isLightSenseApiAvailable: () => lightSenseAvailable }, SheetKeyboardAvoidMode: { TRANSLATE_AND_RESIZE: 'resize' } };
+const context = { AmountFocusFrame: class { constructor(action) { this.run = action; } }, SheetSize: { MEDIUM: 1, LARGE: 2 }, deviceInfo, applyPopupMaterial, Money, ExchangeRate, currencyDefinition, OfficialExchangeRates: service, ExpenseAmountInput, ExpenseErrorField: { Amount: 'amount', Category: 'category', Save: 'save' }, exports: {}, prepareCurrencySwitch, currencyUnit, enabledCurrencies, I18nText, $r: resource, ApiInfo: { isLightSenseApiAvailable: () => lightSenseAvailable }, SheetKeyboardAvoidMode: { TRANSLATE_AND_RESIZE: 'resize' } };
 vm.runInNewContext(code, context);
 function editor(extra = {}) {
   const page = new context.exports.Editor();
-  Object.assign(page, { active: true, saving: false, currencyCode: 'CNY', bookCurrencyId: 'CNY', expression: '12.34', discount: '0.04', transferFee: '1.01', transferCoupon: '0.01',
+  Object.assign(page, { activeEditorSheets: 0, amountFocusVersion: 0, active: true, saving: false, currencyCode: 'CNY', bookCurrencyId: 'CNY', expression: '12.34', discount: '0.04', transferFee: '1.01', transferCoupon: '0.01',
     bookRate: '7', settlementRate: '8', actualSettlement: '99', quoteDate: '2026-11-20', quoteSource: 'ECB', quoteVersion: 1,
     previewRate: '', previewRateLoading: false, previewRateUnavailable: false, previewRateRequest: 0, showCurrencyPicker: true, currencySearch: '', currencyError: '', accountId: 'cny', toAccountId: 'recipient',
     accounts: [{ id: 'cny', currencyId: 'CNY' }, { id: 'usd', currencyId: 'USD' }], ...extra });
@@ -91,15 +93,50 @@ p.currencySearch = ''; assert(!p.currencyChoices().some(x => x.code === 'EUR'));
 p = editor({ showCurrencyPicker: false, keyboardVisible: true });
 let stopped = 0, cleared = 0, focused = 0;
 p.amountController = { stopEditing() { stopped++; } };
-p.getUIContext = () => ({ getFocusController: () => ({ clearFocus() { cleared++; }, requestFocus() { focused++; } }) });
+p.reimbursementController = { stopEditing() {} };
+const frames = [];
+p.getUIContext = () => ({ postFrameCallback: frame => frames.push(frame), getFocusController: () => ({ clearFocus() { cleared++; }, requestFocus() { focused++; } }) });
 let release; p.loadCurrencyMaterial = () => new Promise(resolve => { release = resolve; }); p.measureCurrencyBottomInset = async () => {};
 p.loadCurrencyRateHints = () => {};
 const opening = p.selectCurrency(); assert.equal(stopped, 1); assert.equal(cleared, 1); assert.equal(p.keyboardVisible, false);
 p.focusAmount(); assert.equal(focused, 0); await p.selectCurrency(); assert.equal(stopped, 1);
 release(); await opening; assert.equal(p.showCurrencyPicker, true); p.focusAmount(); assert.equal(focused, 0);
-p.showCurrencyPicker = false; p.focusAmount(); assert.equal(focused, 1);
+p.showCurrencyPicker = false;
+p.focusAmount(); assert.equal(focused, 0, 'currency dismissal still owns focus');
+p.currencySheetOptions().onDisappear();
+p.focusAmount(); assert.equal(focused, 1);
 p.preparingCurrencyMaterial = undefined; const closing = p.selectCurrency(); p.active = false; release(); await closing;
-assert.equal(p.showCurrencyPicker, false); assert.equal(p.openingCurrencyPicker, false);
+assert.equal(p.showCurrencyPicker, false); assert.equal(p.activeEditorSheets, 0);
+
+// Fast account taps must cancel a queued autofocus and prevent another sheet until dismissal ends.
+p.active = true;
+p.focusAmountAfterFrame();
+assert.equal(p.openOptionSheet(1), true);
+assert.equal(p.keyboardVisible, false);
+assert.equal(p.openOptionSheet(2), false);
+assert.equal(p.optionKind, 1);
+p.focusAmount();
+assert.equal(focused, 1);
+p.showOptions = false;
+p.focusAmount();
+assert.equal(focused, 1);
+p.optionSheetOptions().onDisappear();
+frames.shift().run();
+assert.equal(focused, 1, 'autofocus queued before opening must stay cancelled after closing');
+frames.shift().run();
+assert.equal(focused, 2, 'restore focus after native dismissal');
+
+const sheet = context.exports.Sheet;
+assert.equal(p.beginEditorSheet(sheet.Split), true);
+assert.equal(p.openOptionSheet(0, true), true);
+p.showOptions = false;
+p.optionSheetOptions().onDisappear();
+assert.equal(p.activeEditorSheets, sheet.Split);
+p.optionSheetOptions().onDisappear();
+assert.equal(p.activeEditorSheets, sheet.Split, 'repeated dismissal must not re-add the option sheet');
+assert.equal(frames.length, 0, 'closing the nested picker must not focus the editor under the split sheet');
+p.finishEditorSheet(sheet.Split);
+assert.equal(p.activeEditorSheets, 0);
 assert.equal(p.currencySheetOptions().height, '75%');
 p.currencySheetMaterial = { material: 'fixture' };
 assert.equal(p.currencySheetOptions().systemMaterial, undefined);
@@ -125,7 +162,7 @@ assert.match(picker, /stateEffect: true/); assert.match(picker, /currency\.code\
 assert.match(source, /this\.currencySheetMaterial = this\.sheetMaterial;/);
 assert(!source.includes('stopPropagation'));
 
-const optionSheet = source.slice(source.indexOf('private optionSheet()'), source.indexOf('private resumeAmountButton()'));
+const optionSheet = source.slice(source.indexOf('private optionSheet()'), source.indexOf('private resumeAmountButton('));
 const accountList = optionSheet.slice(0, optionSheet.indexOf(".id('expense-account-options')"));
 assert.match(accountList, /HdsNavigation\(\) \{\s*if \(this\.optionKind === 1 \|\| this\.optionKind === 2\) \{\s*List\(\{ space: 8, scroller: this\.accountOptionScroller \}\)/);
 assert.match(accountList, /ListItem\(\) \{ this\.accountOption\(item\.id, item\.name\) \}/);

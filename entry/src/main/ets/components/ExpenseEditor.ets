@@ -54,8 +54,6 @@ import { FormFieldContainer, FieldChevron, SearchField } from './FormFieldContai
 
 const EXPENSE_OPTION_MANAGE_ID = 'expense-option-manage';
 const EXPENSE_RESUME_AMOUNT_ID = 'expense-resume-amount';
-const EXPENSE_RESUME_SURFACE_IMMERSIVE_ID = 'expense-resume-surface-immersive';
-const EXPENSE_RESUME_SURFACE_BLUR_ID = 'expense-resume-surface-blur';
 const EXPENSE_KIND_SELECTOR_ID = 'expense-kind-selector';
 
 class AmountFocusFrame extends FrameCallback {
@@ -74,6 +72,8 @@ interface CurrencyRateHint {
   code: string;
   rate: string;
 }
+
+enum ExpenseEditorSheet { Options = 1, Tags = 2, Currency = 4, Split = 8, Share = 16 }
 
 enum ExpenseErrorField { Amount, Discount, Fee, Coupon, Category, Accounts, Attachments, Save, ExpectedReimbursement }
 
@@ -170,7 +170,8 @@ export struct ExpenseEditor {
   @State private currencyError: string = '';
   @State private currencyRateHints: CurrencyRateHint[] = [];
   private currencyRateRequest: number = 0;
-  private openingCurrencyPicker: boolean = false;
+  @State private activeEditorSheets: number = 0;
+  private amountFocusVersion: number = 0;
   private currencySheetMaterial: SystemUiMaterial | undefined = undefined;
   @State private currencyBottomInset: number = 0;
   private preparingCurrencyMaterial: Promise<void> | undefined = undefined;
@@ -306,10 +307,41 @@ export struct ExpenseEditor {
   }
 
   private focusAmount(): void {
-    if (!this.active || this.saved || this.managementVisible || this.managementOpening || this.showCurrencyPicker || this.openingCurrencyPicker) { return; }
+    if (!this.active || this.saved || this.managementVisible || this.managementOpening || this.activeEditorSheets !== 0) { return; }
     this.editingDiscount = false; this.transferTarget = 0;
     try { this.getUIContext().getFocusController().requestFocus('expense-amount'); }
     catch (error) { Diag.error('ExpenseEditor.focusAmount', error); }
+  }
+
+  private beginEditorSheet(sheet: ExpenseEditorSheet, underSplit: boolean = false): boolean {
+    const expectedSheets = underSplit ? ExpenseEditorSheet.Split : 0;
+    if (!this.active || this.activeEditorSheets !== expectedSheets) { return false; }
+    // Keep the lock through the native dismissal animation and invalidate queued focus callbacks.
+    this.activeEditorSheets |= sheet;
+    this.amountFocusVersion++;
+    this.keyboardVisible = false;
+    this.noteEditing = false;
+    try {
+      this.amountController.stopEditing();
+      this.getUIContext().getFocusController().clearFocus();
+      this.reimbursementController.stopEditing();
+    } catch (error) { Diag.error('ExpenseEditor.beginEditorSheet', error); }
+    return true;
+  }
+
+  private finishEditorSheet(sheet: ExpenseEditorSheet): void {
+    if ((this.activeEditorSheets & sheet) === 0) { return; }
+    this.activeEditorSheets ^= sheet;
+    if (sheet === ExpenseEditorSheet.Options && this.activeEditorSheets === 0) {
+      this.focusAmountAfterFrame();
+    }
+  }
+
+  private openOptionSheet(kind: number, underSplit: boolean = false): boolean {
+    if (!this.beginEditorSheet(ExpenseEditorSheet.Options, underSplit)) { return false; }
+    this.optionKind = kind;
+    this.showOptions = true;
+    return true;
   }
 
   private categoryChoicesChanged(): void {
@@ -437,7 +469,11 @@ export struct ExpenseEditor {
   }
 
   private focusAmountAfterFrame(): void {
-    this.getUIContext().postFrameCallback(new AmountFocusFrame(() => { this.focusAmount(); }));
+    if (!this.active || this.activeEditorSheets !== 0) { return; }
+    const version = this.amountFocusVersion;
+    this.getUIContext().postFrameCallback(new AmountFocusFrame(() => {
+      if (version === this.amountFocusVersion) { this.focusAmount(); }
+    }));
   }
 
   private statusBarColor(): string {
@@ -710,13 +746,13 @@ export struct ExpenseEditor {
       this.showOptions = false;
       return;
     }
+    if (this.activeEditorSheets !== 0 && !this.showOptions) { return; }
     this.selectedId = item.id; // Parent is already selected; dismissing the sheet keeps it.
     if (this.splitActive && this.splitCategoryIds.length > 0) { this.splitCategoryIds[0] = item.id; }
     this.clearFieldError(ExpenseErrorField.Category);
     if (this.activeCategories().some((child: ExpenseCategory) => child.parentId === item.id)) {
       this.parentId = item.id;
-      this.optionKind = 0;
-      this.showOptions = true;
+      if (!this.showOptions) { this.openOptionSheet(0); }
     } else { this.showOptions = false; }
   }
 
@@ -923,19 +959,22 @@ export struct ExpenseEditor {
     return this.converted(amount, code, this.settlementRate);
   }
   private async selectCurrency(): Promise<void> {
-    if (!this.active || this.saving || this.editingEntry !== undefined || this.quoteBusy || this.showCurrencyPicker || this.openingCurrencyPicker) { return; }
-    this.openingCurrencyPicker = true;
+    if (this.saving || this.editingEntry !== undefined || this.quoteBusy ||
+      !this.beginEditorSheet(ExpenseEditorSheet.Currency)) { return; }
     try {
-      this.amountController.stopEditing();
-      this.getUIContext().getFocusController().clearFocus();
-      this.keyboardVisible = false; this.noteEditing = false;
       if (this.preparingCurrencyMaterial === undefined) { this.preparingCurrencyMaterial = this.loadCurrencyMaterial(); }
       await this.preparingCurrencyMaterial;
       await this.measureCurrencyBottomInset();
       if (!this.active) { return; }
       this.currencySearch = ''; this.currencyError = ''; this.showCurrencyPicker = true;
       this.loadCurrencyRateHints();
-    } finally { this.openingCurrencyPicker = false; }
+    } catch (error) {
+      Diag.error('ExpenseEditor.selectCurrency', error);
+      this.preparingCurrencyMaterial = undefined;
+      if (this.active) { this.showEditorToast($r('app.string.support_2')); }
+    } finally {
+      if (!this.showCurrencyPicker) { this.finishEditorSheet(ExpenseEditorSheet.Currency); }
+    }
   }
 
   private currencyRateHint(code: string): string {
@@ -1010,7 +1049,8 @@ export struct ExpenseEditor {
   }
   private currencySheetOptions(): SheetOptions {
     const options: SheetOptions = { height: '75%', detents: ['75%'], dragBar: false, showClose: false,
-      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE };
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
+      onDisappear: () => { this.finishEditorSheet(ExpenseEditorSheet.Currency); } };
     if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.currencySheetMaterial !== undefined) { applyPopupMaterial(options, this.currencySheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_page'); }
@@ -1326,6 +1366,7 @@ export struct ExpenseEditor {
       this.showEditorToast(I18nText.get($r('app.string.split_err_recovery_conflict')));
       return;
     }
+    if (!this.beginEditorSheet(ExpenseEditorSheet.Split)) { return; }
     this.splitError = '';
     if (this.splitCategoryIds.length === 0) {
       this.splitCategoryIds = [this.selectedId];
@@ -1384,6 +1425,7 @@ export struct ExpenseEditor {
       this.showEditorToast(I18nText.get($r('app.string.share_err_member_locked')));
       return;
     }
+    if (!this.beginEditorSheet(ExpenseEditorSheet.Share)) { return; }
     this.shareError = '';
     if (this.shareNames.length === 0) {
       this.shareNames = [this.shareSelfName(), ''];
@@ -1487,9 +1529,7 @@ export struct ExpenseEditor {
       }
       if (this.prepaidMode() && !this.accountId) {
         this.showError(ExpenseErrorField.Accounts, I18nText.get($r('app.string.editor_43')));
-        this.keyboardVisible = false;
-        this.optionKind = 1;
-        this.showOptions = true;
+        this.openOptionSheet(1);
         return;
       }
       let categoryLines: ExpenseLineInput[] | undefined = undefined;
@@ -1758,16 +1798,15 @@ export struct ExpenseEditor {
 
   private openTagPicker(): void {
     if (this.saving || this.saved || this.conflicted || this.attachmentBusy || this.mapBusy) { return; }
-    this.amountController.stopEditing();
-    this.getUIContext().getFocusController().clearFocus();
-    this.keyboardVisible = false; this.noteEditing = false;
+    if (!this.beginEditorSheet(ExpenseEditorSheet.Tags)) { return; }
     this.tagSearch = ''; this.showTagPicker = true;
   }
 
   private tagSheetOptions(): SheetOptions {
     const options: SheetOptions = { height: 480, showClose: false,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
-      onAppear: () => { this.measureCurrencyBottomInset(); } };
+      onAppear: () => { this.measureCurrencyBottomInset(); },
+      onDisappear: () => { this.finishEditorSheet(ExpenseEditorSheet.Tags); } };
     if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.sheetMaterial !== undefined) { applyPopupMaterial(options, this.sheetMaterial); }
       else { options.backgroundColor = $r('app.color.xq_app_surface_card'); }
@@ -2051,7 +2090,7 @@ export struct ExpenseEditor {
       }.width('100%').constraintSize({ minHeight: 28 })
     }.layoutWeight(1).alignItems(HorizontalAlign.Start).constraintSize({ minHeight: 64 })
       .id(outgoing ? 'transfer-account-from' : 'transfer-account-to')
-      .onClick(() => { this.optionKind = outgoing ? 1 : 2; this.showOptions = true; })
+      .onClick(() => { this.openOptionSheet(outgoing ? 1 : 2); })
   }
 
   @Builder
@@ -2144,7 +2183,7 @@ export struct ExpenseEditor {
           Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
         }.constraintSize({ minHeight: 56 }).padding({ left: 16, right: 16, top: 12, bottom: 12 }).width('100%').borderRadius(16)
           .backgroundColor($r('app.color.xq_app_surface_card')).id('transfer-purpose')
-          .onClick(() => { this.optionKind = 3; this.showOptions = true; })
+          .onClick(() => { this.openOptionSheet(3); })
         Column({ space: 4 }) {
           Row({ space: 12 }) {
             this.transferAccountSide(true)
@@ -2188,7 +2227,7 @@ export struct ExpenseEditor {
                 .fontColor($r('app.color.xq_font_primary')).flexShrink(1).id('expense-account-value')
             }.constraintSize({ maxWidth: '70%' }).alignItems(VerticalAlign.Center)
             Image($r('app.media.lucide_chevron_down1')).width(14).height(14).fillColor($r('app.color.xq_icon_tertiary')).draggable(false)
-          }.constraintSize({ minHeight: 44 }).width('100%').alignItems(VerticalAlign.Center).onClick(() => { this.optionKind = 1; this.showOptions = true; })
+          }.constraintSize({ minHeight: 44 }).width('100%').alignItems(VerticalAlign.Center).onClick(() => { this.openOptionSheet(1); })
           if (this.errorText.length > 0 && this.errorField === ExpenseErrorField.Accounts) {
             this.errorMessage()
           }
@@ -2277,6 +2316,7 @@ export struct ExpenseEditor {
                 .padding({ left: 14, right: 14 }).backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12)
                 .border({ width: 1, color: this.focusedFormField === 'expectedReimbursement' ? $r('app.color.xq_brand') : $r('app.color.xq_app_divider_subtle') })
                 .copyOption(CopyOptions.None).selectionMenuHidden(true)
+                .focusable(this.activeEditorSheets === 0)
                 .customKeyboard(this.reimbursementKeypad(), { supportAvoidance: true })
                 .onWillInsert((value: InsertValue): boolean => {
                   for (const character of value.insertValue) { this.pressExpectedReimbursement(character); }
@@ -2285,7 +2325,10 @@ export struct ExpenseEditor {
                 .onWillDelete((): boolean => { this.pressExpectedReimbursement('⌫'); return false; })
                 .onFocus(() => { this.keyboardVisible = false; this.focusedFormField = 'expectedReimbursement'; })
                 .onBlur(() => { if (this.focusedFormField === 'expectedReimbursement') { this.focusedFormField = ''; } })
-                .onEditChange((editing: boolean) => { this.noteEditing = editing; })
+                .onEditChange((editing: boolean) => {
+                  this.noteEditing = editing && this.activeEditorSheets === 0;
+                  if (editing && this.activeEditorSheets !== 0) { this.reimbursementController.stopEditing(); }
+                })
                 .id('expense-expected-reimbursement')
               if (this.errorText.length > 0 && this.errorField === ExpenseErrorField.ExpectedReimbursement) {
                 this.errorMessage()
@@ -2488,7 +2531,7 @@ export struct ExpenseEditor {
     const isCategoryPicker = this.optionKind === 0;
     const options: SheetOptions = { height: isCategoryPicker ? SheetSize.MEDIUM : 440, showClose: false,
       onAppear: () => { this.measureCurrencyBottomInset(); },
-      onDisappear: () => { this.focusAmountAfterFrame(); } };
+      onDisappear: () => { this.finishEditorSheet(ExpenseEditorSheet.Options); } };
     if (isCategoryPicker) {
       options.detents = [SheetSize.MEDIUM, SheetSize.LARGE];
       options.dragBar = true;
@@ -2507,7 +2550,10 @@ export struct ExpenseEditor {
 
   private splitSheetOptions(): SheetOptions {
     const options: SheetOptions = { height: '100%', showClose: false,
-      onDisappear: () => { this.splitRowEditing = -1; } };
+      onDisappear: () => {
+        this.splitRowEditing = -1;
+        this.finishEditorSheet(ExpenseEditorSheet.Split);
+      } };
     if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.sheetMaterial !== undefined) {
         applyPopupMaterial(options, this.sheetMaterial);
@@ -2527,10 +2573,9 @@ export struct ExpenseEditor {
       paidMinor: this.splitPaidMinor().toString(), bottomInset: this.currencyBottomInset,
       categoryName: (id: string): string => this.categoryName(id),
       onPickCategory: (index: number) => {
+        if (!this.openOptionSheet(0, true)) { return; }
         this.splitRowEditing = index;
         this.parentId = '';
-        this.optionKind = 0;
-        this.showOptions = true;
       },
       onLineRemoved: (index: number) => { if (this.splitRowEditing === index) { this.splitRowEditing = -1; } },
       onApplied: () => {
@@ -2540,7 +2585,8 @@ export struct ExpenseEditor {
   }
 
   private shareSheetOptions(): SheetOptions {
-    const options: SheetOptions = { height: '100%', showClose: false };
+    const options: SheetOptions = { height: '100%', showClose: false,
+      onDisappear: () => { this.finishEditorSheet(ExpenseEditorSheet.Share); } };
     if (deviceInfo.apiAvailable('26.0.0')) {
       if (this.sheetMaterial !== undefined) {
         applyPopupMaterial(options, this.sheetMaterial);
@@ -2734,40 +2780,31 @@ export struct ExpenseEditor {
   }
 
   @Builder
-  private resumeAmountButton() {
-    if (deviceInfo.apiAvailable('26.0.0')) {
-      if (this.sheetMaterial !== undefined) {
-        Row() {
-          Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(44).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
-            .backgroundColor(Color.Transparent)
-            .systemMaterial(this.sheetMaterial)
-            .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
-            .onClick(() => { this.focusAmount(); })
-        }.width('100%').height(44).borderRadius(22)
-          .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
-          .id(EXPENSE_RESUME_SURFACE_IMMERSIVE_ID)
+  private resumeAmountButton(showSave: boolean) {
+    Button($r('app.string.editor_97'), { type: ButtonType.Capsule })
+      .constraintSize({ minHeight: 44 }).layoutWeight(1)
+      .fontSize('14fp').fontWeight(FontWeight.Medium)
+      .backgroundColor(showSave ? $r('app.color.xq_app_surface_card') : $r('app.color.xq_brand'))
+      .fontColor(showSave ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_on_primary'))
+      .border({ width: showSave ? 1 : 0, color: $r('app.color.xq_brand') })
+      .id(EXPENSE_RESUME_AMOUNT_ID).onClick(() => { this.focusAmount(); })
+  }
+
+  @Builder
+  private amountFooter() {
+    Row({ space: 12 }) {
+      if (!this.saved && !this.conflicted && this.canSaveAmounts(this.expression, this.discount)) {
+        this.resumeAmountButton(true)
+        Button(this.saving ? $r('app.string.acctedit_37') : this.editingEntry !== undefined ? $r('app.string.editor_109') : this.prepaidMode() ? $r('app.string.editor_110') : $r('app.string.editor_111'),
+          { type: ButtonType.Capsule }).constraintSize({ minHeight: 44 }).layoutWeight(1)
+          .fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+          .enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)
+          .onClick(() => { this.save(); }).id('expense-save-without-keyboard')
       } else {
-        Row() {
-          Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(44).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
-            .backgroundColor(Color.Transparent)
-            .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
-            .onClick(() => { this.focusAmount(); })
-        }.width('100%').height(44).borderRadius(22)
-          .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
-          .border({ width: 1, color: '#66FFFFFF' })
-          .shadow({ radius: 16, color: '#14000000', offsetY: 4 }).id(EXPENSE_RESUME_SURFACE_BLUR_ID)
+        this.resumeAmountButton(false)
       }
-    } else {
-      Row() {
-        Button($r('app.string.editor_97'), { type: ButtonType.Capsule }).height(44).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
-          .backgroundColor(Color.Transparent)
-          .fontColor($r('app.color.xq_font_emphasize')).id(EXPENSE_RESUME_AMOUNT_ID)
-          .onClick(() => { this.focusAmount(); })
-      }.width('100%').height(44).borderRadius(22)
-        .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
-        .border({ width: 1, color: '#66FFFFFF' })
-        .shadow({ radius: 16, color: '#14000000', offsetY: 4 }).id(EXPENSE_RESUME_SURFACE_BLUR_ID)
-    }
+    }.width('100%')
   }
 
   @Builder
@@ -2879,8 +2916,12 @@ export struct ExpenseEditor {
                 .fontColor(this.transactionColor(this.isTransfer ? 'transfer' : this.isIncome ? 'income' : 'expense')).caretColor($r('app.color.xq_brand'))
                 .backgroundColor(Color.Transparent).padding(0).borderRadius(0)
                 .layoutWeight(1).id('expense-amount').copyOption(CopyOptions.None).selectionMenuHidden(true)
+                .focusable(this.activeEditorSheets === 0)
                 .customKeyboard(this.amountKeyboard(), { supportAvoidance: true })
-                .onEditChange((editing: boolean) => { this.keyboardVisible = editing; })
+                .onEditChange((editing: boolean) => {
+                  this.keyboardVisible = editing && this.activeEditorSheets === 0;
+                  if (editing && this.activeEditorSheets !== 0) { this.amountController.stopEditing(); }
+                })
                 .onClick(() => { this.editingDiscount = false; this.transferTarget = 0; })
                 .onWillInsert((value: InsertValue): boolean => {
                   for (const character of value.insertValue) {
@@ -2933,17 +2974,7 @@ export struct ExpenseEditor {
             .onScrollStop(() => { this.settleCategories(); })
           Column() {
             if (!this.keyboardVisible && !this.noteEditing) {
-              Row({ space: 12 }) {
-                Column() { this.resumeAmountButton() }.layoutWeight(1)
-                if (!this.saved && !this.conflicted && this.canSaveAmounts(this.expression, this.discount)) {
-                  Button(this.saving ? $r('app.string.acctedit_37') : this.editingEntry !== undefined ? $r('app.string.editor_109') : this.prepaidMode() ? $r('app.string.editor_110') : $r('app.string.editor_111'),
-                    { type: ButtonType.Capsule }).height(44).layoutWeight(1)
-                    .fontSize('14fp').fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-                    .enabled(!this.saving && !this.mapBusy && !this.attachmentBusy)
-                    .onClick(() => { this.save(); }).id('expense-save-without-keyboard')
-                }
-              }.width('100%')
+              this.amountFooter()
             }
           }.width('100%').zIndex(1)
         }.layoutWeight(1).width('100%').margin({ top: this.isTransfer ? 12 : 0 })
