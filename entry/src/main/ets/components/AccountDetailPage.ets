@@ -43,6 +43,7 @@ export struct AccountDetailPage {
   @Require @Prop account: AccountProfile;
   @Prop @Watch('refresh') refreshToken: number = 0;
   onClose: () => void = () => {};
+  onSummaryLayout: () => void = () => {};
   onEdit: (account: AccountProfile) => void = () => {};
   onDelete: (account: AccountProfile) => void = () => {};
   onOpenEntry: (transactionId: string, sharedId?: string) => void = () => {};
@@ -961,6 +962,8 @@ export struct AccountDetailPage {
       .border({ width: 1, color: this.glowColor('26') })
       .shadow({ radius: 18, color: this.glowColor('1F'), offsetX: 0, offsetY: 6 })
       .margin({ bottom: 16 })
+      .id('account-detail-summary-card')
+      .onAreaChange(() => { this.onSummaryLayout(); })
       .accessibilityText(this.account.name + ' ' + this.accountKindText() + ' ' +
         this.symbol() + this.amountText(this.account.balanceMinor))
   }

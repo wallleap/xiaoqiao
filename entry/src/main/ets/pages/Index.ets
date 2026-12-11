@@ -23,7 +23,7 @@ import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { recoveryError } from '../domain/model/ExpenseRecovery';
 import { installmentErrorText } from '../domain/model/InstallmentPlan';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
-import { ChipGroup, ChipSize, ColorMetrics, LengthMetrics, window } from '@kit.ArkUI';
+import { AnimatorResult, ChipGroup, ChipSize, ColorMetrics, LengthMetrics, RectShape, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
   HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode, HdsTabsController } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
@@ -98,6 +98,14 @@ const HOME_TAB_SWITCH_MS = 200;
 const PAGE_SLIDE_MS = 250;
 const NEW_EXPENSE_ENTER_MS = 240;
 const NEW_EXPENSE_EXIT_MS = 200;
+
+interface AccountCardRect { x: number; y: number; width: number; height: number; }
+interface AccountCardReveal {
+  source: AccountCardRect;
+  viewport: AccountCardRect;
+  dx: number;
+  dy: number;
+}
 
 interface EntryDeleteTarget { id: string; category: string; minor: string; }
 
@@ -213,6 +221,10 @@ struct Index {
   @State private showAccountEditor: boolean = false;
   @State private showAccountDetail: boolean = false;
   @State private detailAccountId: string = '';
+  private accountDetailClosing: boolean = false;
+  @State private accountCardReveal: AccountCardReveal | undefined = undefined;
+  @State private accountRevealProgress: number = 1;
+  private accountRevealAnimator: AnimatorResult | undefined = undefined;
   @State private showDetailPrepaid: boolean = false;
   @State private detailPrepaidProjectId: string = '';
   private detailPrepaidInitialAction: string = '';
@@ -870,18 +882,122 @@ struct Index {
   }
 
   private openAccountDetail(account: AccountProfile): void {
+    if (this.showAccountDetail || this.accountDetailClosing) { return; }
     if (this.preview || this.loading || this.workspace === undefined || this.accountError.length > 0) {
       this.notify(I18nText.get($r('app.string.idx_47'))); return;
     }
     const current = this.accountOverview?.accounts.find((item: AccountProfile) => item.id === account.id);
     if (current === undefined) { this.notify(I18nText.get($r('app.string.idx_48'))); return; }
-    this.detailAccountId = current.id; this.showAccountDetail = true;
+    this.accountCardReveal = this.measureAccountCardReveal(current.id);
+    this.accountRevealProgress = this.accountCardReveal === undefined ? 1 : 0;
+    this.detailAccountId = current.id;
+    this.transitionSettled = false;
+    this.showAccountDetail = true;
   }
 
-  private closeAccountDetail(): void {
-    this.showAccountDetail = false; this.detailAccountId = '';
+  private measureAccountCardReveal(id: string): AccountCardReveal | undefined {
+    try {
+      const ui = this.getUIContext();
+      const components = ui.getComponentUtils();
+      const root = components.getRectangleById('index-routed-page');
+      const card = components.getRectangleById('account-row-' + id);
+      if (root.size.width <= 0 || root.size.height <= 0 || card.size.width <= 0 || card.size.height <= 0) { return undefined; }
+      return {
+        source: { x: ui.px2vp(card.windowOffset.x - root.windowOffset.x),
+          y: ui.px2vp(card.windowOffset.y - root.windowOffset.y),
+          width: ui.px2vp(card.size.width), height: ui.px2vp(card.size.height) },
+        viewport: { x: ui.px2vp(root.windowOffset.x), y: ui.px2vp(root.windowOffset.y),
+          width: ui.px2vp(root.size.width), height: ui.px2vp(root.size.height) },
+        dx: 0, dy: 0
+      };
+    } catch (error) {
+      Diag.error('Index.measureAccountCardReveal', error);
+      return undefined;
+    }
+  }
+
+  private startAccountCardReveal(): void {
+    const reveal = this.accountCardReveal;
+    if (!this.showAccountDetail || reveal === undefined || this.accountRevealProgress !== 0 ||
+      this.accountRevealAnimator !== undefined || this.accountDetailClosing) { return; }
+    try {
+      const ui = this.getUIContext();
+      const card = ui.getComponentUtils().getRectangleById('account-detail-summary-card');
+      if (card.size.width > 0 && card.size.height > 0) {
+        this.accountCardReveal = {
+          source: reveal.source, viewport: reveal.viewport,
+          dx: reveal.source.x - (ui.px2vp(card.windowOffset.x) - reveal.viewport.x),
+          dy: reveal.source.y - (ui.px2vp(card.windowOffset.y) - reveal.viewport.y)
+        };
+      }
+    } catch (error) { Diag.error('Index.startAccountCardReveal', error); }
+    this.playAccountCardReveal(1);
+  }
+
+  private accountRevealClip(): RectShape | undefined {
+    const reveal = this.accountCardReveal;
+    const progress = this.accountRevealProgress;
+    if (reveal === undefined || progress >= 1) { return undefined; }
+    if (progress <= 0) { return new RectShape({ width: 0, height: 0 }); }
+    const remaining = 1 - progress;
+    return new RectShape({
+      width: reveal.source.width * remaining + reveal.viewport.width * progress,
+      height: reveal.source.height * remaining + reveal.viewport.height * progress
+    }).radius(16 * remaining).offset({ x: reveal.source.x * remaining, y: reveal.source.y * remaining });
+  }
+
+  private playAccountCardReveal(end: number): void {
+    this.cancelAccountCardReveal();
+    try {
+      const animation = this.getUIContext().createAnimator({
+        duration: 300, easing: 'ease-in-out', delay: 0,
+        fill: 'both', direction: 'normal', iterations: 1, begin: this.accountRevealProgress, end: end
+      });
+      this.accountRevealAnimator = animation;
+      animation.onFrame = (progress: number) => {
+        if (this.accountRevealAnimator === animation) { this.accountRevealProgress = Math.max(0, Math.min(1, progress)); }
+      };
+      animation.onFinish = () => {
+        if (this.accountRevealAnimator !== animation) { return; }
+        this.accountRevealAnimator = undefined;
+        this.accountRevealProgress = end;
+        if (end === 0) { this.finishAccountDetailClose(); }
+      };
+      animation.play();
+    } catch (error) {
+      Diag.error('Index.playAccountCardReveal', error);
+      this.accountRevealAnimator = undefined;
+      this.accountRevealProgress = end;
+      if (end === 0) { this.finishAccountDetailClose(); }
+    }
+  }
+
+  private cancelAccountCardReveal(): void {
+    const running = this.accountRevealAnimator;
+    this.accountRevealAnimator = undefined;
+    try { running?.cancel(); }
+    catch (error) { Diag.error('Index.cancelAccountCardReveal', error); }
+  }
+
+  private finishAccountDetailClose(): void {
+    this.showAccountDetail = false;
+    this.detailAccountId = '';
+    this.accountDetailClosing = false;
+    this.accountCardReveal = undefined;
+    this.accountRevealProgress = 1;
+  }
+
+  private closeAccountDetail(animate: boolean = true): void {
+    if (!this.showAccountDetail || this.accountDetailClosing) { return; }
     this.showDetailPrepaid = false; this.detailPrepaidProjectId = ''; this.detailPrepaidInitialAction = '';
     this.showDetailAdjustments = false;
+    if (!animate || this.detailAccount() === undefined || this.accountCardReveal === undefined || this.accountRevealProgress === 0) {
+      this.cancelAccountCardReveal();
+      this.finishAccountDetailClose();
+      return;
+    }
+    this.accountDetailClosing = true;
+    this.playAccountCardReveal(0);
   }
 
   private openDetailPrepaid(projectId: string, action: string): void {
@@ -902,7 +1018,7 @@ struct Index {
       this.accountSaving = true;
       try {
         await this.workspace.archiveAccount(account.id, account.revision, true);
-        this.closeAccountDetail();
+        this.closeAccountDetail(false);
         await this.loadLedger();
         this.notify(I18nText.get($r('app.string.idx_54')));
       } catch (_) { this.notify(I18nText.get($r('app.string.idx_56'))); }
@@ -1280,6 +1396,7 @@ struct Index {
         sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
         segmentMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
         weekStartDay: this.weekStartDay,
+        onSummaryLayout: () => { this.startAccountCardReveal(); },
         onClose: () => { this.closeAccountDetail(); },
         onEdit: (value: AccountProfile) => { this.openAccount(value); },
         onDelete: (value: AccountProfile) => { this.deleteAccountFromDetail(value); },
@@ -1789,7 +1906,7 @@ struct Index {
 
   onBackPress(): boolean {
     if (this.showEntryTagSheet) { this.showEntryTagSheet = false; return true; }
-    if (this.detailClosing) { return true; }
+    if (this.detailClosing || this.accountDetailClosing) { return true; }
     if (this.detailLoading && !this.showDetail) { this.closeDetail(); return true; }
     if (this.showAccountSort) { if (!this.accountSortBackHandler()) { this.showAccountSort = false; } return true; }
     if (this.supportPage !== '') { if (!this.supportBackHandler()) { this.supportPage = ''; } return true; }
@@ -1855,6 +1972,7 @@ struct Index {
 
   aboutToDisappear(): void {
     this.detailRequest++;
+    this.cancelAccountCardReveal();
     this.dismissPrepaidNotice();
     this.snackBar?.dismiss();
   }
@@ -3201,7 +3319,8 @@ struct Index {
           this.detailLayer('home-receipt-')
         }
       }.width('100%').height('100%')
-        .visibility(this.coveredVisibility(this.subpageOpen()))
+        .visibility(this.coveredVisibility(this.subpageOpen() &&
+          !(this.showAccountDetail && this.accountRevealProgress < 1)))
       if (this.showAccountSort) {
         Column() {
           AccountSortPage({ workspace: this.workspace, accounts: this.accountOverview?.accounts || [],
@@ -3405,6 +3524,8 @@ struct Index {
       else if (this.showAccountDetail) {
         Stack() {
           Column() { this.accountDetailPage(this.detailAccount()) }.width('100%').height('100%')
+            .translate({ x: (this.accountCardReveal?.dx || 0) * (1 - this.accountRevealProgress),
+              y: (this.accountCardReveal?.dy || 0) * (1 - this.accountRevealProgress) })
             .visibility(this.coveredVisibility(this.showDetail || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments))
           if (this.showDetail) {
             this.detailLayer('account-receipt-')
@@ -3425,8 +3546,8 @@ struct Index {
                 .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
           }
         }.width('100%').height('100%')
-          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          .clipShape(this.accountRevealClip())
+          .transition(TransitionEffect.IDENTITY)
       }
       else if (this.showBillDetails) {
         Stack() {
@@ -3455,7 +3576,7 @@ struct Index {
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
-    }.width('100%').height('100%')
+    }.width('100%').height('100%').id('index-routed-page')
   }
 
   build() {

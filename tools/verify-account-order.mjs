@@ -107,15 +107,91 @@ await menuPage.openMore();const second=menuPage.menuContent;menuOptions.onDidDis
 menuFails=true;await menuPage.openMore();assert(menuPage.menuError);assert.equal(menuPage.menuContent,undefined);
 menuFails=false;await menuPage.openMore();const last=menuPage.menuContent;menuPage.aboutToDisappear();await new Promise(resolve=>setImmediate(resolve));assert.equal(last.disposed,1);
 console.log('PASS production anchored menu open/re-entry guard; sort action; dismissal/disposal; open failure and leave-page cleanup.');
-const { Root } = execute('class Root {' + methods('entry/src/main/ets/pages/Index.ets', ['onBackPress']) + '}exports.Root=Root;');
+const indexPath = 'entry/src/main/ets/pages/Index.ets';
+class ClipRect {
+  constructor(size) { this.size = size; }
+  radius(radius) { this.corner = radius; return this; }
+  offset(offset) { this.position = offset; return this; }
+}
+const { Root } = execute('class Root {' + methods(indexPath, [
+  'onBackPress', 'detailAccount', 'openAccountDetail', 'closeAccountDetail', 'finishAccountDetailClose',
+  'measureAccountCardReveal', 'startAccountCardReveal', 'accountRevealClip',
+  'playAccountCardReveal', 'cancelAccountCardReveal',
+]) + '}exports.Root=Root;', { RectShape: ClipRect });
 const root = new Root(); let handled = 0;
 Object.assign(root, { showAccountSort:true, accountSortBackHandler:()=>{handled++;return true;} });
 assert.equal(root.onBackPress(),true);assert.equal(handled,1);assert.equal(root.showAccountSort,true);
 root.accountSortBackHandler=()=>false;assert.equal(root.onBackPress(),true);assert.equal(root.showAccountSort,false);
 console.log('PASS root system back delegates to account sorting and does not exit the app.');
 
+const account = { id: 'shared-account' };
+const rectangles = new Map([
+  ['index-routed-page', { windowOffset: { x: 0, y: 24 }, size: { width: 400, height: 800 } }],
+  ['account-row-shared-account', { windowOffset: { x: 16, y: 424 }, size: { width: 368, height: 80 } }],
+  ['account-detail-summary-card', { windowOffset: { x: 16, y: 104 }, size: { width: 368, height: 210 } }],
+]);
+const animations = [];
+Object.assign(root, {
+  workspace: {}, supportPage: '', accountError: '', accountOverview: { accounts: [account] },
+  accountTagBackHandler: () => false,
+  getUIContext: () => ({
+    px2vp: value => value,
+    getComponentUtils: () => ({ getRectangleById: id => rectangles.get(id) }),
+    createAnimator: options => {
+      const animation = { options, play() {}, cancel() { this.cancelled = true; } };
+      animations.push(animation);
+      return animation;
+    },
+  }),
+});
+root.openAccountDetail(account);
+assert.equal(root.showAccountDetail, true);
+assert.equal(root.detailAccountId, account.id);
+assert.equal(root.accountRevealProgress, 0);
+assert.equal(root.accountRevealClip().size.width, 0, 'show the original row before the first frame');
+root.startAccountCardReveal();
+assert.equal(root.accountCardReveal.dy, 320, 'align the detail summary with the tapped card before expanding');
+animations[0].onFrame(0.5);
+const midpoint = root.accountRevealClip();
+assert.equal(midpoint.position.y, 200);
+assert.equal(midpoint.size.height, 440);
+assert.equal(midpoint.corner, 8);
+animations[0].onFinish();
+assert.equal(root.accountRevealClip(), undefined);
+assert.equal(root.onBackPress(), true);
+assert.equal(root.showAccountDetail, true, 'keep the live page mounted while its bounds shrink');
+assert.equal(root.detailAccountId, account.id);
+assert.equal(animations[1].options.begin, 1);
+assert.equal(animations[1].options.end, 0);
+animations[1].onFrame(0.5);
+assert.equal(root.accountRevealClip().size.height, midpoint.size.height);
+assert.equal(root.onBackPress(), true);
+root.openAccountDetail(account);
+assert.equal(animations.length, 2, 'ignore repeated back and open while the card is returning');
+animations[1].onFinish();
+assert.equal(root.showAccountDetail, false);
+assert.equal(root.detailAccountId, '');
+root.openAccountDetail(account);
+root.startAccountCardReveal();
+animations[2].onFrame(0.25);
+root.closeAccountDetail();
+assert.equal(animations[2].cancelled, true);
+assert.equal(animations[3].options.begin, 0.25, 'reverse from the current bounds if back interrupts the opening');
+animations[3].onFinish();
+root.openAccountDetail(account);
+root.closeAccountDetail(false);
+assert.equal(animations.length, 4, 'archiving skips the return to the removed row');
+assert.equal(root.detailAccountId, '');
+rectangles.get('account-row-shared-account').size.width = 0;
+root.openAccountDetail(account);
+assert.equal(root.showAccountDetail, true);
+assert.equal(root.accountRevealClip(), undefined, 'a missing card layout must not leave the detail clipped');
+root.closeAccountDetail();
+assert.equal(animations.length, 4);
+
 // Regression: MenuItem.startIcon does not inherit text color for monochrome SVGs.
 const menuSource = fs.readFileSync('entry/src/main/ets/components/AccountsPage.ets','utf8');
+assert.match(fs.readFileSync(indexPath, 'utf8'), /\.clipShape\(this\.accountRevealClip\(\)\)/);
 const menuBuilder = menuSource.slice(menuSource.indexOf('function accountSortMenuRow('),menuSource.indexOf('@Component'));
 assert(!menuBuilder.includes('startIcon:'));
 assert(menuBuilder.includes(".fillColor($r('app.color.xq_icon_primary'))"));
