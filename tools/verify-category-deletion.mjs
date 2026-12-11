@@ -59,6 +59,7 @@ try {
  const workspace=new context.exports.Workspace();Object.assign(workspace,{session,activeBookId:'b1',currency:currencyUnit('CNY')});
  const stat=new RdbStatisticsRepository(db);
  const before={snapshot:await workspace.snapshot('2026-11'),detail:await workspace.entryDetail('a'),stats:await stat.snapshot('b1','2026-11-01','2026-12-01','expense','day'),search:await RdbLedgerSearch.search(db,'b1','餐饮')};
+ assert.equal(before.detail.categoryPath,'餐饮','a top-level category displays a single name');
  const {exportLedgerCsv}=load(base+'/data/exchange/LedgerCsvExport.ets');const csvBefore=exportLedgerCsv(before.snapshot);
  const balances=await rpc({op:'query',sql:'SELECT * FROM v_account_balances ORDER BY account_id'});
  await assert.rejects(workspace.deleteCategory('b1expense',9),/CATEGORY_CHANGED/);
@@ -91,9 +92,22 @@ try {
  await load(base+'/data/rdb/LedgerSchemaGuard.ets').LedgerSchemaGuard.require(db);
  // Historical resource icons must remain in complete-backup resource enumeration.
  const iconPath='icons/'+ 'a'.repeat(64)+'.svg';
- await db.insert('categories',{id:'resource-category',book_id:'b1',kind:'expense',name:'资源分类',name_key:'资源分类',icon_key:'resource:'+iconPath,created_at_ms:1,updated_at_ms:1});
+ const categoryDefaults={book_id:'b1',kind:'expense',created_at_ms:1,updated_at_ms:1};
+ await db.insert('categories',{...categoryDefaults,id:'resource-root',name:'测试餐饮',name_key:'测试餐饮'});
+ await db.insert('categories',{...categoryDefaults,id:'resource-parent',parent_id:'resource-root',name:'测试饮品',name_key:'测试饮品'});
+ await db.insert('categories',{...categoryDefaults,id:'resource-category',parent_id:'resource-parent',
+  name:'资源分类',name_key:'资源分类',icon_key:'resource:'+iconPath});
  await repo.saveExpense(new ExpenseRecord({...cmd,id:'resource-tx',categoryId:'resource-category',accountId:undefined,accountPaid:undefined,includeInAssets:false}));
+ const childDetail=await workspace.entryDetail('resource-tx');
+ assert.equal(childDetail.categoryName,'资源分类','the receipt title uses the current category name');
+ assert.equal(childDetail.categoryPath,'测试餐饮 / 测试饮品 / 资源分类');
  await workspace.deleteCategory('resource-category',1);
+ assert.equal((await workspace.entryDetail('resource-tx')).categoryPath,childDetail.categoryPath,
+  'a deleted category still shows its complete historical path');
+ const receiptSource=fs.readFileSync(base+'/components/EntryDetailPage.ets','utf8');
+ assert.match(receiptSource,/this\.footerField\(I18nText\.get\(\$r\('app\.string\.catmgmt_2'\)\), this\.entry\.categoryPath, 'entry-detail-category-path'\)/);
+ const footerField=receiptSource.slice(receiptSource.indexOf('private footerField('),receiptSource.indexOf('private accountValue('));
+ assert.doesNotMatch(footerField,/\.maxLines\(|\.textOverflow\(/,'long category paths use the uncapped field');
  const {LocalLedgerBackup}=load(base+'/data/rdb/LocalLedgerBackup.ets');
  assert((await LocalLedgerBackup.resources(db)).some(ref=>ref.path===iconPath));
  for(const c of load(base+'/core/money/Currencies.ets').BUILTIN_CURRENCIES){await db.executeSql('INSERT OR IGNORE INTO currencies(id,code,name,symbol,minor_unit,valid_from,source_version) VALUES(?,?,?,?,?,?,?)',[c.code,c.code,c.name,c.symbol,c.scale,'2026-01-01','host-fixture']);}

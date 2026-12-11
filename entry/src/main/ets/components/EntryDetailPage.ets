@@ -385,7 +385,7 @@ export struct EntryDetailPage {
       .padding({ left: 8, right: 8, top: 4, bottom: 4 }).margin({ right: 6, bottom: 4 }).id(badgeId)
   }
 
-  /** Same label/value styling as the other fields; keep long notes fully readable. */
+  /** Match the other fields while keeping long values fully readable. */
   @Builder
   private footerField(label: string, value: string, fieldId: string) {
     Row({ space: 16 }) {
@@ -1117,7 +1117,7 @@ export struct EntryDetailPage {
             this.field(I18nText.get($r('app.string.detail_28')), this.entry.feeInBudget ? I18nText.get($r('app.string.detail_29')) : I18nText.get($r('app.string.detail_30')))
           }
         } else {
-          this.field(I18nText.get($r('app.string.catmgmt_2')), this.entry.categoryPath)
+          this.footerField(I18nText.get($r('app.string.catmgmt_2')), this.entry.categoryPath, 'entry-detail-category-path')
           this.splitDetailSection()
           if (this.entry.spendingNatureName !== undefined && this.entry.spendingNatureName.length > 0) {
             this.field(I18nText.get($r('app.string.detail_31')), this.entry.spendingNatureName)
