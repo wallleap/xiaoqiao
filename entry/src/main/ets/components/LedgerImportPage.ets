@@ -29,6 +29,12 @@ import { FormFieldContainer, FieldChevron } from './FormFieldContainer';
 
 const INITIAL_IMPORT_PREVIEW_ROWS: number = 20;
 
+enum ImportStage {
+  Sources,
+  Mapping,
+  Preview
+}
+
 interface ImportPreviewLine {
   row: CsvPreviewRow;
   startsDay: boolean;
@@ -162,8 +168,8 @@ export struct LedgerImportPage {
   @State private importResultBalance: string = '';
   @State private importError: boolean = false;
   @State private importHeaders: string[] = [];
-  /** 导入向导的转场方向：前进新页从右滑入旧页左退，返回时反向。 */
-  @State private stageForward: boolean = true;
+  @State private importStage: ImportStage = ImportStage.Sources;
+  @State private leavingStage: ImportStage | undefined = undefined;
   @State private importRawRows: string[][] = [];
   @State private importText: string = '';
   @State private importHeaderIndex: number = 0;
@@ -230,26 +236,48 @@ export struct LedgerImportPage {
   aboutToDisappear(): void { this.onRegisterBack(() => false); }
 
   private handleBack(): boolean {
-    if (this.importBusy) { return true; }
+    if (this.importBusy || this.leavingStage !== undefined) { return true; }
     if (this.showReceiptAccounts) { this.showReceiptAccounts = false; return true; }
     if (this.showGenericImport) {
       this.showGenericImport = false;
       return true;
     }
-    if (this.importHeaders.length > 0) {
-      if (!this.showImportMapping && !this.automaticImportOptions()) {
-        this.stageForward = false;
+    if (this.importStage !== ImportStage.Sources) {
+      if (this.importStage === ImportStage.Preview && !this.automaticImportOptions()) {
         this.showImportMapping = true;
         this.importError = false;
         this.importMessage = '';
+        this.slideToStage(ImportStage.Mapping);
         return true;
       }
-      this.stageForward = false;
-      this.clearImport();
-      this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
+      this.returnToSources();
       return true;
     }
     return false;
+  }
+
+  private slideToStage(stage: ImportStage, onFinish: () => void = () => {}): void {
+    if (stage === this.importStage) {
+      onFinish();
+      return;
+    }
+    this.leavingStage = this.importStage;
+    this.getUIContext().animateTo({
+      duration: 250, curve: Curve.EaseInOut, onFinish: () => {
+        this.leavingStage = undefined;
+        onFinish();
+      }
+    }, () => { this.importStage = stage; });
+  }
+
+  private stageOffset(stage: ImportStage): string {
+    if (stage === this.importStage) { return '0%'; }
+    return stage < this.importStage ? '-25%' : '100%';
+  }
+
+  private async returnToSources(): Promise<void> {
+    await new Promise<void>((resolve: () => void) => { this.slideToStage(ImportStage.Sources, resolve); });
+    this.clearImport();
   }
 
   private openGenericImport(): void {
@@ -307,10 +335,10 @@ export struct LedgerImportPage {
 
   private confirmMapping(): void {
     if (this.importBusy || !this.hasRequiredMapping()) { return; }
-    this.stageForward = true;
     this.showImportMapping = false;
     this.refreshImportPreview();
     this.importMessage = '';
+    this.slideToStage(ImportStage.Preview);
   }
 
   private statusBarColor(): string {
@@ -375,6 +403,7 @@ export struct LedgerImportPage {
 
     this.importBusy = true;
     const isGeneric = platformId === 'generic';
+    let nextStage: ImportStage | undefined = undefined;
     let errorMessage: Resource = isGeneric ? $r('app.string.import_generic_unreadable') :
       $r('app.string.import_platform_file_format');
     try {
@@ -430,10 +459,9 @@ export struct LedgerImportPage {
       this.xlsxSheetPath = workbook?.sheetPath ?? '';
       this.needsManualMapping = isGeneric && genericTemplateMapping(rawRows[headerIndex]) === undefined;
       this.showImportMapping = this.needsManualMapping;
-      this.stageForward = true;
       this.applyImportRows(rawRows, headerIndex, delimiter);
       if (isGeneric) { this.showGenericImport = false; }
-      this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
+      nextStage = this.showImportMapping ? ImportStage.Mapping : ImportStage.Preview;
     } catch (error) {
       Diag.error('LedgerImportPage.choosePlatformFile', error);
       if (this.readingImportFile) {
@@ -448,6 +476,7 @@ export struct LedgerImportPage {
       }
       this.importBusy = false;
     }
+    if (nextStage !== undefined) { this.slideToStage(nextStage); }
   }
 
   private showFileReadError(isGeneric: boolean, message: Resource): void {
@@ -866,6 +895,7 @@ export struct LedgerImportPage {
     this.importBusy = true;
     this.importCommitFailure = '';
     this.readingImportFile = true;
+    let nextStage: ImportStage | undefined = undefined;
     try {
       this.importCommitDialog.open();
       const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -882,11 +912,11 @@ export struct LedgerImportPage {
       this.resetProfileSelection();
       this.needsManualMapping = this.loadedPlatform === 'generic' && genericTemplateMapping(rawRows[headerIndex]) === undefined;
       this.showImportMapping = this.needsManualMapping;
-      this.stageForward = true;
       this.applyImportRows(rawRows, headerIndex, ',');
       if (this.showImportMapping) {
         this.importMessage = I18nText.format($r('app.string.import_sheet_read'), sheet.name);
       }
+      nextStage = this.showImportMapping ? ImportStage.Mapping : ImportStage.Preview;
     } catch (_) {
       this.importCommitFailure = I18nText.format($r('app.string.import_sheet_unreadable'), sheet.name);
     } finally {
@@ -894,6 +924,7 @@ export struct LedgerImportPage {
       this.readingImportFile = false;
       this.importBusy = false;
     }
+    if (nextStage !== undefined) { this.slideToStage(nextStage); }
   }
 
   private sheetOptions(): SelectOption[] {
@@ -1006,7 +1037,7 @@ export struct LedgerImportPage {
     }
     this.importCommitDialog.close();
     try {
-      this.clearImport();
+      await this.returnToSources();
       this.importResultSummary = I18nText.format($r('app.string.import_result_done'), count, skippedCount) +
         (duplicateCount > 0 ? I18nText.format($r('app.string.import_result_dup'), duplicateCount) : '');
       this.importResultBalance = I18nText.get(applyBalance ? $r('app.string.import_33') : $r('app.string.import_34'));
@@ -1157,9 +1188,9 @@ export struct LedgerImportPage {
   }
 
   @Builder
-  private importSection() {
+  private importSection(stage: ImportStage) {
     Column({ space: 16 }) {
-      if (this.importHeaders.length === 0) {
+      if (stage === ImportStage.Sources) {
         Column({ space: 10 }) {
           Text($r('app.string.import_platform_heading')).fontSize('16fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_primary')).width('100%')
@@ -1167,7 +1198,7 @@ export struct LedgerImportPage {
           this.platformGrid(IMPORT_PLATFORMS)
         }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
       }
-      if (this.importHeaders.length > 0) {
+      if (stage !== ImportStage.Sources && this.importHeaders.length > 0) {
         Column({ space: 10 }) {
           Row({ space: 8 }) {
             Text(this.importSourceLabel()).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
@@ -1175,7 +1206,7 @@ export struct LedgerImportPage {
             Text(this.importFileName).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
               .layoutWeight(1).wordBreak(WordBreak.BREAK_ALL)
           }.width('100%').alignItems(VerticalAlign.Top)
-          if (this.showImportMapping) {
+          if (stage === ImportStage.Mapping) {
             Text($r('app.string.import_mapping_instruction')).fontSize('13fp')
               .fontColor($r('app.color.xq_font_secondary')).width('100%').id('data-import-mapping')
           } else if (this.automaticImportOptions() && !this.platformHeaderUnrecognized()) {
@@ -1198,7 +1229,7 @@ export struct LedgerImportPage {
                 .bindMenu(this.sheetMenu, this.sheetMenuOptions())
             }.width('100%')
           }
-          if (this.showImportMapping) {
+          if (stage === ImportStage.Mapping) {
             Row({ space: 12 }) {
               Text($r('app.string.import_49')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width(64)
               Button({ type: ButtonType.Normal, stateEffect: false }) {
@@ -1336,7 +1367,7 @@ export struct LedgerImportPage {
                 .onChange((value: boolean) => { this.importFeeInBudget = value; this.refreshImportPreview(); })
             }.width('100%')
           }
-          if (this.showImportMapping) {
+          if (stage === ImportStage.Mapping) {
             Button($r('app.string.import_mapping_preview'), { type: ButtonType.Capsule })
               .width('100%').height(48).fontSize('14fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
@@ -1344,7 +1375,7 @@ export struct LedgerImportPage {
               .onClick(() => { this.confirmMapping(); })
           }
         }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
-        if (!this.showImportMapping && !this.platformHeaderUnrecognized()) {
+        if (stage === ImportStage.Preview && !this.platformHeaderUnrecognized()) {
           Row() {
             Text(I18nText.format($r('app.string.import_selected_count'), this.importCounts().validSelected)).fontSize('14fp')
               .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_confirm'))
@@ -1771,7 +1802,7 @@ export struct LedgerImportPage {
         Button($r('app.string.import_87'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
           .fontSize('14fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card'))
-          .enabled(!this.importBusy).id('data-import-cancel').onClick(() => { this.stageForward = false; this.clearImport(); })
+          .enabled(!this.importBusy).id('data-import-cancel').onClick(() => { this.returnToSources(); })
         Button(this.importBusy ? $r('app.string.import_27') : $r('app.string.import_88'), { type: ButtonType.Capsule })
           .layoutWeight(1).height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
@@ -1791,7 +1822,7 @@ export struct LedgerImportPage {
             if (this.platformHeaderUnrecognized() && this.importMessage.length > 0) {
               this.importMessageText()
             }
-            this.importSection()
+            this.importSection(ImportStage.Preview)
           }.width('100%')
         }.width('100%')
         LazyForEach(this.previewLines, (line: ImportPreviewLine) => {
@@ -1827,18 +1858,20 @@ export struct LedgerImportPage {
   }
 
   @Builder
-  private stagePage(scroller: Scroller, title: Resource, pageId: string, scrollId: string, backId: string,
-    showHistory: boolean, showPreview: boolean = false) {
+  private stagePage(stage: ImportStage, scroller: Scroller, title: Resource, pageId: string, scrollId: string,
+    backId: string) {
     HdsNavigation() {
-      if (showPreview) {
+      if (stage === ImportStage.Preview) {
         this.previewContent(scroller, scrollId)
       } else {
         Scroll(scroller) {
           Column({ space: 16 }) {
-            if (this.importError && this.importMessage.length > 0) { this.importMessageText() }
-            this.importSection()
-            if (!this.importError && this.importMessage.length > 0) { this.importMessageText() }
-            if (showHistory) {
+            if ((stage === ImportStage.Mapping || this.importHeaders.length === 0) &&
+              this.importError && this.importMessage.length > 0) { this.importMessageText() }
+            this.importSection(stage)
+            if ((stage === ImportStage.Mapping || this.importHeaders.length === 0) &&
+              !this.importError && this.importMessage.length > 0) { this.importMessageText() }
+            if (stage === ImportStage.Sources) {
               if (this.importResultSummary.length > 0) { this.importResultCard() }
               this.importHistorySection()
             }
@@ -1863,24 +1896,31 @@ export struct LedgerImportPage {
       .bindToScrollable([scroller]).backgroundColor($r('app.color.xq_app_surface_page'))
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-      .bindSheet($$this.showGenericImport, this.genericImportSheet(), this.genericImportSheetOptions())
       .id(pageId)
-      .transition(TransitionEffect.asymmetric(
-        TransitionEffect.translate({ x: this.stageForward ? '100%' : '-25%' }),
-        TransitionEffect.translate({ x: this.stageForward ? '-25%' : '100%' }))
-        .animation({ duration: 250, curve: Curve.EaseInOut }))
+  }
+
+  @Builder
+  private stageLayer(stage: ImportStage, scroller: Scroller, title: Resource, pageId: string, scrollId: string,
+    backId: string) {
+    Column() {
+      this.stagePage(stage, scroller, title, pageId, scrollId, backId)
+    }.width('100%').height('100%')
+      .translate({ x: this.stageOffset(stage) })
+      .visibility(stage === this.importStage || stage === this.leavingStage ? Visibility.Visible : Visibility.Hidden)
   }
 
   build() {
-    if (this.importHeaders.length === 0) {
-      this.stagePage(this.scroller, $r('app.string.import_96'), 'ledger-import-page', 'ledger-import-scroll',
-        'ledger-import-close', true)
-    } else if (this.showImportMapping) {
-      this.stagePage(this.mappingScroller, $r('app.string.import_mapping_title'), 'data-import-mapping-page',
-        'data-import-mapping-scroll', 'data-import-mapping-back', false)
-    } else {
-      this.stagePage(this.previewScroller, $r('app.string.import_preview_title'), 'data-import-preview-page',
-        'data-import-preview-scroll', 'data-import-preview-back', false, true)
-    }
+    Stack() {
+      this.stageLayer(ImportStage.Sources, this.scroller, $r('app.string.import_96'), 'ledger-import-page',
+        'ledger-import-scroll', 'ledger-import-close')
+      this.stageLayer(ImportStage.Mapping, this.mappingScroller, $r('app.string.import_mapping_title'),
+        'data-import-mapping-page', 'data-import-mapping-scroll', 'data-import-mapping-back')
+      this.stageLayer(ImportStage.Preview, this.previewScroller, $r('app.string.import_preview_title'),
+        'data-import-preview-page', 'data-import-preview-scroll', 'data-import-preview-back')
+      if (this.leavingStage !== undefined) {
+        Column().width('100%').height('100%').hitTestBehavior(HitTestMode.Block)
+      }
+    }.width('100%').height('100%')
+      .bindSheet($$this.showGenericImport, this.genericImportSheet(), this.genericImportSheetOptions())
   }
 }

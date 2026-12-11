@@ -163,6 +163,7 @@ const { previewCsv, balanceSnapshotImportId } = evaluateModule(parser, {
 const chooseMethod = page.slice(page.indexOf('  private async choosePlatformFile('),
   page.indexOf('  private filteredImportPreview()'));
 const previewLimit = page.match(/const INITIAL_IMPORT_PREVIEW_ROWS: number = \d+;/)[0];
+const importStages = page.match(/enum ImportStage \{[^}]+\}/)[0];
 const previewMethods = page.slice(page.indexOf('  private filteredImportPreview()'), page.indexOf('  private mappingLabel('));
 const previewSource = page.slice(page.indexOf('class ImportPreviewDataSource'), page.indexOf('interface ImportPlatform'));
 const { ImportPreviewDataSource } = evaluateModule('export ' + previewSource);
@@ -193,6 +194,7 @@ const snapshot = {
 const getKey = key => key.split('.').pop();
 const pickerContext = {
   exports: {},
+  Curve: { EaseInOut: 'ease-in-out' },
   $r: getKey,
   I18nText: { get: key => key, format: key => key },
   deviceInfo: { deviceType: 'phone', apiAvailable: version => {
@@ -261,12 +263,17 @@ const pickerContext = {
   transferPurposeLabel: purpose => purpose,
   Diag: { error: (_scope, error) => { throw error; } },
 };
-vm.runInNewContext(ts.transpileModule(`${previewLimit} export class ImportPage { ${chooseMethod} ${previewMethods} ${mappingMethods} ${applyRowsMethod} ${backMethod} ${receiptMethods} ${sourceCellsMethod} ${projectedEntryMethod} ${confirmImportMethod} }`, {
+vm.runInNewContext(ts.transpileModule(`${previewLimit} export ${importStages} export class ImportPage { ${chooseMethod} ${previewMethods} ${mappingMethods} ${applyRowsMethod} ${backMethod} ${receiptMethods} ${sourceCellsMethod} ${projectedEntryMethod} ${confirmImportMethod} }`, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText, pickerContext);
-const route = new pickerContext.exports.ImportPage();
+const { ImportPage, ImportStage } = pickerContext.exports;
+const route = new ImportPage();
+let deferSlide = false;
+let finishSlide;
+const slides = [];
 Object.assign(route, {
   snapshot,
+  importStage: ImportStage.Sources,
   importCommitDialog: {
     open: () => fileDialogEvents.push(['open', route.readingImportFile]),
     close: () => fileDialogEvents.push(['close', route.readingImportFile]),
@@ -281,9 +288,21 @@ Object.assign(route, {
     const entry = entries.find(([, key]) => key === id);
     return entry && { csv: entry[3] === 'true', xlsx: entry[4] === 'true' };
   },
-  getUIContext: () => ({ getHostContext: () => ({ cacheDir: '/tmp/test' }) }),
+  getUIContext: () => ({
+    getHostContext: () => ({ cacheDir: '/tmp/test' }),
+    animateTo: (options, update) => {
+      assert.equal(options.duration, 250);
+      assert.equal(options.curve, 'ease-in-out');
+      const from = route.leavingStage;
+      assert.equal(from, route.importStage);
+      const offsets = [ImportStage.Sources, ImportStage.Mapping, ImportStage.Preview];
+      const before = offsets.map(stage => route.stageOffset(stage));
+      update();
+      slides.push({ from, to: route.importStage, before, after: offsets.map(stage => route.stageOffset(stage)) });
+      if (deferSlide) { finishSlide = options.onFinish; } else { options.onFinish(); }
+    },
+  }),
   clearImport: () => { route.importMessage = ''; route.importError = false; route.importHeaders = []; route.loadedPlatform = ''; },
-  scroller: { scrollTo() {} },
 });
 await route.choosePlatformFile('qianji');
 assert.deepEqual(filters, []);
@@ -342,6 +361,8 @@ assert.equal(route.loadedPlatform, 'wechat');
 assert.equal(reads.length, 2);
 selected = ['file:///Generic.XLSX'];
 route.showGenericImport = true;
+route.importStage = ImportStage.Sources;
+slides.length = 0;
 const previousPreviewCount = previewCount;
 await route.choosePlatformFile('generic');
 assert.equal(filters.at(-1), '.csv,.xlsx');
@@ -363,8 +384,16 @@ assert.equal(lastPreviewOptions.createMissingCategories, false);
 assert.equal(route.importPreview[0].categoryId, 'other');
 assert.equal(route.handleBack(), true);
 assert.equal(route.showImportMapping, true);
+deferSlide = true;
 assert.equal(route.handleBack(), true);
+assert.equal(route.leavingStage, ImportStage.Mapping);
+assert.ok(route.importHeaders.length > 0);
+assert.equal(route.handleBack(), true);
+finishSlide();
+await Promise.resolve();
 assert.equal(route.importHeaders.length, 0);
+assert.equal(route.leavingStage, undefined);
+deferSlide = false;
 selected = ['file:///Template.XLSX'];
 route.showGenericImport = true;
 await route.choosePlatformFile('generic');
@@ -373,7 +402,18 @@ assert.equal(route.showImportMapping, false);
 assert.equal(previewCount, previousPreviewCount + 2);
 assert.equal(route.importPreview[0].includeInBudget, true);
 assert.equal(route.handleBack(), true);
+await Promise.resolve();
 assert.equal(route.importHeaders.length, 0);
+assert.deepEqual(slides, [
+  { from: ImportStage.Sources, to: ImportStage.Mapping, before: ['0%', '100%', '100%'], after: ['-25%', '0%', '100%'] },
+  { from: ImportStage.Mapping, to: ImportStage.Preview, before: ['-25%', '0%', '100%'], after: ['-25%', '-25%', '0%'] },
+  { from: ImportStage.Preview, to: ImportStage.Mapping, before: ['-25%', '-25%', '0%'], after: ['-25%', '0%', '100%'] },
+  { from: ImportStage.Mapping, to: ImportStage.Sources, before: ['-25%', '0%', '100%'], after: ['0%', '100%', '100%'] },
+  { from: ImportStage.Sources, to: ImportStage.Preview, before: ['0%', '100%', '100%'], after: ['-25%', '-25%', '0%'] },
+  { from: ImportStage.Preview, to: ImportStage.Sources, before: ['-25%', '-25%', '0%'], after: ['0%', '100%', '100%'] },
+]);
+assert.doesNotMatch(page, /this\.scroller\.scrollTo|\.transition\(/);
+console.log('PASS: import stages slide in both directions, and navigation keeps the outgoing data until the slide finishes.');
 selected = ['file:///Miaomiao.csv'];
 await route.choosePlatformFile('miaomiao');
 assert.equal(route.loadedPlatform, 'miaomiao');
@@ -845,6 +885,14 @@ assert.match(previewLayout, /LazyForEach\(this\.previewLines/);
 assert.match(previewLayout, /data-import-more-preview[\s\S]+?this\.showRemainingPreviewRows\(\)/);
 assert.match(previewLayout, /\.layoutWeight\(1\)[\s\S]+?this\.previewActions\(\)/);
 console.log('PASS: one-tap expansion from 20 to 1,749 rows, active filters, and fixed preview actions.');
+
+const stageNavigation = page.slice(page.indexOf('  private stagePage('), page.indexOf('  private stageLayer('));
+const stageContainers = page.slice(page.indexOf('  private stageLayer('));
+assert.match(stageNavigation, /enableComponentSafeArea: true/);
+assert.match(stageNavigation, /\.expandSafeArea\(\[SafeAreaType\.SYSTEM\], \[SafeAreaEdge\.TOP, SafeAreaEdge\.BOTTOM\]\)/);
+assert.doesNotMatch(stageNavigation, /\.translate\(/);
+assert.match(stageContainers, /\.translate\(\{ x: this\.stageOffset\(stage\) \}\)/);
+assert.doesNotMatch(stageContainers, /ignoreLayoutSafeArea|expandSafeArea|\.clip\(true\)/);
 
 Object.assign(route, { importHeaderIndex: 1,
   importRawRows: [['说明'], ['分类', '时间', '金额', '账户', '货币', '备注', '']] });
