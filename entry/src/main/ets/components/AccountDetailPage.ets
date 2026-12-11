@@ -30,8 +30,11 @@ import { TagBatchBar } from './TagBatchBar';
 import { TagBatchSelection } from '../presentation/ledger/TagBatchSelection';
 import { TransactionTagBatchResult } from '../domain/model/EntryTagging';
 import { Diag } from '../data/Diag';
+import { AppearanceMode, AppearanceSettings } from '../data/settings/AppearanceSettings';
 import { common } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
+
+Environment.envProp('colorMode', ColorMode.LIGHT);
 
 interface CalendarDayCell { key: string; day: number; inMonth: boolean; }
 
@@ -42,6 +45,7 @@ export struct AccountDetailPage {
   workspace: LedgerWorkspace | undefined = undefined;
   @Require @Prop account: AccountProfile;
   @Prop @Watch('refresh') refreshToken: number = 0;
+  @StorageProp('colorMode') private colorMode: ColorMode = ColorMode.LIGHT;
   onClose: () => void = () => {};
   onSummaryLayout: () => void = () => {};
   onEdit: (account: AccountProfile) => void = () => {};
@@ -916,6 +920,13 @@ export struct AccountDetailPage {
     return /^#[0-9a-fA-F]{6}$/.test(color) ? '#' + alpha + color.substring(1) : color;
   }
 
+  private bankCardShadow(colorMode: ColorMode): ShadowOptions | undefined {
+    const appearance = AppearanceSettings.mode();
+    const dark = appearance === AppearanceMode.DARK ||
+      (appearance === AppearanceMode.SYSTEM && colorMode === ColorMode.DARK);
+    return dark ? { radius: 18, color: this.glowColor('1F'), offsetX: 0, offsetY: 6 } : undefined;
+  }
+
   @Builder
   private bankCard() {
     Stack({ alignContent: Alignment.TopEnd }) {
@@ -960,7 +971,7 @@ export struct AccountDetailPage {
       .radialGradient({ center: ['100%', '0%'], radius: 300,
         colors: [[this.glowColor('2E'), 0], [this.glowColor('0A'), 0.6], [this.glowColor('00'), 1]] })
       .border({ width: 1, color: this.glowColor('26') })
-      .shadow({ radius: 18, color: this.glowColor('1F'), offsetX: 0, offsetY: 6 })
+      .shadow(this.bankCardShadow(this.colorMode))
       .margin({ bottom: 16 })
       .id('account-detail-summary-card')
       .onAreaChange(() => { this.onSummaryLayout(); })
