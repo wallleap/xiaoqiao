@@ -30,6 +30,8 @@ const RING_RADIUS = 60;
 const RING_SELECTED_RADIUS = 66;
 const RING_INNER_RADIUS = 42;
 const RING_CHART_HEIGHT = 192;
+const STATISTICS_PERIOD_SLIDE_MS = 200;
+const STATISTICS_PERIOD_FLING_SPEED = 400;
 const RING_COLORS: CategoryRingColor[] = [
   { fill: $r('app.color.xq_statistics_ring_fill_blue'), label: $r('app.color.xq_statistics_ring_blue') },
   { fill: $r('app.color.xq_statistics_ring_fill_teal'), label: $r('app.color.xq_statistics_ring_teal') },
@@ -100,6 +102,12 @@ export struct StatisticsPage {
     backgroundColor: Color.Transparent, selectedBackgroundColor: $r('app.color.xq_brand')
   });
   @State private dateRange: StatisticsDateRange = currentRange('month');
+  @State private periodOffset: number = 0;
+  @State private periodDirection: number = 0;
+  private draggingPeriod: boolean = false;
+  private settlingPeriod: boolean = false;
+  private periodNavigatorWidth: number = 0;
+  private periodAnimationVersion: number = 0;
   @State @Watch('redrawLineCharts') private statistics: LedgerStatistics | undefined = undefined;
   @State @Watch('redrawLineCharts') private incomeStatistics: LedgerStatistics | undefined = undefined;
   @State private loading: boolean = false;
@@ -149,6 +157,8 @@ export struct StatisticsPage {
     if (this.active) { this.load(); }
   }
 
+  aboutToDisappear(): void { this.resetPeriodMotion(); }
+
   private applyRangeMaterial(): void {
     const options = SegmentButtonOptions.tab({
       buttons: [{ text: $r('app.string.bill_26') }, { text: $r('app.string.bill_9') }, { text: $r('app.string.bill_8') }, { text: $r('app.string.bill_27') }] as ItemRestriction<SegmentButtonTextItem>,
@@ -164,8 +174,10 @@ export struct StatisticsPage {
   }
 
   private pageContextChanged(): void {
+    if (!this.active) { this.resetPeriodMotion(); }
     if (this.rangeBookId !== this.bookId || this.rangeStartDay !== this.monthStartDay ||
       this.rangeWeekStartDay !== this.weekStartDay) {
+      this.resetPeriodMotion();
       this.dateRange = currentRange(this.rangeValue(), new Date(), this.customStart, this.customEnd, this.monthStartDay, this.weekStartDay);
       this.rangeBookId = this.bookId; this.rangeStartDay = this.monthStartDay;
       this.rangeWeekStartDay = this.weekStartDay;
@@ -183,10 +195,12 @@ export struct StatisticsPage {
     return this.kind === 1 ? 'income' : 'expense';
   }
 
-  private periodTitle(): string {
-    if (this.rangeValue() !== 'custom' && this.rangeValue() !== 'week' && !(this.rangeValue() === 'month' && this.monthStartDay !== 1)) { return rangeTitle(this.rangeValue(), this.dateRange); }
-    return this.dateRange.startDate.replace(/-/g, '/') + ' — ' +
-      this.lastInclusive(this.dateRange.endDateExclusive).replace(/-/g, '/');
+  private periodTitle(dateRange: StatisticsDateRange = this.dateRange): string {
+    if (this.rangeValue() !== 'custom' && this.rangeValue() !== 'week' && !(this.rangeValue() === 'month' && this.monthStartDay !== 1)) {
+      return rangeTitle(this.rangeValue(), dateRange);
+    }
+    return dateRange.startDate.replace(/-/g, '/') + ' — ' +
+      this.lastInclusive(dateRange.endDateExclusive).replace(/-/g, '/');
   }
 
   private rangeValue(): StatisticsRange {
@@ -243,12 +257,14 @@ export struct StatisticsPage {
     if (selected.length !== 1) { return; }
     const next = selected[0];
     if (next === 3) {
+      this.resetPeriodMotion();
       this.customError = '';
       this.sheetMode = 0;
       this.showSheet = true;
       return;
     }
     if (next === this.range) { return; }
+    this.resetPeriodMotion();
     this.range = next;
     this.dateRange = currentRange(this.rangeValue(), new Date(), '', '', this.monthStartDay, this.weekStartDay);
     this.statistics = undefined; this.incomeStatistics = undefined;
@@ -257,10 +273,67 @@ export struct StatisticsPage {
   }
 
   private shiftPeriod(direction: number): void {
-    if (this.rangeValue() === 'custom') { return; }
-    this.dateRange = shiftedRange(this.rangeValue(), this.dateRange, direction, this.monthStartDay);
+    if (!this.canMovePeriod() || this.draggingPeriod) { return; }
+    this.periodDirection = direction;
+    this.settlePeriod(direction);
+  }
+
+  private canMovePeriod(): boolean {
+    return this.rangeValue() !== 'custom' && !this.showSheet && !this.settlingPeriod;
+  }
+
+  private updatePeriodDrag(offsetX: number): void {
+    if (!this.draggingPeriod || this.periodNavigatorWidth <= 0) { return; }
+    this.periodDirection = offsetX < 0 ? 1 : -1;
+    this.periodOffset = Math.max(-1, Math.min(1, offsetX / this.periodNavigatorWidth));
+  }
+
+  private endPeriodDrag(offsetX: number, velocityX: number, cancelled: boolean = false): void {
+    if (!this.draggingPeriod) { return; }
+    if (!cancelled) { this.updatePeriodDrag(offsetX); }
+    this.draggingPeriod = false;
+    const enoughTravel = Math.abs(this.periodOffset) >= 0.25;
+    const fling = Math.abs(velocityX) >= STATISTICS_PERIOD_FLING_SPEED && velocityX * offsetX > 0;
+    this.settlePeriod(!cancelled && (enoughTravel || fling) ? this.periodDirection : 0);
+  }
+
+  private settlePeriod(direction: number): void {
+    if (direction === 0 && this.periodOffset === 0) {
+      this.resetPeriodMotion();
+      return;
+    }
+    this.settlingPeriod = true;
+    const version = ++this.periodAnimationVersion;
+    this.getUIContext().animateTo({
+      duration: STATISTICS_PERIOD_SLIDE_MS, curve: Curve.EaseOut, onFinish: () => {
+        if (version !== this.periodAnimationVersion) { return; }
+        if (direction !== 0) { this.applyShiftedPeriod(direction); }
+        this.resetPeriodMotion();
+      }
+    }, () => { this.periodOffset = -direction; });
+  }
+
+  private resetPeriodMotion(): void {
+    this.periodAnimationVersion++;
+    this.draggingPeriod = false;
+    this.settlingPeriod = false;
+    this.periodOffset = 0;
+    this.periodDirection = 0;
+  }
+
+  private shiftedPeriod(direction: number): StatisticsDateRange {
+    return shiftedRange(this.rangeValue(), this.dateRange, direction, this.monthStartDay);
+  }
+
+  private periodPageX(step: number): string {
+    return ((step + this.periodOffset) * 100).toString() + '%';
+  }
+
+  private applyShiftedPeriod(direction: number): void {
+    this.dateRange = this.shiftedPeriod(direction);
     this.statistics = undefined; this.incomeStatistics = undefined;
     this.showAllCategories = false; this.showAllIncomeCategories = false;
+    this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
     this.load();
   }
 
@@ -418,13 +491,31 @@ export struct StatisticsPage {
   private periodNavigator() {
     Row({ space: 12 }) {
       this.periodButton(-1)
-      Text(this.periodTitle()).fontSize('14fp').fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.xq_font_primary')).flexShrink(1).textAlign(TextAlign.Center)
-        .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
-        .id('statistics-period-title').accessibilityDescription(this.range === 3 ? I18nText.get($r('app.string.stat_4')) : '')
-        .onClick(() => { if (this.range === 3) { this.selectRange([3]); } })
+      Stack() {
+        Text(this.periodTitle()).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.Center)
+          .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+          .id('statistics-period-title').accessibilityDescription(this.range === 3 ? I18nText.get($r('app.string.stat_4')) : '')
+          .onClick(() => { if (this.range === 3) { this.selectRange([3]); } })
+          .translate({ x: this.periodPageX(0) })
+        if (this.periodDirection !== 0) {
+          Text(this.periodTitle(this.shiftedPeriod(this.periodDirection))).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.Center)
+            .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+            .accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
+            .translate({ x: this.periodPageX(this.periodDirection) })
+        }
+      }.height(40).layoutWeight(1).clip(true)
       this.periodButton(1)
-    }.constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
+    }.width('100%').constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
+      .onAreaChange((_oldArea: Area, area: Area) => { this.periodNavigatorWidth = Number(area.width); })
+      .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
+        .onActionStart(() => {
+          if (this.canMovePeriod() && this.periodNavigatorWidth > 0) { this.draggingPeriod = true; }
+        })
+        .onActionUpdate((event: GestureEvent) => { this.updatePeriodDrag(event.offsetX); })
+        .onActionEnd((event: GestureEvent) => { this.endPeriodDrag(event.offsetX, event.velocityX); })
+        .onActionCancel(() => { this.endPeriodDrag(0, 0, true); }))
   }
 
   @Builder
@@ -1274,7 +1365,17 @@ export struct StatisticsPage {
 
   build() {
     HdsNavigation() {
-      this.content()
+      Stack({ alignContent: Alignment.Top }) {
+        Column() { this.content() }.width('100%').height('100%')
+          .translate({ x: this.periodPageX(0) })
+        if (this.periodDirection !== 0) {
+          Column() {
+            Column() { LedgerLoadingSkeleton({ variant: 'charts', label: $r('app.string.stat_47') }) }
+              .width('100%').constraintSize({ maxWidth: 720 }).padding({ left: 16, right: 16, top: 8 })
+          }.width('100%').accessibilityLevel('no-hide-descendants').hitTestBehavior(HitTestMode.None)
+            .translate({ x: this.periodPageX(this.periodDirection) })
+        }
+      }.width('100%').height('100%').clip(this.periodDirection !== 0)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI).hideBackButton(true)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true, avoidLayoutSafeArea: true,
