@@ -1665,10 +1665,10 @@ export struct ExpenseEditor {
         if (this.activeCategories().some((child: ExpenseCategory) => child.parentId === item.id)) {
           Stack({ alignContent: Alignment.Center }) {
             Image($r('app.media.lucide_ellipsis1')).width(14).height(14).draggable(false)
-              .fillColor($r('app.color.xq_icon_emphasize'))
+              .fillColor($r('app.color.xq_icon_secondary'))
           }.width(20).height(14).borderRadius(7)
             .backgroundColor($r('app.color.xq_app_surface_keyboard'))
-            .border({ width: 1, color: $r('app.color.xq_expense_category_hint_border') })
+            .border({ width: 1, color: Color.White })
             .offset({ x: 3, y: -2 }).hitTestBehavior(HitTestMode.None)
         }
       }
