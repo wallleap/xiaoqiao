@@ -724,3 +724,7 @@ LedgerHome 原生回归补充“月份顶部不小于标题栏底部”的断言
 ## 预算编辑胶囊（2026-12-04）
 
 预算摘要卡右上角的“预算 金额 ✎”入口由透明 20 vp 文字按钮改为卡片内胶囊按钮：高 28 vp、左右内边距 10 vp，底色使用新增的 `xq_app_summary_action_fill`（浅深色均为 `#1FFFFFFF`），文字与图标改为 `xq_font_on_primary`。保留系统按压反馈，`responseRegion` 将纵向点击区扩展到 44 vp；组件 id `ledger-edit-budget`、无障碍文本和打开预算编辑的行为不变。未采用异形标签卡片，以避免与统一圆角摘要卡冲突及多语言宽度自适应成本。摘要卡因按钮增高约 8 vp。
+
+## 2026-12-11：底部页签内容切换动画
+
+HdsTabs 显式设置 `animationDuration(200)`（常量 `HOME_TAB_SWITCH_MS`），按页签相对位置横向滑动切换，点右侧页签时新内容从右侧进入，点左侧反向。关键约束有两条。其一，直接给 `selectedTab` state 赋值属于属性变更，原生内容翻页不播放动画；程序化切换（「我的」页内快捷入口、记账保存回到首页等）必须走 `HdsTabsController.changeIndex`，该路径默认播放转场。其二，`onContentWillChange` 里不能再回写 `selectedTab`：点击页签时 HdsTabs 已自行执行带动画的切换，同帧的属性回写会触发一次无动画的二次切换，把转场吞掉。因此点击路径让原生切换自然完成，`selectedTab` 与副作用（退出批量标记、刷新我的页数据）统一在 `onChange` 里同步。`scrollable(false)`、悬浮沉浸材质、中央记账占位拦截和备份忙碌限制不变。期间曾尝试自建层叠切换（空 TabContent + Stack 层叠），因 HdsNavigation 脱离 TabContent 后标题栏联动失效、animateTo 在切换回调中被吞而弃用；该方案不可行，不要再采用。模拟器实测：首页渲染正常，统计/资产/我的页签内容正确，来回切换中途帧确认新页从目标侧滑入、旧页反向滑出；主机检查 77/77。

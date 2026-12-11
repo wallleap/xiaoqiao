@@ -25,7 +25,7 @@ import { installmentErrorText } from '../domain/model/InstallmentPlan';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { ChipGroup, ChipSize, ColorMetrics, LengthMetrics, window } from '@kit.ArkUI';
 import { HdsTabs, hdsMaterial, HdsNavigation, HdsNavigationTitleMode,
-  HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode } from '@kit.UIDesignKit';
+  HdsSnackBar, SnackBarOperationType, ScrollEffectType, DividerShowType, IconStyleMode, HdsTabsController } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { AccountsPage } from '../components/AccountsPage';
 import { AccountDetailPage } from '../components/AccountDetailPage';
@@ -94,6 +94,8 @@ const FILE_NOT_FOUND = 13900002;
 const HOME_TAB_BAR_HEIGHT_VP = 64;
 const HOME_TAB_BAR_BOTTOM_MARGIN_VP = 28;
 const HOME_SNACKBAR_TAB_GAP_VP = 16;
+const HOME_TAB_SWITCH_MS = 200;
+const PAGE_SLIDE_MS = 250;
 
 interface EntryDeleteTarget { id: string; category: string; minor: string; }
 
@@ -285,6 +287,10 @@ struct Index {
   @State private navigationTitleOpacity: number = 1;
   @State private navigationFilterOffset: number = 56;
   private readonly filterHeight: number = 56;
+  /** 整页滑动转场期间保持底层页面可见；转场结束后再隐藏被覆盖层。 */
+  @State private transitionSettled: boolean = true;
+  private transitionSignature: string = '';
+  private transitionSettleTimer: number = 0;
   @State private activeSwipeId: string = '';
   @State private tagBatchActive: boolean = false;
   @State private tagBatchVersion: number = 0;
@@ -978,8 +984,12 @@ struct Index {
             this.loadLedger();
           }
         })
-      }.width('100%').height('100%').visibility(this.showPrepaid ? Visibility.Hidden : Visibility.Visible)
-      if (this.showPrepaid) { this.prepaidPage() }
+      }.width('100%').height('100%').visibility(this.coveredVisibility(this.showPrepaid))
+      if (this.showPrepaid) {
+        Column() { this.prepaidPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
     }.width('100%').height('100%')
   }
 
@@ -1427,7 +1437,7 @@ struct Index {
       await this.loadLedger(); this.showPrepaid = true;
       return;
     }
-    this.selectedTab = 0;
+    this.switchTab(0);
     this.showExpense = false; this.editingEntry = undefined;
     this.selectedMonth = MonthlyBudget.monthForDate(date, this.ledger?.monthStartDay || 1);
     this.kind = LedgerKind.All;
@@ -1659,11 +1669,27 @@ struct Index {
     Stack() {
       // Keep the draft component mounted so text, attachments, and keyboard state survive management.
       Column() { this.expensePage() }.width('100%').height('100%')
-        .visibility(this.expenseManagementVisible() ? Visibility.Hidden : Visibility.Visible)
-      if (this.showCategories) { this.categoryManagementPage() }
-      else if (this.showTags) { this.tagManagementPage() }
-      else if (this.showSpendingNatures) { this.spendingNaturePage() }
-      else if (this.showAccountEditor) { this.accountEditorPage() }
+        .visibility(this.coveredVisibility(this.expenseManagementVisible()))
+      if (this.showCategories) {
+        Column() { this.categoryManagementPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showTags) {
+        Column() { this.tagManagementPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showSpendingNatures) {
+        Column() { this.spendingNaturePage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showAccountEditor) {
+        Column() { this.accountEditorPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
     }.width('100%').height('100%')
   }
 
@@ -2396,6 +2422,27 @@ struct Index {
     this.showSelection = true;
   }
 
+  private readonly homeTabsController: HdsTabsController = new HdsTabsController();
+
+  /** 切换底部页签。通过 controller.changeIndex 触发原生内容转场（属性直改不播动画），
+   *  onChange 里再同步 selectedTab，避免属性回写打断切换动画。 */
+  private switchTab(index: number): void {
+    if (index === this.selectedTab || !this.performTabEffects(index)) { return; }
+    this.homeTabsController.changeIndex(index);
+  }
+
+  /** 页签切换的副作用：退出批量标记、我的页刷新。返回 false 表示该索引不是可切换页签。 */
+  private performTabEffects(next: number): boolean {
+    if (next === 0 || next === 1 || next === 3 || next === 4) {
+      if (next !== 0 && this.tagBatchActive) { this.exitTagBatch(); }
+      if (next === 4 && this.workspace !== undefined && !this.loading) {
+        this.refreshUsage(this.workspace); this.refreshAccountOverview(this.workspace); this.refreshMyOperationCounts(this.workspace);
+      }
+      return true;
+    }
+    return false;
+  }
+
   private selectKind(selected: number[]): void {
     if (selected.length !== 1) { return; }
     const next = selected[0] === 1 ? LedgerKind.Expense : selected[0] === 2 ? LedgerKind.Income : LedgerKind.All;
@@ -2910,65 +2957,72 @@ struct Index {
     .onAppear(() => { this.restoreStatusBar(); })
   }
 
+
+  @Builder
+  private statisticsTabPage() {
+    StatisticsPage({ monthStartDay: this.ledger?.monthStartDay || 1, weekStartDay: this.weekStartDay, currencyId: this.bookCode(),
+      workspace: this.workspace,
+      active: this.selectedTab === 1,
+      bookId: this.ledger?.bookId || '',
+      bookName: this.ledger?.bookName || '',
+      refreshToken: this.ledgerVersion,
+      sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+      rangeMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
+      onOpenEntry: (id: string) => { this.openDetail(id); }
+    })
+  }
+
+  @Builder
+  private myTabPage() {
+  LocalBackupPage({
+    busy: this.backupBusy, active: this.selectedTab === 4, refreshToken: this.ledgerVersion,
+    operationCounts: !this.loading && this.loadError.length === 0 ? this.myOperationCounts : undefined,
+    pendingPrepaidCount: !this.loading && !this.preview && this.loadError.length === 0 && this.ledger !== undefined ? this.pendingPrepaidCount : -1,
+    netMinor: this.personalNetMinor, netLoading: this.loading || this.accountOverviewLoading,
+    netError: this.personalNetError || this.accountError || this.loadError,
+    usage: this.usage, usageLoading: this.loading || this.usageLoading, usageError: this.usageError || this.loadError,
+    onRetryUsage: () => { if (!this.loading) { if (this.workspace !== undefined && this.loadError.length === 0) { this.refreshUsage(this.workspace); } else { this.loadLedger(); } } },
+    onRetryAssets: () => { if (!this.loading) { if (this.workspace !== undefined && this.loadError.length === 0) { this.refreshAccountOverview(this.workspace); } else { this.loadLedger(); } } },
+    ready: !this.preview && !this.loading && !this.deleting && this.loadError.length === 0 && this.ledger !== undefined,
+    onOpenSpendingNatures: () => { this.showSpendingNatures = true; },
+    onOpenCategories: () => { this.showCategories = true; },
+    onOpenTags: () => { this.showTags = true; },
+    onOpenShareManage: () => { this.showShareManage = true; },
+    onOpenRecurrenceManage: () => { this.showRecurrenceManage = true; },
+    onOpenInstallmentManage: () => { this.openInstallmentManage(); },
+    onOpenPrepaid: (mode) => { this.openPrepaidFromMyPage(mode); },
+    onOpenPendingReimbursements: () => { this.openLedgerSearch(true); },
+    onOpenImport: () => { this.showLedgerImport = true; },
+    onOpenExport: () => { this.showLedgerExport = true; },
+    onOpenBackupRestore: () => { this.showBackupRestore = true; },
+    onOpenHuaweiCloud: () => { this.showHuaweiCloud = true; },
+    onOpenMembership: () => { this.showMemberCenter = true; },
+    paidEdition: this.isMember,
+    onOpenSettings: () => { this.showSettings = true; },
+    supportReturnOffset: this.supportReturnOffset,
+    onSupportScrollRestored: () => { this.supportReturnOffset = 0; },
+    onOpenSupport: (kind: SupportPageKind, offset: number) => {
+      if (!this.backupBusy) { this.supportReturnOffset = offset; this.supportPage = kind; }
+    },
+    onOpenBooks: () => { this.openBookSheet(true); },
+    onOpenExchangeRates: () => { this.showExchangeRates = true; },
+    onOpenAccounts: () => { this.switchTab(3); },
+    onOpenBudget: () => { this.openBudget(); },
+    onOpenStatistics: () => { this.switchTab(1); },
+    onOpenRecords: () => { if (this.tagBatchActive) { this.exitTagBatch(); } this.showBillDetails = true; },
+  })
+  }
+
   @Builder
   private homeTabs() {
-    HdsTabs({ barPosition: BarPosition.End, index: this.selectedTab }) {
+    HdsTabs({ barPosition: BarPosition.End, index: this.selectedTab, controller: this.homeTabsController }) {
       TabContent() { this.homeNavigation() }.tabBar(this.tabItem(0))
-      TabContent() {
-        StatisticsPage({ monthStartDay: this.ledger?.monthStartDay || 1, weekStartDay: this.weekStartDay, currencyId: this.bookCode(),
-          workspace: this.workspace,
-          active: this.selectedTab === 1,
-          bookId: this.ledger?.bookId || '',
-          bookName: this.ledger?.bookName || '',
-          refreshToken: this.ledgerVersion,
-          sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
-          rangeMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
-          onOpenEntry: (id: string) => { this.openDetail(id); }
-        })
-      }.tabBar(this.tabItem(1))
+      TabContent() { this.statisticsTabPage() }.tabBar(this.tabItem(1))
       TabContent() {}.tabBar(this.tabItem(2))
       TabContent() { this.accountsPage() }.tabBar(this.tabItem(3))
-      TabContent() {
-        LocalBackupPage({
-          busy: this.backupBusy, active: this.selectedTab === 4, refreshToken: this.ledgerVersion,
-          operationCounts: !this.loading && this.loadError.length === 0 ? this.myOperationCounts : undefined,
-          pendingPrepaidCount: !this.loading && !this.preview && this.loadError.length === 0 && this.ledger !== undefined ? this.pendingPrepaidCount : -1,
-          netMinor: this.personalNetMinor, netLoading: this.loading || this.accountOverviewLoading,
-          netError: this.personalNetError || this.accountError || this.loadError,
-          usage: this.usage, usageLoading: this.loading || this.usageLoading, usageError: this.usageError || this.loadError,
-          onRetryUsage: () => { if (!this.loading) { if (this.workspace !== undefined && this.loadError.length === 0) { this.refreshUsage(this.workspace); } else { this.loadLedger(); } } },
-          onRetryAssets: () => { if (!this.loading) { if (this.workspace !== undefined && this.loadError.length === 0) { this.refreshAccountOverview(this.workspace); } else { this.loadLedger(); } } },
-          ready: !this.preview && !this.loading && !this.deleting && this.loadError.length === 0 && this.ledger !== undefined,
-          onOpenSpendingNatures: () => { this.showSpendingNatures = true; },
-          onOpenCategories: () => { this.showCategories = true; },
-          onOpenTags: () => { this.showTags = true; },
-          onOpenShareManage: () => { this.showShareManage = true; },
-          onOpenRecurrenceManage: () => { this.showRecurrenceManage = true; },
-          onOpenInstallmentManage: () => { this.openInstallmentManage(); },
-          onOpenPrepaid: (mode) => { this.openPrepaidFromMyPage(mode); },
-          onOpenPendingReimbursements: () => { this.openLedgerSearch(true); },
-          onOpenImport: () => { this.showLedgerImport = true; },
-          onOpenExport: () => { this.showLedgerExport = true; },
-          onOpenBackupRestore: () => { this.showBackupRestore = true; },
-          onOpenHuaweiCloud: () => { this.showHuaweiCloud = true; },
-          onOpenMembership: () => { this.showMemberCenter = true; },
-          paidEdition: this.isMember,
-          onOpenSettings: () => { this.showSettings = true; },
-          supportReturnOffset: this.supportReturnOffset,
-          onSupportScrollRestored: () => { this.supportReturnOffset = 0; },
-          onOpenSupport: (kind: SupportPageKind, offset: number) => {
-            if (!this.backupBusy) { this.supportReturnOffset = offset; this.supportPage = kind; }
-          },
-          onOpenBooks: () => { this.openBookSheet(true); },
-          onOpenExchangeRates: () => { this.showExchangeRates = true; },
-          onOpenAccounts: () => { this.selectedTab = 3; },
-          onOpenBudget: () => { this.openBudget(); },
-          onOpenStatistics: () => { this.selectedTab = 1; },
-          onOpenRecords: () => { if (this.tagBatchActive) { this.exitTagBatch(); } this.showBillDetails = true; },
-        })
-      }.tabBar(this.tabItem(4))
+      TabContent() { this.myTabPage() }.tabBar(this.tabItem(4))
     }.width('100%').height(LayoutPolicy.matchParent).scrollable(false).barHeight(HOME_TAB_BAR_HEIGHT_VP)
-      .barOverlap(true).vertical(false)
+      .barOverlap(true).vertical(false).animationDuration(HOME_TAB_SWITCH_MS)
       .barFloatingStyle({ barSideMargin: 16, barBottomMargin: HOME_TAB_BAR_BOTTOM_MARGIN_VP,
         systemMaterialEffect: {
           materialType: ImmersiveUtil.materialType(),
@@ -2979,15 +3033,17 @@ struct Index {
       .onContentWillChange((_current: number, next: number): boolean => {
         if (this.backupBusy) { return false; }
         if (next === 0 || next === 1 || next === 3 || next === 4) {
-          if (next !== 0 && this.tagBatchActive) { this.exitTagBatch(); }
-          this.selectedTab = next;
-          if (next === 4 && this.workspace !== undefined && !this.loading) {
-            this.refreshUsage(this.workspace); this.refreshAccountOverview(this.workspace); this.refreshMyOperationCounts(this.workspace);
-          }
+          // 不在此处回写 selectedTab：属性变化会以无动画方式二次切换，吞掉原生转场。
+          // 副作用交给 onChange，在原生切换完成后同步。
           return true;
         }
         if (next === 2) { this.openExpense(); } else { this.notify(I18nText.format($r('app.string.idx_page_not_ready'), this.labels[next])); }
         return false;
+      })
+      .onChange((index: number) => {
+        if (index === this.selectedTab) { return; }
+        this.performTabEffects(index);
+        this.selectedTab = index;
       })
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
       .onAreaChange((_oldArea: Area, newArea: Area) => { this.viewportWidth = Number(newArea.width); })
@@ -3002,6 +3058,31 @@ struct Index {
       this.showSpendingNatures || (this.showAccountEditor && !this.showAccountDetail) || this.showAccountDetail ||
       this.showBillDetails || this.showRecurrenceManage || this.showRecurrenceEdit ||
       this.showInstallmentManage || this.showInstallmentDetail || this.showInstallmentEdit;
+  }
+
+  /** 覆盖关系发生变化后的一段时长内底层保持渲染，让滑入页面压着真实内容移动；结束后隐藏被覆盖层。 */
+  private syncTransitionSettled(): void {
+    const signature = [
+      this.subpageOpen(), this.showDetail, this.showSearchPage, this.showRecurrenceEdit,
+      this.showInstallmentDetail, this.showInstallmentEdit, this.showAccountEditor,
+      this.showDetailPrepaid, this.showDetailAdjustments, this.searchCovered()
+    ].join('|');
+    if (signature === this.transitionSignature) { return; }
+    this.transitionSignature = signature;
+    this.transitionSettled = false;
+    if (this.transitionSettleTimer) { clearTimeout(this.transitionSettleTimer); }
+    const timer = setTimeout(() => {
+      if (this.transitionSettleTimer === timer) {
+        this.transitionSettleTimer = 0;
+        this.transitionSettled = true;
+      }
+    }, PAGE_SLIDE_MS);
+    this.transitionSettleTimer = timer;
+  }
+
+  /** 覆盖层的可见性：转场收尾完成前不隐藏底层页面，避免动画前半段露出空白背景。 */
+  private coveredVisibility(covered: boolean): Visibility {
+    return covered && this.transitionSettled ? Visibility.Hidden : Visibility.Visible;
   }
 
   @Builder
@@ -3024,107 +3105,250 @@ struct Index {
               onExit: () => { this.exitTagBatch(); } }).zIndex(9)
           }
         }.width('100%').height('100%')
-          .visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
-        if (this.showDetail && !this.showSearchPage) { this.detailPage() }
+          .visibility(this.coveredVisibility(this.showDetail && !this.showSearchPage))
+        if (this.showDetail && !this.showSearchPage) {
+          Column() { this.detailPage() }.width('100%').height('100%')
+            .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+              .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+        }
       }.width('100%').height('100%')
-        .visibility(this.subpageOpen() ? Visibility.Hidden : Visibility.Visible)
+        .visibility(this.coveredVisibility(this.subpageOpen()))
       if (this.showAccountSort) {
-        AccountSortPage({ workspace: this.workspace, accounts: this.accountOverview?.accounts || [],
-          onRegisterBack: (handler: () => boolean) => { this.accountSortBackHandler = handler; },
-          onClose: () => { this.showAccountSort = false; },
-          onSaved: () => { this.showAccountSort = false; this.loadLedger(); this.notify(I18nText.get($r('app.string.idx_135'))); } })
+        Column() {
+          AccountSortPage({ workspace: this.workspace, accounts: this.accountOverview?.accounts || [],
+            onRegisterBack: (handler: () => boolean) => { this.accountSortBackHandler = handler; },
+            onClose: () => { this.showAccountSort = false; },
+            onSaved: () => { this.showAccountSort = false; this.loadLedger(); this.notify(I18nText.get($r('app.string.idx_135'))); } })
+        }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
       else if (this.supportPage !== '') {
-        SupportPage({ kind: this.supportPage, onClose: () => { this.supportPage = ''; },
-          onRegisterBack: (handler: () => boolean) => { this.supportBackHandler = handler; } })
+        Column() {
+          SupportPage({ kind: this.supportPage, onClose: () => { this.supportPage = ''; },
+            onRegisterBack: (handler: () => boolean) => { this.supportBackHandler = handler; } })
+        }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
-      else if (this.showExpense) { this.expenseWithManagement() }
-      else if (this.showBookManagement) { this.bookManagementPage() }
-      else if (this.showBudgetPage) { this.budgetPage() }
-      else if (this.showCategories) { this.categoryManagementPage() }
-      else if (this.showTags) { this.tagManagementPage() }
+      else if (this.showExpense) {
+        Column() { this.expenseWithManagement() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showBookManagement) {
+        Column() { this.bookManagementPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showBudgetPage) {
+        Column() { this.budgetPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showCategories) {
+        Column() { this.categoryManagementPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showTags) {
+        Column() { this.tagManagementPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
       else if (this.showShareManage) {
         Stack() {
           Column() { this.shareManagePage() }.width('100%').height('100%')
-            .visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
-          if (this.showDetail && !this.showSearchPage) { this.detailPage() }
+            .visibility(this.coveredVisibility(this.showDetail && !this.showSearchPage))
+          if (this.showDetail && !this.showSearchPage) {
+            Column() { this.detailPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
         }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
       else if (this.showRecurrenceManage) {
         Stack() {
           Stack() {
             Column() { this.recurrenceManagePage() }.width('100%').height('100%')
-              .visibility((this.showDetail && !this.showSearchPage) || this.showRecurrenceEdit ? Visibility.Hidden : Visibility.Visible)
-            if (this.showDetail && !this.showSearchPage) { this.detailPage() }
+              .visibility(this.coveredVisibility((this.showDetail && !this.showSearchPage) || this.showRecurrenceEdit))
+            if (this.showDetail && !this.showSearchPage) {
+              Column() { this.detailPage() }.width('100%').height('100%')
+                .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                  .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+            }
           }.width('100%').height('100%')
-            .visibility(this.showRecurrenceEdit ? Visibility.Hidden : Visibility.Visible)
-          if (this.showRecurrenceEdit) { this.recurrenceEditPage() }
+            .visibility(this.coveredVisibility(this.showRecurrenceEdit))
+          if (this.showRecurrenceEdit) {
+            Column() { this.recurrenceEditPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
         }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
-      else if (this.showRecurrenceEdit) { this.recurrenceEditPage() }
+      else if (this.showRecurrenceEdit) {
+        Column() { this.recurrenceEditPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
       else if (this.showInstallmentManage) {
         Stack() {
           Stack() {
             Column() { this.installmentManagePage() }.width('100%').height('100%')
-              .visibility(this.showInstallmentDetail || this.showInstallmentEdit ||
-                (this.showDetail && this.installmentEntryDetailOpen) ? Visibility.Hidden : Visibility.Visible)
+              .visibility(this.coveredVisibility(this.showInstallmentDetail || this.showInstallmentEdit ||
+                (this.showDetail && this.installmentEntryDetailOpen)))
             if (this.showInstallmentDetail) {
               Stack() {
                 Column() { this.installmentDetailPage() }.width('100%').height('100%')
-                  .visibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit ? Visibility.Hidden : Visibility.Visible)
-                if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) { this.detailPage() }
+                  .visibility(this.coveredVisibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit))
+                if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) {
+                  Column() { this.detailPage() }.width('100%').height('100%')
+                    .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                      .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+                }
               }.width('100%').height('100%')
+                .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                  .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
             }
           }.width('100%').height('100%')
-            .visibility(this.showInstallmentEdit ? Visibility.Hidden : Visibility.Visible)
-          if (this.showInstallmentEdit) { this.installmentEditPage() }
+            .visibility(this.coveredVisibility(this.showInstallmentEdit))
+          if (this.showInstallmentEdit) {
+            Column() { this.installmentEditPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
         }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
       else if (this.showInstallmentDetail) {
         Stack() {
           Stack() {
             Column() { this.installmentDetailPage() }.width('100%').height('100%')
-              .visibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit ? Visibility.Hidden : Visibility.Visible)
-            if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) { this.detailPage() }
+              .visibility(this.coveredVisibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit))
+            if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) {
+              Column() { this.detailPage() }.width('100%').height('100%')
+                .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                  .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+            }
           }.width('100%').height('100%')
-            .visibility(this.showInstallmentEdit ? Visibility.Hidden : Visibility.Visible)
-          if (this.showInstallmentEdit) { this.installmentEditPage() }
+            .visibility(this.coveredVisibility(this.showInstallmentEdit))
+          if (this.showInstallmentEdit) {
+            Column() { this.installmentEditPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
         }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
-      else if (this.showInstallmentEdit) { this.installmentEditPage() }
-      else if (this.showLedgerImport) { this.ledgerImportPage() }
-      else if (this.showLedgerExport) { this.ledgerExportPage() }
-      else if (this.showMemberCenter) { this.memberCenterPage() }
-      else if (this.showHuaweiCloud) { this.huaweiCloudPage() }
-      else if (this.showPrepaid) { this.prepaidPage() }
+      else if (this.showInstallmentEdit) {
+        Column() { this.installmentEditPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showLedgerImport) {
+        Column() { this.ledgerImportPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showLedgerExport) {
+        Column() { this.ledgerExportPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showMemberCenter) {
+        Column() { this.memberCenterPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showHuaweiCloud) {
+        Column() { this.huaweiCloudPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showPrepaid) {
+        Column() { this.prepaidPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
       else if (this.showExchangeRates) {
-        ExchangeRatesPage({ workspace: this.workspace, onClose: () => { this.showExchangeRates = false; this.loadLedger(); },
-          actionMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.action : undefined,
-          searchMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
-          sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+        Column() {
+          ExchangeRatesPage({ workspace: this.workspace, onClose: () => { this.showExchangeRates = false; this.loadLedger(); },
+            actionMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.action : undefined,
+            searchMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
+            sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+        }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
-      else if (this.showWebDavBackup) { this.webDavBackupPage() }
-      else if (this.showLocalBackupRestore) { this.localBackupRestorePage() }
-      else if (this.showBackupRestore) { this.backupRestorePage() }
+      else if (this.showWebDavBackup) {
+        Column() { this.webDavBackupPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showLocalBackupRestore) {
+        Column() { this.localBackupRestorePage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showBackupRestore) {
+        Column() { this.backupRestorePage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
       else if (this.showSettings) {
-        SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },
-          onOpenLocalBackup: () => { this.showLocalBackupRestore = true; },
-          onWeekStartChanged: (day: number) => { this.weekStartDay = day; },
-          onInstallmentBudgetChanged: () => { this.loadLedger(); },
-          menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+        Column() {
+          SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },
+            onOpenLocalBackup: () => { this.showLocalBackupRestore = true; },
+            onWeekStartChanged: (day: number) => { this.weekStartDay = day; },
+            onInstallmentBudgetChanged: () => { this.loadLedger(); },
+            menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+        }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
-      else if (this.showSpendingNatures) { this.spendingNaturePage() }
-      else if (this.showAccountEditor && !this.showAccountDetail) { this.accountEditorPage() }
+      else if (this.showSpendingNatures) {
+        Column() { this.spendingNaturePage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
+      else if (this.showAccountEditor && !this.showAccountDetail) {
+        Column() { this.accountEditorPage() }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
       else if (this.showAccountDetail) {
         Stack() {
           Column() { this.accountDetailPage(this.detailAccount()) }.width('100%').height('100%')
-            .visibility(this.showDetail || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments ?
-              Visibility.Hidden : Visibility.Visible)
-          if (this.showDetail) { this.detailPage() }
-          if (this.showAccountEditor) { this.accountEditorPage() }
-          if (this.showDetailAdjustments) { this.detailAdjustmentHistoryPage() }
-          if (this.showDetailPrepaid) { this.detailPrepaidPage() }
+            .visibility(this.coveredVisibility(this.showDetail || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments))
+          if (this.showDetail) {
+            Column() { this.detailPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
+          if (this.showAccountEditor) {
+            Column() { this.accountEditorPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
+          if (this.showDetailAdjustments) {
+            Column() { this.detailAdjustmentHistoryPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
+          if (this.showDetailPrepaid) {
+            Column() { this.detailPrepaidPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
         }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
       else if (this.showBillDetails) {
         Stack() {
@@ -3145,9 +3369,15 @@ struct Index {
               editable: !this.preview, busy: this.deleting,
               chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
               menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
-          }.width('100%').height('100%').visibility(this.showDetail && !this.showSearchPage ? Visibility.Hidden : Visibility.Visible)
-          if (this.showDetail && !this.showSearchPage) { this.detailPage() }
+          }.width('100%').height('100%').visibility(this.coveredVisibility(this.showDetail && !this.showSearchPage))
+          if (this.showDetail && !this.showSearchPage) {
+            Column() { this.detailPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
         }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
     }.width('100%').height('100%')
   }
@@ -3155,7 +3385,7 @@ struct Index {
   build() {
     Stack() {
       Column() { this.routedPage() }.width('100%').height('100%')
-        .visibility(this.showSearchPage && !this.searchCovered() ? Visibility.Hidden : Visibility.Visible)
+        .visibility(this.coveredVisibility(this.showSearchPage && !this.searchCovered()))
       if (this.showSearchPage) {
         Stack() {
           Column() {
@@ -3175,12 +3405,22 @@ struct Index {
               onBatchTagsApplied: (result: TransactionTagBatchResult) => { this.loadLedger(); this.notifyTagBatch(result); },
               onRegisterTagBack: (handler: () => boolean) => { this.searchTagBackHandler = handler; },
               editable: !this.preview, busy: this.deleting })
-          }.width('100%').height('100%').visibility(this.showDetail ? Visibility.Hidden : Visibility.Visible)
-          if (this.showDetail && !this.searchCovered()) { this.detailPage() }
-        }.width('100%').height('100%').visibility(this.searchCovered() ? Visibility.Hidden : Visibility.Visible)
+          }.width('100%').height('100%').visibility(this.coveredVisibility(this.showDetail))
+          if (this.showDetail && !this.searchCovered()) {
+            Column() { this.detailPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
+        }.width('100%').height('100%').visibility(this.coveredVisibility(this.searchCovered()))
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
     }.width('100%').height('100%')
       .bindSheet($$this.showEntryTagSheet, this.entryTagSheet(), this.entryTagSheetOptions())
+  }
+
+  onDidBuild(): void {
+    this.syncTransitionSettled();
   }
 
 }

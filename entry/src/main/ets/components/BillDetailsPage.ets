@@ -6,7 +6,7 @@ import { MonthlyBudget } from '../domain/model/MonthlyBudget';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { MascotIllustration } from './MascotIllustration';
 import { LedgerSwipeActions } from './LedgerSwipeActions';
-import { BillCalendarDay, billCalendarDays, billDateKey, trimBillDecimal, compactBillAmount } from '../presentation/ledger/BillCalendar';
+import { BillCalendarDay, billCalendarDays, billDateKey, billMonthShiftOutcome, shiftBillMonthKey, trimBillDecimal, compactBillAmount } from '../presentation/ledger/BillCalendar';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
@@ -33,6 +33,8 @@ interface BillCalendarCell {
   incomeMinor: string;
   expenseMinor: string;
 }
+
+const MONTH_SLIDE_MS = 200;
 
 @Component
 export struct BillDetailsPage {
@@ -92,6 +94,12 @@ export struct BillDetailsPage {
   @State private calendar: BillCalendarCell[] = [];
   @State private selectedDate: string = '';
   @State private calendarWidth: number = 320;
+  /** 月历翻月：拖动跟手偏移与翻页动画状态。targetMonth 非空表示正在翻向该账期。 */
+  @State private calendarDragX: number = 0;
+  @State private targetMonth: string = '';
+  @State private targetCells: BillCalendarCell[] = [];
+  private monthAnimating: boolean = false;
+  private pendingSelectedDate: string = '';
   @State private kind: number = LedgerKind.All;
   @State private loading: boolean = false;
   @State private error: string = '';
@@ -391,11 +399,53 @@ export struct BillDetailsPage {
       if (this.flowRange === 0 || this.flowRange === 4) { return; }
       this.flowPeriod = shiftedRange(this.flowRangeName(), this.flowPeriod, offset, this.workspace?.monthStartDay || 1); this.resetFlow(); return;
     }
-    const parts = this.month.split('-');
-    const date = new Date(Number(parts[0]), Number(parts[1]) - 1 + offset, 1);
-    this.month = date.getFullYear().toString() + '-' + (date.getMonth() + 1).toString().padStart(2, '0');
-    this.selectedDate = ''; this.entries = []; this.rebuildCalendar();
+    this.beginMonthShift(shiftBillMonthKey(this.month, offset), offset);
+  }
+
+  /** 目标账期的空白日期网格：金额在翻页落定、读取完成后才出现，不闪现上一月数据。 */
+  private emptyCalendarCells(monthKey: string): BillCalendarCell[] {
+    const emptyTotals: DailyTotals = { incomeMinor: '0', expenseMinor: '0' };
+    return billCalendarDays(monthKey, this.workspace?.monthStartDay || 1).map((day: BillCalendarDay): BillCalendarCell => {
+      return { day: day, incomeMinor: emptyTotals.incomeMinor, expenseMinor: emptyTotals.expenseMinor };
+    });
+  }
+
+  /** 按月滑动翻月：direction 为正表示下一月从右侧进入。忽略动画进行中的重复输入。 */
+  private beginMonthShift(monthKey: string, direction: number): void {
+    if (this.monthAnimating || monthKey === this.month || !monthKey) { return; }
+    this.monthAnimating = true;
+    this.targetMonth = monthKey;
+    this.targetCells = this.emptyCalendarCells(monthKey);
+    this.calendarDragX = 0;
+    this.getUIContext().animateTo({ duration: MONTH_SLIDE_MS, curve: Curve.EaseInOut, onFinish: () => { this.finishMonthShift(); } },
+      () => { this.calendarDragX = direction > 0 ? -this.calendarWidth : this.calendarWidth; });
+  }
+
+  private finishMonthShift(): void {
+    const target = this.targetMonth;
+    this.monthAnimating = false;
+    this.targetMonth = '';
+    this.targetCells = [];
+    this.calendarDragX = 0;
+    if (!target) { return; }
+    this.applyMonthShift(target);
+  }
+
+  /** 翻页落定后切换账期并重新读取账目。 */
+  private applyMonthShift(monthKey: string): void {
+    this.month = monthKey;
+    this.selectedDate = this.pendingSelectedDate; this.pendingSelectedDate = '';
+    this.entries = []; this.rebuildCalendar();
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 }); this.reload();
+    this.refreshTagBatchCount();
+  }
+
+  /** 拖动取消或未达阈值：回弹归位，不换月。 */
+  private cancelMonthDrag(): void {
+    if (!this.targetMonth) { this.calendarDragX = 0; return; }
+    this.getUIContext().animateTo({ duration: MONTH_SLIDE_MS, curve: Curve.EaseOut, onFinish: () => {
+      this.targetMonth = ''; this.targetCells = []; this.calendarDragX = 0;
+    } }, () => { this.calendarDragX = 0; });
   }
   private rebuildCalendar(): void {
     this.calendar = billCalendarDays(this.month, this.workspace?.monthStartDay || 1).map((day: BillCalendarDay): BillCalendarCell => {
@@ -407,6 +457,11 @@ export struct BillDetailsPage {
   private calendarRows(): number[] {
     const rows: number[] = [];
     for (let index = 0; index < this.calendar.length / 7; index++) { rows.push(index); }
+    return rows;
+  }
+  private rowsOf(cells: BillCalendarCell[]): number[] {
+    const rows: number[] = [];
+    for (let index = 0; index < cells.length / 7; index++) { rows.push(index); }
     return rows;
   }
   private calendarAmount(minor: string): string {
@@ -422,8 +477,12 @@ export struct BillDetailsPage {
     return compactBillAmount(minor, 0, this.bookCode());
   }
   private selectDay(day: BillCalendarDay): void {
-    if (!day.inMonth) {
-      this.month = MonthlyBudget.monthForDate(day.date, this.workspace?.monthStartDay || 1); this.entries = []; this.rebuildCalendar(); this.reload();
+    if (!day.inMonth && !this.monthAnimating) {
+      const monthKey = MonthlyBudget.monthForDate(day.date, this.workspace?.monthStartDay || 1);
+      const direction = monthKey > this.month ? 1 : -1;
+      this.pendingSelectedDate = day.date;
+      this.beginMonthShift(monthKey, direction);
+      return;
     }
     this.selectedDate = this.selectedDate === day.date ? '' : day.date;
     this.refreshTagBatchCount();
@@ -466,19 +525,60 @@ export struct BillDetailsPage {
           Text(label).fontSize('11fp').fontColor($r('app.color.xq_font_tertiary')).layoutWeight(1).textAlign(TextAlign.Center).height(24)
         }, (label: string) => label)
       }.width('100%')
-      ForEach(this.calendarRows(), (row: number) => {
-        Row() {
-          ForEach(this.calendar.slice(row * 7, row * 7 + 7), (cell: BillCalendarCell) => { this.calendarCell(cell) },
-            (cell: BillCalendarCell) => cell.day.date + ':' + cell.incomeMinor + ':' + cell.expenseMinor)
-        }.width('100%')
-      }, (row: number) => this.month + ':' + row.toString())
+      Stack() {
+        if (this.targetCells.length > 0) {
+          Column() { this.calendarGrid(this.targetCells, this.targetMonth) }.width('100%')
+            .translate({ x: this.calendarDragX >= 0 ? -this.calendarWidth + this.calendarDragX : this.calendarWidth + this.calendarDragX })
+        }
+        Column() { this.calendarGrid(this.calendar, this.month) }.width('100%')
+          .translate({ x: this.calendarDragX })
+      }.width('100%').clip(true)
+        .height(this.rowsOf(this.targetCells.length > 0 ? this.targetCells : this.calendar).length * 65 + 3)
+        .animation({ duration: MONTH_SLIDE_MS, curve: Curve.EaseInOut })
     }.padding(10).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
       .onAreaChange((_oldArea: Area, area: Area) => { this.calendarWidth = Math.max(1, Number(area.width) - 20); })
       .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
+        .onActionStart(() => {
+          if (!this.isFlow() && !this.monthAnimating) {
+            this.targetMonth = shiftBillMonthKey(this.month, 1);
+            this.targetCells = [];
+          }
+        })
+        .onActionUpdate((event: GestureEvent) => {
+          if (this.isFlow() || this.monthAnimating) { return; }
+          const direction = event.offsetX < 0 ? 1 : -1;
+          const target = shiftBillMonthKey(this.month, direction);
+          if (target !== this.targetMonth || this.targetCells.length === 0) {
+            this.targetMonth = target;
+            this.targetCells = this.emptyCalendarCells(target);
+          }
+          this.calendarDragX = Math.max(-this.calendarWidth, Math.min(this.calendarWidth, event.offsetX));
+        })
         .onActionEnd((event: GestureEvent) => {
-          if (event.offsetX <= -28) { this.shift(1); }
-          else if (event.offsetX >= 28) { this.shift(-1); }
+          if (this.isFlow() || this.monthAnimating) { this.calendarDragX = 0; return; }
+          const outcome = billMonthShiftOutcome(event.offsetX, event.velocityX, this.calendarWidth);
+          if (outcome !== 0 && this.targetCells.length > 0) {
+            this.monthAnimating = true;
+            this.getUIContext().animateTo({ duration: MONTH_SLIDE_MS, curve: Curve.EaseInOut, onFinish: () => { this.finishMonthShift(); } },
+              () => { this.calendarDragX = outcome > 0 ? -this.calendarWidth : this.calendarWidth; });
+          } else {
+            this.cancelMonthDrag();
+          }
+        })
+        .onActionCancel(() => {
+          if (!this.isFlow() && !this.monthAnimating) { this.cancelMonthDrag(); }
         }))
+  }
+  @Builder
+  private calendarGrid(cells: BillCalendarCell[], monthKey: string) {
+    Column({ space: 3 }) {
+      ForEach(this.rowsOf(cells), (row: number) => {
+        Row() {
+          ForEach(cells.slice(row * 7, row * 7 + 7), (cell: BillCalendarCell) => { this.calendarCell(cell) },
+            (cell: BillCalendarCell) => cell.day.date + ':' + cell.incomeMinor + ':' + cell.expenseMinor)
+        }.width('100%')
+      }, (row: number) => monthKey + ':' + row.toString())
+    }.width('100%')
   }
   private bookCode(): string { return this.workspace?.bookCurrency.id || 'CNY'; }
   private bookAmount(minor: string): string { return displayAmount(minor, currencyUnit(this.bookCode())); }

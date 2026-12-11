@@ -142,7 +142,8 @@ try {
  detailPage.closePage();assert.equal(closed,2);
  const indexSource=fs.readFileSync(base+'/pages/Index.ets','utf8');
  const categoryRoute=indexSource.slice(indexSource.indexOf('private categoryManagementPage()'),indexSource.indexOf('private tagManagementPage()'));
- assert(categoryRoute.includes('onOpenPrepaid:'));assert(categoryRoute.includes('Visibility.Hidden'));assert(categoryRoute.includes('this.prepaidPage()'));
+ // Prepaid overlay visibility now routes through the covered-layer helper used by slide transitions.
+ assert(categoryRoute.includes('onOpenPrepaid:'));assert(categoryRoute.includes('coveredVisibility(this.showPrepaid)'));assert(categoryRoute.includes('this.prepaidPage()'));
  assert(pageSource.includes("id('category-prepaid-' + reference.projectId)"));
  const refresh=pageSource.slice(pageSource.indexOf("Button($r('app.string.catmgmt_42')"),pageSource.indexOf("id('category-refresh')"));assert(refresh.includes('ButtonType.Capsule'));assert(refresh.includes('xq_brand'));assert(refresh.includes('xq_font_on_primary'));
  assert(!pageSource.includes('category-toggle-archive'));assert(pageSource.includes('category-delete-'));

@@ -77,6 +77,24 @@ export function billCalendarDays(monthKey: string, startDay: number = 1): BillCa
   return result;
 }
 
+/** Moves a monthly budget key by whole months; handles year rollover and invalid input. */
+export function shiftBillMonthKey(monthKey: string, offset: number): string {
+  const parts = monthKey.split('-');
+  const year = Number(parts[0]); const month = Number(parts[1]);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(offset)) { return monthKey; }
+  const date = new Date(year, month - 1 + offset, 1);
+  return date.getFullYear().toString() + '-' + (date.getMonth() + 1).toString().padStart(2, '0');
+}
+
+/** Release decision for the horizontal calendar drag: commit a month flip or bounce back. */
+export function billMonthShiftOutcome(offsetX: number, velocityX: number, width: number): number {
+  if (width <= 0) { return 0; }
+  const threshold = Math.min(28, width * 0.15);
+  if (offsetX <= -threshold || velocityX <= -400) { return 1; }
+  if (offsetX >= threshold || velocityX >= 400) { return -1; }
+  return 0;
+}
+
 export function trimBillDecimal(minor: string, code: string = 'CNY'): string {
   const negative = minor.startsWith('-');
   const absolute = negative ? -BigInt(minor) : BigInt(minor);
