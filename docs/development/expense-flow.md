@@ -241,7 +241,7 @@ ExpenseAmountInput 新增优惠专用 appendDiscount/evaluateDiscount，沿用�
 
 用户确认：所有有子分类的项都显示省略号，替换此前提示点。复用 lucide_ellipsis1.svg（14vp），主题色，维持右上位置和原分类/子分类 Sheet 操作，不表示选中状态。
 
-右上角的三点标识使用 20 × 14 vp 胶囊，向右错开 3 vp、向上错开 2 vp，轻叠在分类图标边缘。点色使用次级图标色 `xq_icon_secondary`，底色使用随主题切换的灰色 `xq_app_surface_keyboard`，描边为 1 vp 白色。整格分类仍可点击。
+右上角的三点标识使用 20 × 14 vp 胶囊，向右错开 3 vp、向上错开 2 vp，轻叠在分类图标边缘。点色使用次级图标色 `xq_icon_secondary`，底色使用随主题切换的灰色 `xq_app_surface_keyboard`，1 vp 描边使用分类卡片底色 `xq_app_surface_card`，浅色为白色，深色为卡片灰。整格分类仍可点击。
 
 键盘四行调整为「1 2 3 删除」「4 5 6 减」「7 8 9 加」「清空 0 . 保存」。删除、减、加分别复用 lucide_delete1、lucide_minus1、lucide_plus1，24vp，使用 icon_primary 随主题适配；按钮补充“删除一位/减/加”可访问名称。清空与保存使用16fp系统文字，数字仍为DIN，原间距、圆角、顶部优惠栏不变。
 

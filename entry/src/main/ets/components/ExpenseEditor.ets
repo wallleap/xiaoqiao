@@ -1668,7 +1668,7 @@ export struct ExpenseEditor {
               .fillColor($r('app.color.xq_icon_secondary'))
           }.width(20).height(14).borderRadius(7)
             .backgroundColor($r('app.color.xq_app_surface_keyboard'))
-            .border({ width: 1, color: Color.White })
+            .border({ width: 1, color: $r('app.color.xq_app_surface_card') })
             .offset({ x: 3, y: -2 }).hitTestBehavior(HitTestMode.None)
         }
       }
