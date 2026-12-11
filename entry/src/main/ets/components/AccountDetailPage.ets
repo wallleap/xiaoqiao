@@ -16,6 +16,7 @@ import { Money } from '../core/money/Money';
 import { currentRange, localDate, parseLocalDate, rangeTitle, StatisticsDateRange, StatisticsRange } from '../presentation/statistics/StatisticsPeriod';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { categoryIcon } from '../presentation/ledger/CategoryIcons';
+import { accountCardWatermark } from '../presentation/ledger/AccountIcons';
 import { transferPurposeIcon } from '../presentation/ledger/TransferPurposeIcons';
 import { CategoryIconBadge } from './CategoryIconBadge';
 import { AccountAvatar } from './AccountAvatar';
@@ -917,7 +918,8 @@ export struct AccountDetailPage {
   @Builder
   private bankCard() {
     Stack({ alignContent: Alignment.TopEnd }) {
-      Image($r('app.media.cards')).width(148).height(148).objectFit(ImageFit.Contain).draggable(false)
+      Image(accountCardWatermark(this.account.iconKey, this.account.iconVariant))
+        .width(148).height(148).objectFit(ImageFit.Contain).draggable(false)
         .fillColor(this.account.brandColor).opacity(0.16).rotate({ angle: -12 })
         .margin({ top: 6 }).hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
       Column() {

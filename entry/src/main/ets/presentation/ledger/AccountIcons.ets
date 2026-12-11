@@ -10,6 +10,18 @@ export function accountIcon(key: string, variant: string = ''): Resource {
   if (colored !== undefined) { return colored; }
   const bankIcon = bankAccountIcon(key);
   if (bankIcon !== undefined) { return bankIcon; }
+  return builtInAccountIcon(key) ?? $r('app.media.accounts_bank_card');
+}
+
+export function accountCardWatermark(key: string, variant: string): Resource {
+  // Some older profiles identify the color artwork by key alone.
+  if (variant === 'color' || key.endsWith('_color') || key === 'type_qq_wallet' || key === 'type_unionpay') {
+    return $r('app.media.cards');
+  }
+  return financeAccountIcon(key) ?? bankAccountIcon(key) ?? builtInAccountIcon(key) ?? $r('app.media.cards');
+}
+
+function builtInAccountIcon(key: string): Resource | undefined {
   switch (key) {
     case 'type_fenfu': return $r('app.media.accounts_credit_card');
     case 'type_other_property': return $r('app.media.lucide_vault1');
@@ -48,11 +60,12 @@ export function accountIcon(key: string, variant: string = ''): Resource {
     case 'type_paypal': return $r('app.media.accounts_paypal');
     case 'type_ecny': return $r('app.media.accounts_e_cny');
     case 'cash': return $r('app.media.accounts_cash');
+    case 'bank_card': return $r('app.media.accounts_bank_card');
     case 'wechat_pay': return $r('app.media.accounts_wechat_pay');
     case 'alipay': return $r('app.media.accounts_alipay');
     case 'credit_card': return $r('app.media.accounts_credit_card');
     case 'huabei': return $r('app.media.accounts_huabei');
     case 'jiebei': return $r('app.media.accounts_jiebei');
-    default: return $r('app.media.accounts_bank_card');
+    default: return undefined;
   }
 }

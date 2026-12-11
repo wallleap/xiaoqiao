@@ -61,7 +61,18 @@ console.log(`PASS ${ACCOUNT_TYPES.length} account types, metadata validation/sna
 
 // The type chooser defaults to white glyphs; colorful logos remain optional.
 globalThis.$r=(id)=>id;
-const { accountIcon }=load(base+'/presentation/ledger/AccountIcons.ets');
+const { accountIcon, accountCardWatermark }=load(base+'/presentation/ledger/AccountIcons.ets');
+assert.equal(accountCardWatermark('wechat_pay', 'monochrome'), 'app.media.accounts_finance_wechat_pay');
+assert.equal(accountCardWatermark('wechat_pay_color', 'color'), 'app.media.cards');
+assert.equal(accountCardWatermark('bank_c122117feee62f21_color', 'color'), 'app.media.cards');
+assert.equal(accountCardWatermark('bank_c122117feee62f21_color', ''), 'app.media.cards');
+assert.equal(accountCardWatermark('bank_c122117feee62f21', 'color'), 'app.media.cards');
+assert.equal(accountCardWatermark('bank_c122117feee62f21', 'monochrome'), 'app.media.accounts_bank_cdb');
+assert.equal(accountCardWatermark('type_unionpay', 'monochrome'), 'app.media.cards');
+assert.equal(accountCardWatermark('type_medical', 'monochrome'), 'app.media.accounts_yibao');
+assert.equal(accountCardWatermark('type_qq_wallet', 'monochrome'), 'app.media.cards');
+assert.equal(accountCardWatermark('unknown_account_icon', 'monochrome'), 'app.media.cards');
+assert.equal(accountIcon('unknown_account_icon'), 'app.media.accounts_bank_card');
 for (const type of ACCOUNT_TYPES) {
   const style=ACCOUNT_STYLES.find(s=>s.key===type.styleKey);
   assert.notEqual(style.variant,'color',type.key);
