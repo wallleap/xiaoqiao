@@ -57,6 +57,7 @@ export struct EntryDetailPage {
   @Prop @Watch('entryChanged') entry: EntryDetail | undefined = undefined;
   @Prop @Watch('entryChanged') refreshToken: number = 0;
   @Prop loading: boolean = false;
+  @Prop sharedReceiptId: string = '';
   @Prop error: string = '';
   @Prop busy: boolean = false;
   @Prop crossBook: boolean = false;
@@ -1115,6 +1116,8 @@ export struct EntryDetailPage {
       }.width('100%').padding({ left: 24, right: 24, top: 24, bottom: 24 })
         .borderRadius({ topLeft: 20, topRight: 20, bottomLeft: 4, bottomRight: 4 })
         .backgroundColor($r('app.color.xq_app_surface_card')).id('entry-detail-receipt')
+        .geometryTransition(this.sharedReceiptId)
+        .transition(TransitionEffect.IDENTITY)
     }
   }
 

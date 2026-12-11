@@ -610,6 +610,7 @@ export struct BillDetailsPage {
         .maxLines(1).constraintSize({ maxWidth: '42%' })
     }.width('100%').padding(16).borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
+      .geometryTransition('bill-receipt-' + entry.id, { follow: true })
       .onClick(() => { this.onOpenEntry(entry); })
   }
   @Builder

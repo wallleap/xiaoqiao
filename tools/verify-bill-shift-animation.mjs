@@ -151,7 +151,22 @@ assert.match(indexSource, /private syncTransitionSettled\(\)/);
 const slidePattern = /TransitionEffect\.asymmetric\(TransitionEffect\.translate\(\{ x: '100%' \}\), TransitionEffect\.translate\(\{ x: '100%' \}\)\)/g;
 const slideCount = (indexSource.match(slidePattern) || []).length;
 assert.ok(slideCount >= 12, `expected at least 12 slide transition sites, found ${slideCount}`);
-assert.ok(!indexSource.includes('if (this.showDetail && !this.showSearchPage) { this.detailPage() }'));
+// A receipt must have one matching source, even while other detail layers are mounted underneath.
+const entryDetailSource = fs.readFileSync('entry/src/main/ets/components/EntryDetailPage.ets', 'utf8');
+assert.match(entryDetailSource, /\.geometryTransition\(this\.sharedReceiptId\)/);
+assert.match(indexSource, /sharedReceiptId: this\.detailReceiptId\(source\)/);
+for (const [prefix, source] of [
+  ['home', indexSource],
+  ['bill', billSource],
+  ['search', fs.readFileSync('entry/src/main/ets/components/LedgerSearchPage.ets', 'utf8')],
+  ['account', fs.readFileSync('entry/src/main/ets/components/AccountDetailPage.ets', 'utf8')],
+]) {
+  assert.ok(source.includes(`'${prefix}-receipt-' + `), `missing card ID for ${prefix}`);
+  assert.ok(indexSource.includes(`this.detailLayer('${prefix}-receipt-')`), `missing receipt layer for ${prefix}`);
+}
+assert.match(indexSource, /\.transition\(this\.detailReceiptId\(source\)\.length > 0 \? TransitionEffect\.IDENTITY/);
+assert.match(indexSource, /animateTo\([\s\S]*?this\.detailSharedId = sharedId;\s*this\.detailLoading = false;\s*this\.showDetail = true;/);
+assert.match(indexSource, /onFinish: \(\) => \{\s*this\.detailSharedId = '';\s*this\.detail = undefined;\s*this\.detailClosing = false;\s*\} \}, \(\) => \{ this\.showDetail = false; \}\)/);
 // The gesture wiring keeps the calendar drag-follow and velocity-aware commit.
 assert.match(billSource, /\.onActionUpdate\(\(event: GestureEvent\)/);
 assert.match(billSource, /billMonthShiftOutcome\(event\.offsetX, event\.velocityX, this\.calendarWidth\)/);

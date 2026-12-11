@@ -44,7 +44,7 @@ export struct AccountDetailPage {
   onClose: () => void = () => {};
   onEdit: (account: AccountProfile) => void = () => {};
   onDelete: (account: AccountProfile) => void = () => {};
-  onOpenEntry: (transactionId: string) => void = () => {};
+  onOpenEntry: (transactionId: string, sharedId?: string) => void = () => {};
   onEditEntry: (transactionId: string) => void = () => {};
   onDeleteEntry: (item: AccountStatementItem, label: string) => void = () => {};
   onOpenPrepaid: (projectId: string, action: string) => void = () => {};
@@ -1169,8 +1169,9 @@ export struct AccountDetailPage {
       }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '46%' })
     }.width('100%').padding(16).borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
+      .geometryTransition(item.transactionId ? 'account-receipt-' + item.id : '', { follow: true })
       .onClick(() => {
-        if (item.transactionId) { this.onOpenEntry(item.transactionId); return; }
+        if (item.transactionId) { this.onOpenEntry(item.transactionId, 'account-receipt-' + item.id); return; }
         if (item.kind === 'prepaid_fund' || item.kind === 'prepaid_refund') { this.onOpenPrepaid(item.projectId, 'view'); return; }
         if (item.kind === 'adjustment_opening' || item.kind === 'adjustment_calibration') { this.onOpenAdjustments(); }
       })

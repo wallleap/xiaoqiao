@@ -259,6 +259,7 @@ export struct LedgerSearchPage {
           this.transactionColor(entry.prepaidId ? (entry.prepaidKind === 'refund' ? 'income' : 'transfer') : entry.transfer ? 'transfer' : entry.income || entry.recoveryKind ? 'income' : 'expense'))
         .maxLines(1).constraintSize({ maxWidth: '42%' })
     }.width('100%').padding(16).borderRadius(16).backgroundColor($r('app.color.xq_comp_common_contrary'))
+      .geometryTransition('search-receipt-' + entry.id, { follow: true })
       .onClick(() => { this.controller.stopEditing(); this.onOpenEntry(entry); })
   }
   @Builder

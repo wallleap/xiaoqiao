@@ -271,6 +271,8 @@ struct Index {
   @State private detail: EntryDetail | undefined = undefined;
   @State private editingEntry: EntryDetail | undefined = undefined;
   @State private detailLoading: boolean = false;
+  @State private detailSharedId: string = '';
+  private detailClosing: boolean = false;
   @State private detailAttachmentBusy: boolean = false;
   @State private detailAttachmentError: string = '';
   @State private detailError: string = '';
@@ -1277,7 +1279,9 @@ struct Index {
         onClose: () => { this.closeAccountDetail(); },
         onEdit: (value: AccountProfile) => { this.openAccount(value); },
         onDelete: (value: AccountProfile) => { this.deleteAccountFromDetail(value); },
-        onOpenEntry: (transactionId: string) => { this.openDetail(transactionId); },
+        onOpenEntry: (transactionId: string, sharedId?: string) => {
+          this.openDetail(transactionId, false, sharedId || '');
+        },
         onEditEntry: (transactionId: string) => { this.openDetail(transactionId, true); },
         onDeleteEntry: (item: AccountStatementItem, label: string) => { this.deleteStatementEntry(item, label); },
         onOpenPrepaid: (projectId: string, action: string) => { this.openDetailPrepaid(projectId, action); },
@@ -1349,22 +1353,47 @@ struct Index {
     this.showPrepaid = true;
   }
 
-  private async openDetail(id: string, edit: boolean = false): Promise<void> {
+  private async openDetail(id: string, edit: boolean = false, sharedId: string = ''): Promise<void> {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_60'))); return; }
-    if (this.workspace === undefined || this.detailLoading || this.deleting || this.detailAttachmentBusy) { return; }
+    if (this.workspace === undefined || this.detailLoading || this.detailClosing || this.deleting || this.detailAttachmentBusy) { return; }
     const prepaid=this.ledger?.entries.find((item:SavedLedgerEntry)=>item.id===id)?.prepaidId;
     if (prepaid) { this.prepaidProjectId=prepaid; this.showPrepaid=true; return; }
+    const fromCard = !this.showDetail && sharedId.length > 0;
+    const sourceTab = this.selectedTab;
+    const sourceSearch = this.showSearchPage;
+    const sourceBills = this.showBillDetails;
+    const sourceAccount = this.detailAccountId;
+    const sourceSubpage = this.subpageOpen();
+    const sourceStillOpen = (): boolean => sourceTab === this.selectedTab && sourceSearch === this.showSearchPage &&
+      sourceBills === this.showBillDetails && sourceAccount === this.detailAccountId && sourceSubpage === this.subpageOpen();
+    if (!this.showDetail) { this.detailSharedId = ''; }
     this.activeSwipeId = ''; this.detailId = id; this.detail = undefined;
-    this.showDetail = true; this.detailLoading = true; this.detailError = ''; this.detailAttachmentError = '';
+    this.detailLoading = true; this.detailError = ''; this.detailAttachmentError = '';
+    if (!fromCard) { this.showDetail = true; }
     const request = ++this.detailRequest;
     try {
       const detail = await this.workspace.entryDetail(id);
-      if (request !== this.detailRequest || !this.showDetail) { return; }
-      this.detail = detail; this.detailId = detail.id;
-      if (edit && id === detail.id) { this.editDetail(); }
-      else if (edit) { this.notify(I18nText.get($r('app.string.idx_61'))); }
-    } catch (_) {
-      if (request === this.detailRequest) { this.detailError = I18nText.get($r('app.string.idx_62')); }
+      if (request !== this.detailRequest || (fromCard && !sourceStillOpen())) { return; }
+      if (fromCard) {
+        // Insert the receipt and bind the card in the same implicit animation transaction.
+        this.getUIContext().animateTo({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }, () => {
+          this.detail = detail;
+          this.detailId = detail.id;
+          this.detailSharedId = sharedId;
+          this.detailLoading = false;
+          this.showDetail = true;
+        });
+      } else if (this.showDetail) {
+        this.detail = detail; this.detailId = detail.id;
+        if (edit && id === detail.id) { this.editDetail(); }
+        else if (edit) { this.notify(I18nText.get($r('app.string.idx_61'))); }
+      }
+    } catch (error) {
+      Diag.error('Index.openDetail', error);
+      if (request === this.detailRequest && (!fromCard || sourceStillOpen())) {
+        this.detailError = I18nText.get($r('app.string.idx_62'));
+        if (fromCard) { this.showDetail = true; }
+      }
     } finally { if (request === this.detailRequest) { this.detailLoading = false; } }
   }
 
@@ -1419,7 +1448,21 @@ struct Index {
   }
 
   private closeDetail(): void {
-    this.detailRequest++; this.detailLoading = false; this.showDetail = false; this.detail = undefined;
+    if (this.detailClosing) { return; }
+    this.detailRequest++;
+    this.detailLoading = false;
+    if (this.showDetail && this.detailSharedId.length > 0 && this.detail !== undefined) {
+      this.detailClosing = true;
+      this.getUIContext().animateTo({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut, onFinish: () => {
+        this.detailSharedId = '';
+        this.detail = undefined;
+        this.detailClosing = false;
+      } }, () => { this.showDetail = false; });
+      return;
+    }
+    this.showDetail = false;
+    this.detail = undefined;
+    this.detailSharedId = '';
   }
 
   private closeEditor(): void {
@@ -1487,13 +1530,25 @@ struct Index {
     return values;
   }
 
+  private detailReceiptId(source: string): string {
+    return source.length > 0 && this.detailSharedId.startsWith(source) ? this.detailSharedId : '';
+  }
+
   @Builder
-  private detailPage() {
+  private detailLayer(source: string = '') {
+    Column() { this.detailPage(source) }.width('100%').height('100%')
+      .transition(this.detailReceiptId(source).length > 0 ? TransitionEffect.IDENTITY :
+        TransitionEffect.scale({ x: 0.92, y: 0.92 })
+          .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+  }
+
+  @Builder
+  private detailPage(source: string) {
     EntryDetailPage({ workspace: this.workspace, refreshToken: this.ledgerVersion, accounts: this.editAccounts(),
       accountProfiles: this.accountError.length === 0 ? this.accountOverview?.accounts || [] : [],
       menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRecoveryChanged: async (): Promise<void> => { await this.loadLedger(); if (this.workspace !== undefined) { await this.refreshAccountOverview(this.workspace); } if (this.showDetail) { await this.openDetail(this.detailId); } },
-      entry: this.detail, loading: this.detailLoading, error: this.detailError,
+      entry: this.detail, loading: this.detailLoading, error: this.detailError, sharedReceiptId: this.detailReceiptId(source),
       busy: this.deleting || this.detailAttachmentBusy || this.bookBusy,
       crossBook: this.detail !== undefined && this.detail.bookId !== this.ledger?.bookId,
       canSwitchBook: this.books.some((book: LedgerBook) => book.id === this.detail?.bookId && !book.archived),
@@ -1712,6 +1767,8 @@ struct Index {
 
   onBackPress(): boolean {
     if (this.showEntryTagSheet) { this.showEntryTagSheet = false; return true; }
+    if (this.detailClosing) { return true; }
+    if (this.detailLoading && !this.showDetail) { this.closeDetail(); return true; }
     if (this.showAccountSort) { if (!this.accountSortBackHandler()) { this.showAccountSort = false; } return true; }
     if (this.supportPage !== '') { if (!this.supportBackHandler()) { this.supportPage = ''; } return true; }
     if (this.showBookManagement) { if (!this.bookManagementBackHandler()) { this.closeBookManagement(); } return true; }
@@ -1775,6 +1832,7 @@ struct Index {
   }
 
   aboutToDisappear(): void {
+    this.detailRequest++;
     this.dismissPrepaidNotice();
     this.snackBar?.dismiss();
   }
@@ -2233,7 +2291,7 @@ struct Index {
       AmountText({ currencySymbol: entry.fx !== undefined && !(entry.transfer && pageKind === LedgerKind.Expense) ? currencyDefinition(entry.fx.currencyId).symbol : currencyDefinition(preview?.sourceCurrency || this.bookCode()).symbol,
         amount: entry.fx !== undefined && !(entry.transfer && pageKind === LedgerKind.Expense) ? Money.fromMinorText(entry.transfer ? entry.minor : entry.fx.paidMinor, currencyUnit(entry.fx.currencyId)).toDecimalString() : displayAmount(entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.transfer && pageKind === LedgerKind.Expense ? (entry.expenseMinor || '0') : entry.minor, currencyUnit(preview?.sourceCurrency || this.bookCode())), amountSize: 16, bold: true, currencyBottom: 0,
         sign: entry.prepaidId ? (entry.prepaidKind==='refund' ? '+' : '−') : entry.recoveryKind ? '+' : entry.transfer && pageKind !== LedgerKind.Expense ? '' : entry.income ? '+' : '−',
-        onOpen: () => { if (preview === undefined) { this.openDetail(entry.id); } },
+        onOpen: () => { if (preview === undefined) { this.openDetail(entry.id, false, 'home-receipt-' + entry.id); } },
         color: this.transactionColor(entry.prepaidId ? (entry.prepaidKind === 'refund' ? 'income' : 'transfer') : entry.recoveryKind ? 'income' : entry.transfer && pageKind !== LedgerKind.Expense ? 'transfer' : entry.income ? 'income' : 'expense') })
       if (!entry.transfer && entry.fx !== undefined && entry.fx.currencyId !== this.bookCode()) {
         Text('≈ ' + this.bookSymbol() + this.bookAmount(entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.minor)).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
@@ -2356,7 +2414,8 @@ struct Index {
       }
     }.width('100%').borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
-      .id(entry.id).onClick(() => { if (preview === undefined) { this.openDetail(entry.id); } })
+      .geometryTransition(preview === undefined ? 'home-receipt-' + entry.id : '', { follow: true })
+      .id(entry.id).onClick(() => { if (preview === undefined) { this.openDetail(entry.id, false, 'home-receipt-' + entry.id); } })
   }
 
   @Builder
@@ -3107,9 +3166,7 @@ struct Index {
         }.width('100%').height('100%')
           .visibility(this.coveredVisibility(this.showDetail && !this.showSearchPage))
         if (this.showDetail && !this.showSearchPage) {
-          Column() { this.detailPage() }.width('100%').height('100%')
-            .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-              .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          this.detailLayer('home-receipt-')
         }
       }.width('100%').height('100%')
         .visibility(this.coveredVisibility(this.subpageOpen()))
@@ -3161,9 +3218,7 @@ struct Index {
           Column() { this.shareManagePage() }.width('100%').height('100%')
             .visibility(this.coveredVisibility(this.showDetail && !this.showSearchPage))
           if (this.showDetail && !this.showSearchPage) {
-            Column() { this.detailPage() }.width('100%').height('100%')
-              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+            this.detailLayer()
           }
         }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
@@ -3175,9 +3230,7 @@ struct Index {
             Column() { this.recurrenceManagePage() }.width('100%').height('100%')
               .visibility(this.coveredVisibility((this.showDetail && !this.showSearchPage) || this.showRecurrenceEdit))
             if (this.showDetail && !this.showSearchPage) {
-              Column() { this.detailPage() }.width('100%').height('100%')
-                .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-                  .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+              this.detailLayer()
             }
           }.width('100%').height('100%')
             .visibility(this.coveredVisibility(this.showRecurrenceEdit))
@@ -3206,9 +3259,7 @@ struct Index {
                 Column() { this.installmentDetailPage() }.width('100%').height('100%')
                   .visibility(this.coveredVisibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit))
                 if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) {
-                  Column() { this.detailPage() }.width('100%').height('100%')
-                    .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-                      .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+                  this.detailLayer()
                 }
               }.width('100%').height('100%')
                 .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
@@ -3231,9 +3282,7 @@ struct Index {
             Column() { this.installmentDetailPage() }.width('100%').height('100%')
               .visibility(this.coveredVisibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit))
             if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) {
-              Column() { this.detailPage() }.width('100%').height('100%')
-                .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-                  .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+              this.detailLayer()
             }
           }.width('100%').height('100%')
             .visibility(this.coveredVisibility(this.showInstallmentEdit))
@@ -3327,9 +3376,7 @@ struct Index {
           Column() { this.accountDetailPage(this.detailAccount()) }.width('100%').height('100%')
             .visibility(this.coveredVisibility(this.showDetail || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments))
           if (this.showDetail) {
-            Column() { this.detailPage() }.width('100%').height('100%')
-              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+            this.detailLayer('account-receipt-')
           }
           if (this.showAccountEditor) {
             Column() { this.accountEditorPage() }.width('100%').height('100%')
@@ -3358,7 +3405,7 @@ struct Index {
               onSearch: () => { this.openLedgerSearch(); },
               onClose: () => { this.showBillDetails = false; }, onOpenEntry: (entry: LedgerEntry) => {
                 if (entry.prepaidId) { this.prepaidProjectId = entry.prepaidId; this.showPrepaid = true; }
-                else { this.openDetail(entry.id); }
+                else { this.openDetail(entry.id, false, 'bill-receipt-' + entry.id); }
               },
               onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
               onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
@@ -3371,9 +3418,7 @@ struct Index {
               menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
           }.width('100%').height('100%').visibility(this.coveredVisibility(this.showDetail && !this.showSearchPage))
           if (this.showDetail && !this.showSearchPage) {
-            Column() { this.detailPage() }.width('100%').height('100%')
-              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+            this.detailLayer('bill-receipt-')
           }
         }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
@@ -3396,7 +3441,7 @@ struct Index {
               menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
               onClose: () => { this.showSearchPage = false; }, onOpenEntry: (entry: LedgerEntry) => {
                 if (entry.prepaidId) { this.prepaidProjectId = entry.prepaidId; this.showPrepaid = true; }
-                else { this.openDetail(entry.id); }
+                else { this.openDetail(entry.id, false, 'search-receipt-' + entry.id); }
               },
               onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
               onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
@@ -3407,9 +3452,7 @@ struct Index {
               editable: !this.preview, busy: this.deleting })
           }.width('100%').height('100%').visibility(this.coveredVisibility(this.showDetail))
           if (this.showDetail && !this.searchCovered()) {
-            Column() { this.detailPage() }.width('100%').height('100%')
-              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+            this.detailLayer('search-receipt-')
           }
         }.width('100%').height('100%').visibility(this.coveredVisibility(this.searchCovered()))
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
