@@ -35,6 +35,8 @@ interface BillCalendarCell {
 }
 
 const MONTH_SLIDE_MS = 200;
+const FLOW_PERIOD_SLIDE_MS = 200;
+const FLOW_PERIOD_FLING_SPEED = 400;
 
 @Component
 export struct BillDetailsPage {
@@ -85,6 +87,12 @@ export struct BillDetailsPage {
   @State private bottomInset: number = 0;
   @State private draftEnd: string = '';
   @State private flowPeriod: StatisticsDateRange = currentRange('month');
+  @State private flowPeriodOffset: number = 0;
+  @State private flowPeriodDirection: number = 0;
+  private flowNavigatorWidth: number = 0;
+  private draggingFlowPeriod: boolean = false;
+  private settlingFlowPeriod: boolean = false;
+  private flowAnimationVersion: number = 0;
   @State private flowDays: LedgerFlowDay[] = [];
   @State private flowTotalCount: number | undefined = undefined;
   @State private hasMore: boolean = false;
@@ -123,7 +131,7 @@ export struct BillDetailsPage {
     this.selectedDate = '';
     this.rebuildCalendar(); this.reload();
   }
-  aboutToDisappear(): void { this.active = false; this.request++; }
+  aboutToDisappear(): void { this.active = false; this.request++; this.resetFlowPeriodMotion(); }
   private tagBackHandler(): boolean {
     if (this.showEntryTagSheet) { this.showEntryTagSheet = false; return true; }
     if (this.tagBatchActive) { this.exitTagBatch(); return true; }
@@ -132,6 +140,7 @@ export struct BillDetailsPage {
 
   private isFlow(): boolean { return this.viewSelection[0] === 0; }
   private viewChanged(): void {
+    this.resetFlowPeriodMotion();
     this.selectedDate = ''; this.entries = []; this.searchBottom = 0; this.showTitleSearch = false;
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 }); this.reload();
   }
@@ -140,6 +149,7 @@ export struct BillDetailsPage {
     return this.flowRange === 1 ? 'year' : this.flowRange === 2 ? 'month' : this.flowRange === 3 ? 'week' : 'custom';
   }
   private selectFlowRange(index: number): void {
+    this.resetFlowPeriodMotion();
     if (index === 4) { this.pickCustomStart(); return; }
     this.flowRange = index;
     if (index !== 0) { this.flowPeriod = currentRange(this.flowRangeName(), new Date(), '', '', this.workspace?.monthStartDay || 1, WeekStartSettings.day()); }
@@ -250,12 +260,12 @@ export struct BillDetailsPage {
     const day = this.flowDays.find((item: LedgerFlowDay) => item.date === date);
     return { incomeMinor: day?.incomeMinor || '0', expenseMinor: day?.expenseMinor || '0' };
   }
-  private periodLabel(): string {
+  private periodLabel(flowPeriod: StatisticsDateRange = this.flowPeriod): string {
     if (!this.isFlow()) { const period = MonthlyBudget.period(this.month, this.workspace?.monthStartDay || 1); const monthParts = this.month.split('-'); return I18nText.monthTitle(Number(monthParts[0]), Number(monthParts[1])) + ((this.workspace?.monthStartDay || 1) === 1 ? '' : ' · ' + period.start + I18nText.get($r('app.string.bill_10'))); }
     if (this.flowRange === 0) { return I18nText.get($r('app.string.bill_11')); }
-    if (this.flowRange === 1 || this.flowRange === 2) { return rangeTitle(this.flowRangeName(), this.flowPeriod); }
-    const end = parseLocalDate(this.flowPeriod.endDateExclusive); end.setDate(end.getDate() - 1);
-    return this.flowPeriod.startDate.replace(/-/g, '/') + ' — ' + localDate(end).replace(/-/g, '/');
+    if (this.flowRange === 1 || this.flowRange === 2) { return rangeTitle(this.flowRangeName(), flowPeriod); }
+    const end = parseLocalDate(flowPeriod.endDateExclusive); end.setDate(end.getDate() - 1);
+    return flowPeriod.startDate.replace(/-/g, '/') + ' — ' + localDate(end).replace(/-/g, '/');
   }
   private selectKind(index: number): void {
     if (this.kind === index) { return; }
@@ -396,10 +406,68 @@ export struct BillDetailsPage {
   private dates(): string[] { return Array.from(new Set(this.visible().map((entry: LedgerEntry) => entry.date))).sort().reverse(); }
   private shift(offset: number): void {
     if (this.isFlow()) {
-      if (this.flowRange === 0 || this.flowRange === 4) { return; }
-      this.flowPeriod = shiftedRange(this.flowRangeName(), this.flowPeriod, offset, this.workspace?.monthStartDay || 1); this.resetFlow(); return;
+      if (this.canMoveFlowPeriod() && !this.draggingFlowPeriod) {
+        this.flowPeriodDirection = offset;
+        this.settleFlowPeriod(offset);
+      }
+      return;
     }
     this.beginMonthShift(shiftBillMonthKey(this.month, offset), offset);
+  }
+
+  private canMoveFlowPeriod(): boolean {
+    return this.isFlow() && this.flowRange !== 0 && this.flowRange !== 4 &&
+      !this.showRangeSheet && !this.showEntryTagSheet && !this.settlingFlowPeriod;
+  }
+
+  private shiftedFlowPeriod(direction: number): StatisticsDateRange {
+    return shiftedRange(this.flowRangeName(), this.flowPeriod, direction, this.workspace?.monthStartDay || 1);
+  }
+
+  private flowPeriodPageX(step: number): string {
+    return ((step + this.flowPeriodOffset) * 100).toString() + '%';
+  }
+
+  private updateFlowPeriodDrag(offsetX: number): void {
+    if (!this.draggingFlowPeriod || this.flowNavigatorWidth <= 0) { return; }
+    this.flowPeriodDirection = offsetX < 0 ? 1 : -1;
+    this.flowPeriodOffset = Math.max(-1, Math.min(1, offsetX / this.flowNavigatorWidth));
+  }
+
+  private endFlowPeriodDrag(offsetX: number, velocityX: number, cancelled: boolean = false): void {
+    if (!this.draggingFlowPeriod) { return; }
+    if (!cancelled) { this.updateFlowPeriodDrag(offsetX); }
+    this.draggingFlowPeriod = false;
+    const enoughTravel = Math.abs(this.flowPeriodOffset) >= 0.25;
+    const fling = Math.abs(velocityX) >= FLOW_PERIOD_FLING_SPEED && velocityX * offsetX > 0;
+    this.settleFlowPeriod(!cancelled && (enoughTravel || fling) ? this.flowPeriodDirection : 0);
+  }
+
+  private settleFlowPeriod(direction: number): void {
+    if (direction === 0 && this.flowPeriodOffset === 0) {
+      this.resetFlowPeriodMotion();
+      return;
+    }
+    this.settlingFlowPeriod = true;
+    const version = ++this.flowAnimationVersion;
+    this.getUIContext().animateTo({
+      duration: FLOW_PERIOD_SLIDE_MS, curve: Curve.EaseOut, onFinish: () => {
+        if (version !== this.flowAnimationVersion) { return; }
+        if (direction !== 0) {
+          this.flowPeriod = this.shiftedFlowPeriod(direction);
+          this.resetFlow();
+        }
+        this.resetFlowPeriodMotion();
+      }
+    }, () => { this.flowPeriodOffset = -direction; });
+  }
+
+  private resetFlowPeriodMotion(): void {
+    this.flowAnimationVersion++;
+    this.draggingFlowPeriod = false;
+    this.settlingFlowPeriod = false;
+    this.flowPeriodOffset = 0;
+    this.flowPeriodDirection = 0;
   }
 
   /** 目标账期的空白日期网格：金额在翻页落定、读取完成后才出现，不闪现上一月数据。 */
@@ -654,16 +722,50 @@ export struct BillDetailsPage {
   @Builder
   private monthNavigator() {
     Column() {
-      Row({ space: 12 }) {
-        this.monthButton(-1)
-        Text(this.periodLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.xq_font_primary')).flexShrink(1).textAlign(TextAlign.Center)
-          .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
-          .onClick(() => { if (this.isFlow() && this.flowRange === 4) { this.pickCustomStart(); } })
-        this.monthButton(1)
-      }.constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
+      if (this.isFlow()) {
+        this.flowPeriodNavigator()
+      } else {
+        Row({ space: 12 }) {
+          this.monthButton(-1)
+          Text(this.periodLabel()).fontSize('14fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_primary')).flexShrink(1).textAlign(TextAlign.Center)
+            .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+          this.monthButton(1)
+        }.constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
+      }
     }.width('100%').height(56).padding({ left: 32, right: 32, top: 8, bottom: 8 })
       .alignItems(HorizontalAlign.Center).backgroundColor(Color.Transparent)
+  }
+
+  @Builder
+  private flowPeriodNavigator() {
+    Row({ space: 12 }) {
+      this.monthButton(-1)
+      Stack() {
+        Text(this.periodLabel()).width('100%').fontSize('14fp').fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.Center)
+          .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+          .onClick(() => { if (this.flowRange === 4) { this.pickCustomStart(); } })
+          .translate({ x: this.flowPeriodPageX(0) })
+        if (this.flowPeriodDirection !== 0) {
+          Text(this.periodLabel(this.shiftedFlowPeriod(this.flowPeriodDirection))).width('100%')
+            .fontSize('14fp').fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.Center)
+            .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+            .accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
+            .translate({ x: this.flowPeriodPageX(this.flowPeriodDirection) })
+        }
+      }.height(40).layoutWeight(1).clip(true)
+      this.monthButton(1)
+    }.width('100%').constraintSize({ maxWidth: 320 }).alignItems(VerticalAlign.Center)
+      .onAreaChange((_oldArea: Area, area: Area) => { this.flowNavigatorWidth = Number(area.width); })
+      .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
+        .onActionStart(() => {
+          if (this.canMoveFlowPeriod() && this.flowNavigatorWidth > 0) { this.draggingFlowPeriod = true; }
+        })
+        .onActionUpdate((event: GestureEvent) => { this.updateFlowPeriodDrag(event.offsetX); })
+        .onActionEnd((event: GestureEvent) => { this.endFlowPeriodDrag(event.offsetX, event.velocityX); })
+        .onActionCancel(() => { this.endFlowPeriodDrag(0, 0, true); }))
   }
   @Builder
   private fixedPeriodControls() {
@@ -708,8 +810,8 @@ export struct BillDetailsPage {
       }, (label: string) => label)
     }.width('100%').height(48).padding({ left: 16, right: 16, top: 8, bottom: 8 })
   }
-  build() {
-    HdsNavigation() {
+  @Builder
+  private billList() {
       List({ scroller: this.scroller }) {
         ListItem() {
           Column({ space: 12 }) {
@@ -797,9 +899,23 @@ export struct BillDetailsPage {
           }
       }.padding({ left: 16, right: 16 }).width('100%').height('100%')
         .onDidScroll(() => { this.updateTitleSearch(); })
-        .onReachEnd(() => { if (this.isFlow()) { this.fetchFlow(true); } })
+        .onReachEnd(() => { if (this.isFlow() && this.flowPeriodDirection === 0) { this.fetchFlow(true); } })
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .contentEndOffset(this.tagBatchActive ? 112 : 24).clip(false)
+  }
+
+  build() {
+    HdsNavigation() {
+      Stack({ alignContent: Alignment.Top }) {
+        Column() { this.billList() }.width('100%').height('100%')
+          .translate({ x: this.flowPeriodPageX(0) })
+        if (this.flowPeriodDirection !== 0) {
+          Column() { LedgerLoadingSkeleton({ label: $r('app.string.bill_33') }) }
+            .width('100%').padding({ left: 16, right: 16, top: 12 })
+            .accessibilityLevel('no-hide-descendants').hitTestBehavior(HitTestMode.None)
+            .translate({ x: this.flowPeriodPageX(this.flowPeriodDirection) })
+        }
+      }.width('100%').height('100%').clip(this.flowPeriodDirection !== 0)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: $r('app.string.bill_41') },

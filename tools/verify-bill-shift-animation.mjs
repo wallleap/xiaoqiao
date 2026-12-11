@@ -14,13 +14,19 @@ import { createLoader, ETS_BASE } from './host-loader.mjs';
 
 const requireTs = createRequire(import.meta.url);
 const ts = requireTs(TYPESCRIPT_PATH);
-const { billCalendarDays } = createLoader()(ETS_BASE + '/presentation/ledger/BillCalendar.ets');
+const load = createLoader();
+const { billCalendarDays } = load(ETS_BASE + '/presentation/ledger/BillCalendar.ets');
+const { shiftedRange } = load(ETS_BASE + '/presentation/statistics/StatisticsPeriod.ets');
 
 const billSource = fs.readFileSync('entry/src/main/ets/components/BillDetailsPage.ets', 'utf8')
   .replace('export struct BillDetailsPage', 'class BillDetailsPage');
 const billTree = ts.createSourceFile('bill.ts', billSource, ts.ScriptTarget.Latest, true);
 const billClass = billTree.statements.find(node => ts.isClassDeclaration(node) && node.name?.text === 'BillDetailsPage');
-const methodNames = ['shift', 'emptyCalendarCells', 'beginMonthShift', 'finishMonthShift', 'applyMonthShift', 'cancelMonthDrag', 'selectDay'];
+const methodNames = [
+  'shift', 'emptyCalendarCells', 'beginMonthShift', 'finishMonthShift', 'applyMonthShift', 'cancelMonthDrag', 'selectDay',
+  'canMoveFlowPeriod', 'flowRangeName', 'shiftedFlowPeriod', 'flowPeriodPageX', 'updateFlowPeriodDrag',
+  'endFlowPeriodDrag', 'settleFlowPeriod', 'resetFlowPeriodMotion', 'resetFlow', 'viewChanged',
+];
 const methods = methodNames.map(name => {
   const method = billClass.members.find(member => ts.isMethodDeclaration(member) && member.name.getText(billTree) === name);
   assert.ok(method, `missing method ${name}`);
@@ -39,7 +45,7 @@ function createPage() {
     exports: {},
     $r: value => value,
     I18nText: { get: hostText },
-    billCalendarDays,
+    billCalendarDays, shiftedRange,
     shiftBillMonthKey: (key, offset) => {
       const parts = key.split('-');
       const date = new Date(Number(parts[0]), Number(parts[1]) - 1 + offset, 1);
@@ -47,7 +53,7 @@ function createPage() {
     },
     MonthlyBudget: { monthForDate: () => '2026-03' },
     Curve: { EaseInOut: 'ease-in-out', EaseOut: 'ease-out' },
-    MONTH_SLIDE_MS: 200,
+    MONTH_SLIDE_MS: 200, FLOW_PERIOD_SLIDE_MS: 200, FLOW_PERIOD_FLING_SPEED: 400,
   };
   vm.runInNewContext(
     ts.transpileModule('class Page{' + fields + methods + '}exports.Page=Page;',
@@ -141,6 +147,60 @@ function createPage() {
   assert.equal(page.month, '2026-01');
   assert.equal(page.reloadCalls, 0);
 }
+
+// Flow dates and statement rows share one motion, with a single reload at settlement.
+{
+  const page = createPage();
+  page.isFlow = () => true;
+  page.flowRange = 3;
+  page.flowPeriod = { startDate: '2026-12-28', endDateExclusive: '2027-01-04', bucketUnit: 'day' };
+  page.flowNavigatorWidth = 320;
+  page.flowAnimationVersion = 0;
+  page.resetFlowPeriodMotion();
+  page.draggingFlowPeriod = true;
+  page.updateFlowPeriodDrag(-64);
+  assert.equal(page.flowPeriodPageX(0), '-20%');
+  assert.equal(page.flowPeriodPageX(1), '80%');
+  page.endFlowPeriodDrag(-64, 0);
+  page.finishes.shift()();
+  assert.equal(page.reloadCalls, 0);
+  assert.equal(page.flowPeriodPageX(0), '0%');
+
+  page.draggingFlowPeriod = true;
+  page.endFlowPeriodDrag(-80, 0);
+  assert.equal(page.flowPeriod.startDate, '2026-12-28');
+  assert.equal(page.flowPeriodPageX(1), '0%');
+  page.shift(1);
+  assert.equal(page.finishes.length, 1);
+  page.finishes.shift()();
+  assert.equal(page.flowPeriod.startDate, '2027-01-04');
+  assert.equal(page.reloadCalls, 1);
+  assert.equal(page.scrollCalls, 1);
+
+  page.draggingFlowPeriod = true;
+  page.endFlowPeriodDrag(32, 450);
+  assert.equal(page.flowPeriodPageX(-1), '0%');
+  page.finishes.shift()();
+  assert.equal(page.flowPeriod.startDate, '2026-12-28');
+
+  page.shift(1);
+  page.isFlow = () => false;
+  page.viewChanged();
+  page.finishes.shift()();
+  assert.equal(page.flowPeriod.startDate, '2026-12-28');
+  assert.equal(page.reloadCalls, 3, 'switching to calendar invalidates the pending flow transition');
+
+  page.isFlow = () => true;
+  for (const range of [0, 4]) {
+    page.flowRange = range;
+    assert.equal(page.canMoveFlowPeriod(), false);
+    page.shift(1);
+    assert.equal(page.finishes.length, 0);
+  }
+}
+const flowNavigator = billSource.slice(billSource.indexOf('private flowPeriodNavigator()'), billSource.indexOf('private fixedPeriodControls()'));
+assert.match(flowNavigator, /PanGesture\(\{ direction: PanDirection.Horizontal/);
+assert.equal((billSource.match(/\.translate\(\{ x: this\.flowPeriodPageX\(0\) \}\)/g) || []).length, 2);
 
 // Static wiring: Index subpage branches carry the slide transition, tabs have a duration,
 // and covered layers use the delayed-hide helper.
