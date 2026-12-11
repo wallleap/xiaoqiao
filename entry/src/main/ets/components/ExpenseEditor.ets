@@ -191,6 +191,9 @@ export struct ExpenseEditor {
   @State private noteEditing: boolean = false;
   @State private focusedFormField: string = '';
   @State private selectedKinds: number[] = [0];
+  /** 支出/收入/转账切换的内容动效：淡入并沿切换方向位移归位（同首页全部/收入/支出）。 */
+  @State private kindReveal: number = 1;
+  @State private kindSlideDirection: number = 1;
   private readonly scroller: Scroller = new Scroller();
   private readonly currencyPickerScroller: Scroller = new Scroller();
   private readonly tagPickerScroller: Scroller = new Scroller();
@@ -508,6 +511,8 @@ export struct ExpenseEditor {
   private selectKind(selected: number[]): void {
     if (selected.length !== 1 || this.saving || this.editingEntry !== undefined) { return; }
     if (selected[0] === this.selectedKinds[0]) { return; }
+    this.kindSlideDirection = selected[0] > this.selectedKinds[0] ? 1 : -1;
+    this.kindReveal = 0;
     this.prepaid = false;
     this.isIncome = selected[0] === 1; this.isTransfer = selected[0] === 2;
     this.selectedKinds = [selected[0]];
@@ -516,6 +521,9 @@ export struct ExpenseEditor {
     this.applyAccountDefaults();
     if (this.isIncome || this.isTransfer) { this.selectedNatureId = ''; }
     this.categoryPage = 0;
+    this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+      this.kindReveal = 1;
+    });
   }
 
   private selected(): ExpenseCategory | undefined {
@@ -2957,10 +2965,16 @@ export struct ExpenseEditor {
           .outlineWidth(2).outlineRadius(20)
           .outlineColor(this.amountFocusHighlight ? $r('app.color.xq_brand') : Color.Transparent)
           .id('expense-amount-card').onClick(() => { this.focusAmount(); })
-        if (!this.isTransfer) { this.categoryCard() }
+        if (!this.isTransfer) {
+          Column() { this.categoryCard() }.width('100%')
+            .opacity(this.kindReveal)
+            .translate({ x: (1 - this.kindReveal) * 28 * this.kindSlideDirection })
+        }
         Stack({ alignContent: Alignment.Bottom }) {
           Scroll(this.scroller) {
             Column() { this.form() }.width('100%')
+              .opacity(this.kindReveal)
+              .translate({ x: (1 - this.kindReveal) * 28 * this.kindSlideDirection })
               .padding({ bottom: this.keyboardVisible || this.noteEditing ? 0 : 56 })
           }.height('100%').width('100%').align(Alignment.Top).scrollBar(BarState.Off).id('expense-form-scroll')
             // Let the form scroll behind the system gesture bar; keep the floating button in the safe area.
