@@ -96,6 +96,8 @@ const HOME_TAB_BAR_BOTTOM_MARGIN_VP = 28;
 const HOME_SNACKBAR_TAB_GAP_VP = 16;
 const HOME_TAB_SWITCH_MS = 200;
 const PAGE_SLIDE_MS = 250;
+const NEW_EXPENSE_ENTER_MS = 240;
+const NEW_EXPENSE_EXIT_MS = 200;
 
 interface EntryDeleteTarget { id: string; category: string; minor: string; }
 
@@ -184,6 +186,8 @@ struct Index {
   @State private myOperationCounts: MyOperationCounts | undefined = undefined;
   private myOperationRequest: number = 0;
   @State private expenseFromPrepaid: boolean = false;
+  @State private expenseSlidesVertically: boolean = false;
+  private preparingSavedExpenseExit: boolean = false;
   @State private prepaidBusy: boolean = false;
   private prepaidBackHandler: () => boolean = () => false;
   @State private showBackupRestore: boolean = false;
@@ -1342,6 +1346,7 @@ struct Index {
     this.editingEntry = undefined;
     this.showDetail = false;
     this.expenseFromPrepaid = fromPrepaid;
+    this.expenseSlidesVertically = !fromPrepaid;
     if (fromPrepaid) { this.showPrepaid = false; }
     this.showExpense = true;
   }
@@ -1413,6 +1418,7 @@ struct Index {
   private editDetail(): void {
     if (this.detail === undefined || this.detail.bookId !== this.ledger?.bookId || !this.detail.canEdit ||
       this.deleting || this.detailAttachmentBusy || this.bookBusy) { return; }
+    this.expenseSlidesVertically = false;
     this.editingEntry = this.detail; this.showExpense = true;
   }
 
@@ -1466,6 +1472,7 @@ struct Index {
   }
 
   private closeEditor(): void {
+    if (this.preparingSavedExpenseExit) { return; }
     this.showExpense = false; this.editingEntry = undefined;
     if (this.expenseFromPrepaid) {
       this.expenseFromPrepaid = false; this.showPrepaid = true; return;
@@ -1480,13 +1487,28 @@ struct Index {
       await this.loadLedger(); this.showPrepaid = true;
       return;
     }
-    this.switchTab(0);
-    this.showExpense = false; this.editingEntry = undefined;
+    const slideOutAfterReload = this.expenseSlidesVertically;
+    if (slideOutAfterReload) {
+      this.preparingSavedExpenseExit = true;
+      // The index property changes the page without starting a horizontal HdsTabs animation.
+      this.selectedTab = 0;
+    } else {
+      this.switchTab(0);
+      this.showExpense = false; this.editingEntry = undefined;
+    }
     this.selectedMonth = MonthlyBudget.monthForDate(date, this.ledger?.monthStartDay || 1);
     this.kind = LedgerKind.All;
     this.account = ''; this.selectedTagIds = []; this.keyword = '';
-    this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
-    await this.loadLedger();
+    if (!slideOutAfterReload) { this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 }); }
+    try {
+      await this.loadLedger();
+    } finally {
+      if (slideOutAfterReload) {
+        this.preparingSavedExpenseExit = false;
+        this.showExpense = false;
+        this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
+      }
+    }
     if (edited) { await this.openDetail(this.detailId); this.notify(I18nText.get($r('app.string.idx_63'))); }
   }
 
@@ -1711,7 +1733,7 @@ struct Index {
   }
 
   private openExpenseManagement(kind: string): void {
-    if (!this.showExpense || this.savingExpense) { return; }
+    if (!this.showExpense || this.savingExpense || this.preparingSavedExpenseExit) { return; }
     this.expenseCreatedOption = '';
     if (kind === 'categories') { this.showCategories = true; }
     else if (kind === 'tags') { this.showTags = true; }
@@ -3144,6 +3166,16 @@ struct Index {
     return covered && this.transitionSettled ? Visibility.Hidden : Visibility.Visible;
   }
 
+  private expensePageTransition(): TransitionEffect {
+    if (this.expenseSlidesVertically) {
+      return TransitionEffect.asymmetric(
+        TransitionEffect.translate({ y: '100%' }).animation({ duration: NEW_EXPENSE_ENTER_MS, curve: Curve.EaseOut }),
+        TransitionEffect.translate({ y: '100%' }).animation({ duration: NEW_EXPENSE_EXIT_MS, curve: Curve.EaseIn }));
+    }
+    return TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+      .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut });
+  }
+
   @Builder
   private routedPage() {
     Stack() {
@@ -3190,8 +3222,7 @@ struct Index {
       }
       else if (this.showExpense) {
         Column() { this.expenseWithManagement() }.width('100%').height('100%')
-          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          .transition(this.expensePageTransition())
       }
       else if (this.showBookManagement) {
         Column() { this.bookManagementPage() }.width('100%').height('100%')
