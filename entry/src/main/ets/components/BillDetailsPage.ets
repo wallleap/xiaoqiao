@@ -142,6 +142,7 @@ export struct BillDetailsPage {
   private isFlow(): boolean { return this.viewSelection[0] === 0; }
   private viewChanged(): void {
     this.resetFlowPeriodMotion();
+    this.beginSwitch(this.viewSelection[0] === 1 ? 1 : -1);
     this.selectedDate = ''; this.entries = []; this.searchBottom = 0; this.showTitleSearch = false;
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 }); this.reload();
   }
@@ -152,6 +153,7 @@ export struct BillDetailsPage {
   private selectFlowRange(index: number): void {
     this.resetFlowPeriodMotion();
     if (index === 4) { this.pickCustomStart(); return; }
+    if (index !== this.flowRange) { this.beginSwitch(index - this.flowRange); }
     this.flowRange = index;
     if (index !== 0) { this.flowPeriod = currentRange(this.flowRangeName(), new Date(), '', '', this.workspace?.monthStartDay || 1, WeekStartSettings.day()); }
     this.resetFlow();
@@ -189,6 +191,7 @@ export struct BillDetailsPage {
             .backgroundColor($r('app.color.xq_brand')).fontColor($r('app.color.xq_font_on_primary'))
             .onClick(() => {
               this.flowPeriod = currentRange('custom', new Date(), this.draftStart, this.draftEnd);
+              if (this.flowRange !== 4) { this.beginSwitch(4 - this.flowRange); }
               this.flowRange = 4; this.showRangeSheet = false; this.resetFlow();
             })
         }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset }).alignItems(HorizontalAlign.Start)
@@ -254,7 +257,7 @@ export struct BillDetailsPage {
       const days: LedgerFlowDay[] = append ? this.flowDays.filter((day: LedgerFlowDay) => !page.days.some((next: LedgerFlowDay) => next.date === day.date)) : [];
       this.flowDays = days.concat(page.days); this.hasMore = page.hasMore; this.flowCursor = page.nextCursor;
     } catch (_) { if (this.active && request === this.request) { this.error = I18nText.get($r('app.string.bill_7')); } }
-    finally { if (this.active && request === this.request) { this.loading = false; this.loadingMore = false; this.refreshTagBatchCount(); } }
+    finally { if (this.active && request === this.request) { this.loading = false; this.loadingMore = false; if (!append) { this.playSwitchReveal(); } this.refreshTagBatchCount(); } }
   }
   private totals(date: string): DailyTotals {
     if (!this.isFlow()) { return dailyTotals(this.visible(), date); }
@@ -270,9 +273,33 @@ export struct BillDetailsPage {
   }
   private selectKind(index: number): void {
     if (this.kind === index) { return; }
+    this.beginSwitch(index - this.kind);
     this.kind = index;
     if (this.isFlow()) { this.resetFlow(); }
+    else { this.playSwitchReveal(); } // 日历视图是本地同步过滤，数据立刻就绪。
     this.refreshTagBatchCount();
+  }
+
+  /** 平级切换动效：内容淡入并沿切换方向位移归位（同首页全部/收入/支出）。 */
+  @State private switchReveal: number = 1;
+  @State private switchDirection: number = 1;
+
+  private beginSwitch(direction: number): void {
+    this.switchDirection = direction >= 0 ? 1 : -1;
+    this.switchReveal = 0;
+    // 列表数据异步到达，淡入归位在数据就绪后再播放，避免动画在空内容上跑完。
+    this.revealPending = true;
+  }
+
+  private revealPending: boolean = false;
+
+  private playSwitchReveal(): void {
+    if (!this.revealPending) { return; }
+    this.revealPending = false;
+    this.switchReveal = 0;
+    this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+      this.switchReveal = 1;
+    });
   }
 
   private async reload(): Promise<void> {
@@ -286,7 +313,7 @@ export struct BillDetailsPage {
       const snapshot = await this.workspace.snapshot(this.month);
       if (request === this.request) { this.entries = snapshot.entries.map(presentEntry); this.rebuildCalendar(); }
     } catch (_) { if (request === this.request) { this.error = I18nText.get($r('app.string.bill_12')); } }
-    finally { if (request === this.request) { this.loading = false; this.refreshTagBatchCount(); } }
+    finally { if (request === this.request) { this.loading = false; this.playSwitchReveal(); this.refreshTagBatchCount(); } }
   }
   private visible(): LedgerEntry[] { return filterEntries(this.entries, this.kind, '', '').filter((entry: LedgerEntry) => !this.selectedDate || entry.date === this.selectedDate); }
 
@@ -917,7 +944,11 @@ export struct BillDetailsPage {
   build() {
     HdsNavigation() {
       Stack({ alignContent: Alignment.Top }) {
-        Column() { this.billList() }.width('100%').height('100%')
+        Column() {
+          Column() { this.billList() }.width('100%').height('100%')
+            .opacity(this.switchReveal)
+            .translate({ x: (1 - this.switchReveal) * 28 * this.switchDirection })
+        }.width('100%').height('100%')
           .translate({ x: this.flowPeriodPageX(0) })
         if (this.flowPeriodDirection !== 0) {
           Column() { LedgerLoadingSkeleton({ label: $r('app.string.bill_33') }) }

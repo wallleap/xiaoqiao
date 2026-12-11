@@ -243,7 +243,7 @@ export struct StatisticsPage {
     } catch (_) {
       if (request === this.requestId) { this.error = I18nText.get($r('app.string.stat_1')); }
     } finally {
-      if (request === this.requestId) { this.loading = false; }
+      if (request === this.requestId) { this.loading = false; this.playSwitchReveal(); }
     }
   }
 
@@ -265,11 +265,34 @@ export struct StatisticsPage {
     }
     if (next === this.range) { return; }
     this.resetPeriodMotion();
+    this.beginSwitch(next - this.range);
     this.range = next;
     this.dateRange = currentRange(this.rangeValue(), new Date(), '', '', this.monthStartDay, this.weekStartDay);
     this.statistics = undefined; this.incomeStatistics = undefined;
     this.showAllCategories = false; this.showAllIncomeCategories = false;
     this.load();
+  }
+
+  /** 平级切换动效：内容淡入并沿切换方向位移归位（同首页全部/收入/支出）。 */
+  @State private switchReveal: number = 1;
+  @State private switchDirection: number = 1;
+
+  private beginSwitch(direction: number): void {
+    this.switchDirection = direction >= 0 ? 1 : -1;
+    this.switchReveal = 0;
+    // 统计数据异步到达，淡入归位在数据就绪后再播放，避免动画在空内容上跑完。
+    this.revealPending = true;
+  }
+
+  private revealPending: boolean = false;
+
+  private playSwitchReveal(): void {
+    if (!this.revealPending) { return; }
+    this.revealPending = false;
+    this.switchReveal = 0;
+    this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+      this.switchReveal = 1;
+    });
   }
 
   private shiftPeriod(direction: number): void {
@@ -357,6 +380,7 @@ export struct StatisticsPage {
       this.customError = I18nText.get($r('app.string.stat_2'));
       return;
     }
+    if (this.range !== 3) { this.beginSwitch(3 - this.range); }
     this.range = 3;
     this.dateRange = currentRange('custom', new Date(), this.customStart, this.customEnd);
     this.customError = '';
@@ -1366,7 +1390,11 @@ export struct StatisticsPage {
   build() {
     HdsNavigation() {
       Stack({ alignContent: Alignment.Top }) {
-        Column() { this.content() }.width('100%').height('100%')
+        Column() {
+          Column() { this.content() }.width('100%').height('100%')
+            .opacity(this.switchReveal)
+            .translate({ x: (1 - this.switchReveal) * 28 * this.switchDirection })
+        }.width('100%').height('100%')
           .translate({ x: this.periodPageX(0) })
         if (this.periodDirection !== 0) {
           Column() {

@@ -100,7 +100,9 @@ assert.equal(counts, 3);
 sql.close();
 
 const fetchFlow = read('components/BillDetailsPage.ets').match(/  private async fetchFlow\([\s\S]*?\n  \}/)[0];
-const Page = execute(fetchFlow, { presentEntry: value => value, $r: key => key, I18nText: { get: key => key } });
+const playSwitchReveal = read('components/BillDetailsPage.ets').match(/  private playSwitchReveal\(\): void \{[\s\S]*?\n  \}/)[0];
+const beginSwitch = read('components/BillDetailsPage.ets').match(/  private beginSwitch\([\s\S]*?\n  \}/)[0];
+const Page = execute(fetchFlow + '\n' + playSwitchReveal + '\n' + beginSwitch, { presentEntry: value => value, $r: key => key, I18nText: { get: key => key } });
 const pending = [];
 const page = Object.assign(new Page(), {
   active: true, isFlow: () => true, flowRange: 0, kind: 0, request: 0,

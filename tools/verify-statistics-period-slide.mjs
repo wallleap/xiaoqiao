@@ -90,4 +90,5 @@ assert.equal(animations.length, 5);
 const navigator = source.slice(source.indexOf('private periodNavigator()'), source.indexOf('private fixedPeriodNavigator()'));
 assert.match(navigator, /PanGesture\(\{ direction: PanDirection.Horizontal/);
 assert.equal((source.match(/\.translate\(\{ x: this\.periodPageX\(0\) \}\)/g) || []).length, 2);
+assert.match(source, /\.translate\(\{ x: \(1 - this\.switchReveal\) \* 28 \* this\.switchDirection \}\)/, 'inner content carries the range switch reveal offset');
 console.log('PASS statistics periods: synchronized offsets, cross-year paging, fling, cancellation and custom range guard');

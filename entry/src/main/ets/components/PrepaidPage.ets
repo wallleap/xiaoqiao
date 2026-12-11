@@ -51,6 +51,9 @@ export struct PrepaidPage {
   @State private error: string = '';
   @State private message: string = '';
   @State private filter: string = 'open';
+  /** 平级切换动效：内容淡入并沿切换方向位移归位（同首页全部/收入/支出）。 */
+  @State private switchReveal: number = 1;
+  @State private switchDirection: number = 1;
   @State private listAction: string = '';
   @State private showForm: boolean = false;
   @State private action: string = 'create';
@@ -189,6 +192,17 @@ export struct PrepaidPage {
       if (this.active && version===this.request) { this.projects=list; this.detail=detail; }
     } catch (_) { if (this.active && version===this.request) { this.error=I18nText.get($r('app.string.prepaid_19')); } }
     finally { if (this.active && version===this.request) { this.loading=false; } }
+  }
+
+  private selectFilter(next: string): void {
+    if (next === this.filter) { return; }
+    const order = (value: string): number => value === 'open' ? 0 : value === 'closed' ? 1 : 2;
+    this.switchDirection = order(next) > order(this.filter) ? 1 : -1;
+    this.switchReveal = 0;
+    this.filter = next;
+    this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+      this.switchReveal = 1;
+    });
   }
   private async openProject(project: PrepaidProject): Promise<void> {
     if (this.working || this.loading) { return; }
@@ -736,21 +750,25 @@ export struct PrepaidPage {
           }.width('100%').padding({ left: 8, right: 8 })
           if (this.listAction.length === 0) {
             Row({space:8}) {
-              Button($r('app.string.prepaid_88')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='open' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='open' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='open';})
-              Button($r('app.string.prepaid_89')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='closed' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='closed' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='closed';})
-              Button($r('app.string.bill_25')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='all' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='all' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='all';})
+              Button($r('app.string.prepaid_88')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='open' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='open' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.selectFilter('open');})
+              Button($r('app.string.prepaid_89')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='closed' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='closed' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.selectFilter('closed');})
+              Button($r('app.string.bill_25')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='all' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='all' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.selectFilter('all');})
             }.width('100%')
           }
-          ForEach(this.visible(),(project:PrepaidProject)=>{this.projectCard(project)},(project:PrepaidProject)=>project.id+':'+project.revision.toString())
-          if (!this.loading && !this.error && this.visible().length === 0) {
-            Column({ space: 8 }) {
-              MascotIllustration({ artwork: this.filter === 'closed' ? $r('app.media.mascot_prepaid_closed_empty') :
-                $r('app.media.mascot_prepaid_open_empty'), displayWidth: 128 })
-              Text(this.filter === 'closed' ? $r('app.string.prepaid_closed_empty') :
-                this.filter === 'open' ? $r('app.string.prepaid_open_empty') : $r('app.string.prepaid_all_empty'))
-                .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center)
-            }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
-          }
+          Column({ space: 16 }) {
+            ForEach(this.visible(),(project:PrepaidProject)=>{this.projectCard(project)},(project:PrepaidProject)=>project.id+':'+project.revision.toString())
+            if (!this.loading && !this.error && this.visible().length === 0) {
+              Column({ space: 8 }) {
+                MascotIllustration({ artwork: this.filter === 'closed' ? $r('app.media.mascot_prepaid_closed_empty') :
+                  $r('app.media.mascot_prepaid_open_empty'), displayWidth: 128 })
+                Text(this.filter === 'closed' ? $r('app.string.prepaid_closed_empty') :
+                  this.filter === 'open' ? $r('app.string.prepaid_open_empty') : $r('app.string.prepaid_all_empty'))
+                  .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center)
+              }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
+            }
+          }.width('100%')
+            .opacity(this.switchReveal)
+            .translate({ x: (1 - this.switchReveal) * 28 * this.switchDirection })
           if (this.listAction.length === 0) {
             Button($r('app.string.prepaid_1')).width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading).onClick(()=>{this.onCreate();})

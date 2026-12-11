@@ -26,7 +26,7 @@ const methodNames = [
   'shift', 'emptyCalendarCells', 'beginMonthShift', 'finishMonthShift', 'applyMonthShift', 'cancelMonthDrag', 'selectDay',
   'canMoveFlowPeriod', 'flowRangeName', 'shiftedFlowPeriod', 'flowPeriodPageX', 'updateFlowPeriodDrag',
   'endFlowPeriodDrag', 'settleFlowPeriod', 'resetFlowPeriodMotion', 'resetFlow', 'viewChanged',
-  'selectFlowRange', 'pickCustomStart', 'tagBackHandler',
+  'selectFlowRange', 'pickCustomStart', 'tagBackHandler', 'beginSwitch',
 ];
 const methods = methodNames.map(name => {
   const method = billClass.members.find(member => ts.isMethodDeclaration(member) && member.name.getText(billTree) === name);
@@ -62,7 +62,7 @@ function createPage() {
   const page = new context.exports.Page();
   Object.assign(page, {
     month: '2026-01', targetMonth: '', targetCells: [], calendarDragX: 0, calendarWidth: 350,
-    entries: ['old'], selectedDate: '', flowRange: 2,
+    entries: ['old'], selectedDate: '', flowRange: 2, viewSelection: [1], switchReveal: 1, switchDirection: 1,
     workspace: { monthStartDay: 1 },
     isFlow: () => false,
     emptyCalendarCells: page.emptyCalendarCells.bind(page),
@@ -71,7 +71,7 @@ function createPage() {
     reload() { page.reloadCalls++; },
     refreshTagBatchCount() { page.tagCountCalls++; },
     scroller: { scrollTo() { page.scrollCalls++; } },
-    getUIContext: () => ({ animateTo: (options, apply) => { finishes.push(options.onFinish); apply(); } }),
+    getUIContext: () => ({ animateTo: (options, apply) => { if (options.onFinish) { finishes.push(options.onFinish); } apply(); } }),
     finishes,
   });
   return page;
@@ -202,6 +202,7 @@ function createPage() {
 const flowNavigator = billSource.slice(billSource.indexOf('private flowPeriodNavigator()'), billSource.indexOf('private fixedPeriodControls()'));
 assert.match(flowNavigator, /PanGesture\(\{ direction: PanDirection.Horizontal/);
 assert.equal((billSource.match(/\.translate\(\{ x: this\.flowPeriodPageX\(0\) \}\)/g) || []).length, 2);
+assert.match(billSource, /\.translate\(\{ x: \(1 - this\.switchReveal\) \* 28 \* this\.switchDirection \}\)/, 'inner list carries the kind/view switch reveal offset');
 
 // Opening and cancelling the custom-date sheet must leave the active flow range intact.
 {

@@ -39,6 +39,9 @@ export struct AccountsPage {
   @Prop error: string = '';
   @State private showArchived: boolean = false;
   @State @Watch('archiveSelectionChanged') private archiveSelection: number[] = [0];
+  /** 平级切换动效：内容淡入并沿切换方向位移归位（同首页全部/收入/支出）。 */
+  @State private switchReveal: number = 1;
+  @State private switchDirection: number = 1;
   @State private archiveOptions: SegmentButtonOptions = SegmentButtonOptions.capsule({
     buttons: [{ text: $r('app.string.accounts_2') }, { text: $r('app.string.accounts_3') }], multiply: false,
     fontSize: '13fp', selectedFontSize: '13fp',
@@ -47,7 +50,14 @@ export struct AccountsPage {
   });
 
   private archiveSelectionChanged(): void {
-    this.showArchived = this.archiveSelection[0] === 1;
+    const next = this.archiveSelection[0] === 1;
+    if (next === this.showArchived) { return; }
+    this.switchDirection = next ? 1 : -1;
+    this.switchReveal = 0;
+    this.showArchived = next;
+    this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+      this.switchReveal = 1;
+    });
   }
 
   onCreate: () => void = () => {};
@@ -163,6 +173,8 @@ export struct AccountsPage {
                 Text(this.showArchived ? $r('app.string.accounts_15') : $r('app.string.accounts_16')).fontSize('12fp')
                   .fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center)
               }.padding({ top: 20, bottom: 24, left: 8, right: 8 }).width('100%')
+                .opacity(this.switchReveal)
+                .translate({ x: (1 - this.switchReveal) * 28 * this.switchDirection })
             }
             Column({ space: 12 }) {
             ForEach(this.visible(), (account: AccountProfile) => {
@@ -185,6 +197,8 @@ export struct AccountsPage {
                 .id('account-row-' + account.id).onClick(() => { this.onOpen(account); })
             }, (account: AccountProfile) => account.id + ':' + account.revision + ':' + account.balanceMinor)
             }.width('100%')
+              .opacity(this.switchReveal)
+              .translate({ x: (1 - this.switchReveal) * 28 * this.switchDirection })
           }
         }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 128 })
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)

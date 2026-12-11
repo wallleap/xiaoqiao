@@ -78,11 +78,24 @@ export struct CategoryManagementPage {
   });
 
   private kindSelectionChanged(): void {
+    const nextKind = this.kindSelection[0] === 1 ? 'income' : 'expense';
+    if (nextKind !== this.kind) {
+      // 支出/收入平级切换：内容淡入并沿切换方向位移归位（同首页全部/收入/支出）。
+      this.switchDirection = this.kindSelection[0] === 1 ? 1 : -1;
+      this.switchReveal = 0;
+      this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+        this.switchReveal = 1;
+      });
+    }
     this.prepaidReferences = []; this.error = '';
     this.kind = this.kindSelection[0] === 1 ? 'income' : 'expense';
     this.parentId = ''; this.browsingParentId = ''; this.showArchived = false;
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
   }
+
+  /** 平级切换动效状态（与层级下钻的快照层互不影响）。 */
+  @State private switchReveal: number = 1;
+  @State private switchDirection: number = 1;
 
   @State private loading: boolean = true;
   @State private showEditor: boolean = false;
@@ -671,7 +684,8 @@ export struct CategoryManagementPage {
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .scrollable(this.draggedId.length > 0 ? ScrollDirection.None : ScrollDirection.Vertical)
-        .translate({ x: this.contentOffsetX })
+        .opacity(this.switchReveal)
+        .translate({ x: this.contentOffsetX + (1 - this.switchReveal) * 28 * this.switchDirection })
         .onAreaChange((_old: Area, area: Area) => {
           this.viewportTop = Number(area.globalPosition.y); this.viewportHeight = Number(area.height);
           const width = Number(area.width);
