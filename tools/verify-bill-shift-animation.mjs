@@ -16,7 +16,7 @@ const requireTs = createRequire(import.meta.url);
 const ts = requireTs(TYPESCRIPT_PATH);
 const load = createLoader();
 const { billCalendarDays } = load(ETS_BASE + '/presentation/ledger/BillCalendar.ets');
-const { shiftedRange } = load(ETS_BASE + '/presentation/statistics/StatisticsPeriod.ets');
+const { shiftedRange, parseLocalDate, localDate } = load(ETS_BASE + '/presentation/statistics/StatisticsPeriod.ets');
 
 const billSource = fs.readFileSync('entry/src/main/ets/components/BillDetailsPage.ets', 'utf8')
   .replace('export struct BillDetailsPage', 'class BillDetailsPage');
@@ -26,6 +26,7 @@ const methodNames = [
   'shift', 'emptyCalendarCells', 'beginMonthShift', 'finishMonthShift', 'applyMonthShift', 'cancelMonthDrag', 'selectDay',
   'canMoveFlowPeriod', 'flowRangeName', 'shiftedFlowPeriod', 'flowPeriodPageX', 'updateFlowPeriodDrag',
   'endFlowPeriodDrag', 'settleFlowPeriod', 'resetFlowPeriodMotion', 'resetFlow', 'viewChanged',
+  'selectFlowRange', 'pickCustomStart', 'tagBackHandler',
 ];
 const methods = methodNames.map(name => {
   const method = billClass.members.find(member => ts.isMethodDeclaration(member) && member.name.getText(billTree) === name);
@@ -45,7 +46,7 @@ function createPage() {
     exports: {},
     $r: value => value,
     I18nText: { get: hostText },
-    billCalendarDays, shiftedRange,
+    billCalendarDays, shiftedRange, parseLocalDate, localDate,
     shiftBillMonthKey: (key, offset) => {
       const parts = key.split('-');
       const date = new Date(Number(parts[0]), Number(parts[1]) - 1 + offset, 1);
@@ -201,6 +202,28 @@ function createPage() {
 const flowNavigator = billSource.slice(billSource.indexOf('private flowPeriodNavigator()'), billSource.indexOf('private fixedPeriodControls()'));
 assert.match(flowNavigator, /PanGesture\(\{ direction: PanDirection.Horizontal/);
 assert.equal((billSource.match(/\.translate\(\{ x: this\.flowPeriodPageX\(0\) \}\)/g) || []).length, 2);
+
+// Opening and cancelling the custom-date sheet must leave the active flow range intact.
+{
+  const page = createPage();
+  page.isFlow = () => true;
+  page.flowRange = 1;
+  page.flowPeriod = { startDate: '2030-01-01', endDateExclusive: '2031-01-01', bucketUnit: 'month' };
+  page.flowAnimationVersion = 0;
+  page.shift(1);
+  page.selectFlowRange(4);
+  assert.equal(page.showRangeSheet, true);
+  assert.equal(page.draftStart, '2030-01-01');
+  assert.equal(page.draftEnd, '2030-12-31');
+  assert.equal(page.flowRange, 1);
+  page.finishes.shift()();
+  assert.equal(page.flowPeriod.startDate, '2030-01-01');
+  assert.equal(page.tagBackHandler(), true);
+  assert.equal(page.showRangeSheet, false);
+  assert.equal(page.reloadCalls, 0);
+}
+assert.match(billSource, /Column\(\)\.width\(0\)\.height\(0\)\.hitTestBehavior\(HitTestMode\.None\)\s*\.bindSheet\(\$\$this\.showEntryTagSheet,/);
+assert.match(billSource, /\.expandSafeArea\(\[SafeAreaType\.SYSTEM\], \[SafeAreaEdge\.TOP, SafeAreaEdge\.BOTTOM\]\)\s*\.bindSheet\(\$\$this\.showRangeSheet,/);
 
 // Static wiring: Index subpage branches carry the slide transition, tabs have a duration,
 // and covered layers use the delayed-hide helper.

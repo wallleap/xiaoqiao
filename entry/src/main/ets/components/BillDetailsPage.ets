@@ -134,6 +134,7 @@ export struct BillDetailsPage {
   aboutToDisappear(): void { this.active = false; this.request++; this.resetFlowPeriodMotion(); }
   private tagBackHandler(): boolean {
     if (this.showEntryTagSheet) { this.showEntryTagSheet = false; return true; }
+    if (this.showRangeSheet) { this.showRangeSheet = false; return true; }
     if (this.tagBatchActive) { this.exitTagBatch(); return true; }
     return false;
   }
@@ -915,6 +916,9 @@ export struct BillDetailsPage {
             .accessibilityLevel('no-hide-descendants').hitTestBehavior(HitTestMode.None)
             .translate({ x: this.flowPeriodPageX(this.flowPeriodDirection) })
         }
+        // Each sheet needs its own host so the tag binding cannot replace the date range sheet.
+        Column().width(0).height(0).hitTestBehavior(HitTestMode.None)
+          .bindSheet($$this.showEntryTagSheet, this.entryTagSheet(), this.entryTagSheetOptions())
       }.width('100%').height('100%').clip(this.flowPeriodDirection !== 0)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
@@ -932,7 +936,6 @@ export struct BillDetailsPage {
       .bindSheet($$this.showRangeSheet, this.customRangeSheet(), { height: 320, showClose: false,
         onAppear: () => { this.measureBottomInset(); },
         backgroundColor: $r('app.color.xq_app_surface_page') })
-      .bindSheet($$this.showEntryTagSheet, this.entryTagSheet(), this.entryTagSheetOptions())
       .overlay(this.tagBatchOverlay(), { align: Alignment.Bottom })
   }
 }
