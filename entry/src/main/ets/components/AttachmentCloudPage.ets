@@ -444,17 +444,27 @@ export struct AttachmentCloudPage {
     Stack() {
       Column() { this.mainContent() }.width('100%').height('100%')
         .visibility(this.showS3 || this.showRecords ? Visibility.Hidden : Visibility.Visible)
+        .translate({ x: this.showS3 || this.showRecords ? '-25%' : '0%' })
+        .animation({ duration: 250, curve: Curve.EaseInOut })
       if (this.showS3) {
-        CustomS3ConfigPage({
-          onClose: () => { this.showS3 = false; this.refresh(); },
-          onEnabled: () => { this.showS3 = false; this.refresh(); }
-        })
+        Column() {
+          CustomS3ConfigPage({
+            onClose: () => { this.showS3 = false; this.refresh(); },
+            onEnabled: () => { this.showS3 = false; this.refresh(); }
+          })
+        }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: 250, curve: Curve.EaseInOut }))
       }
       if (this.showRecords) {
-        AttachmentRecordsPage({
-          service: this.service,
-          onClose: () => { this.showRecords = false; this.refresh(); }
-        })
+        Column() {
+          AttachmentRecordsPage({
+            service: this.service,
+            onClose: () => { this.showRecords = false; this.refresh(); }
+          })
+        }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: 250, curve: Curve.EaseInOut }))
       }
     }.width('100%').height('100%')
   }

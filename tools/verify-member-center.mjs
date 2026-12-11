@@ -42,8 +42,11 @@ assert(index.includes('onOpenMembership: () => { this.showMemberCenter = true; }
 assert(index.includes('if (this.showMemberCenter)'), 'system back covers the member center');
 assert(index.includes('this.showHuaweiCloud || this.showMemberCenter'), 'member center hides the home tabs');
 assert(index.includes('MembershipStore.initialize(host)'), 'index initializes the store');
-assert(index.indexOf('else if (this.showMemberCenter)') < index.indexOf('else if (this.showHuaweiCloud)'),
-  'member center routes before the cloud page');
+const cloudRoute=index.indexOf('else if ((this.showHuaweiCloud || this.showWebDavBackup || this.showLocalBackupRestore)');
+assert(index.indexOf('else if (this.showMemberCenter)') < cloudRoute, 'member center routes before the cloud page');
+assert(cloudRoute < index.indexOf('else if (this.showBackupRestore)'), 'direct backup children route before the backup hub');
+assert(index.includes('this.coveredVisibility(this.showHuaweiCloud || this.showWebDavBackup || this.showLocalBackupRestore)'),
+  'backup hub keeps rendering beneath its children');
 
 // Every new string key exists in all six locales.
 const keys = ['member_brand', 'member_status_active', 'member_status_inactive', 'member_section_benefits',

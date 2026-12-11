@@ -54,6 +54,9 @@ export struct PrepaidPage {
   @State private listAction: string = '';
   @State private showForm: boolean = false;
   @State private action: string = 'create';
+  /** 详情是否以滑入转场打开；初始直达或操作直通时关闭，避免空屏滑入。 */
+  @State private drillTransition: boolean = false;
+  private listScrollY: number = 0;
   @State private refundBottomInset: number = 0;
   private refundInsetRequest: number = 0;
   @State private nameText: string = '';
@@ -189,6 +192,10 @@ export struct PrepaidPage {
   }
   private async openProject(project: PrepaidProject): Promise<void> {
     if (this.working || this.loading) { return; }
+    if (this.detail === undefined) {
+      this.listScrollY = this.scroller.currentOffset().yOffset;
+      this.drillTransition = true;
+    }
     await this.reload(project.id);
     if (this.active && !this.error && this.detail?.project.id === project.id &&
       (this.listAction === 'consume' || this.listAction === 'refund')) {
@@ -354,7 +361,17 @@ export struct PrepaidPage {
     } catch (error) { this.error=this.errorText(error as Error); }
     finally { if (this.active) { this.setWorking(false); } }
   }
-  private closePage(): void { if (this.showForm) { if (!this.working) { this.showForm=false; } return; } if (!this.working && !this.loading) { if (this.detail!==undefined && !this.returnToCaller) { this.request++; this.detail=undefined; this.error=''; this.message=''; } else { this.onClose(); } } }
+  private closePage(): void {
+    if (this.showForm) { if (!this.working) { this.showForm=false; } return; }
+    if (!this.working && !this.loading) {
+      if (this.detail!==undefined && !this.returnToCaller) {
+        this.request++; this.detail=undefined; this.error=''; this.message='';
+        // 返回列表时恢复进入详情前的滚动位置（列表 Scroll 重挂载需一帧）。
+        const offset = this.listScrollY;
+        setTimeout(() => { if (this.active) { this.scroller.scrollTo({ xOffset: 0, yOffset: offset }); } }, 32);
+      } else { this.onClose(); }
+    }
+  }
   private async measureRefundBottomInset(): Promise<void> {
     if (this.action !== 'refund' || !this.showForm) { return; }
     const request = ++this.refundInsetRequest;
@@ -709,44 +726,65 @@ export struct PrepaidPage {
 
   build() {
     HdsNavigation() {
-      Scroll(this.scroller) {
-        Column({space:16}) {
-          if (this.detail===undefined) {
-            Row() {
-              Text($r('app.string.prepaid_87')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-                .width('100%').id('prepaid-list-caption')
-            }.width('100%').padding({ left: 8, right: 8 })
-            if (this.listAction.length === 0) {
-              Row({space:8}) {
-                Button($r('app.string.prepaid_88')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='open' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='open' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='open';})
-                Button($r('app.string.prepaid_89')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='closed' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='closed' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='closed';})
-                Button($r('app.string.bill_25')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='all' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='all' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='all';})
-              }.width('100%')
-            }
-            ForEach(this.visible(),(project:PrepaidProject)=>{this.projectCard(project)},(project:PrepaidProject)=>project.id+':'+project.revision.toString())
-            if (!this.loading && !this.error && this.visible().length === 0) {
-              Column({ space: 8 }) {
-                MascotIllustration({ artwork: this.filter === 'closed' ? $r('app.media.mascot_prepaid_closed_empty') :
-                  $r('app.media.mascot_prepaid_open_empty'), displayWidth: 128 })
-                Text(this.filter === 'closed' ? $r('app.string.prepaid_closed_empty') :
-                  this.filter === 'open' ? $r('app.string.prepaid_open_empty') : $r('app.string.prepaid_all_empty'))
-                  .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center)
-              }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
-            }
-            if (this.listAction.length === 0) {
-              Button($r('app.string.prepaid_1')).width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading).onClick(()=>{this.onCreate();})
-            }
-          } else { this.detailBody() }
+      Stack() {
+        if (this.detail === undefined) {
+          Scroll(this.scroller) {
+            Column({space:16}) {
+          Row() {
+            Text($r('app.string.prepaid_87')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+              .width('100%').id('prepaid-list-caption')
+          }.width('100%').padding({ left: 8, right: 8 })
+          if (this.listAction.length === 0) {
+            Row({space:8}) {
+              Button($r('app.string.prepaid_88')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='open' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='open' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='open';})
+              Button($r('app.string.prepaid_89')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='closed' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='closed' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='closed';})
+              Button($r('app.string.bill_25')).layoutWeight(1).fontSize('13fp').fontColor(this.filter==='all' ? Color.White : $r('app.color.xq_font_secondary')).backgroundColor(this.filter==='all' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_card')).onClick(()=>{this.filter='all';})
+            }.width('100%')
+          }
+          ForEach(this.visible(),(project:PrepaidProject)=>{this.projectCard(project)},(project:PrepaidProject)=>project.id+':'+project.revision.toString())
+          if (!this.loading && !this.error && this.visible().length === 0) {
+            Column({ space: 8 }) {
+              MascotIllustration({ artwork: this.filter === 'closed' ? $r('app.media.mascot_prepaid_closed_empty') :
+                $r('app.media.mascot_prepaid_open_empty'), displayWidth: 128 })
+              Text(this.filter === 'closed' ? $r('app.string.prepaid_closed_empty') :
+                this.filter === 'open' ? $r('app.string.prepaid_open_empty') : $r('app.string.prepaid_all_empty'))
+                .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%').textAlign(TextAlign.Center)
+            }.width('100%').padding({ top: 20, bottom: 24, left: 8, right: 8 })
+          }
+          if (this.listAction.length === 0) {
+            Button($r('app.string.prepaid_1')).width('100%').height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.working&&!this.loading).onClick(()=>{this.onCreate();})
+          }
+            }.width('100%').padding({left:16,right:16,top:12,bottom:32})
+          }.id('prepaid-list')
+            .width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+            .backgroundColor($r('app.color.xq_app_surface_page'))
+            .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '-25%' }), TransitionEffect.translate({ x: '-25%' }))
+              .animation({ duration: 250, curve: Curve.EaseInOut }))
+        }
+        if (this.detail !== undefined) {
+          Scroll(this.scroller) {
+            Column({space:16}) {
+              if (this.detail !== undefined) { this.detailBody() }
+            }.width('100%').padding({left:16,right:16,top:12,bottom:32})
+          }.id('prepaid-detail')
+            .width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+            .backgroundColor($r('app.color.xq_app_surface_page'))
+            .transition(this.drillTransition ?
+              TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: 250, curve: Curve.EaseInOut }) : TransitionEffect.IDENTITY)
+        }
+        if (this.loading || this.message.length > 0 || this.error.length > 0) {
+          Column({space:16}) {
           if (this.loading) { Text($r('app.string.adjhist_7')).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 }) }
           if (this.message) { Text(this.message).fontSize('13fp').fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 }) }
           if (this.error) { Text(this.error).fontSize('13fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 }) }
           if (this.detail === undefined) {
             Button($r('app.string.cloud_67')).fontSize('13fp').fontColor($r('app.color.xq_font_emphasize')).backgroundColor(Color.Transparent).enabled(!this.working&&!this.loading).onClick(()=>{this.reload();})
           }
-        }.width('100%').padding({left:16,right:16,top:12,bottom:32})
-      }.id(this.detail === undefined ? 'prepaid-list' : 'prepaid-detail')
-        .width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+          }.width('100%').padding({left:16,right:16,top:12,bottom:32})
+        }
+      }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({
         enableComponentSafeArea: true,

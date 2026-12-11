@@ -149,7 +149,7 @@ try {
  const prepaidTree=ts.createSourceFile('prepaid.ts',prepaidSource.replace('export struct','class'),ts.ScriptTarget.Latest,true);
  const prepaidClass=prepaidTree.statements.find(ts.isClassDeclaration);
  const closeHandler=prepaidClass.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(prepaidTree)==='closePage').getText(prepaidTree);
- const backContext={exports:{}};vm.runInNewContext(ts.transpileModule('class Page{'+closeHandler+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,backContext);
+ const backContext={exports:{},setTimeout,clearTimeout};vm.runInNewContext(ts.transpileModule('class Page{'+closeHandler+'}exports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,backContext);
  let closed=0;const detailPage=new backContext.exports.Page();Object.assign(detailPage,{detail:{project:{}},returnToCaller:true,onClose:()=>closed++});
  detailPage.closePage();assert.equal(closed,1);
  detailPage.returnToCaller=false;detailPage.closePage();assert.equal(closed,1);assert.equal(detailPage.detail,undefined);

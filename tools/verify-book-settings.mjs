@@ -68,8 +68,8 @@ index.beginEditBook(editTarget);assert.equal(index.showSelection,false);assert.e
 const bookPageSource=fs.readFileSync(base+'/components/BookManagementPage.ets','utf8');
 const bookPageTree=ts.createSourceFile('book.ts',bookPageSource.replace('export struct BookManagementPage','class BookManagementPage'),ts.ScriptTarget.Latest,true);
 const bookPageClass=bookPageTree.statements.find(s=>ts.isClassDeclaration(s)&&s.name?.text==='BookManagementPage');
-const bookPageMethods=['aboutToAppear','aboutToDisappear','measureBottomInset','beginCreate','beginEdit','back'].map(name=>bookPageClass.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(bookPageTree)===name).getText(bookPageTree)).join('\n');
-const bookPageContext={exports:{},window:{getLastWindow:async()=>{throw Error('no window');}}};
+const bookPageMethods=['aboutToAppear','aboutToDisappear','measureBottomInset','beginCreate','beginEdit','back','restoreListScroll'].map(name=>bookPageClass.members.find(m=>ts.isMethodDeclaration(m)&&m.name.getText(bookPageTree)===name).getText(bookPageTree)).join('\n');
+const bookPageContext={exports:{},window:{getLastWindow:async()=>{throw Error("no window");}},setTimeout,clearTimeout};
 vm.runInNewContext(ts.transpileModule('class BookPage{'+bookPageMethods+'}exports.BookPage=BookPage;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,bookPageContext);
 let closes=0;
 const bookPage=state=>Object.assign(new bookPageContext.exports.BookPage(),{busy:false,editing:false,preview:false,scroller:{scrollTo(){}},
@@ -80,7 +80,8 @@ creating.busy=false;creating.back();assert.equal(creating.editing,false);assert.
 creating.back();assert.equal(closes,1);
 const editing=bookPage({startBook:editTarget});editing.aboutToAppear();assert.equal(editing.editing,true);assert.equal(editing.monthStartDay,25);assert.equal(editing.currencyId,'USD');
 const pageBuilder=bookPageSource.slice(bookPageSource.indexOf('  build() {'));
-assert.match(pageBuilder,/HdsNavigation\(\) \{\s*(?:Column\(\) \{\s*)?Scroll\(this.scroller\)/);
+assert.match(pageBuilder,/HdsNavigation\(\) \{\s*Column\(\) \{\s*Stack\(\) \{[\s\S]*?Scroll\(this.scroller\)/);
+assert.match(pageBuilder,/transition\(TransitionEffect\.asymmetric\(TransitionEffect\.translate\(\{ x: '100%' \}\)/);
 assert.match(pageBuilder,/enableComponentSafeArea: true/);assert.match(pageBuilder,/bindToScrollable\(\[this.scroller\]\)/);
 const categoryPage=fs.readFileSync(base+'/components/CategoryManagementPage.ets','utf8');
 function titleStyle(text,bar=text.indexOf('.titleBar(')){const start=text.indexOf('style:',bar),begin=text.indexOf('{',start);let level=0;for(let i=begin;i<text.length;i++){if(text[i]==='{')level++;else if(text[i]==='}'&&--level===0)return text.slice(begin,i+1).replace(/\s+/g,'');}throw Error('Missing title style');}

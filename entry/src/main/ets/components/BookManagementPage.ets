@@ -80,6 +80,7 @@ export struct BookManagementPage {
   @State private bottomInset: number = 0;
   private readonly scroller: Scroller = new Scroller();
   private readonly currencyScroller: Scroller = new Scroller();
+  private listScrollY: number = 0;
 
   aboutToAppear(): void {
     if (this.startBook !== undefined) { this.beginEdit(this.startBook, false); }
@@ -103,7 +104,7 @@ export struct BookManagementPage {
   /** scrollTop 为 false 时页面尚未挂载滚动容器（首次打开），无需回到顶部。 */
   private beginCreate(scrollTop: boolean = true): void {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_11'))); return; }
-    if (scrollTop) { this.scroller.scrollTo({ xOffset: 0, yOffset: 0 }); }
+    if (scrollTop) { this.listScrollY = this.scroller.currentOffset().yOffset; }
     this.editing = true;
     this.editingBook = undefined;
     this.name = '';
@@ -114,7 +115,7 @@ export struct BookManagementPage {
 
   private beginEdit(book: LedgerBook, scrollTop: boolean = true): void {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_11'))); return; }
-    if (scrollTop) { this.scroller.scrollTo({ xOffset: 0, yOffset: 0 }); }
+    if (scrollTop) { this.listScrollY = this.scroller.currentOffset().yOffset; }
     this.editing = true;
     this.editingBook = book;
     this.name = book.name;
@@ -126,8 +127,17 @@ export struct BookManagementPage {
   private back(): void {
     if (this.busy) { return; }
     this.getUIContext().getFocusController().clearFocus();
-    if (this.editing) { this.editing = false; this.editingBook = undefined; this.error = ''; }
+    if (this.editing) {
+      this.editing = false; this.editingBook = undefined; this.error = '';
+      this.restoreListScroll();
+    }
     else { this.onClose(); }
+  }
+
+  /** 列表 Scroll 重新挂载需要一帧，延迟恢复进入编辑前的滚动位置。 */
+  private restoreListScroll(): void {
+    const offset = this.listScrollY;
+    setTimeout(() => { this.scroller.scrollTo({ xOffset: 0, yOffset: offset }); }, 32);
   }
 
   private pickSetting(currency: boolean): void {
@@ -188,6 +198,7 @@ export struct BookManagementPage {
       this.editing = false;
       this.editingBook = undefined;
       this.name = '';
+      this.restoreListScroll();
     } catch (error) {
       Diag.error('BookManagementPage.save', error as Error);
       const code = (error as Error).message;
@@ -389,26 +400,49 @@ export struct BookManagementPage {
   build() {
     HdsNavigation() {
       Column() {
-        Scroll(this.scroller) {
-          Column({ space: 16 }) {
-          if (this.editing) { this.editorForm() }
-          else {
-            BookList({ books: this.books, currentBookId: this.currentBookId, management: true, busy: this.busy,
-              editing: this.editing, preview: this.preview, menuMaterial: this.menuMaterial, archivedExpanded: $archivedExpanded,
-              onSelect: (book: LedgerBook) => { this.select(book); },
-              onCreate: () => { this.beginCreate(); },
-              onEdit: (book: LedgerBook) => { this.beginEdit(book); },
-              onArchive: (book: LedgerBook) => { this.archiveBook(book); },
-              onDelete: (book: LedgerBook) => { this.deleteBook(book); } })
+        Stack() {
+          if (!this.editing) {
+            Scroll(this.scroller) {
+              Column({ space: 16 }) {
+                BookList({ books: this.books, currentBookId: this.currentBookId, management: true, busy: this.busy,
+                  editing: this.editing, preview: this.preview, menuMaterial: this.menuMaterial, archivedExpanded: $archivedExpanded,
+                  onSelect: (book: LedgerBook) => { this.select(book); },
+                  onCreate: () => { this.beginCreate(); },
+                  onEdit: (book: LedgerBook) => { this.beginEdit(book); },
+                  onArchive: (book: LedgerBook) => { this.archiveBook(book); },
+                  onDelete: (book: LedgerBook) => { this.deleteBook(book); } })
+              }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
+            }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+              .backgroundColor($r('app.color.xq_app_surface_page'))
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '-25%' }), TransitionEffect.translate({ x: '-25%' }))
+                .animation({ duration: 250, curve: Curve.EaseInOut }))
           }
-          }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
-        }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
-          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+          if (this.editing) {
+            Scroll(this.scroller) {
+              Column({ space: 16 }) {
+                this.editorForm()
+              }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
+            }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+              .backgroundColor($r('app.color.xq_app_surface_page'))
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: 250, curve: Curve.EaseInOut }))
+          }
+        }.width('100%').layoutWeight(1)
         if (this.error.length > 0) {
           Text(this.error).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').constraintSize({ maxWidth: 640 })
             .padding({ left: 16, right: 16, bottom: 8 }).id('ledger-book-error')
         }
-        if (this.editing) { this.editorFooter() } else { this.listFooter() }
+        if (this.editing) {
+          Column() { this.editorFooter() }.width('100%')
+            .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+              .animation({ duration: 250, curve: Curve.EaseInOut }))
+        } else {
+          Column() { this.listFooter() }.width('100%')
+            .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '-25%' }), TransitionEffect.translate({ x: '-25%' }))
+              .animation({ duration: 250, curve: Curve.EaseInOut }))
+        }
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,

@@ -481,13 +481,23 @@ export struct SettingsPage {
     Stack() {
       Column() { this.settingsContent() }.width('100%').height('100%')
         .visibility(this.showColors || this.showAttachmentCloud ? Visibility.Hidden : Visibility.Visible)
+        .translate({ x: this.showColors || this.showAttachmentCloud ? '-25%' : '0%' })
+        .animation({ duration: 250, curve: Curve.EaseInOut })
       if (this.showColors) {
-        TransactionColorsPage({ workspace: this.workspace, onSaving: (saving: boolean) => { this.colorSaving = saving; },
-          onClose: () => { if (!this.colorSaving) { this.showColors = false; } } })
+        Column() {
+          TransactionColorsPage({ workspace: this.workspace, onSaving: (saving: boolean) => { this.colorSaving = saving; },
+            onClose: () => { if (!this.colorSaving) { this.showColors = false; } } })
+        }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: 250, curve: Curve.EaseInOut }))
       }
       if (this.showAttachmentCloud) {
-        AttachmentCloudPage({ workspace: this.workspace, menuMaterial: this.menuMaterial,
-          onClose: () => { this.showAttachmentCloud = false; } })
+        Column() {
+          AttachmentCloudPage({ workspace: this.workspace, menuMaterial: this.menuMaterial,
+            onClose: () => { this.showAttachmentCloud = false; } })
+        }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: 250, curve: Curve.EaseInOut }))
       }
     }.width('100%').height('100%')
   }

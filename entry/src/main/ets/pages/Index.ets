@@ -1407,10 +1407,11 @@ struct Index {
   @Builder
   private accountDetailPage(account: AccountProfile | undefined) {
     if (account !== undefined) {
-      AccountDetailPage({ workspace: this.workspace, account: account, refreshToken: this.ledgerVersion,
-        sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
-        segmentMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
-        weekStartDay: this.weekStartDay,
+      Column() {
+        AccountDetailPage({ workspace: this.workspace, account: account, refreshToken: this.ledgerVersion,
+          sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
+          segmentMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.segment : undefined,
+          weekStartDay: this.weekStartDay,
         onSummaryLayout: () => { this.startAccountCardReveal(); },
         onClose: () => { this.closeAccountDetail(); },
         onEdit: (value: AccountProfile) => { this.openAccount(value); },
@@ -1428,6 +1429,9 @@ struct Index {
         onRegisterTagBack: (handler: () => boolean) => { this.accountTagBackHandler = handler; },
         editable: !this.preview, busy: this.deleting,
         menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+      }.width('100%').height('100%')
+        .translate({ x: this.parallaxX(this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments) })
+        .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
     }
   }
 
@@ -2019,6 +2023,8 @@ struct Index {
       // Keep the draft component mounted so text, attachments, and keyboard state survive management.
       Column() { this.expensePage() }.width('100%').height('100%')
         .visibility(this.coveredVisibility(this.expenseManagementVisible()))
+        .translate({ x: this.parallaxX(this.expenseManagementVisible()) })
+        .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
       if (this.showCategories) {
         Column() { this.categoryManagementPage() }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
@@ -2066,14 +2072,14 @@ struct Index {
     if (this.showAccountSort) { if (!this.accountSortBackHandler()) { this.showAccountSort = false; } return true; }
     if (this.supportPage !== '') { if (!this.supportBackHandler()) { this.supportPage = ''; } return true; }
     if (this.showBookManagement) { if (!this.bookManagementBackHandler()) { this.closeBookManagement(); } return true; }
-    if (this.showSettings) { if (!this.settingsBackHandler()) { this.showSettings = false; } return true; }
-    if (this.showExchangeRates) { this.showExchangeRates = false; return true; }
-    if (this.showPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
     if (this.showHuaweiCloud) { if (!this.backupBusy) { this.showHuaweiCloud = false; } return true; }
     if (this.showMemberCenter) { if (!this.memberCenterBackHandler()) { this.closeMemberCenter(); } return true; }
     if (this.showWebDavBackup) { if (!this.backupBusy) { this.showWebDavBackup = false; } return true; }
     if (this.showLocalBackupRestore) { if (!this.backupBusy) { this.showLocalBackupRestore = false; } return true; }
     if (this.showBackupRestore) { if (!this.backupBusy) { this.showBackupRestore = false; } return true; }
+    if (this.showSettings) { if (!this.settingsBackHandler()) { this.showSettings = false; } return true; }
+    if (this.showExchangeRates) { this.showExchangeRates = false; return true; }
+    if (this.showPrepaid) { if (!this.prepaidBusy) { this.prepaidBackHandler(); } return true; }
     if (this.showBudgetPage) { this.showBudgetPage = false; this.loadLedger(); return true; }
     if (this.showCategories) {
       if (this.categoryBackHandler()) { return true; }
@@ -3446,6 +3452,22 @@ struct Index {
     return covered && this.transitionSettled ? Visibility.Hidden : Visibility.Visible;
   }
 
+  /** 横向滑入页覆盖底层时的联动位移：底层轻微向左退，返回时回到原位，只做事位移动画。 */
+  private parallaxX(covered: boolean): string {
+    return covered ? '-25%' : '0%';
+  }
+
+  /** 是否有横向滑入的子页面压在首页之上（记账纵向滑入、账户卡片展开除外）。 */
+  private horizontalCoverActive(): boolean {
+    if (!this.subpageOpen()) { return false; }
+    if (this.showAccountDetail) { return false; }
+    if (this.showExpense && this.expenseSlidesVertically &&
+      !(this.showCategories || this.showTags || this.showSpendingNatures || this.showAccountEditor)) {
+      return false;
+    }
+    return true;
+  }
+
   private expensePageTransition(): TransitionEffect {
     if (this.expenseSlidesVertically) {
       return TransitionEffect.asymmetric(
@@ -3483,6 +3505,8 @@ struct Index {
       }.width('100%').height('100%')
         .visibility(this.coveredVisibility(this.subpageOpen() &&
           !(this.showAccountDetail && this.accountRevealProgress < 1)))
+        .translate({ x: this.parallaxX(this.horizontalCoverActive()) })
+        .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
       if (this.showAccountSort) {
         Column() {
           AccountSortPage({ workspace: this.workspace, accounts: this.accountOverview?.accounts || [],
@@ -3546,6 +3570,8 @@ struct Index {
             }
           }.width('100%').height('100%')
             .visibility(this.coveredVisibility(this.showRecurrenceEdit))
+            .translate({ x: this.parallaxX(this.showRecurrenceEdit) })
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
           if (this.showRecurrenceEdit) {
             Column() { this.recurrenceEditPage() }.width('100%').height('100%')
               .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
@@ -3566,10 +3592,14 @@ struct Index {
             Column() { this.installmentManagePage() }.width('100%').height('100%')
               .visibility(this.coveredVisibility(this.showInstallmentDetail || this.showInstallmentEdit ||
                 (this.showDetail && this.installmentEntryDetailOpen)))
+              .translate({ x: this.parallaxX(this.showInstallmentDetail) })
+              .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
             if (this.showInstallmentDetail) {
               Stack() {
                 Column() { this.installmentDetailPage() }.width('100%').height('100%')
                   .visibility(this.coveredVisibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit))
+                  .translate({ x: this.parallaxX(this.showInstallmentEdit) })
+                  .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
                 if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) {
                   this.detailLayer()
                 }
@@ -3579,6 +3609,8 @@ struct Index {
             }
           }.width('100%').height('100%')
             .visibility(this.coveredVisibility(this.showInstallmentEdit))
+            .translate({ x: this.parallaxX(this.showInstallmentEdit) })
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
           if (this.showInstallmentEdit) {
             Column() { this.installmentEditPage() }.width('100%').height('100%')
               .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
@@ -3593,11 +3625,15 @@ struct Index {
           Stack() {
             Column() { this.installmentDetailPage() }.width('100%').height('100%')
               .visibility(this.coveredVisibility((this.showDetail && this.installmentEntryDetailOpen) || this.showInstallmentEdit))
+              .translate({ x: this.parallaxX(this.showInstallmentEdit) })
+              .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
             if (this.showDetail && !this.showSearchPage && this.installmentEntryDetailOpen) {
               this.detailLayer()
             }
           }.width('100%').height('100%')
             .visibility(this.coveredVisibility(this.showInstallmentEdit))
+            .translate({ x: this.parallaxX(this.showInstallmentEdit) })
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
           if (this.showInstallmentEdit) {
             Column() { this.installmentEditPage() }.width('100%').height('100%')
               .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
@@ -3627,11 +3663,6 @@ struct Index {
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
-      else if (this.showHuaweiCloud) {
-        Column() { this.huaweiCloudPage() }.width('100%').height('100%')
-          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
-      }
       else if (this.showPrepaid) {
         Column() { this.prepaidPage() }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
@@ -3647,28 +3678,70 @@ struct Index {
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
-      else if (this.showWebDavBackup) {
-        Column() { this.webDavBackupPage() }.width('100%').height('100%')
-          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
-            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
-      }
-      else if (this.showLocalBackupRestore) {
-        Column() { this.localBackupRestorePage() }.width('100%').height('100%')
+      else if ((this.showHuaweiCloud || this.showWebDavBackup || this.showLocalBackupRestore) && !this.showBackupRestore && !this.showSettings) {
+        // 直达入口（我的页/设置页）打开的备份子页面：没有父级备份页时独立滑入滑出。
+        Stack() {
+            if (this.showHuaweiCloud) {
+              Column() { this.huaweiCloudPage() }.width('100%').height('100%')
+                .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                  .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+            }
+            if (this.showWebDavBackup) {
+              Column() { this.webDavBackupPage() }.width('100%').height('100%')
+                .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                  .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+            }
+            if (this.showLocalBackupRestore) {
+              Column() { this.localBackupRestorePage() }.width('100%').height('100%')
+                .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                  .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+            }
+        }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
       else if (this.showBackupRestore) {
-        Column() { this.backupRestorePage() }.width('100%').height('100%')
+        Stack() {
+          Column() { this.backupRestorePage() }.width('100%').height('100%')
+            .visibility(this.coveredVisibility(this.showHuaweiCloud || this.showWebDavBackup || this.showLocalBackupRestore))
+            .translate({ x: this.parallaxX(this.showHuaweiCloud || this.showWebDavBackup || this.showLocalBackupRestore) })
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
+          if (this.showHuaweiCloud) {
+            Column() { this.huaweiCloudPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
+          if (this.showWebDavBackup) {
+            Column() { this.webDavBackupPage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
+          if (this.showLocalBackupRestore) {
+            Column() { this.localBackupRestorePage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
+        }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
       else if (this.showSettings) {
-        Column() {
-          SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },
-            onOpenLocalBackup: () => { this.showLocalBackupRestore = true; },
-            onWeekStartChanged: (day: number) => { this.weekStartDay = day; },
-            onInstallmentBudgetChanged: () => { this.loadLedger(); },
-            menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+        Stack() {
+          Column() {
+            SettingsPage({ workspace: this.workspace, onRegisterBack: (handler: () => boolean) => { this.settingsBackHandler = handler; }, onClose: () => { this.showSettings = false; },
+              onOpenLocalBackup: () => { this.showLocalBackupRestore = true; },
+              onWeekStartChanged: (day: number) => { this.weekStartDay = day; },
+              onInstallmentBudgetChanged: () => { this.loadLedger(); },
+              menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
+          }.width('100%').height('100%')
+            .visibility(this.coveredVisibility(this.showLocalBackupRestore))
+            .translate({ x: this.parallaxX(this.showLocalBackupRestore) })
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
+          if (this.showLocalBackupRestore) {
+            Column() { this.localBackupRestorePage() }.width('100%').height('100%')
+              .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+                .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+          }
         }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
@@ -3765,6 +3838,8 @@ struct Index {
               onRegisterTagBack: (handler: () => boolean) => { this.searchTagBackHandler = handler; },
               editable: !this.preview, busy: this.deleting })
           }.width('100%').height('100%').visibility(this.coveredVisibility(this.entrySourceCovered()))
+          .translate({ x: this.parallaxX(this.searchCovered() && !(this.showExpense && this.expenseSlidesVertically)) })
+          .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
           if (this.showDetail && !this.searchCovered()) {
             this.detailLayer('search-receipt-')
           }

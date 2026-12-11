@@ -17,12 +17,12 @@ const code = ts.transpileModule('class Actions {' + method('openInitialAction') 
   method('detailMenu') + method('timeline') + method('isLatestEvent') + method('eventAccountText') +
   '}\nexports.Actions=Actions;', { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 const strings = JSON.parse(fs.readFileSync(new URL('../entry/src/main/resources/base/element/string.json', import.meta.url), 'utf8')).string;
-const context = { exports: {}, util: { generateRandomUUID: () => 'new-event' }, prepaidToday: () => '2026-11-20',
+const context = { exports: {}, setTimeout, clearTimeout, util: { generateRandomUUID: () => 'new-event' }, prepaidToday: () => '2026-11-20',
   $r: (key) => key, I18nText: { get: (key) => strings.find((item) => item.name === key.slice('app.string.'.length))?.value || '' } };
 vm.runInNewContext(code, context);
 function fixture(remaining = '100') {
   const page = new context.exports.Actions();
-  Object.assign(page, { initialProjectId: 'p', initialAction: 'consume', active: true, loading: false, working: false, error: '', accounts: [], categories: [], incomeCategories: [], spendingNatures: [], detail: { project: { id: 'p', remainingMinor: remaining, revision: 7, currencyId: 'CNY' }, events: [] }, showForm: false, resetRates() {}, onInitialActionHandled() { this.handled = true; }, async reload() { assert(this.handled); } });
+  Object.assign(page, { initialProjectId: 'p', initialAction: 'consume', active: true, loading: false, working: false, error: '', accounts: [], categories: [], incomeCategories: [], spendingNatures: [], scroller:{scrollTo(){}}, detail: { project: { id: 'p', remainingMinor: remaining, revision: 7, currencyId: 'CNY' }, events: [] }, showForm: false, resetRates() {}, onInitialActionHandled() { this.handled = true; }, async reload() { assert(this.handled); } });
   return page;
 }
 for (const action of ['consume', 'refund', 'fund', 'edit']) {

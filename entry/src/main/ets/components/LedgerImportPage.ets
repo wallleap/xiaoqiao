@@ -162,6 +162,8 @@ export struct LedgerImportPage {
   @State private importResultBalance: string = '';
   @State private importError: boolean = false;
   @State private importHeaders: string[] = [];
+  /** 导入向导的转场方向：前进新页从右滑入旧页左退，返回时反向。 */
+  @State private stageForward: boolean = true;
   @State private importRawRows: string[][] = [];
   @State private importText: string = '';
   @State private importHeaderIndex: number = 0;
@@ -236,11 +238,13 @@ export struct LedgerImportPage {
     }
     if (this.importHeaders.length > 0) {
       if (!this.showImportMapping && !this.automaticImportOptions()) {
+        this.stageForward = false;
         this.showImportMapping = true;
         this.importError = false;
         this.importMessage = '';
         return true;
       }
+      this.stageForward = false;
       this.clearImport();
       this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
       return true;
@@ -303,6 +307,7 @@ export struct LedgerImportPage {
 
   private confirmMapping(): void {
     if (this.importBusy || !this.hasRequiredMapping()) { return; }
+    this.stageForward = true;
     this.showImportMapping = false;
     this.refreshImportPreview();
     this.importMessage = '';
@@ -425,6 +430,7 @@ export struct LedgerImportPage {
       this.xlsxSheetPath = workbook?.sheetPath ?? '';
       this.needsManualMapping = isGeneric && genericTemplateMapping(rawRows[headerIndex]) === undefined;
       this.showImportMapping = this.needsManualMapping;
+      this.stageForward = true;
       this.applyImportRows(rawRows, headerIndex, delimiter);
       if (isGeneric) { this.showGenericImport = false; }
       this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
@@ -876,6 +882,7 @@ export struct LedgerImportPage {
       this.resetProfileSelection();
       this.needsManualMapping = this.loadedPlatform === 'generic' && genericTemplateMapping(rawRows[headerIndex]) === undefined;
       this.showImportMapping = this.needsManualMapping;
+      this.stageForward = true;
       this.applyImportRows(rawRows, headerIndex, ',');
       if (this.showImportMapping) {
         this.importMessage = I18nText.format($r('app.string.import_sheet_read'), sheet.name);
@@ -1764,7 +1771,7 @@ export struct LedgerImportPage {
         Button($r('app.string.import_87'), { type: ButtonType.Capsule }).layoutWeight(1).height(44)
           .fontSize('14fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card'))
-          .enabled(!this.importBusy).id('data-import-cancel').onClick(() => { this.clearImport(); })
+          .enabled(!this.importBusy).id('data-import-cancel').onClick(() => { this.stageForward = false; this.clearImport(); })
         Button(this.importBusy ? $r('app.string.import_27') : $r('app.string.import_88'), { type: ButtonType.Capsule })
           .layoutWeight(1).height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
@@ -1858,6 +1865,10 @@ export struct LedgerImportPage {
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       .bindSheet($$this.showGenericImport, this.genericImportSheet(), this.genericImportSheetOptions())
       .id(pageId)
+      .transition(TransitionEffect.asymmetric(
+        TransitionEffect.translate({ x: this.stageForward ? '100%' : '-25%' }),
+        TransitionEffect.translate({ x: this.stageForward ? '-25%' : '100%' }))
+        .animation({ duration: 250, curve: Curve.EaseInOut }))
   }
 
   build() {

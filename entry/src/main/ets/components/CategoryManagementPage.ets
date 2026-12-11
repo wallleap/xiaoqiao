@@ -55,6 +55,15 @@ export struct CategoryManagementPage {
   private landingTimer: number = -1;
   private resetTimer: number = -1;
   private active: boolean = false;
+  @State private contentOffsetX: number = 0;
+  private contentWidthVp: number = 360;
+  private readonly browseOffsets: Map<string, number> = new Map();
+  @State private leavingRows: CategoryProfile[] = [];
+  @State private leavingOffsetX: number = 0;
+  @State private leavingOnTop: boolean = false;
+  @State private leavingScrollY: number = 0;
+  private drillTimer: number = -1;
+  private drillStartTimer: number = -1;
   private readonly rowHeight: number = 76;
   private readonly rowGap: number = 12;
   @State private showArchived: boolean = false;
@@ -111,6 +120,7 @@ export struct CategoryManagementPage {
   aboutToDisappear(): void {
     this.active = false;
     clearInterval(this.autoScrollTimer); clearTimeout(this.landingTimer); clearTimeout(this.resetTimer);
+    clearTimeout(this.drillTimer);
     this.onRegisterBack((): boolean => false);
   }
 
@@ -120,15 +130,56 @@ export struct CategoryManagementPage {
     if (this.interactionLocked()) { return true; }
     if (this.showEditor) { this.showEditor = false; return true; }
     if (this.browsingParentId.length === 0) { return false; }
-    this.browsingParentId = this.values.find((item: CategoryProfile) => item.id === this.browsingParentId)?.parentId || '';
-    this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
+    const parent = this.values.find((item: CategoryProfile) => item.id === this.browsingParentId)?.parentId || '';
+    // 返回上一级：当前子级内容向右滑出（在上层），父级从左侧轻微退入并滑回原位。
+    if (this.contentOffsetX !== 0 || this.leavingOffsetX !== 0) { this.clearDrillState(); }
+    this.leavingOnTop = true;
+    this.leavingRows = this.visibleRows();
+    this.leavingScrollY = -this.scroller.currentOffset().yOffset;
+    this.leavingOffsetX = 0;
+    this.contentOffsetX = -this.contentWidthVp * 0.25;
+    this.browsingParentId = parent;
+    this.scroller.scrollTo({ xOffset: 0, yOffset: this.browseOffsets.get(parent) || 0 });
+    this.browseOffsets.delete(parent);
+    this.beginDrill(this.contentWidthVp);
     return true;
   }
 
   private enterChildren(item: CategoryProfile): void {
     if (this.interactionLocked()) { return; }
+    if (this.contentOffsetX !== 0 || this.leavingOffsetX !== 0) { this.clearDrillState(); }
+    // 进入下一级：当前内容向左轻微退出（在下层），子级从屏右滑入；先记住父级滚动位置。
+    this.leavingOnTop = false;
+    this.leavingRows = this.visibleRows();
+    this.leavingScrollY = -this.scroller.currentOffset().yOffset;
+    this.leavingOffsetX = 0;
+    this.browseOffsets.set(this.browsingParentId, this.scroller.currentOffset().yOffset);
+    this.contentOffsetX = this.contentWidthVp;
     this.browsingParentId = item.id;
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
+    this.beginDrill(-this.contentWidthVp * 0.25);
+  }
+
+  /** 同一帧内把两层位移交给响应式动画驱动：与数据突变同帧，避免命令式编排的帧错乱。 */
+  private beginDrill(leavingTarget: number): void {
+    clearTimeout(this.drillTimer);
+    clearTimeout(this.drillStartTimer);
+    // 等首帧把两层的初始位置渲染出来后，用单个 animateTo 同时驱动两层，保证严格同步。
+    this.drillStartTimer = setTimeout(() => {
+      this.drillStartTimer = -1;
+      if (!this.active) { return; }
+      this.getUIContext().animateTo({ duration: 250, curve: Curve.EaseInOut }, () => {
+        this.contentOffsetX = 0;
+        this.leavingOffsetX = leavingTarget;
+      });
+    }, 32);
+    this.drillTimer = setTimeout(() => { this.clearDrillState(); }, 300);
+  }
+
+  private clearDrillState(): void {
+    clearTimeout(this.drillTimer); this.drillTimer = -1;
+    clearTimeout(this.drillStartTimer); this.drillStartTimer = -1;
+    this.leavingRows = []; this.leavingScrollY = 0; this.leavingOffsetX = 0; this.contentOffsetX = 0;
   }
 
   private applyKindMaterial(): void {
@@ -574,8 +625,9 @@ export struct CategoryManagementPage {
   build() {
     HdsNavigation() {
       Column() {
-        Scroll(this.scroller) {
-        Column({ space: 12 }) {
+        Stack() {
+          Scroll(this.scroller) {
+          Column({ space: 12 }) {
           if (this.loading) {
             Text($r('app.string.catmgmt_37')).fontSize('14fp').padding(24)
           } else if (this.visibleRows().length === 0) {
@@ -617,10 +669,31 @@ export struct CategoryManagementPage {
               .enabled(!this.interactionLocked()).onClick(() => { this.load(); }).id('category-refresh')
           }
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 88 })
-      }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).clip(false)
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false)
         .scrollable(this.draggedId.length > 0 ? ScrollDirection.None : ScrollDirection.Vertical)
-        .onAreaChange((_old: Area, area: Area) => { this.viewportTop = Number(area.globalPosition.y); this.viewportHeight = Number(area.height); })
+        .translate({ x: this.contentOffsetX })
+        .onAreaChange((_old: Area, area: Area) => {
+          this.viewportTop = Number(area.globalPosition.y); this.viewportHeight = Number(area.height);
+          const width = Number(area.width);
+          if (width > 0) { this.contentWidthVp = width; }
+        })
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+          .backgroundColor($r('app.color.xq_app_surface_page'))
+          if (this.leavingRows.length > 0) {
+            // 离开层的静态快照：只做位移动画，不响应交互，用内层纵向偏移还原离开前的滚动位置。
+            Column() {
+              Column({ space: this.rowGap }) {
+                ForEach(this.leavingRows, (item: CategoryProfile) => { this.categoryRow(item); },
+                  (item: CategoryProfile) => 'leaving-' + item.id + ':' + item.revision)
+              }.width('100%').clip(false).constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12 })
+                .translate({ y: this.leavingScrollY })
+            }.width('100%').height('100%').alignItems(HorizontalAlign.Center).clip(true)
+              .hitTestBehavior(HitTestMode.None)
+              .translate({ x: this.leavingOffsetX })
+              .backgroundColor($r('app.color.xq_app_surface_page'))
+              .zIndex(this.leavingOnTop ? 2 : 0)
+          }
+        }.width('100%').layoutWeight(1)
         Row() {
           Button(this.browsingParentId.length > 0 ? $r('app.string.catmgmt_36') : $r('app.string.catmgmt_22'), { type: ButtonType.Capsule }).width('100%').height(48).fontSize('14fp')
             .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand')).enabled(!this.interactionLocked())
