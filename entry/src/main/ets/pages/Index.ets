@@ -60,7 +60,7 @@ import { AccountProfile, AccountOverview } from '../domain/model/AccountProfile'
 import { matchImportedAccount } from '../domain/model/ImportedAccountMatch';
 import { AmountText } from '../components/AmountText';
 import { ExpenseEditor } from '../components/ExpenseEditor';
-import { EntryDetailPage } from '../components/EntryDetailPage';
+import { EntryDetailPage, ReceiptAccountMotion, ReceiptElementMotion, ReceiptMotion } from '../components/EntryDetailPage';
 import { LedgerSwipeActions } from '../components/LedgerSwipeActions';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
@@ -96,20 +96,24 @@ const HOME_TAB_BAR_BOTTOM_MARGIN_VP = 28;
 const HOME_SNACKBAR_TAB_GAP_VP = 16;
 const HOME_TAB_SWITCH_MS = 200;
 const PAGE_SLIDE_MS = 250;
+const CARD_REVEAL_MS = 300;
 const NEW_EXPENSE_ENTER_MS = 240;
 const NEW_EXPENSE_EXIT_MS = 200;
 
-interface AccountCardRect { x: number; y: number; width: number; height: number; }
-interface AccountCardReveal {
-  source: AccountCardRect;
-  viewport: AccountCardRect;
+interface CardRect { x: number; y: number; width: number; height: number; }
+interface CardReveal {
+  source: CardRect;
+  viewport: CardRect;
   dx: number;
   dy: number;
 }
 
 interface EntryDeleteTarget { id: string; category: string; minor: string; }
 
+interface EntryCardLabels { title: string; accountName?: string; }
+
 interface LedgerRowAccount {
+  id: string;
   name: string;
   iconKey: string;
   iconVariant: string;
@@ -222,7 +226,7 @@ struct Index {
   @State private showAccountDetail: boolean = false;
   @State private detailAccountId: string = '';
   private accountDetailClosing: boolean = false;
-  @State private accountCardReveal: AccountCardReveal | undefined = undefined;
+  @State private accountCardReveal: CardReveal | undefined = undefined;
   @State private accountRevealProgress: number = 1;
   private accountRevealAnimator: AnimatorResult | undefined = undefined;
   @State private showDetailPrepaid: boolean = false;
@@ -287,7 +291,12 @@ struct Index {
   @State private detail: EntryDetail | undefined = undefined;
   @State private editingEntry: EntryDetail | undefined = undefined;
   @State private detailLoading: boolean = false;
-  @State private detailSharedId: string = '';
+  @State private detailSourceCardId: string = '';
+  private detailSourceLabels: EntryCardLabels | undefined = undefined;
+  @State private entryCardReveal: CardReveal | undefined = undefined;
+  @State private entryRevealProgress: number = 1;
+  @State private entryReceiptMotion: ReceiptMotion | undefined = undefined;
+  private entryRevealAnimator: AnimatorResult | undefined = undefined;
   private detailClosing: boolean = false;
   @State private detailAttachmentBusy: boolean = false;
   @State private detailAttachmentError: string = '';
@@ -888,19 +897,19 @@ struct Index {
     }
     const current = this.accountOverview?.accounts.find((item: AccountProfile) => item.id === account.id);
     if (current === undefined) { this.notify(I18nText.get($r('app.string.idx_48'))); return; }
-    this.accountCardReveal = this.measureAccountCardReveal(current.id);
+    this.accountCardReveal = this.measureCardReveal('index-routed-page', 'account-row-' + current.id);
     this.accountRevealProgress = this.accountCardReveal === undefined ? 1 : 0;
     this.detailAccountId = current.id;
     this.transitionSettled = false;
     this.showAccountDetail = true;
   }
 
-  private measureAccountCardReveal(id: string): AccountCardReveal | undefined {
+  private measureCardReveal(viewportId: string, cardId: string): CardReveal | undefined {
     try {
       const ui = this.getUIContext();
       const components = ui.getComponentUtils();
-      const root = components.getRectangleById('index-routed-page');
-      const card = components.getRectangleById('account-row-' + id);
+      const root = components.getRectangleById(viewportId);
+      const card = components.getRectangleById(cardId);
       if (root.size.width <= 0 || root.size.height <= 0 || card.size.width <= 0 || card.size.height <= 0) { return undefined; }
       return {
         source: { x: ui.px2vp(card.windowOffset.x - root.windowOffset.x),
@@ -911,7 +920,7 @@ struct Index {
         dx: 0, dy: 0
       };
     } catch (error) {
-      Diag.error('Index.measureAccountCardReveal', error);
+      Diag.error('Index.measureCardReveal', error);
       return undefined;
     }
   }
@@ -924,19 +933,21 @@ struct Index {
       const ui = this.getUIContext();
       const card = ui.getComponentUtils().getRectangleById('account-detail-summary-card');
       if (card.size.width > 0 && card.size.height > 0) {
-        this.accountCardReveal = {
-          source: reveal.source, viewport: reveal.viewport,
-          dx: reveal.source.x - (ui.px2vp(card.windowOffset.x) - reveal.viewport.x),
-          dy: reveal.source.y - (ui.px2vp(card.windowOffset.y) - reveal.viewport.y)
-        };
+        this.accountCardReveal = this.alignCardReveal(reveal, ui.px2vp(card.windowOffset.x), ui.px2vp(card.windowOffset.y));
       }
     } catch (error) { Diag.error('Index.startAccountCardReveal', error); }
     this.playAccountCardReveal(1);
   }
 
-  private accountRevealClip(): RectShape | undefined {
-    const reveal = this.accountCardReveal;
-    const progress = this.accountRevealProgress;
+  private alignCardReveal(reveal: CardReveal, targetX: number, targetY: number): CardReveal {
+    return {
+      source: reveal.source, viewport: reveal.viewport,
+      dx: reveal.source.x + reveal.viewport.x - targetX,
+      dy: reveal.source.y + reveal.viewport.y - targetY
+    };
+  }
+
+  private cardRevealClip(reveal: CardReveal | undefined, progress: number): RectShape | undefined {
     if (reveal === undefined || progress >= 1) { return undefined; }
     if (progress <= 0) { return new RectShape({ width: 0, height: 0 }); }
     const remaining = 1 - progress;
@@ -946,13 +957,17 @@ struct Index {
     }).radius(16 * remaining).offset({ x: reveal.source.x * remaining, y: reveal.source.y * remaining });
   }
 
+  private createCardRevealAnimator(begin: number, end: number): AnimatorResult {
+    return this.getUIContext().createAnimator({
+      duration: CARD_REVEAL_MS, easing: 'ease-in-out', delay: 0,
+      fill: 'both', direction: 'normal', iterations: 1, begin: begin, end: end
+    });
+  }
+
   private playAccountCardReveal(end: number): void {
     this.cancelAccountCardReveal();
     try {
-      const animation = this.getUIContext().createAnimator({
-        duration: 300, easing: 'ease-in-out', delay: 0,
-        fill: 'both', direction: 'normal', iterations: 1, begin: this.accountRevealProgress, end: end
-      });
+      const animation = this.createCardRevealAnimator(this.accountRevealProgress, end);
       this.accountRevealAnimator = animation;
       animation.onFrame = (progress: number) => {
         if (this.accountRevealAnimator === animation) { this.accountRevealProgress = Math.max(0, Math.min(1, progress)); }
@@ -1400,8 +1415,8 @@ struct Index {
         onClose: () => { this.closeAccountDetail(); },
         onEdit: (value: AccountProfile) => { this.openAccount(value); },
         onDelete: (value: AccountProfile) => { this.deleteAccountFromDetail(value); },
-        onOpenEntry: (transactionId: string, sharedId?: string) => {
-          this.openDetail(transactionId, false, sharedId || '');
+        onOpenEntry: (transactionId: string, sourceCardId?: string, title?: string) => {
+          this.openDetail(transactionId, false, sourceCardId || '', { title: title || '' });
         },
         onEditEntry: (transactionId: string) => { this.openDetail(transactionId, true); },
         onDeleteEntry: (item: AccountStatementItem, label: string) => { this.deleteStatementEntry(item, label); },
@@ -1455,13 +1470,13 @@ struct Index {
   }
 
   private openExpense(fromPrepaid: boolean = false): void {
-    if (this.backupBusy) { return; }
+    if (this.backupBusy || this.detailClosing || this.entryRevealProgress < 1) { return; }
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_58'))); return; }
     if (this.loading || this.workspace === undefined || this.loadError.length > 0 || this.ledger === undefined) {
       this.notify(I18nText.get($r('app.string.idx_59'))); return;
     }
     this.editingEntry = undefined;
-    this.showDetail = false;
+    if (this.showDetail || this.detailLoading) { this.closeDetail(false); }
     this.expenseFromPrepaid = fromPrepaid;
     this.expenseSlidesVertically = !fromPrepaid;
     if (fromPrepaid) { this.showPrepaid = false; }
@@ -1475,12 +1490,14 @@ struct Index {
     this.showPrepaid = true;
   }
 
-  private async openDetail(id: string, edit: boolean = false, sharedId: string = ''): Promise<void> {
+  private async openDetail(id: string, edit: boolean = false, sourceCardId: string = '', labels?: EntryCardLabels): Promise<void> {
     if (this.preview) { this.notify(I18nText.get($r('app.string.idx_60'))); return; }
-    if (this.workspace === undefined || this.detailLoading || this.detailClosing || this.deleting || this.detailAttachmentBusy) { return; }
+    if (this.workspace === undefined || this.detailLoading || this.detailClosing || this.deleting ||
+      this.detailAttachmentBusy || this.entryRevealProgress < 1 ||
+      (sourceCardId.startsWith('account-receipt-') && this.accountRevealProgress < 1)) { return; }
     const prepaid=this.ledger?.entries.find((item:SavedLedgerEntry)=>item.id===id)?.prepaidId;
     if (prepaid) { this.prepaidProjectId=prepaid; this.showPrepaid=true; return; }
-    const fromCard = !this.showDetail && sharedId.length > 0;
+    const fromCard = !this.showDetail && sourceCardId.length > 0;
     const sourceTab = this.selectedTab;
     const sourceSearch = this.showSearchPage;
     const sourceBills = this.showBillDetails;
@@ -1488,7 +1505,6 @@ struct Index {
     const sourceSubpage = this.subpageOpen();
     const sourceStillOpen = (): boolean => sourceTab === this.selectedTab && sourceSearch === this.showSearchPage &&
       sourceBills === this.showBillDetails && sourceAccount === this.detailAccountId && sourceSubpage === this.subpageOpen();
-    if (!this.showDetail) { this.detailSharedId = ''; }
     this.activeSwipeId = ''; this.detailId = id; this.detail = undefined;
     this.detailLoading = true; this.detailError = ''; this.detailAttachmentError = '';
     if (!fromCard) { this.showDetail = true; }
@@ -1497,14 +1513,14 @@ struct Index {
       const detail = await this.workspace.entryDetail(id);
       if (request !== this.detailRequest || (fromCard && !sourceStillOpen())) { return; }
       if (fromCard) {
-        // Insert the receipt and bind the card in the same implicit animation transaction.
-        this.getUIContext().animateTo({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }, () => {
-          this.detail = detail;
-          this.detailId = detail.id;
-          this.detailSharedId = sharedId;
-          this.detailLoading = false;
-          this.showDetail = true;
-        });
+        this.entryCardReveal = this.measureEntryCardReveal(sourceCardId);
+        this.entryRevealProgress = this.entryCardReveal === undefined ? 1 : 0;
+        this.detailSourceCardId = sourceCardId;
+        this.detailSourceLabels = labels;
+        this.detail = detail;
+        this.detailId = detail.id;
+        this.detailLoading = false;
+        this.showDetail = true;
       } else if (this.showDetail) {
         this.detail = detail; this.detailId = detail.id;
         if (edit && id === detail.id) { this.editDetail(); }
@@ -1570,22 +1586,148 @@ struct Index {
     } finally { this.detailAttachmentBusy = false; }
   }
 
-  private closeDetail(): void {
+  private measureEntryCardReveal(sourceCardId: string): CardReveal | undefined {
+    const cardId = sourceCardId.startsWith('home-receipt-') ? sourceCardId.slice('home-receipt-'.length) : sourceCardId;
+    const reveal = this.measureCardReveal('index-detail-viewport', cardId);
+    if (reveal === undefined) { return undefined; }
+    const card = reveal.source;
+    if (card.x >= reveal.viewport.width || card.y >= reveal.viewport.height ||
+      card.x + card.width <= 0 || card.y + card.height <= 0) { return undefined; }
+    return reveal;
+  }
+
+  private startEntryCardReveal(source: string, area: Area): void {
+    const reveal = this.entryCardReveal;
+    if (!this.showDetail || !this.entryRevealFor(source) || reveal === undefined || this.entryRevealProgress !== 0 ||
+      this.entryRevealAnimator !== undefined || this.detailClosing ||
+      Number(area.width) <= 0 || Number(area.height) <= 0) { return; }
+    const openingReveal = this.alignCardReveal(reveal, Number(area.globalPosition.x), Number(area.globalPosition.y));
+    // The receipt has laid out at its final position while the zero-size clip still shows the source card.
+    this.setEntryCardReveal(openingReveal);
+    this.playEntryCardReveal(1);
+  }
+
+  private playEntryCardReveal(end: number): void {
+    this.cancelEntryCardReveal();
+    try {
+      const animation = this.createCardRevealAnimator(this.entryRevealProgress, end);
+      this.entryRevealAnimator = animation;
+      animation.onFrame = (progress: number) => {
+        if (this.entryRevealAnimator === animation) { this.entryRevealProgress = Math.max(0, Math.min(1, progress)); }
+      };
+      animation.onFinish = () => {
+        if (this.entryRevealAnimator !== animation) { return; }
+        this.entryRevealAnimator = undefined;
+        this.finishEntryCardReveal(end);
+      };
+      animation.play();
+    } catch (error) {
+      Diag.error('Index.playEntryCardReveal', error);
+      this.cancelEntryCardReveal();
+      this.finishEntryCardReveal(end);
+    }
+  }
+
+  private finishEntryCardReveal(end: number): void {
+    if (end === 0) {
+      this.finishEntryDetailClose();
+    } else {
+      this.entryRevealProgress = 1;
+      this.entryReceiptMotion = undefined;
+    }
+  }
+
+  private cancelEntryCardReveal(): void {
+    const running = this.entryRevealAnimator;
+    this.entryRevealAnimator = undefined;
+    try { running?.cancel(); }
+    catch (error) { Diag.error('Index.cancelEntryCardReveal', error); }
+  }
+
+  private finishEntryDetailClose(): void {
+    this.showDetail = false;
+    this.detail = undefined;
+    this.detailSourceCardId = '';
+    this.detailSourceLabels = undefined;
+    this.entryCardReveal = undefined;
+    this.entryReceiptMotion = undefined;
+    this.entryRevealProgress = 1;
+    this.detailClosing = false;
+  }
+
+  private measureReceiptElementMotion(element: string, destinationId: string, reveal: CardReveal): ReceiptElementMotion | undefined {
+    const bounds = this.measureCardReveal('entry-detail-' + this.detailSourceCardId + '-' + element, destinationId);
+    if (bounds === undefined) { return undefined; }
+    // Measure from the detail element's centre, then subtract the page's own translation.
+    return {
+      x: bounds.source.x + (bounds.source.width - bounds.viewport.width) / 2 - reveal.dx,
+      y: bounds.source.y + (bounds.source.height - bounds.viewport.height) / 2 - reveal.dy,
+      scale: Math.min(bounds.source.width / bounds.viewport.width, bounds.source.height / bounds.viewport.height)
+    };
+  }
+
+  private measureReceiptAccountMotion(role: string, accountId: string, name: string, reveal: CardReveal): ReceiptAccountMotion | undefined {
+    if (!accountId || !name) { return undefined; }
+    const cardId = this.detailSourceCardId;
+    if (cardId.startsWith('home-receipt-')) {
+      const target = cardId + '-' + role + '-' + accountId;
+      const icon = this.measureReceiptElementMotion(role + '-icon', target + '-icon', reveal);
+      const accountName = this.measureReceiptElementMotion(role + '-name', target + '-name', reveal);
+      return icon === undefined && accountName === undefined ? undefined : { icon: icon, name: accountName };
+    }
+    if (role === 'from-account' && this.detailSourceLabels?.accountName === name &&
+      (cardId.startsWith('bill-receipt-') || cardId.startsWith('search-receipt-'))) {
+      const accountName = this.measureReceiptElementMotion(role + '-name', cardId + '-account-name', reveal);
+      return accountName === undefined ? undefined : { icon: undefined, name: accountName };
+    }
+    return undefined;
+  }
+
+  private setEntryCardReveal(reveal: CardReveal): void {
+    const detail = this.detail;
+    if (detail === undefined) { return; }
+    const sourceId = this.detailSourceCardId;
+    const home = sourceId.startsWith('home-receipt-');
+    const iconId = home ? 'ledger-category-disc-' + detail.id : sourceId + '-icon';
+    const titleId = home ? 'ledger-entry-title-' + detail.id : sourceId + '-title';
+    const title = detail.kind === 'transfer' ? transferPurposeLabel(detail.transferPurpose || 'transfer') : detail.categoryName;
+    this.entryReceiptMotion = {
+      icon: this.measureReceiptElementMotion('icon', iconId, reveal),
+      amount: this.measureReceiptElementMotion('amount', sourceId + '-amount', reveal),
+      title: title && this.detailSourceLabels?.title === title ?
+        this.measureReceiptElementMotion('title', titleId, reveal) : undefined,
+      fromAccount: this.measureReceiptAccountMotion('from-account', detail.accountId, detail.accountName, reveal),
+      toAccount: detail.kind === 'transfer' ?
+        this.measureReceiptAccountMotion('to-account', detail.toAccountId || '', detail.toAccountName || '', reveal) : undefined
+    };
+    this.entryCardReveal = reveal;
+  }
+
+  private closeDetail(animate: boolean = true): void {
     if (this.detailClosing) { return; }
     this.detailRequest++;
     this.detailLoading = false;
-    if (this.showDetail && this.detailSharedId.length > 0 && this.detail !== undefined) {
-      this.detailClosing = true;
-      this.getUIContext().animateTo({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut, onFinish: () => {
-        this.detailSharedId = '';
-        this.detail = undefined;
-        this.detailClosing = false;
-      } }, () => { this.showDetail = false; });
+    const reveal = this.entryCardReveal;
+    if (!animate || !this.showDetail || this.detail === undefined || reveal === undefined || this.entryRevealProgress === 0) {
+      this.cancelEntryCardReveal();
+      this.finishEntryDetailClose();
       return;
     }
-    this.showDetail = false;
-    this.detail = undefined;
-    this.detailSharedId = '';
+    if (this.entryRevealProgress === 1) {
+      // 列表编辑或刷新后，优先缩回卡片当前的位置。
+      const current = this.measureEntryCardReveal(this.detailSourceCardId);
+      if (current === undefined || current.viewport.width !== reveal.viewport.width ||
+        current.viewport.height !== reveal.viewport.height) {
+        this.cancelEntryCardReveal();
+        this.finishEntryDetailClose();
+        return;
+      }
+      const closingReveal = this.alignCardReveal(current,
+        reveal.source.x + reveal.viewport.x - reveal.dx, reveal.source.y + reveal.viewport.y - reveal.dy);
+      this.setEntryCardReveal(closingReveal);
+    }
+    this.detailClosing = true;
+    this.playEntryCardReveal(0);
   }
 
   private closeEditor(): void {
@@ -1669,14 +1811,23 @@ struct Index {
     return values;
   }
 
-  private detailReceiptId(source: string): string {
-    return source.length > 0 && this.detailSharedId.startsWith(source) ? this.detailSharedId : '';
+  private entryRevealFor(source: string): boolean {
+    return this.entryCardReveal !== undefined && source.length > 0 && this.detailSourceCardId.startsWith(source);
+  }
+
+  private entrySourceCovered(): boolean {
+    return this.showDetail && this.entryRevealProgress >= 1;
   }
 
   @Builder
   private detailLayer(source: string = '') {
-    Column() { this.detailPage(source) }.width('100%').height('100%')
-      .transition(this.detailReceiptId(source).length > 0 ? TransitionEffect.IDENTITY :
+    Stack() {
+      Column() { this.detailPage(source) }.width('100%').height('100%')
+        .translate({ x: this.entryRevealFor(source) ? (this.entryCardReveal?.dx || 0) * (1 - this.entryRevealProgress) : 0,
+          y: this.entryRevealFor(source) ? (this.entryCardReveal?.dy || 0) * (1 - this.entryRevealProgress) : 0 })
+    }.width('100%').height('100%')
+      .clipShape(this.entryRevealFor(source) ? this.cardRevealClip(this.entryCardReveal, this.entryRevealProgress) : undefined)
+      .transition(this.entryRevealFor(source) ? TransitionEffect.IDENTITY :
         TransitionEffect.scale({ x: 0.92, y: 0.92 })
           .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
   }
@@ -1687,7 +1838,11 @@ struct Index {
       accountProfiles: this.accountError.length === 0 ? this.accountOverview?.accounts || [] : [],
       menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRecoveryChanged: async (): Promise<void> => { await this.loadLedger(); if (this.workspace !== undefined) { await this.refreshAccountOverview(this.workspace); } if (this.showDetail) { await this.openDetail(this.detailId); } },
-      entry: this.detail, loading: this.detailLoading, error: this.detailError, sharedReceiptId: this.detailReceiptId(source),
+      entry: this.detail, loading: this.detailLoading, error: this.detailError,
+      receiptElementId: this.entryRevealFor(source) ? 'entry-detail-' + this.detailSourceCardId : '',
+      receiptMotion: this.entryRevealFor(source) ? this.entryReceiptMotion : undefined,
+      receiptCardFraction: 1 - this.entryRevealProgress,
+      onReceiptLayout: (area: Area) => { this.startEntryCardReveal(source, area); },
       busy: this.deleting || this.detailAttachmentBusy || this.bookBusy,
       crossBook: this.detail !== undefined && this.detail.bookId !== this.ledger?.bookId,
       canSwitchBook: this.books.some((book: LedgerBook) => book.id === this.detail?.bookId && !book.archived),
@@ -1759,7 +1914,7 @@ struct Index {
       try { await workspace.deleteEntry(entry.id); }
       catch (error) { this.notify(this.deleteErrorText(error as Error)); return; }
       this.activeSwipeId = '';
-      if (this.showDetail && (this.detailId === entry.id || this.detail?.id === entry.id)) { this.closeDetail(); }
+      if (this.showDetail && (this.detailId === entry.id || this.detail?.id === entry.id)) { this.closeDetail(false); }
       // Refresh both views after the committed write without replacing the list with a loading view.
       await Promise.all([this.refreshAfterDeletion(workspace), this.refreshAccountOverview(workspace)]);
       this.notify(this.loadError.length > 0 || this.accountError.length > 0 ? I18nText.get($r('app.string.idx_67')) : I18nText.get($r('app.string.idx_68')));
@@ -1973,6 +2128,7 @@ struct Index {
   aboutToDisappear(): void {
     this.detailRequest++;
     this.cancelAccountCardReveal();
+    this.cancelEntryCardReveal();
     this.dismissPrepaidNotice();
     this.snackBar?.dismiss();
   }
@@ -2371,7 +2527,7 @@ struct Index {
       if (id.length > 0) { return this.ledgerRowAccount(accounts.find((item: AccountProfile) => item.id === id)); }
       if (name.length === 0) { return undefined; }
       const style = matchImportedAccount(name).style;
-      return { name: name, iconKey: style.key, iconVariant: style.variant || 'monochrome', brandColor: style.color };
+      return { id: '', name: name, iconKey: style.key, iconVariant: style.variant || 'monochrome', brandColor: style.color };
     }
     const accountId = incoming ? '' : this.ledger?.entries.find((item: SavedLedgerEntry) => item.id === entry.id)?.accountId || '';
     if (accountId) { return this.ledgerRowAccount(accounts.find((item: AccountProfile) => item.id === accountId)); }
@@ -2383,17 +2539,19 @@ struct Index {
 
   private ledgerRowAccount(account: AccountProfile | undefined): LedgerRowAccount | undefined {
     if (account === undefined) { return undefined; }
-    return { name: account.name, iconKey: account.iconKey, iconVariant: account.iconVariant, brandColor: account.brandColor };
+    return { id: account.id, name: account.name, iconKey: account.iconKey, iconVariant: account.iconVariant, brandColor: account.brandColor };
   }
 
   @Builder
-  private entryAccountAvatar(profile: LedgerRowAccount, transfer: boolean = false) {
+  private entryAccountAvatar(profile: LedgerRowAccount, transfer: boolean, elementId: string) {
     Row({ space: 3 }) {
       AccountAvatar({ iconKey: profile.iconKey, brandColor: profile.brandColor,
         iconVariant: profile.iconVariant, diameter: 14 }).flexShrink(0)
+        .id(elementId + '-' + profile.id + '-icon')
       Text(profile.name).fontSize('10fp').fontColor($r('app.color.xq_font_secondary'))
         .constraintSize({ maxWidth: transfer ? 33 : 98 })
         .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).flexShrink(1)
+        .id(elementId + '-' + profile.id + '-name')
     }.constraintSize({ maxWidth: transfer ? 50 : 115 }).flexShrink(1).accessibilityText(profile.name)
   }
 
@@ -2401,12 +2559,16 @@ struct Index {
   private entryAccountIcons(entry: LedgerEntry, preview?: LedgerRowPreview) {
     if (this.entryAccountProfile(entry, false, preview) !== undefined || (entry.transfer && this.entryAccountProfile(entry, true, preview) !== undefined)) {
       Row({ space: 3 }) {
-        if (this.entryAccountProfile(entry, false, preview) !== undefined) { this.entryAccountAvatar(this.entryAccountProfile(entry, false, preview)!, entry.transfer === true) }
+        if (this.entryAccountProfile(entry, false, preview) !== undefined) {
+          this.entryAccountAvatar(this.entryAccountProfile(entry, false, preview)!, entry.transfer === true,
+            'home-receipt-' + entry.id + '-from-account')
+        }
         if (entry.transfer && this.entryAccountProfile(entry, true, preview) !== undefined) {
           if (this.entryAccountProfile(entry, false, preview) !== undefined) {
             Image($r('app.media.lucide_arrow_right1')).width(8).height(8).fillColor($r('app.color.xq_icon_tertiary')).flexShrink(0).draggable(false)
           }
-          this.entryAccountAvatar(this.entryAccountProfile(entry, true, preview)!, true)
+          this.entryAccountAvatar(this.entryAccountProfile(entry, true, preview)!, true,
+            'home-receipt-' + entry.id + '-to-account')
         }
       }.height(20).constraintSize({ maxWidth: 128 }).padding({ left: 3, right: 6, top: 3, bottom: 3 })
         .borderRadius(10).backgroundColor($r('app.color.xq_ledger_account_capsule_background'))
@@ -2431,8 +2593,9 @@ struct Index {
       AmountText({ currencySymbol: entry.fx !== undefined && !(entry.transfer && pageKind === LedgerKind.Expense) ? currencyDefinition(entry.fx.currencyId).symbol : currencyDefinition(preview?.sourceCurrency || this.bookCode()).symbol,
         amount: entry.fx !== undefined && !(entry.transfer && pageKind === LedgerKind.Expense) ? Money.fromMinorText(entry.transfer ? entry.minor : entry.fx.paidMinor, currencyUnit(entry.fx.currencyId)).toDecimalString() : displayAmount(entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.transfer && pageKind === LedgerKind.Expense ? (entry.expenseMinor || '0') : entry.minor, currencyUnit(preview?.sourceCurrency || this.bookCode())), amountSize: 16, bold: true, currencyBottom: 0,
         sign: entry.prepaidId ? (entry.prepaidKind==='refund' ? '+' : '−') : entry.recoveryKind ? '+' : entry.transfer && pageKind !== LedgerKind.Expense ? '' : entry.income ? '+' : '−',
-        onOpen: () => { if (preview === undefined) { this.openDetail(entry.id, false, 'home-receipt-' + entry.id); } },
+        onOpen: () => { if (preview === undefined) { this.openDetail(entry.id, false, 'home-receipt-' + entry.id, { title: this.entryCategoryTitle(entry) }); } },
         color: this.transactionColor(entry.prepaidId ? (entry.prepaidKind === 'refund' ? 'income' : 'transfer') : entry.recoveryKind ? 'income' : entry.transfer && pageKind !== LedgerKind.Expense ? 'transfer' : entry.income ? 'income' : 'expense') })
+        .id('home-receipt-' + entry.id + '-amount')
       if (!entry.transfer && entry.fx !== undefined && entry.fx.currencyId !== this.bookCode()) {
         Text('≈ ' + this.bookSymbol() + this.bookAmount(entry.recoveryKind ? (-BigInt(entry.minor)).toString() : entry.minor)).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary'))
       }
@@ -2554,8 +2717,7 @@ struct Index {
       }
     }.width('100%').borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
-      .geometryTransition(preview === undefined ? 'home-receipt-' + entry.id : '', { follow: true })
-      .id(entry.id).onClick(() => { if (preview === undefined) { this.openDetail(entry.id, false, 'home-receipt-' + entry.id); } })
+      .id(entry.id).onClick(() => { if (preview === undefined) { this.openDetail(entry.id, false, 'home-receipt-' + entry.id, { title: this.entryCategoryTitle(entry) }); } })
   }
 
   @Builder
@@ -3314,7 +3476,7 @@ struct Index {
               onExit: () => { this.exitTagBatch(); } }).zIndex(9)
           }
         }.width('100%').height('100%')
-          .visibility(this.coveredVisibility(this.showDetail && !this.showSearchPage))
+          .visibility(this.coveredVisibility(this.entrySourceCovered() && !this.showSearchPage))
         if (this.showDetail && !this.showSearchPage) {
           this.detailLayer('home-receipt-')
         }
@@ -3526,7 +3688,7 @@ struct Index {
           Column() { this.accountDetailPage(this.detailAccount()) }.width('100%').height('100%')
             .translate({ x: (this.accountCardReveal?.dx || 0) * (1 - this.accountRevealProgress),
               y: (this.accountCardReveal?.dy || 0) * (1 - this.accountRevealProgress) })
-            .visibility(this.coveredVisibility(this.showDetail || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments))
+            .visibility(this.coveredVisibility(this.entrySourceCovered() || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments))
           if (this.showDetail) {
             this.detailLayer('account-receipt-')
           }
@@ -3546,7 +3708,7 @@ struct Index {
                 .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
           }
         }.width('100%').height('100%')
-          .clipShape(this.accountRevealClip())
+          .clipShape(this.cardRevealClip(this.accountCardReveal, this.accountRevealProgress))
           .transition(TransitionEffect.IDENTITY)
       }
       else if (this.showBillDetails) {
@@ -3557,7 +3719,7 @@ struct Index {
               onSearch: () => { this.openLedgerSearch(); },
               onClose: () => { this.showBillDetails = false; }, onOpenEntry: (entry: LedgerEntry) => {
                 if (entry.prepaidId) { this.prepaidProjectId = entry.prepaidId; this.showPrepaid = true; }
-                else { this.openDetail(entry.id, false, 'bill-receipt-' + entry.id); }
+                else { this.openDetail(entry.id, false, 'bill-receipt-' + entry.id, { title: entry.title, accountName: entry.account }); }
               },
               onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
               onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
@@ -3568,7 +3730,7 @@ struct Index {
               editable: !this.preview, busy: this.deleting,
               chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
               menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
-          }.width('100%').height('100%').visibility(this.coveredVisibility(this.showDetail && !this.showSearchPage))
+          }.width('100%').height('100%').visibility(this.coveredVisibility(this.entrySourceCovered() && !this.showSearchPage))
           if (this.showDetail && !this.showSearchPage) {
             this.detailLayer('bill-receipt-')
           }
@@ -3593,7 +3755,7 @@ struct Index {
               menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
               onClose: () => { this.showSearchPage = false; }, onOpenEntry: (entry: LedgerEntry) => {
                 if (entry.prepaidId) { this.prepaidProjectId = entry.prepaidId; this.showPrepaid = true; }
-                else { this.openDetail(entry.id, false, 'search-receipt-' + entry.id); }
+                else { this.openDetail(entry.id, false, 'search-receipt-' + entry.id, { title: entry.title, accountName: entry.account }); }
               },
               onEditEntry: (entry: LedgerEntry) => { this.openDetail(entry.id, true); },
               onDeleteEntry: (entry: LedgerEntry) => { this.confirmDeleteLedgerEntry(entry); },
@@ -3602,7 +3764,7 @@ struct Index {
               onBatchTagsApplied: (result: TransactionTagBatchResult) => { this.loadLedger(); this.notifyTagBatch(result); },
               onRegisterTagBack: (handler: () => boolean) => { this.searchTagBackHandler = handler; },
               editable: !this.preview, busy: this.deleting })
-          }.width('100%').height('100%').visibility(this.coveredVisibility(this.showDetail))
+          }.width('100%').height('100%').visibility(this.coveredVisibility(this.entrySourceCovered()))
           if (this.showDetail && !this.searchCovered()) {
             this.detailLayer('search-receipt-')
           }
@@ -3610,7 +3772,7 @@ struct Index {
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
-    }.width('100%').height('100%')
+    }.width('100%').height('100%').id('index-detail-viewport')
       .bindSheet($$this.showEntryTagSheet, this.entryTagSheet(), this.entryTagSheetOptions())
   }
 

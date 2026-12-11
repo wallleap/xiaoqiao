@@ -665,11 +665,19 @@ export struct BillDetailsPage {
   private entryRow(entry: LedgerEntry) {
     Row({ space: 12 }) {
       CategoryIconBadge({ icon: entry.icon, badgeSize: 44, glyphSize: 28 })
+        .id('bill-receipt-' + entry.id + '-icon')
       Column({ space: 5 }) {
         Text(entry.title).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
-          .width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text(entry.time + (entry.account && entry.account !== '不使用账户' ? ' · ' + entry.account : ''))
-          .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+          .constraintSize({ maxWidth: '100%' }).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+          .id('bill-receipt-' + entry.id + '-title')
+        Row() {
+          Text(entry.time + (entry.account && entry.account !== '不使用账户' ? ' · ' : ''))
+            .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).maxLines(1)
+          if (entry.account && entry.account !== '不使用账户') {
+            Text(entry.account).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).flexShrink(1)
+              .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).id('bill-receipt-' + entry.id + '-account-name')
+          }
+        }.width('100%')
         if ((entry.recoveryBadges || []).length > 0) {
           Text((entry.recoveryBadges || []).join(' · ')).fontSize('10fp').fontColor($r('app.color.xq_font_emphasize'))
         }
@@ -677,9 +685,10 @@ export struct BillDetailsPage {
       Text(this.sign(entry) + this.amount(entry)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
         .fontColor(this.transactionColor(entry.prepaidId ? (entry.prepaidKind === 'refund' ? 'income' : 'transfer') : entry.transfer ? 'transfer' : entry.income || entry.recoveryKind ? 'income' : 'expense'))
         .maxLines(1).constraintSize({ maxWidth: '42%' })
+        .id('bill-receipt-' + entry.id + '-amount')
     }.width('100%').padding(16).borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
-      .geometryTransition('bill-receipt-' + entry.id, { follow: true })
+      .id('bill-receipt-' + entry.id)
       .onClick(() => { this.onOpenEntry(entry); })
   }
   @Builder

@@ -234,22 +234,32 @@ assert.match(indexSource, /private syncTransitionSettled\(\)/);
 const slidePattern = /TransitionEffect\.asymmetric\(TransitionEffect\.translate\(\{ x: '100%' \}\), TransitionEffect\.translate\(\{ x: '100%' \}\)\)/g;
 const slideCount = (indexSource.match(slidePattern) || []).length;
 assert.ok(slideCount >= 12, `expected at least 12 slide transition sites, found ${slideCount}`);
-// A receipt must have one matching source, even while other detail layers are mounted underneath.
+// Only the detail layer belonging to the tapped card may use its measured bounds.
 const entryDetailSource = fs.readFileSync('entry/src/main/ets/components/EntryDetailPage.ets', 'utf8');
-assert.match(entryDetailSource, /\.geometryTransition\(this\.sharedReceiptId\)/);
-assert.match(indexSource, /sharedReceiptId: this\.detailReceiptId\(source\)/);
+assert.match(entryDetailSource, /\.onAreaChange\(\(_old: Area, area: Area\) => \{ this\.onReceiptLayout\(area\); \}\)/);
+assert.match(indexSource, /onReceiptLayout: \(area: Area\) => \{ this\.startEntryCardReveal\(source, area\); \}/);
+assert.match(indexSource, /\.id\(entry\.id\)\.onClick\([^\n]*'home-receipt-' \+ entry\.id/);
+assert.ok(indexSource.includes(".id('home-receipt-' + entry.id + '-amount')"));
+assert.ok(indexSource.includes('.id(`ledger-category-disc-${entry.id}`)'));
+assert.ok(indexSource.includes("this.detailLayer('home-receipt-')"));
 for (const [prefix, source] of [
-  ['home', indexSource],
   ['bill', billSource],
   ['search', fs.readFileSync('entry/src/main/ets/components/LedgerSearchPage.ets', 'utf8')],
   ['account', fs.readFileSync('entry/src/main/ets/components/AccountDetailPage.ets', 'utf8')],
 ]) {
-  assert.ok(source.includes(`'${prefix}-receipt-' + `), `missing card ID for ${prefix}`);
+  assert.ok(source.includes(`.id('${prefix}-receipt-' + `), `missing card ID for ${prefix}`);
+  for (const element of ['icon', 'amount', 'title']) {
+    const item = prefix === 'account' ? 'item' : 'entry';
+    assert.ok(source.includes(`.id('${prefix}-receipt-' + ${item}.id + '-${element}')`),
+      `missing ${element} return target for ${prefix}`);
+  }
+  if (prefix !== 'account') {
+    assert.ok(source.includes(`.id('${prefix}-receipt-' + entry.id + '-account-name')`));
+  }
   assert.ok(indexSource.includes(`this.detailLayer('${prefix}-receipt-')`), `missing receipt layer for ${prefix}`);
 }
-assert.match(indexSource, /\.transition\(this\.detailReceiptId\(source\)\.length > 0 \? TransitionEffect\.IDENTITY/);
-assert.match(indexSource, /animateTo\([\s\S]*?this\.detailSharedId = sharedId;\s*this\.detailLoading = false;\s*this\.showDetail = true;/);
-assert.match(indexSource, /onFinish: \(\) => \{\s*this\.detailSharedId = '';\s*this\.detail = undefined;\s*this\.detailClosing = false;\s*\} \}, \(\) => \{ this\.showDetail = false; \}\)/);
+assert.match(indexSource, /\.clipShape\(this\.entryRevealFor\(source\) \? this\.cardRevealClip\(this\.entryCardReveal, this\.entryRevealProgress\) : undefined\)/);
+assert.match(indexSource, /\.transition\(this\.entryRevealFor\(source\) \? TransitionEffect\.IDENTITY/);
 // The gesture wiring keeps the calendar drag-follow and velocity-aware commit.
 assert.match(billSource, /\.onActionUpdate\(\(event: GestureEvent\)/);
 assert.match(billSource, /billMonthShiftOutcome\(event\.offsetX, event\.velocityX, this\.calendarWidth\)/);

@@ -50,6 +50,25 @@ interface AttachmentThumbnail {
   path: string;
 }
 
+export interface ReceiptElementMotion {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export interface ReceiptMotion {
+  icon: ReceiptElementMotion | undefined;
+  amount: ReceiptElementMotion | undefined;
+  title: ReceiptElementMotion | undefined;
+  fromAccount: ReceiptAccountMotion | undefined;
+  toAccount: ReceiptAccountMotion | undefined;
+}
+
+export interface ReceiptAccountMotion {
+  icon: ReceiptElementMotion | undefined;
+  name: ReceiptElementMotion | undefined;
+}
+
 @Component
 export struct EntryDetailPage {
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
@@ -57,7 +76,9 @@ export struct EntryDetailPage {
   @Prop @Watch('entryChanged') entry: EntryDetail | undefined = undefined;
   @Prop @Watch('entryChanged') refreshToken: number = 0;
   @Prop loading: boolean = false;
-  @Prop sharedReceiptId: string = '';
+  @Prop receiptElementId: string = '';
+  @Prop receiptMotion: ReceiptMotion | undefined = undefined;
+  @Prop receiptCardFraction: number = 0;
   @Prop error: string = '';
   @Prop busy: boolean = false;
   @Prop crossBook: boolean = false;
@@ -69,6 +90,7 @@ export struct EntryDetailPage {
   accounts: LedgerAccount[] = [];
   accountProfiles: AccountProfile[] = [];
   onRecoveryChanged: () => Promise<void> = async () => {};
+  onReceiptLayout: (area: Area) => void = () => {};
   onClose: () => void = () => {};
   onEdit: () => void = () => {};
   onSwitchBook: () => void = () => {};
@@ -377,16 +399,20 @@ export struct EntryDetailPage {
   }
 
   @Builder
-  private accountValue(accountId: string, name: string, fieldId: string) {
+  private accountValue(accountId: string, name: string, fieldId: string, element: string, motion?: ReceiptAccountMotion) {
     Row({ space: 6 }) {
       if (this.accountProfiles.find((item: AccountProfile) => item.id === accountId) !== undefined) {
         AccountAvatar({ iconKey: this.accountProfiles.find((item: AccountProfile) => item.id === accountId)!.iconKey,
           brandColor: this.accountProfiles.find((item: AccountProfile) => item.id === accountId)!.brandColor,
           iconVariant: this.accountProfiles.find((item: AccountProfile) => item.id === accountId)!.iconVariant,
           diameter: 18 }).flexShrink(0)
+          .id(this.receiptElementId ? this.receiptElementId + '-' + element + '-icon' : '')
+          .translate(this.receiptTranslation(motion?.icon)).scale(this.receiptScale(motion?.icon))
       }
       Text(name).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).textAlign(TextAlign.End)
         .maxLines(3).textOverflow({ overflow: TextOverflow.Ellipsis }).flexShrink(1)
+        .id(this.receiptElementId ? this.receiptElementId + '-' + element + '-name' : '')
+        .translate(this.receiptTranslation(motion?.name)).scale(this.receiptScale(motion?.name))
     }.constraintSize({ maxWidth: '68%' }).alignItems(VerticalAlign.Center).id(fieldId).accessibilityText(name)
   }
 
@@ -395,8 +421,9 @@ export struct EntryDetailPage {
     Row({ space: 16 }) {
       Text($r('app.string.detail_7')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary'))
       Blank()
-      this.accountValue(this.entry?.accountId || '', this.entry?.accountName || I18nText.get($r('app.string.detail_8')), 'entry-detail-funds-account')
-    }.width('100%').padding({ top: 9, bottom: 9 })
+      this.accountValue(this.entry?.accountId || '', this.entry?.accountName || I18nText.get($r('app.string.detail_8')),
+        'entry-detail-funds-account', 'from-account', this.receiptMotion?.fromAccount)
+    }.width('100%').padding({ top: 9, bottom: 9 }).zIndex(this.receiptMotion?.fromAccount === undefined ? 0 : 1)
   }
 
   @Builder
@@ -406,8 +433,10 @@ export struct EntryDetailPage {
       Blank()
       this.accountValue((outgoing ? this.entry?.accountId : this.entry?.toAccountId) || '',
         (outgoing ? this.entry?.accountName : this.entry?.toAccountName) || I18nText.get($r('app.string.transfer_untracked_account')),
-        outgoing ? 'entry-detail-from-account' : 'entry-detail-to-account')
+        outgoing ? 'entry-detail-from-account' : 'entry-detail-to-account', outgoing ? 'from-account' : 'to-account',
+        outgoing ? this.receiptMotion?.fromAccount : this.receiptMotion?.toAccount)
     }.width('100%').padding({ top: 9, bottom: 9 })
+      .zIndex((outgoing ? this.receiptMotion?.fromAccount : this.receiptMotion?.toAccount) === undefined ? 0 : 1)
   }
 
   @Builder
@@ -988,16 +1017,37 @@ export struct EntryDetailPage {
     }
   }
 
+  private receiptTranslation(element: ReceiptElementMotion | undefined): TranslateOptions {
+    return { x: (element?.x || 0) * this.receiptCardFraction, y: (element?.y || 0) * this.receiptCardFraction };
+  }
+
+  private receiptScale(element: ReceiptElementMotion | undefined): ScaleOptions {
+    const scale = 1 + ((element?.scale ?? 1) - 1) * this.receiptCardFraction;
+    return { x: scale, y: scale };
+  }
+
+  private receiptGlyphSize(): number {
+    const icon = this.receiptMotion?.icon;
+    if (icon === undefined) { return 32; }
+    // 行内图案为 28 vp，先补偿外层图标底板的缩放比例。
+    return 32 + (28 / icon.scale - 32) * this.receiptCardFraction;
+  }
+
   @Builder
   private receipt() {
     if (this.entry !== undefined) {
       Column({ space: 0 }) {
-        if (this.entry.kind === 'transfer') {
-          CategoryIconBadge({ icon: transferPurposeIcon(this.entry.transferPurpose), badgeSize: 48, glyphSize: 32 })
-            .margin({ top: 4, bottom: 10 })
-        } else { CategoryIconBadge({ icon: categoryIcon(this.entry.iconKey, this.entry.kind === 'income'), badgeSize: 48, glyphSize: 32 }).margin({ top: 4, bottom: 10 }) }
+        CategoryIconBadge({ icon: this.entry.kind === 'transfer' ? transferPurposeIcon(this.entry.transferPurpose) :
+          categoryIcon(this.entry.iconKey, this.entry.kind === 'income'), badgeSize: 48, glyphSize: this.receiptGlyphSize() })
+          .margin({ top: 4, bottom: 10 })
+          .id(this.receiptElementId ? this.receiptElementId + '-icon' : '')
+          .translate(this.receiptTranslation(this.receiptMotion?.icon)).scale(this.receiptScale(this.receiptMotion?.icon))
+          .zIndex(this.receiptMotion?.icon === undefined ? 0 : 1)
         Text(this.entry.kind === 'transfer' ? transferPurposeLabel(this.entry.transferPurpose || 'transfer') : this.entry.categoryName).fontSize('18fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_primary')).maxLines(2).textAlign(TextAlign.Center)
+          .id(this.receiptElementId ? this.receiptElementId + '-title' : '')
+          .translate(this.receiptTranslation(this.receiptMotion?.title)).scale(this.receiptScale(this.receiptMotion?.title))
+          .zIndex(this.receiptMotion?.title === undefined ? 0 : 1)
         if (this.entry.kind !== 'expense') {
           Text(this.entry.kind === 'transfer' ? $r('app.string.detail_14') : $r('app.string.bill_30')).fontSize('12fp')
             .fontColor($r('app.color.xq_font_tertiary')).margin({ top: 16, bottom: 6 })
@@ -1010,8 +1060,11 @@ export struct EntryDetailPage {
           Text(this.amount(this.entry.kind === 'transfer' ? (this.entry.transferOutMinor || this.entry.paidMinor) : this.entry.paidMinor)).fontFamily('XiaoQiaoDINBold').fontWeight(FontWeight.Bold)
             .fontSize('38fp').minFontSize('22fp').maxFontSize('38fp').maxLines(1).id('entry-detail-amount')
             .fontColor(this.transactionColor(this.entry.kind === 'transfer' ? 'transfer' : this.entry.kind === 'income' ? 'income' : 'expense'))
-        }.alignItems(VerticalAlign.Bottom).justifyContent(FlexAlign.Center).width('100%')
+        }.alignItems(VerticalAlign.Bottom).justifyContent(FlexAlign.Center).constraintSize({ maxWidth: '100%' })
           .margin({ top: this.entry.kind === 'expense' ? 16 : 0 })
+          .id(this.receiptElementId ? this.receiptElementId + '-amount' : '')
+          .translate(this.receiptTranslation(this.receiptMotion?.amount)).scale(this.receiptScale(this.receiptMotion?.amount))
+          .zIndex(this.receiptMotion?.amount === undefined ? 0 : 1)
         if (BigInt(this.entry.discountMinor) > BigInt(0)) {
           Row({ space: 8 }) {
             Text(this.entry.currencySymbol + this.amount(this.entry.grossMinor)).decoration({ type: TextDecorationType.LineThrough })
@@ -1116,8 +1169,7 @@ export struct EntryDetailPage {
       }.width('100%').padding({ left: 24, right: 24, top: 24, bottom: 24 })
         .borderRadius({ topLeft: 20, topRight: 20, bottomLeft: 4, bottomRight: 4 })
         .backgroundColor($r('app.color.xq_app_surface_card')).id('entry-detail-receipt')
-        .geometryTransition(this.sharedReceiptId)
-        .transition(TransitionEffect.IDENTITY)
+        .onAreaChange((_old: Area, area: Area) => { this.onReceiptLayout(area); })
     }
   }
 

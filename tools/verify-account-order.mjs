@@ -115,9 +115,12 @@ class ClipRect {
 }
 const { Root } = execute('class Root {' + methods(indexPath, [
   'onBackPress', 'detailAccount', 'openAccountDetail', 'closeAccountDetail', 'finishAccountDetailClose',
-  'measureAccountCardReveal', 'startAccountCardReveal', 'accountRevealClip',
+  'measureCardReveal', 'startAccountCardReveal', 'alignCardReveal', 'cardRevealClip', 'createCardRevealAnimator',
   'playAccountCardReveal', 'cancelAccountCardReveal',
-]) + '}exports.Root=Root;', { RectShape: ClipRect });
+  'openDetail', 'measureEntryCardReveal', 'startEntryCardReveal', 'entryRevealFor', 'entrySourceCovered',
+  'playEntryCardReveal', 'cancelEntryCardReveal', 'finishEntryCardReveal', 'finishEntryDetailClose', 'measureReceiptElementMotion',
+  'measureReceiptAccountMotion', 'setEntryCardReveal', 'closeDetail',
+]) + '}exports.Root=Root;', { RectShape: ClipRect, CARD_REVEAL_MS: 300, transferPurposeLabel: () => '转账' });
 const root = new Root(); let handled = 0;
 Object.assign(root, { showAccountSort:true, accountSortBackHandler:()=>{handled++;return true;} });
 assert.equal(root.onBackPress(),true);assert.equal(handled,1);assert.equal(root.showAccountSort,true);
@@ -136,7 +139,7 @@ Object.assign(root, {
   accountTagBackHandler: () => false,
   getUIContext: () => ({
     px2vp: value => value,
-    getComponentUtils: () => ({ getRectangleById: id => rectangles.get(id) }),
+    getComponentUtils: () => ({ getRectangleById: id => rectangles.get(id) || { size: { width: 0, height: 0 } } }),
     createAnimator: options => {
       const animation = { options, play() {}, cancel() { this.cancelled = true; } };
       animations.push(animation);
@@ -148,23 +151,23 @@ root.openAccountDetail(account);
 assert.equal(root.showAccountDetail, true);
 assert.equal(root.detailAccountId, account.id);
 assert.equal(root.accountRevealProgress, 0);
-assert.equal(root.accountRevealClip().size.width, 0, 'show the original row before the first frame');
+assert.equal(root.cardRevealClip(root.accountCardReveal, root.accountRevealProgress).size.width, 0, 'show the original row before the first frame');
 root.startAccountCardReveal();
 assert.equal(root.accountCardReveal.dy, 320, 'align the detail summary with the tapped card before expanding');
 animations[0].onFrame(0.5);
-const midpoint = root.accountRevealClip();
+const midpoint = root.cardRevealClip(root.accountCardReveal, root.accountRevealProgress);
 assert.equal(midpoint.position.y, 200);
 assert.equal(midpoint.size.height, 440);
 assert.equal(midpoint.corner, 8);
 animations[0].onFinish();
-assert.equal(root.accountRevealClip(), undefined);
+assert.equal(root.cardRevealClip(root.accountCardReveal, root.accountRevealProgress), undefined);
 assert.equal(root.onBackPress(), true);
 assert.equal(root.showAccountDetail, true, 'keep the live page mounted while its bounds shrink');
 assert.equal(root.detailAccountId, account.id);
 assert.equal(animations[1].options.begin, 1);
 assert.equal(animations[1].options.end, 0);
 animations[1].onFrame(0.5);
-assert.equal(root.accountRevealClip().size.height, midpoint.size.height);
+assert.equal(root.cardRevealClip(root.accountCardReveal, root.accountRevealProgress).size.height, midpoint.size.height);
 assert.equal(root.onBackPress(), true);
 root.openAccountDetail(account);
 assert.equal(animations.length, 2, 'ignore repeated back and open while the card is returning');
@@ -185,13 +188,130 @@ assert.equal(root.detailAccountId, '');
 rectangles.get('account-row-shared-account').size.width = 0;
 root.openAccountDetail(account);
 assert.equal(root.showAccountDetail, true);
-assert.equal(root.accountRevealClip(), undefined, 'a missing card layout must not leave the detail clipped');
+assert.equal(root.cardRevealClip(root.accountCardReveal, root.accountRevealProgress), undefined, 'a missing card layout must not leave the detail clipped');
 root.closeAccountDetail();
 assert.equal(animations.length, 4);
 
+// Entry detail uses the same clip and timing, with independent animation state.
+const entry = { id: 'entry-1', kind: 'transfer', accountId: 'a', accountName: '账户 A', toAccountId: 'b', toAccountName: '账户 B' };
+rectangles.set('index-detail-viewport', rectangles.get('index-routed-page'));
+rectangles.set(entry.id, { windowOffset: { x: 16, y: 424 }, size: { width: 368, height: 80 } });
+Object.assign(root, {
+  entryRevealProgress: 1, detailSourceCardId: '', detailRequest: 0,
+  detailBackHandler: () => false, subpageOpen: () => false, workspace: { entryDetail: async () => entry },
+});
+const receiptArea = { width: 368, height: 480, globalPosition: { x: 16, y: 104 } };
+rectangles.set('entry-detail-home-receipt-entry-1-icon',
+  { windowOffset: { x: 176, y: 132 }, size: { width: 48, height: 48 } });
+rectangles.set('ledger-category-disc-entry-1',
+  { windowOffset: { x: 28, y: 400 }, size: { width: 48, height: 48 } });
+rectangles.set('entry-detail-home-receipt-entry-1-amount',
+  { windowOffset: { x: 150, y: 215 }, size: { width: 100, height: 40 } });
+rectangles.set('home-receipt-entry-1-amount',
+  { windowOffset: { x: 302, y: 410 }, size: { width: 64, height: 20 } });
+for (const [id, x, y, width, height] of [
+  ['entry-detail-home-receipt-entry-1-title', 179, 192, 42, 22],
+  ['ledger-entry-title-entry-1', 92, 398, 36, 18],
+  ['entry-detail-home-receipt-entry-1-from-account-icon', 251, 290, 18, 18],
+  ['home-receipt-entry-1-from-account-a-icon', 248, 432, 14, 14],
+  ['entry-detail-home-receipt-entry-1-from-account-name', 275, 290, 42, 18],
+  ['home-receipt-entry-1-from-account-a-name', 265, 432, 32, 12],
+  ['entry-detail-home-receipt-entry-1-to-account-name', 275, 318, 42, 18],
+  ['home-receipt-entry-1-to-account-b-name', 323, 432, 32, 12],
+]) { rectangles.set(id, { windowOffset: { x, y }, size: { width, height } }); }
+const sourceElementIds = [...rectangles.keys()].filter(id => id.endsWith('-entry-1') ||
+  id.startsWith('home-receipt-entry-1-')).filter(id => id !== entry.id);
+for (const id of sourceElementIds) { rectangles.get(id).windowOffset.y += 40; }
+const { Receipt } = execute('class Receipt {' + methods('entry/src/main/ets/components/EntryDetailPage.ets', [
+  'receiptTranslation', 'receiptScale',
+]) + '}exports.Receipt=Receipt;');
+const receipt = new Receipt();
+await root.openDetail(entry.id, false, 'home-receipt-' + entry.id, { title: '转账' });
+assert.equal(root.entryRevealProgress, 0);
+assert.equal(root.entrySourceCovered(), false, 'keep the source visible at the first frame');
+root.startEntryCardReveal('bill-receipt-', receiptArea);
+assert.equal(animations.length, 4, 'an underlying detail layer must not start the reveal');
+root.startEntryCardReveal('home-receipt-', receiptArea);
+assert.equal(root.entryCardReveal.dy, 320);
+assert.equal(animations[4].options.duration, animations[0].options.duration);
+const openingMotion = root.entryReceiptMotion;
+receipt.receiptCardFraction = 1 - root.entryRevealProgress;
+assert.equal(receipt.receiptTranslation(openingMotion.icon).x, -148, 'start at the source icon');
+assert.equal(receipt.receiptScale(openingMotion.amount).x, 0.5, 'start the amount at card size');
+assert.equal(receipt.receiptTranslation(openingMotion.title).x, -90);
+assert.equal(receipt.receiptTranslation(openingMotion.fromAccount.name).x, -15);
+assert.equal(receipt.receiptTranslation(openingMotion.toAccount.name).x, 43);
+
+animations[4].onFrame(0.5);
+assert.equal(root.cardRevealClip(root.entryCardReveal, root.entryRevealProgress).size.height, midpoint.size.height);
+assert.equal(root.onBackPress(), true);
+assert.equal(animations[4].cancelled, true);
+assert.equal(animations[5].options.begin, 0.5, 'reverse from the current clip');
+assert.equal(root.entryReceiptMotion, openingMotion, 'reverse the shared elements from their current positions');
+receipt.receiptCardFraction = 1 - root.entryRevealProgress;
+assert.equal(receipt.receiptTranslation(openingMotion.icon).x, -74);
+
+assert.equal(root.showDetail, true);
+animations[5].onFinish();
+assert.equal(root.showDetail, false);
+
+await root.openDetail(entry.id, false, 'home-receipt-' + entry.id, { title: '转账' });
+root.startEntryCardReveal('home-receipt-', receiptArea);
+animations[6].onFinish();
+assert.equal(root.entrySourceCovered(), true);
+assert.equal(root.entryReceiptMotion, undefined, 'clear element motion when the receipt reaches its natural layout');
+
+// Simulate the list moving up after opening. Closing must measure its new position.
+rectangles.get(entry.id).windowOffset.y = 384;
+for (const id of sourceElementIds) { rectangles.get(id).windowOffset.y -= 40; }
+root.closeDetail();
+assert.equal(root.entryCardReveal.dy, 280, 'return to the latest card position after a list refresh');
+assert.equal(root.entryReceiptMotion.icon.x, -148);
+assert.equal(root.entryReceiptMotion.icon.y + root.entryCardReveal.dy, 268, 'icon lands at the card icon centre');
+assert.equal(root.entryReceiptMotion.amount.x, 134);
+assert.equal(root.entryReceiptMotion.amount.y + root.entryCardReveal.dy, 185, 'amount lands at the card amount centre');
+assert.equal(root.entryReceiptMotion.amount.scale, 0.5, 'fit the amount without stretching the text');
+assert.equal(root.entryReceiptMotion.title.x, -90, 'matching title lands at the card title centre');
+assert.equal(root.entryReceiptMotion.fromAccount.icon.scale, 14 / 18);
+assert.equal(root.entryReceiptMotion.fromAccount.name.x, -15);
+assert.equal(root.entryReceiptMotion.toAccount.icon, undefined, 'missing icon does not prevent the account name moving');
+assert.equal(root.entryReceiptMotion.toAccount.name.x, 43, 'incoming account uses its own slot');
+animations[7].onFrame(0.5);
+assert.equal(root.entrySourceCovered(), false, 'reveal the list while the receipt shrinks');
+animations[7].onFinish();
+assert.equal(root.entryReceiptMotion, undefined);
+
+await root.openDetail(entry.id, false, 'home-receipt-' + entry.id);
+root.startEntryCardReveal('home-receipt-', receiptArea);
+animations[8].onFinish();
+rectangles.get(entry.id).size.width = 0;
+root.closeDetail();
+assert.equal(animations.length, 9, 'skip the return if the source card has disappeared');
+await root.openDetail(entry.id, false, 'home-receipt-' + entry.id);
+assert.equal(root.entryRevealProgress, 1);
+assert.equal(root.entryCardReveal, undefined, 'missing source layout must not clip the detail');
+root.closeDetail(false);
+assert.equal(root.showDetail, false);
+
+rectangles.set('bill-receipt-entry-1', { windowOffset: { x: 16, y: 384 }, size: { width: 368, height: 80 } });
+rectangles.set('bill-receipt-entry-1-title', rectangles.get('ledger-entry-title-entry-1'));
+rectangles.set('entry-detail-bill-receipt-entry-1-title', rectangles.get('entry-detail-home-receipt-entry-1-title'));
+rectangles.set('bill-receipt-entry-1-account-name', rectangles.get('home-receipt-entry-1-from-account-a-name'));
+rectangles.set('entry-detail-bill-receipt-entry-1-from-account-name',
+  rectangles.get('entry-detail-home-receipt-entry-1-from-account-name'));
+await root.openDetail(entry.id, false, 'bill-receipt-' + entry.id, { title: '转账 (备注)', accountName: '账户 A' });
+root.startEntryCardReveal('bill-receipt-', receiptArea);
+animations[9].onFinish();
+root.closeDetail();
+assert.equal(root.entryReceiptMotion.title, undefined, 'do not animate a different title into place');
+assert.equal(root.entryReceiptMotion.fromAccount.icon, undefined, 'bill rows show the account name only');
+assert.equal(root.entryReceiptMotion.fromAccount.name.x, -15);
+assert.equal(root.entryReceiptMotion.toAccount, undefined);
+animations[10].onFinish();
+
 // Regression: MenuItem.startIcon does not inherit text color for monochrome SVGs.
 const menuSource = fs.readFileSync('entry/src/main/ets/components/AccountsPage.ets','utf8');
-assert.match(fs.readFileSync(indexPath, 'utf8'), /\.clipShape\(this\.accountRevealClip\(\)\)/);
+assert.match(fs.readFileSync(indexPath, 'utf8'), /\.clipShape\(this\.cardRevealClip\(this\.accountCardReveal, this\.accountRevealProgress\)\)/);
 const menuBuilder = menuSource.slice(menuSource.indexOf('function accountSortMenuRow('),menuSource.indexOf('@Component'));
 assert(!menuBuilder.includes('startIcon:'));
 assert(menuBuilder.includes(".fillColor($r('app.color.xq_icon_primary'))"));

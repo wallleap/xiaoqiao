@@ -50,7 +50,7 @@ export struct AccountDetailPage {
   onSummaryLayout: () => void = () => {};
   onEdit: (account: AccountProfile) => void = () => {};
   onDelete: (account: AccountProfile) => void = () => {};
-  onOpenEntry: (transactionId: string, sharedId?: string) => void = () => {};
+  onOpenEntry: (transactionId: string, sourceCardId?: string, title?: string) => void = () => {};
   onEditEntry: (transactionId: string) => void = () => {};
   onDeleteEntry: (item: AccountStatementItem, label: string) => void = () => {};
   onOpenPrepaid: (projectId: string, action: string) => void = () => {};
@@ -1151,15 +1151,18 @@ export struct AccountDetailPage {
   private entryRow(item: AccountStatementItem) {
     Row({ space: 12 }) {
       CategoryIconBadge({ icon: this.displayIcon(item), badgeSize: 44, glyphSize: 28 })
+        .id('account-receipt-' + item.id + '-icon')
       Column({ space: 4 }) {
         Text(this.displayTitle(item)).fontSize('15fp').fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.xq_font_primary')).width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+          .fontColor($r('app.color.xq_font_primary')).constraintSize({ maxWidth: '100%' })
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).id('account-receipt-' + item.id + '-title')
         Text(this.subtitle(item)).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
           .width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       Column({ space: 4 }) {
         Text(this.signedAmount(item)).fontSize('16fp').fontFamily('XiaoQiaoDINMedium')
           .fontColor(this.transactionColor(this.itemColor(item))).maxLines(1)
+          .id('account-receipt-' + item.id + '-amount')
         Text(item.balancePreserved ? I18nText.get($r('app.string.acctdetail_23')) :
           I18nText.get($r('app.string.acctdetail_21')) + ' ' + this.balanceText(item.balanceAfterMinor))
           .fontSize('11fp').fontColor(item.balancePreserved ? $r('app.color.xq_font_tertiary') : $r('app.color.xq_font_secondary')).maxLines(1)
@@ -1185,9 +1188,9 @@ export struct AccountDetailPage {
       }.alignItems(HorizontalAlign.End).constraintSize({ maxWidth: '46%' })
     }.width('100%').padding(16).borderRadius(16)
       .backgroundColor($r('app.color.xq_comp_common_contrary'))
-      .geometryTransition(item.transactionId ? 'account-receipt-' + item.id : '', { follow: true })
+      .id('account-receipt-' + item.id)
       .onClick(() => {
-        if (item.transactionId) { this.onOpenEntry(item.transactionId, 'account-receipt-' + item.id); return; }
+        if (item.transactionId) { this.onOpenEntry(item.transactionId, 'account-receipt-' + item.id, this.displayTitle(item)); return; }
         if (item.kind === 'prepaid_fund' || item.kind === 'prepaid_refund') { this.onOpenPrepaid(item.projectId, 'view'); return; }
         if (item.kind === 'adjustment_opening' || item.kind === 'adjustment_calibration') { this.onOpenAdjustments(); }
       })
