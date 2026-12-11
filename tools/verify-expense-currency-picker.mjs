@@ -51,17 +51,18 @@ assert.equal(prepareCurrencySwitch({ ...draft, amount: '1.2345' }, currencyUnit(
 const source = fs.readFileSync(base + '/components/ExpenseEditor.ets', 'utf8');
 const tree = ts.createSourceFile('editor.ts', source.replace('export struct', 'class'), ts.ScriptTarget.Latest, true);
 const cls = tree.statements.find(s => ts.isClassDeclaration(s) && s.name.text === 'ExpenseEditor');
-const names = ['applyCurrency', 'currencyChoices', 'selectCurrency', 'measureCurrencyBottomInset', 'focusAmount', 'focusAmountAfterFrame', 'beginEditorSheet', 'finishEditorSheet', 'openOptionSheet', 'optionSheetOptions', 'currencySheetOptions', 'prepareSaveRates', 'save', 'refreshPreviewRate', 'bookAmountPreview', 'converted', 'effectiveDiscount', 'amountCurrency', 'transferOutgoing', 'isRepayment', 'splitLocked', 'shareAvailable', 'shareLocked', 'lockedAmountMismatch'];
+const names = ['applyCurrency', 'currencyChoices', 'selectCurrency', 'measureCurrencyBottomInset', 'focusAmount', 'focusAmountAfterFrame', 'beginEditorSheet', 'finishEditorSheet', 'openOptionSheet', 'optionSheetOptions', 'currencySheetOptions', 'prepareSaveRates', 'save', 'refreshPreviewRate', 'bookAmountPreview', 'converted', 'effectiveDiscount', 'amountCurrency', 'transferOutgoing', 'isRepayment', 'splitLocked', 'shareAvailable', 'shareLocked', 'lockedAmountMismatch', 'buildSplitLines', 'splitHint', 'splitAllocatedMinor'];
 const methods = names.map(name => cls.members.find(m => ts.isMethodDeclaration(m) && m.name.getText(tree) === name).getText(tree)).join('\n');
 const sheetEnum = tree.statements.find(node => ts.isEnumDeclaration(node) && node.name.text === 'ExpenseEditorSheet');
 assert.ok(sheetEnum);
 const code = ts.transpileModule(sheetEnum.getText(tree) + '\nexports.Sheet = ExpenseEditorSheet;\nclass Editor {' + methods + '}\nexports.Editor=Editor;', { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 const service = { quote: async (from, to, date) => ({ from, to, rate: from === to ? '1' : '7.2', date, source: from === to ? 'same_currency' : 'manual' }) };
 const { ExpenseAmountInput } = load(base + '/presentation/ledger/ExpenseAmountInput.ets');
+const { AllocationDraft } = load(base + '/presentation/ledger/AllocationDraft.ets');
 const { Money } = load(base + '/core/money/Money.ets');
 const { ExchangeRate } = load(base + '/core/money/ExchangeRate.ets');
 const { applyPopupMaterial, applySegmentMaterial } = load(base + '/presentation/materials/MaterialOptions.ets');
-const context = { AmountFocusFrame: class { constructor(action) { this.run = action; } }, SheetSize: { MEDIUM: 1, LARGE: 2 }, deviceInfo, applyPopupMaterial, Money, ExchangeRate, currencyDefinition, OfficialExchangeRates: service, ExpenseAmountInput, ExpenseErrorField: { Amount: 'amount', Category: 'category', Save: 'save' }, exports: {}, prepareCurrencySwitch, currencyUnit, enabledCurrencies, I18nText, $r: resource, ApiInfo: { isLightSenseApiAvailable: () => lightSenseAvailable }, SheetKeyboardAvoidMode: { TRANSLATE_AND_RESIZE: 'resize' } };
+const context = { AllocationDraft, Diag: { error() {} }, AmountFocusFrame: class { constructor(action) { this.run = action; } }, SheetSize: { MEDIUM: 1, LARGE: 2 }, deviceInfo, applyPopupMaterial, Money, ExchangeRate, currencyDefinition, OfficialExchangeRates: service, ExpenseAmountInput, ExpenseErrorField: { Amount: 'amount', Category: 'category', Save: 'save' }, exports: {}, prepareCurrencySwitch, currencyUnit, enabledCurrencies, I18nText, $r: resource, ApiInfo: { isLightSenseApiAvailable: () => lightSenseAvailable }, SheetKeyboardAvoidMode: { TRANSLATE_AND_RESIZE: 'resize' } };
 vm.runInNewContext(code, context);
 function editor(extra = {}) {
   const page = new context.exports.Editor();
@@ -203,6 +204,48 @@ p.fxQuote = rate => ({ rate, source: p.quoteSource }); p.settlementAmount = amou
 p.attachmentDrafts = () => []; p.localDate = () => '2026-11-21'; p.onSaved = () => {};
 p.workspace.saveExpense = async command => { writes++; assert.equal(command.gross.toDecimalString(), '12.34'); assert.equal(command.bookPaid.toDecimalString(), '88.56'); assert.equal(command.bookFx.source, 'manual'); };
 await p.save(); assert.equal(writes, 1); assert.equal(p.saved, true); assert.equal(p.saving, false);
+// A fresh USD draft has a display quote but no persisted save quote.
+service.quote = async (from, to, date) => ({
+  from, to, rate: from === to ? '1' : '6.6734', date, source: from === to ? 'same_currency' : 'manual',
+});
+for (const [expression, discount, splitActive] of [['20', '0.01', false], ['19.99', '0', false], ['20', '0.01', true]]) {
+  const draft = editor({
+    currencyCode: 'USD', expression, discount, accountId: '', bookRate: '', settlementRate: '',
+    previewRate: '6.6734', selectedId: 'food', selectedNatureId: '', selectedTagIds: [],
+    note: '', merchantName: '', addressText: '', splitActive, splitCategoryIds: ['food', 'travel'],
+    splitAmountTexts: ['10', '9.99'], splitNoteTexts: ['', ''],
+    prepaidMode: () => false, settlementCode: () => 'USD', fxDate: () => '2026-11-21',
+    fxQuote: rate => ({ rate, source: 'manual' }), attachmentDrafts: () => [],
+    localDate: () => '2026-11-21', onSaved: () => {},
+  });
+  const events = [];
+  draft.onSavingChange = value => events.push(value);
+  draft.showError = (_field, message) => { draft.errorText = message; };
+  const saved = [];
+  draft.workspace = { saveExpense: async command => { saved.push(command); } };
+  if (splitActive) {
+    draft.splitAmountTexts[1] = '10';
+    await draft.save();
+    assert.equal(saved.length, 0, 'an invalid split must not write after fetching the quote');
+    assert.equal(draft.saving, false);
+    assert.deepEqual(events.splice(0), [true, false]);
+    draft.splitAmountTexts[1] = '9.99';
+  }
+  await draft.save();
+  assert.equal(draft.errorText, '');
+  assert.equal(draft.saved, true);
+  assert.deepEqual(events, [true, false]);
+  assert.equal(saved.length, 1);
+  const command = saved[0];
+  assert.equal(command.gross.subtract(command.discount).minor, 1999n);
+  assert.equal(command.bookPaid.minor, 13340n);
+  assert.equal(command.bookFx.rate, '6.6734');
+  if (splitActive) {
+    assert.equal(command.categoryLines.length, 2);
+    assert.equal(command.categoryLines.reduce((total, line) => total + BigInt(line.bookMinor), 0n), command.bookPaid.minor);
+  }
+}
+
 const fxCard = source.slice(source.indexOf('private fxCard()'), source.indexOf('private prepaidMode()'));
 assert(!/TextInput|MoneyAmountField|获取参考汇率|bookAmountText|实际到账/.test(fxCard));
 

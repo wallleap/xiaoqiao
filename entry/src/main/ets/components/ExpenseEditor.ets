@@ -1485,7 +1485,7 @@ export struct ExpenseEditor {
   private async save(): Promise<void> {
     if (this.quoteBusy || this.mapBusy || this.attachmentBusy || this.saving || this.saved || this.conflicted) { return; }
     this.errorText = '';
-    let command: ExpenseCommand;
+    let command: ExpenseCommand | undefined = undefined;
     try {
       if (this.isTransfer) {
         this.transferOutgoing();
@@ -1500,11 +1500,6 @@ export struct ExpenseEditor {
         const field = !this.isIncome && !this.isTransfer && gross.minor > BigInt(0) ?
           ExpenseErrorField.Discount : ExpenseErrorField.Amount;
         this.showError(field, field === ExpenseErrorField.Discount ? I18nText.get($r('app.string.editor_39')) : I18nText.get($r('app.string.editor_40'))); return;
-      }
-      if (!this.isIncome && !this.isTransfer && !this.prepaidMode() &&
-        this.lockedAmountMismatch(paid.minor, this.converted(paid, this.bookCurrencyId, this.bookRate).minor)) {
-        this.showError(ExpenseErrorField.Amount, I18nText.get($r('app.string.editor_116')));
-        return;
       }
       let expectedMinor: string | null = null;
       if (!this.isIncome && !this.isTransfer && this.reimbursementPending &&
@@ -1532,10 +1527,17 @@ export struct ExpenseEditor {
         this.openOptionSheet(1);
         return;
       }
+      this.saving = true; this.onSavingChange(true);
+      await this.prepareSaveRates();
+      // The validation, allocations and saved record share the same rounded book amount.
+      const bookPaid = this.prepaidMode() ? this.prepaidCost(paid) : this.converted(paid, this.bookCurrencyId, this.bookRate);
+      if (!this.isIncome && !this.isTransfer && !this.prepaidMode() && this.lockedAmountMismatch(paid.minor, bookPaid.minor)) {
+        this.showError(ExpenseErrorField.Amount, I18nText.get($r('app.string.editor_116')));
+        return;
+      }
       let categoryLines: ExpenseLineInput[] | undefined = undefined;
       if (this.splitActive && !this.isTransfer && !this.isIncome && !this.prepaidMode() && !this.splitLocked()) {
-        const bookPaidMinor = this.converted(paid, this.bookCurrencyId, this.bookRate).minor;
-        const built = this.buildSplitLines(paid.minor, bookPaidMinor);
+        const built = this.buildSplitLines(paid.minor, bookPaid.minor);
         if (typeof built === 'string') {
           this.showError(ExpenseErrorField.Category, built);
           return;
@@ -1545,8 +1547,7 @@ export struct ExpenseEditor {
       let shareMembers: ExpenseShareMemberInput[] | undefined = undefined;
       if (this.shareAvailable()) {
         if (this.shareActive && !this.shareLocked()) {
-          const bookPaidMinor = this.converted(paid, this.bookCurrencyId, this.bookRate).minor;
-          const builtShare = this.buildShareMembers(paid.minor, bookPaidMinor);
+          const builtShare = this.buildShareMembers(paid.minor, bookPaid.minor);
           if (typeof builtShare === 'string') {
             this.showError(ExpenseErrorField.Save, builtShare);
             return;
@@ -1557,11 +1558,9 @@ export struct ExpenseEditor {
           shareMembers = [];
         }
       }
-      this.saving = true; this.onSavingChange(true);
-      await this.prepareSaveRates();
       const account = this.accountId.length > 0 ? this.accountId : undefined;
       command = { id: this.saveId, bookId: this.bookId, categoryId: this.isTransfer ? 'transfer' : categoryLines !== undefined ? this.splitCategoryIds[0] : this.selectedId, gross: gross,
-        discount: reduction, bookPaid: this.prepaidMode() ? this.prepaidCost(paid) : this.converted(paid, this.bookCurrencyId, this.bookRate),
+        discount: reduction, bookPaid: bookPaid,
         bookFx: this.fxQuote(this.bookRate), accountFx: this.fxQuote(this.settlementRate, this.actualSettlement.length > 0),
         accountId: this.isTransfer ? undefined : account,
         accountPaid: this.isTransfer || account === undefined ? undefined : this.settlementAmount(paid),
@@ -1581,11 +1580,14 @@ export struct ExpenseEditor {
         timezone: this.editingEntry !== undefined && !this.dateEdited ? this.editingEntry.timezone : Intl.DateTimeFormat().resolvedOptions().timeZone,
         offsetMinutes: this.editingEntry !== undefined && !this.dateEdited ? this.editingEntry.offsetMinutes : -new Date(this.occurredAtMs).getTimezoneOffset() };
     } catch (error) {
-      if (this.saving) { this.saving = false; this.onSavingChange(false); }
+      Diag.error('ExpenseEditor.prepareSave', error);
       this.showError(ExpenseErrorField.Amount, (error as Error).message === 'FX_SAVE_UNAVAILABLE' ?
         I18nText.get($r('app.string.editor_44')) : I18nText.get($r('app.string.editor_45')));
       return;
+    } finally {
+      if (command === undefined && this.saving) { this.saving = false; this.onSavingChange(false); }
     }
+    if (command === undefined) { return; }
     try {
       const workspace = this.workspace;
       if (workspace === undefined) { throw new Error('WORKSPACE_UNAVAILABLE'); }
