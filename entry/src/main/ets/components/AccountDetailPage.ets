@@ -124,6 +124,18 @@ export struct AccountDetailPage {
   @State private pickerMode: StatisticsRange = 'month';
   @State private pickerYear: number = new Date().getFullYear();
   @State private pickerMonth: number = new Date().getMonth();
+  @State private pickerReveal: number = 1;
+  @State private pickerSlideDirection: number = 1;
+
+  /** 平级内容切换动效：日期网格淡入并沿切换方向位移归位（同统计与首页收支切换）。 */
+  private beginPickerSwitch(direction: number): void {
+    if (direction === 0) { return; }
+    this.pickerSlideDirection = direction > 0 ? 1 : -1;
+    this.pickerReveal = 0;
+    this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+      this.pickerReveal = 1;
+    });
+  }
   @State private yearPageStart: number = new Date().getFullYear() - 8;
   @State private draftStart: string = '';
   @State private draftEnd: string = '';
@@ -411,7 +423,9 @@ export struct AccountDetailPage {
   }
 
   private pickerChanged(): void {
-    this.pickerMode = this.modeOf(this.pickerSelection[0]);
+    const next = this.modeOf(this.pickerSelection[0]);
+    this.beginPickerSwitch(this.modeIndex(next) - this.modeIndex(this.pickerMode));
+    this.pickerMode = next;
     if (this.pickerMode === 'custom') { return; }
     if (this.pickerMode === 'week') {
       const start = parseLocalDate(this.range.startDate);
@@ -587,6 +601,7 @@ export struct AccountDetailPage {
   }
 
   private shiftPicker(step: number): void {
+    this.beginPickerSwitch(step);
     if (this.pickerMode === 'week') {
       const next = new Date(this.pickerYear, this.pickerMonth + step, 1);
       this.pickerYear = next.getFullYear();
@@ -1260,6 +1275,8 @@ export struct AccountDetailPage {
                 this.yearGrid()
               }
             }.width('100%').alignItems(HorizontalAlign.Start)
+              .opacity(this.pickerReveal)
+              .translate({ x: (1 - this.pickerReveal) * 28 * this.pickerSlideDirection })
               .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
                 .onActionEnd((event: GestureEvent) => {
                   if (event.offsetX <= -28) { this.shiftPicker(1); }
