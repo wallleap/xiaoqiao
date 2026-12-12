@@ -285,6 +285,40 @@ export function detectHeaderRowIndex(rows: string[][], platform: string = ''): n
   return platformImport ? -1 : rows.findIndex((row: string[]) => row.some((value: string) => value.trim().length > 0));
 }
 
+/** Auto-detect the source platform for externally opened files: known platform headers win over the generic template. */
+export function detectImportPlatform(headers: string[]): string {
+  for (const platform of ['alipay', 'wechat', 'miaomiao']) {
+    if (matchesPlatformHeaders(headers, platform)) { return platform; }
+  }
+  return 'generic';
+}
+
+export interface ExternalImportDetection {
+  platform: string;
+  headerIndex: number;
+}
+
+/** Scans the leading rows of an externally opened file and picks the matching platform plus header row. */
+export function detectExternalImport(rows: string[][]): ExternalImportDetection {
+  for (const platform of ['alipay', 'wechat', 'miaomiao']) {
+    const index = detectHeaderRowIndex(rows, platform);
+    if (index >= 0) {
+      const result: ExternalImportDetection = { platform: platform, headerIndex: index };
+      return result;
+    }
+  }
+  for (let index = 0; index < rows.length && index < 50; index++) {
+    const mapping = genericTemplateMapping(rows[index]) || detectCsvMapping(rows[index]);
+    if (mapping.date >= 0 && mapping.amount >= 0 && (mapping.type >= 0 || mapping.purpose >= 0)) {
+      const result: ExternalImportDetection = { platform: 'generic', headerIndex: index };
+      return result;
+    }
+  }
+  const genericIndex = rows.findIndex((row: string[]) => row.some((value: string) => value.trim().length > 0));
+  const fallback: ExternalImportDetection = { platform: 'generic', headerIndex: genericIndex };
+  return fallback;
+}
+
 export function tableFromRows(rows: string[][], delimiter: string = ',', headerIndexOverride: number = -1): CsvTable {
   const headerIndex = headerIndexOverride >= 0 && headerIndexOverride < rows.length ?
     headerIndexOverride : detectHeaderRowIndex(rows);

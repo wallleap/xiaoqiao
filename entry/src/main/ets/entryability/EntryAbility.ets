@@ -5,6 +5,7 @@ import { AppearanceSettings } from '../data/settings/AppearanceSettings';
 import { LanguageSettings } from '../data/settings/LanguageSettings';
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
 import { I18nText } from '../utils/I18nText';
+import { EXTERNAL_IMPORT_URI_KEY } from '../utils/ExternalImport';
 
 const DOMAIN = 0x0000;
 
@@ -15,6 +16,26 @@ export default class EntryAbility extends UIAbility {
     I18nText.initialize(this.context);
     LanguageSettings.initialize(this.context);
     WeekStartSettings.initialize(this.context);
+    this.stashExternalImportUri(want);
+  }
+
+  onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    this.stashExternalImportUri(want);
+    AppStorage.setOrCreate('xq_foreground_tick', Date.now());
+  }
+
+  private stashExternalImportUri(want: Want): void {
+    try {
+      if (want.action !== 'ohos.want.action.viewData') { return; }
+      const stream = want.parameters?.['ability.params.stream'];
+      const uri = Array.isArray(stream) && stream.length > 0 ? String(stream[stream.length - 1]) :
+        typeof stream === 'string' && stream.length > 0 ? stream : want.uri || '';
+      if (uri.length > 0) {
+        AppStorage.setOrCreate(EXTERNAL_IMPORT_URI_KEY, uri);
+      }
+    } catch (error) {
+      hilog.error(DOMAIN, 'testTag', 'Failed to stash external import uri. Cause: %{public}s', JSON.stringify(error));
+    }
   }
 
   onDestroy(): void {

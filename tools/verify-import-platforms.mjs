@@ -153,8 +153,8 @@ const { SeedNames } = load(ETS_BASE + '/utils/SeedNames.ets');
 const { I18nText } = load(ETS_BASE + '/utils/I18nText.ets');
 const expensePresets = load(ETS_BASE + '/data/rdb/ExpenseCategoryPreset.ets');
 const incomePresets = load(ETS_BASE + '/data/rdb/IncomeCategoryPreset.ets');
-const parserWithAliasTables = parser + '\nexport { EXPENSE_CATEGORY_ALIASES, INCOME_CATEGORY_ALIASES };';
-const { previewCsv, balanceSnapshotImportId, EXPENSE_CATEGORY_ALIASES, INCOME_CATEGORY_ALIASES } = evaluateModule(parserWithAliasTables, {
+const parserWithAliasTables = parser + '\nexport { EXPENSE_CATEGORY_ALIASES, INCOME_CATEGORY_ALIASES, detectExternalImport };';
+const { previewCsv, balanceSnapshotImportId, EXPENSE_CATEGORY_ALIASES, INCOME_CATEGORY_ALIASES, detectExternalImport } = evaluateModule(parserWithAliasTables, {
   '../../core/money/CurrencyUnit': currencyUnitModule,
   '../../core/money/Money': moneyModule,
   '../../core/money/Currencies': currencies,
@@ -242,6 +242,24 @@ for (const [kind, categories, aliases] of [
   }
 }
 I18nText.initialize(undefined);
+for (const [headers, platform] of [
+  [examples[0].headers, 'alipay'], [examples[1].headers, 'wechat']
+]) {
+  const rows = parseCsvRows(headers + '\n1', ',');
+  const detection = detectExternalImport(rows);
+  assert.equal(detection.platform, platform, `external detect ${platform}`);
+  assert.equal(detection.headerIndex, 0, `external detect ${platform} index`);
+}
+const externalMiaomiao = detectExternalImport(parseCsvRows(
+  '记账日期,记账时间,收支,一级分类,资金账户,金额,备注\n2026-11-26,12:00,支出,餐饮,现金,10,咖啡', ','));
+assert.equal(externalMiaomiao.platform, 'miaomiao');
+const externalTemplate = detectExternalImport(parseCsvRows(
+  '日期,收支类型,金额,分类,账户,备注\n2026-11-26,支出,10,餐饮,现金,咖啡', ','));
+assert.equal(externalTemplate.platform, 'generic');
+assert.equal(externalTemplate.headerIndex, 0);
+const externalUnknown = detectExternalImport(parseCsvRows('foo,bar\n1,2', ','));
+assert.equal(externalUnknown.platform, 'generic');
+assert.equal(externalUnknown.headerIndex, 0);
 const aliasBoundaryRows = tableFromRows([aliasHeaders, ...['打车', '地铁票', '交通 / 出租车', 'KTV', '绩效奖金', '当日打车报销']
   .map(name => ['2026-11-26', '支出', '1.00', name])], ',', 0);
 const renamedMetro = fullCatalog.categories.map(category => category.name === '地铁' ? { ...category, name: '通勤专用' } : category);

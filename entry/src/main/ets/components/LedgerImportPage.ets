@@ -16,6 +16,8 @@ import { LedgerXlsxExport } from '../data/exchange/LedgerXlsxExport';
 import { readXlsxImport, readXlsxRows, XlsxSheetInfo } from '../data/exchange/LedgerXlsxImport';
 import { CsvColumnMapping, CsvPreviewRow, ImportReceiptAccountChoice, detectCsvDelimiter, detectCsvMapping,
   detectHeaderRowIndex, genericTemplateMapping, matchesPlatformHeaders, parseCsvRows, previewCsv, readDelimitedText, tableFromRows } from '../data/exchange/LedgerCsvImport';
+import { detectExternalImport } from '../data/exchange/LedgerCsvImport';
+import { EXTERNAL_IMPORT_URI_KEY } from '../utils/ExternalImport';
 import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportPreviewCounts,
   countImportPreview, ImportProfile } from '../data/exchange/ImportProfile';
 import { ExpenseCategory, LedgerAccount, LedgerSnapshot, SavedLedgerEntry } from '../domain/model/LedgerSnapshot';
@@ -171,6 +173,8 @@ export struct LedgerImportPage {
   workspace: LedgerWorkspace | undefined = undefined;
   monthKey: string = '';
   @Prop transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
+  @Prop @Watch('onExternalUri') externalUri: string = '';
+  private consumedExternalUri: string = '';
   onClose: () => void = () => {};
   onRegisterBack: (handler: () => boolean) => void = () => {};
   sheetMaterial: SystemUiMaterial | undefined = undefined;
@@ -258,6 +262,37 @@ export struct LedgerImportPage {
     this.onRegisterBack(() => this.handleBack());
     this.load();
   }
+
+  /** Opens a file handed in from another application once data is ready. */
+  private consumeExternalUri(): void {
+    if (this.externalUri.length === 0 || this.loading || this.importBusy || this.snapshot === undefined) { return; }
+    if (this.consumedExternalUri === this.externalUri) { return; }
+    const uri = this.externalUri;
+    this.consumedExternalUri = uri;
+    AppStorage.setOrCreate(EXTERNAL_IMPORT_URI_KEY, '');
+    const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    this.importBusy = true;
+    this.loadImportUri(uri, '', host.cacheDir).then((loaded: boolean) => {
+      this.importBusy = false;
+      if (this.readingImportFile) {
+        if (this.importCommitFailure.length === 0) { this.importCommitDialog.close(); }
+        this.readingImportFile = false;
+      }
+      if (loaded) { this.slideToStage(this.showImportMapping ? ImportStage.Mapping : ImportStage.Preview); }
+      else if (this.importMessage.length === 0 && this.importCommitFailure.length === 0) {
+        this.importMessage = I18nText.get($r('app.string.import_generic_unreadable'));
+        this.importError = true;
+      }
+    }).catch((error: Error) => {
+      Diag.error('LedgerImportPage.consumeExternalUri', error);
+      this.importBusy = false;
+      this.readingImportFile = false;
+      this.importMessage = I18nText.get($r('app.string.import_generic_unreadable'));
+      this.importError = true;
+    });
+  }
+
+  private onExternalUri(): void { this.consumeExternalUri(); }
 
   aboutToDisappear(): void { this.onRegisterBack(() => false); }
 
@@ -390,7 +425,10 @@ export struct LedgerImportPage {
       this.refreshImportPreview();
     }
     catch (error) { Diag.error('LedgerImportPage.load', error); }
-    finally { this.loading = false; }
+    finally {
+      this.loading = false;
+      this.consumeExternalUri();
+    }
   }
 
   private applyImportRows(rawRows: string[][], headerIndex: number, delimiter: string,
@@ -449,46 +487,14 @@ export struct LedgerImportPage {
         this.showFileReadError(isGeneric, $r('app.string.import_platform_single_file'));
         return;
       }
-
       const uri = sources[0];
-      const fileName = new fileUri.FileUri(uri).name;
-      const isXlsx = /\.xlsx$/i.test(fileName);
-      if (isXlsx ? !allowXlsx : !allowCsv || !/\.csv$/i.test(fileName)) {
+      const pickedName = new fileUri.FileUri(uri).name;
+      const pickedXlsx = /\.xlsx$/i.test(pickedName);
+      if (pickedXlsx ? !allowXlsx : !allowCsv || !/\.csv$/i.test(pickedName)) {
         this.showFileReadError(isGeneric, errorMessage);
         return;
       }
-
-      if (!isGeneric) { errorMessage = isXlsx ? $r('app.string.import_4') : $r('app.string.import_2'); }
-      this.importCommitFailure = '';
-      this.readingImportFile = true;
-      this.importCommitDialog.open();
-      const workbook = isXlsx ? await readXlsxImport(uri, host.cacheDir, !isGeneric,
-        (rows: string[][]) => detectHeaderRowIndex(rows, platformId)) : undefined;
-      const text = isXlsx ? '' : await readDelimitedText(uri);
-      const delimiter = isXlsx ? ',' : detectCsvDelimiter(text);
-      const rawRows = workbook?.rows ?? parseCsvRows(text, delimiter);
-      const headerIndex = workbook?.headerIndex ?? detectHeaderRowIndex(rawRows, platformId);
-      if (headerIndex < 0) {
-        if (isGeneric) { throw new Error('CSV_EMPTY'); }
-        this.clearImport();
-        this.importCommitFailure = I18nText.get($r('app.string.import_platform_header_unrecognized'));
-        return;
-      }
-      const info = await BackupFiles.info(uri, isXlsx ? 'import.xlsx' : 'import.csv');
-
-      this.clearImport();
-      this.loadedPlatform = platformId;
-      this.importFileName = fileName;
-      this.importSha256 = info.sha256;
-      this.importText = text;
-      this.xlsxUri = isXlsx ? uri : '';
-      this.xlsxSheets = workbook?.sheets ?? [];
-      this.xlsxSheetPath = workbook?.sheetPath ?? '';
-      this.needsManualMapping = isGeneric && genericTemplateMapping(rawRows[headerIndex]) === undefined;
-      this.showImportMapping = this.needsManualMapping;
-      this.applyImportRows(rawRows, headerIndex, delimiter);
-      if (isGeneric) { this.showGenericImport = false; }
-      nextStage = this.showImportMapping ? ImportStage.Mapping : ImportStage.Preview;
+      nextStage = await this.loadImportUri(uri, platformId, host.cacheDir) ? this.showImportMapping ? ImportStage.Mapping : ImportStage.Preview : undefined;
     } catch (error) {
       Diag.error('LedgerImportPage.choosePlatformFile', error);
       if (this.readingImportFile) {
@@ -504,6 +510,68 @@ export struct LedgerImportPage {
       this.importBusy = false;
     }
     if (nextStage !== undefined) { this.slideToStage(nextStage); }
+  }
+
+  /** Reads one import file and applies platform auto-detection when platformId is empty (external open). Returns true when rows loaded. */
+  private async loadImportUri(uri: string, platformId: string, cacheDir: string): Promise<boolean> {
+    const isGeneric = platformId === 'generic';
+    try {
+      const fileName = new fileUri.FileUri(uri).name;
+      const isXlsx = /\.xlsx$/i.test(fileName);
+      if (!isXlsx && !/\.csv$/i.test(fileName)) {
+        this.importMessage = I18nText.get($r('app.string.import_platform_file_format'));
+        this.importError = true;
+        return false;
+      }
+      this.importCommitFailure = '';
+      this.readingImportFile = true;
+      this.importCommitDialog.open();
+      const workbook = isXlsx ? await readXlsxImport(uri, cacheDir, platformId !== 'generic' || platformId.length === 0,
+        (rows: string[][]) => platformId.length === 0 ? detectExternalImport(rows).headerIndex :
+          detectHeaderRowIndex(rows, platformId)) : undefined;
+      const text = isXlsx ? '' : await readDelimitedText(uri);
+      const delimiter = isXlsx ? ',' : detectCsvDelimiter(text);
+      const rawRows = workbook?.rows ?? parseCsvRows(text, delimiter);
+      let headerIndex: number;
+      let detectedPlatform = platformId;
+      if (platformId.length === 0) {
+        const detection = detectExternalImport(rawRows);
+        detectedPlatform = detection.platform;
+        headerIndex = detection.headerIndex;
+      } else {
+        headerIndex = workbook?.headerIndex ?? detectHeaderRowIndex(rawRows, platformId);
+      }
+      if (headerIndex < 0) {
+        if (platformId.length === 0 || isGeneric) { throw new Error('CSV_EMPTY'); }
+        this.clearImport();
+        this.importCommitFailure = I18nText.get($r('app.string.import_platform_header_unrecognized'));
+        return false;
+      }
+      const info = await BackupFiles.info(uri, isXlsx ? 'import.xlsx' : 'import.csv');
+      this.clearImport();
+      this.loadedPlatform = detectedPlatform;
+      this.importFileName = fileName;
+      this.importSha256 = info.sha256;
+      this.importText = text;
+      this.xlsxUri = isXlsx ? uri : '';
+      this.xlsxSheets = workbook?.sheets ?? [];
+      this.xlsxSheetPath = workbook?.sheetPath ?? '';
+      const effectiveGeneric = detectedPlatform === 'generic';
+      this.needsManualMapping = effectiveGeneric && genericTemplateMapping(rawRows[headerIndex]) === undefined;
+      this.showImportMapping = this.needsManualMapping;
+      this.applyImportRows(rawRows, headerIndex, delimiter);
+      if (effectiveGeneric) { this.showGenericImport = false; }
+      return true;
+    } catch (error) {
+      Diag.error('LedgerImportPage.loadImportUri', error);
+      if (!this.readingImportFile) {
+        this.showFileReadError(isGeneric || platformId.length === 0,
+          platformId === 'generic' ? $r('app.string.import_generic_unreadable') :
+            platformId.length > 0 ? $r('app.string.import_platform_file_format') :
+              /\.xlsx$/i.test(new fileUri.FileUri(uri).name) ? $r('app.string.import_4') : $r('app.string.import_2'));
+      }
+      return false;
+    }
   }
 
   private showFileReadError(isGeneric: boolean, message: Resource): void {

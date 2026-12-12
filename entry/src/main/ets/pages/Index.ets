@@ -1,4 +1,5 @@
 import { deviceInfo } from '@kit.BasicServicesKit';
+import { EXTERNAL_IMPORT_URI_KEY } from '../utils/ExternalImport';
 import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { AccountSortPage } from '../components/AccountSortPage';
 import { SupportPage } from '../components/SupportPage';
@@ -180,6 +181,8 @@ struct Index {
   private installmentEditBackHandler: () => boolean = () => false;
   private installmentDetailBackHandler: () => boolean = () => false;
   @State private showLedgerImport: boolean = false;
+  @State private externalImportUri: string = '';
+  @StorageProp('xq_foreground_tick') @Watch('foregroundTickChanged') private foregroundTick: number = 0;
   private ledgerImportBackHandler: () => boolean = () => false;
   private detailBackHandler: () => boolean = () => false;
   @State private showLedgerExport: boolean = false;
@@ -592,7 +595,20 @@ struct Index {
     this.loadFilterMaterials();
   }
 
-  onPageShow(): void { this.refreshRecurringOnShow(); }
+  onPageShow(): void {
+    this.refreshRecurringOnShow();
+    this.consumeExternalImport();
+  }
+
+  private consumeExternalImport(): void {
+    if (this.preview) { return; }
+    const uri = AppStorage.get<string>(EXTERNAL_IMPORT_URI_KEY);
+    if (!uri || uri.length === 0) { return; }
+    this.externalImportUri = uri;
+    this.showLedgerImport = true;
+  }
+
+  private foregroundTickChanged(): void { this.consumeExternalImport(); }
 
   private async refreshRecurringOnShow(): Promise<void> {
     const workspace = this.workspace;
@@ -1383,6 +1399,7 @@ struct Index {
       workspace: this.workspace,
       monthKey: this.selectedMonth,
       transactionColorSelection: this.transactionColorSelection,
+      externalUri: this.externalImportUri,
       sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRegisterBack: (handler: () => boolean) => { this.ledgerImportBackHandler = handler; },
       previewRow: (entry: LedgerEntry, note: string, accountId: string, toAccountId: string, sourceCurrency: string) => {
@@ -3648,7 +3665,9 @@ struct Index {
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
       else if (this.showLedgerImport) {
-        Column() { this.ledgerImportPage() }.width('100%').height('100%')
+        Column() {
+          if (this.workspace !== undefined) { this.ledgerImportPage() }
+        }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
