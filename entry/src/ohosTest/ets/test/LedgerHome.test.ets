@@ -81,8 +81,9 @@ export default function ledgerHomeTest() {
         const emptyCenter = Math.round((emptyViewport.left + emptyViewport.right) / 2);
         await driver.swipe(emptyCenter, emptyViewport.top + 900, emptyCenter, emptyViewport.top + 1500, 600);
         await driver.delayMs(600); // Wait for the short-content spring to settle.
-        expect((await emptyNav.getBounds()).top).assertEqual(emptyNavBefore.top);
-        expect((await emptyTab.getBounds()).top).assertEqual(emptyTabBefore.top);
+        // 滑动后重新查找组件：HDS 导航重组会让滑动前获取的句柄失效，复用旧句柄会让 RPC 永久挂起。
+        expect((await (await driver.findComponent(ON.id('ledger-book-selector'))).getBounds()).top).assertEqual(emptyNavBefore.top);
+        expect((await (await driver.findComponent(ON.id('ledger-tab-0'))).getBounds()).top).assertEqual(emptyTabBefore.top);
         const statistics = await driver.findComponent(ON.id('ledger-tab-1'));
         await statistics.click();
         await driver.waitForComponent(ON.id('statistics-page'), 5000);
