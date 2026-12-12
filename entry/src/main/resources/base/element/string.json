@@ -9331,6 +9331,18 @@
     {
       "name": "entrytag_batch_add_done_cap",
       "value": "已添加标签，更新 %1$d 笔账目；%2$d 个标签关系因超过 20 个上限未添加"
+    },
+    {
+      "name": "privacy_1",
+      "value": "隐私政策"
+    },
+    {
+      "name": "privacy_2",
+      "value": "加载失败，请检查网络后重试"
+    },
+    {
+      "name": "privacy_3",
+      "value": "重试"
     }
   ]
 }

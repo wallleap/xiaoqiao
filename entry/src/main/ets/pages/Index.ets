@@ -3,6 +3,7 @@ import { EXTERNAL_IMPORT_URI_KEY } from '../utils/ExternalImport';
 import { applyPopupMaterial } from '../presentation/materials/MaterialOptions';
 import { AccountSortPage } from '../components/AccountSortPage';
 import { SupportPage } from '../components/SupportPage';
+import { PrivacyPage } from '../components/PrivacyPage';
 import { SupportPageKind } from '../presentation/support/SupportContent';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { ExchangeRatesPage } from '../components/ExchangeRatesPage';
@@ -215,6 +216,8 @@ struct Index {
   private accountSortBackHandler: () => boolean = () => false;
   @State private supportPage: SupportPageKind | '' = '';
   private supportBackHandler: () => boolean = () => false;
+  @State private showPrivacyPage: boolean = false;
+  private privacyBackHandler: () => boolean = () => false;
   private billTagBackHandler: () => boolean = () => false;
   private searchTagBackHandler: () => boolean = () => false;
   private accountTagBackHandler: () => boolean = () => false;
@@ -2093,6 +2096,7 @@ struct Index {
     if (this.detailClosing || this.accountDetailClosing) { return true; }
     if (this.detailLoading && !this.showDetail) { this.closeDetail(); return true; }
     if (this.showAccountSort) { if (!this.accountSortBackHandler()) { this.showAccountSort = false; } return true; }
+    if (this.showPrivacyPage) { if (!this.privacyBackHandler()) { this.showPrivacyPage = false; } return true; }
     if (this.supportPage !== '') { if (!this.supportBackHandler()) { this.supportPage = ''; } return true; }
     if (this.showBookManagement) { if (!this.bookManagementBackHandler()) { this.closeBookManagement(); } return true; }
     if (this.showHuaweiCloud) { if (!this.backupBusy) { this.showHuaweiCloud = false; } return true; }
@@ -3443,7 +3447,7 @@ struct Index {
       this.showBudgetPage || this.showCategories || this.showTags || this.showShareManage || this.showLedgerImport || this.showLedgerExport ||
       this.showHuaweiCloud || this.showMemberCenter || this.showPrepaid || this.showExchangeRates || this.showBackupRestore ||
       this.showWebDavBackup || this.showLocalBackupRestore || this.showSettings ||
-      this.showSpendingNatures || (this.showAccountEditor && !this.showAccountDetail) || this.showAccountDetail ||
+      this.showSpendingNatures || this.showPrivacyPage || (this.showAccountEditor && !this.showAccountDetail) || this.showAccountDetail ||
       this.showBillDetails || this.showRecurrenceManage || this.showRecurrenceEdit ||
       this.showInstallmentManage || this.showInstallmentDetail || this.showInstallmentEdit;
   }
@@ -3538,9 +3542,18 @@ struct Index {
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
       }
+      else if (this.showPrivacyPage) {
+        Column() {
+          PrivacyPage({ onClose: () => { this.showPrivacyPage = false; },
+            onRegisterBack: (handler: () => boolean) => { this.privacyBackHandler = handler; } })
+        }.width('100%').height('100%')
+          .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
+            .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))
+      }
       else if (this.supportPage !== '') {
         Column() {
           SupportPage({ kind: this.supportPage, onClose: () => { this.supportPage = ''; },
+            onOpenPrivacy: () => { this.showPrivacyPage = true; },
             onRegisterBack: (handler: () => boolean) => { this.supportBackHandler = handler; } })
         }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))

@@ -9331,6 +9331,18 @@
     {
       "name": "entrytag_batch_add_done_cap",
       "value": "%1$d개 거래에 태그를 추가했습니다. 20개 제한을 초과한 관계 %2$d개는 추가되지 않았습니다"
+    },
+    {
+      "name": "privacy_1",
+      "value": "개인정보 처리방침"
+    },
+    {
+      "name": "privacy_2",
+      "value": "불러오지 못했습니다. 네트워크를 확인하고 다시 시도하세요."
+    },
+    {
+      "name": "privacy_3",
+      "value": "다시 시도"
     }
   ]
 }

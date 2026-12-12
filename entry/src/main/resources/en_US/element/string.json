@@ -9331,6 +9331,18 @@
     {
       "name": "entrytag_batch_add_done_cap",
       "value": "Tags added in %1$d entries; %2$d relations skipped over the 20-tag limit"
+    },
+    {
+      "name": "privacy_1",
+      "value": "Privacy Policy"
+    },
+    {
+      "name": "privacy_2",
+      "value": "Failed to load. Check your network and try again."
+    },
+    {
+      "name": "privacy_3",
+      "value": "Retry"
     }
   ]
 }

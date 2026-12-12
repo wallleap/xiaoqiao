@@ -9331,6 +9331,18 @@
     {
       "name": "entrytag_batch_add_done_cap",
       "value": "已新增標籤，更新 %1$d 筆帳目；%2$d 個標籤關係因超過 20 個上限未新增"
+    },
+    {
+      "name": "privacy_1",
+      "value": "隱私政策"
+    },
+    {
+      "name": "privacy_2",
+      "value": "載入失敗，請檢查網路後重試"
+    },
+    {
+      "name": "privacy_3",
+      "value": "重試"
     }
   ]
 }

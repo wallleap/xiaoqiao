@@ -9331,6 +9331,18 @@
     {
       "name": "entrytag_batch_add_done_cap",
       "value": "%1$d件の取引にタグを追加しました。20件の上限を超えた%2$d件の関連は追加されませんでした"
+    },
+    {
+      "name": "privacy_1",
+      "value": "プライバシーポリシー"
+    },
+    {
+      "name": "privacy_2",
+      "value": "読み込みに失敗しました。ネットワークを確認して再試行してください。"
+    },
+    {
+      "name": "privacy_3",
+      "value": "再試行"
     }
   ]
 }

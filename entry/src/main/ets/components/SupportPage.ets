@@ -13,6 +13,7 @@ export struct SupportPage {
   @Prop kind: SupportPageKind = 'help';
   onClose: () => void = () => {};
   onRegisterBack: (handler: () => boolean) => void = () => {};
+  onOpenPrivacy: () => void = () => {};
   @State private query: string = '';
   @State private expanded: string[] = [];
   @State private titleText: string = '';
@@ -201,6 +202,15 @@ export struct SupportPage {
         Text(FEEDBACK_EMAIL).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).copyOption(CopyOptions.LocalDevice)
       }.width('100%')
     }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
+    Button({ type: ButtonType.Normal }) {
+      Row({ space: 12 }) {
+        Text($r('app.string.privacy_1')).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).layoutWeight(1).textAlign(TextAlign.Start)
+        Image($r('app.media.lucide_chevron_right1')).width(16).height(16).draggable(false)
+          .fillColor($r('app.color.xq_icon_secondary')).flexShrink(0)
+      }.width('100%')
+    }.width('100%').constraintSize({ minHeight: 52 }).padding(16).borderRadius(20)
+      .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card'))
+      .onClick(() => { this.onOpenPrivacy(); }).id('about-privacy')
     if (this.versionError) {
       Text(this.versionError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
       Button($r('app.string.support_32'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)

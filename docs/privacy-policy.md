@@ -1,5 +1,8 @@
 # 小巧记账隐私政策
 
+公开访问地址（用于 AGC 商店填写与应用内引用）：
+<https://agreement-drcn.hispace.dbankcloud.cn/index.html?lang=zh&agreementId=2093439141139240192>
+
 更新日期：2026 年 12 月 12 日
 生效日期：2026 年 12 月 12 日
 
