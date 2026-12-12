@@ -377,6 +377,14 @@ const reviewExamples = [
   ['蔬菜', '', '', 'expense-food-groceries'],
   ['礼品', '', '', 'expense-gift-gifts'],
   ['家庭', '', '家用', ''],
+  ['购物', '', '沐浴露', 'expense-home-household'],
+  ['购物', '', '清洁剂', 'expense-home-household'],
+  ['通讯', '', 'chatgpt', ''],
+  ['购物', '', 'chatgpt会员', 'expense-home-subscriptions'],
+  ['购物', '', '买一杯瑞幸咖啡', 'expense-food-coffee-tea'],
+  ['购物', '', '腾讯视频会员', 'expense-fun-streaming'],
+  ['购物', '', '高铁票', 'expense-transport-train'],
+  ['购物', '', '云南白药牙膏', 'expense-home-household'],
 ];
 const reviewInput = [reviewHeaders, ...reviewExamples.map(([category, product, note]) => ['2026-11-26', '支出', '10', category, product, note])];
 reviewPage.applyImportRows(reviewInput, 0, ',');

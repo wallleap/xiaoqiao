@@ -3666,7 +3666,7 @@ struct Index {
       }
       else if (this.showLedgerImport) {
         Column() {
-          if (this.workspace !== undefined) { this.ledgerImportPage() }
+          this.ledgerImportPage()
         }.width('100%').height('100%')
           .transition(TransitionEffect.asymmetric(TransitionEffect.translate({ x: '100%' }), TransitionEffect.translate({ x: '100%' }))
             .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut }))

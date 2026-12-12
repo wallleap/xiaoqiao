@@ -413,10 +413,14 @@ export struct LedgerImportPage {
   }
 
   private async load(): Promise<void> {
-    if (this.workspace === undefined) { this.loading = false; return; }
     this.loading = true;
     this.importHistoryLoaded = false;
     try {
+      if (this.workspace === undefined) {
+        const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+        const name = AppStorage.get<string>('ledgerDatabaseName') || 'xiaoqiao.db';
+        this.workspace = await LedgerWorkspace.open(context, name);
+      }
       this.snapshot = await this.workspace.snapshot(this.monthKey);
       this.existingImportIds = await this.workspace.existingImportIds();
       this.importProfiles = await this.workspace.importProfiles();
