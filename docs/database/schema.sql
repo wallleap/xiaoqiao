@@ -1,5 +1,5 @@
--- 小巧记账 V28 合并基线：由 V1~V27 增量迁移合并，并新增标签分组、周期规则商户地址与 budget_lines 审计字段。
--- 应用只为空库执行本文件；旧版本账本与 schema 2~27 备份不再升级。金额上限为 ArkTS 安全整数，不得转 REAL。
+-- 小巧记账首测冻结基线：对外发布前定稿，发布后不得修改本文件中的任何对象。
+-- 新结构一律追加到 docs/database/schema-changes.json，由应用在打开或恢复时自动补齐；金额上限为 ArkTS 安全整数，不得转 REAL。
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE db_meta (
@@ -7,9 +7,8 @@ CREATE TABLE db_meta (
   value TEXT NOT NULL
 );
 
-CREATE TABLE schema_migrations (
-  version INTEGER PRIMARY KEY CHECK(typeof(version)='integer' AND version>0),
-  checksum TEXT NOT NULL,
+CREATE TABLE schema_changes (
+  id TEXT PRIMARY KEY NOT NULL CHECK(length(id) BETWEEN 8 AND 120 AND id GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]*'),
   applied_at_ms INTEGER NOT NULL
 );
 
@@ -1031,17 +1030,17 @@ WITH RECURSIVE c(ancestor_id,descendant_id,depth) AS (
 ) SELECT * FROM c UNION SELECT node_id,snapshot_id,depth FROM category_history_nodes;
 
 CREATE VIEW v_posted_transactions AS
- SELECT t.* FROM transactions t
+ SELECT t.id,t.book_id,t.kind,t.group_id,t.category_id,t.currency_id,t.gross_minor,t.discount_minor,t.paid_minor,t.book_currency_id,t.book_minor,t.include_in_budget,t.include_in_assets,t.balance_mode,t.reimbursement_status,t.merchant_id,t.merchant_name_snapshot,t.address_text,t.latitude_e6,t.longitude_e6,t.note,t.import_batch_id,t.import_row_id,t.source_provider,t.source_namespace,t.source_record_id,t.source_fingerprint,t.duplicate_override,t.occurred_at_ms,t.occurred_local_date,t.occurred_timezone,t.occurred_offset_minutes,t.posting_state,t.created_at_ms,t.updated_at_ms,t.revision,t.deleted_at_ms,t.spending_nature_id,t.expected_reimbursement_minor,t.voucher_type,t.voucher_number FROM transactions t
  WHERE t.posting_state='posted' AND t.deleted_at_ms IS NULL
  AND (t.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=t.import_batch_id AND b.status='committed'));
 
 CREATE VIEW v_expense_recoveries AS SELECT r.id,r.transaction_id,r.book_id,r.kind,r.amount_minor,r.account_id,r.balance_mode,r.occurred_at_ms,r.local_date,r.offset_minutes,r.note,r.import_batch_id,r.source_record_id,r.import_row_id,r.created_at_ms,r.updated_at_ms,r.revision,r.deleted_at_ms,COALESCE(r.book_minor,r.amount_minor) AS book_minor,COALESCE(r.account_minor,r.amount_minor) AS account_minor,COALESCE(r.account_currency_id,t.currency_id) AS account_currency_id,r.fx_snapshot,t.currency_id,t.book_currency_id,t.category_id,t.spending_nature_id,t.include_in_budget,t.merchant_name_snapshot,t.address_text,t.latitude_e6,t.longitude_e6 FROM expense_recoveries r JOIN v_posted_transactions t ON t.id=r.transaction_id WHERE r.deleted_at_ms IS NULL AND (r.import_batch_id IS NULL OR EXISTS(SELECT 1 FROM import_batches b WHERE b.id=r.import_batch_id AND b.status='committed'));
 
-CREATE VIEW v_prepaid_events AS SELECT e.* FROM prepaid_events e WHERE posting_state='posted' AND deleted_at_ms IS NULL;
+CREATE VIEW v_prepaid_events AS SELECT e.id,e.project_id,e.sequence_no,e.kind,e.amount_minor,e.book_minor,e.account_id,e.account_currency_id,e.cash_minor,e.cash_book_minor,e.quote_json,e.transaction_id,e.local_date,e.occurred_at_ms,e.offset_minutes,e.note,e.posting_state,e.created_at_ms,e.deleted_at_ms FROM prepaid_events e WHERE posting_state='posted' AND deleted_at_ms IS NULL;
 
 CREATE VIEW v_effective_movements AS
- SELECT m.* FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id WHERE t.include_in_assets=1 AND t.balance_mode='apply'
- UNION ALL SELECT m.* FROM account_movements m JOIN balance_adjustments a ON a.id=m.adjustment_id WHERE a.posting_state='posted'
+ SELECT m.id,m.account_id,m.currency_id,m.transaction_id,m.adjustment_id,m.leg,m.delta_minor,m.occurred_at_ms FROM account_movements m JOIN v_posted_transactions t ON t.id=m.transaction_id WHERE t.include_in_assets=1 AND t.balance_mode='apply'
+ UNION ALL SELECT m.id,m.account_id,m.currency_id,m.transaction_id,m.adjustment_id,m.leg,m.delta_minor,m.occurred_at_ms FROM account_movements m JOIN balance_adjustments a ON a.id=m.adjustment_id WHERE a.posting_state='posted'
  UNION ALL SELECT r.id,r.account_id,r.account_currency_id,r.transaction_id,NULL,'income',r.account_minor,r.occurred_at_ms FROM v_expense_recoveries r WHERE r.account_id IS NOT NULL AND r.balance_mode='apply'
  UNION ALL SELECT e.id,e.account_id,e.account_currency_id,NULL,NULL,CASE WHEN e.kind='fund' THEN 'expense' ELSE 'income' END,CASE WHEN e.kind='fund' THEN -e.cash_minor ELSE e.cash_minor END,e.occurred_at_ms FROM v_prepaid_events e WHERE e.kind IN ('fund','refund')
  UNION ALL SELECT s.id,s.account_id,s.currency_id,s.transaction_id,NULL,
@@ -1059,7 +1058,7 @@ CREATE VIEW v_net_assets_by_currency AS
  FROM v_account_balances b JOIN accounts a ON a.id=b.account_id
  WHERE a.include_in_net_assets=1 GROUP BY b.currency_id;
 
-CREATE VIEW v_transfer_details AS SELECT d.*,d.currency_id AS to_currency_id,d.in_minor AS principal_minor,d.fee_minor AS book_fee_minor FROM transfer_details d UNION ALL SELECT transaction_id,purpose,currency_id,from_account_id,to_account_id,out_minor,in_minor,fee_minor,coupon_minor,fee_in_expense,fee_in_budget,to_currency_id,principal_minor,book_fee_minor FROM fx_transfer_details;
+CREATE VIEW v_transfer_details AS SELECT d.transaction_id,d.purpose,d.currency_id,d.from_account_id,d.to_account_id,d.out_minor,d.in_minor,d.fee_minor,d.coupon_minor,d.fee_in_expense,d.fee_in_budget,d.currency_id AS to_currency_id,d.in_minor AS principal_minor,d.fee_minor AS book_fee_minor FROM transfer_details d UNION ALL SELECT transaction_id,purpose,currency_id,from_account_id,to_account_id,out_minor,in_minor,fee_minor,coupon_minor,fee_in_expense,fee_in_budget,to_currency_id,principal_minor,book_fee_minor FROM fx_transfer_details;
 
 CREATE VIEW v_expense_personal_lines AS
  SELECT t.id AS transaction_id,t.book_id,l.id AS line_id,COALESCE(l.category_id,t.category_id) AS category_id,
@@ -1113,7 +1112,7 @@ CREATE VIEW v_book_totals AS
  UNION ALL SELECT book_id,book_currency_id,-book_minor,0 FROM v_expense_recoveries) GROUP BY book_id,book_currency_id;
 
 CREATE VIEW v_prepaid_balances AS
- SELECT p.*,
+ SELECT p.id,p.book_id,p.name,p.merchant,p.currency_id,p.expiry_date,p.note,p.include_in_net_assets,p.revision,p.created_at_ms,p.updated_at_ms,
  COALESCE((SELECT SUM(amount_minor) FROM v_prepaid_events WHERE project_id=p.id AND kind='fund'),0) AS funded_minor,
  COALESCE((SELECT SUM(amount_minor) FROM v_prepaid_events WHERE project_id=p.id AND kind='consume'),0) AS consumed_minor,
  COALESCE((SELECT SUM(amount_minor) FROM v_prepaid_events WHERE project_id=p.id AND kind='refund'),0) AS refunded_minor,
@@ -1261,7 +1260,7 @@ CREATE VIEW v_installment_allocations AS
   JOIN transactions t ON t.id=a.repayment_transaction_id AND t.book_id=a.book_id;
 
 CREATE VIEW v_recurring_amount_occurrences AS
- SELECT o.*,
+ SELECT o.occurrence_id,o.rule_id,o.book_id,o.scheduled_local_date,o.amount_minor,o.actual_local_date,o.account_id,o.status,o.transaction_id,o.error_code,o.processed_at_ms,o.occurrence_created_at_ms,o.occurrence_updated_at_ms,o.occurrence_revision,o.name,o.kind,o.freq,o.anchor_local_date,o.timezone_id,o.auto_post,o.end_kind,o.end_local_date,o.end_count,o.rule_status,o.category_id,o.currency_id,o.paid_minor,o.book_currency_id,o.book_minor,o.rule_account_id,o.counter_account_id,o.spending_nature_id,o.include_in_budget,o.include_in_assets,o.balance_mode,o.note,o.source_transaction_id,o.merchant_id,o.merchant_name_snapshot,o.address_text,o.rule_revision,o.rule_deleted_at_ms,
    CASE WHEN o.status='posted' THEN COALESCE(t.paid_minor,o.paid_minor)
         ELSE COALESCE(s.amount_minor,o.paid_minor) END AS effective_paid_minor,
    CASE WHEN o.status='posted' THEN COALESCE(t.book_minor,o.book_minor)
@@ -1561,7 +1560,7 @@ CREATE TRIGGER book_delete_verify AFTER DELETE ON books BEGIN
  SELECT CASE WHEN EXISTS(SELECT 1 FROM pragma_quick_check WHERE quick_check<>'ok') THEN RAISE(ABORT,'BOOK_DELETE_INTEGRITY') END;
 END;
 
-CREATE TRIGGER category_reference_insert AFTER INSERT ON categories BEGIN INSERT INTO category_references VALUES(NEW.id,NEW.book_id,NEW.kind); END;
+CREATE TRIGGER category_reference_insert AFTER INSERT ON categories BEGIN INSERT INTO category_references(id,book_id,kind) VALUES(NEW.id,NEW.book_id,NEW.kind); END;
 
 CREATE TRIGGER category_reference_reuse BEFORE INSERT ON categories WHEN EXISTS(SELECT 1 FROM category_references WHERE id=NEW.id) BEGIN SELECT RAISE(ABORT,'CATEGORY_ID_REUSED'); END;
 
@@ -1575,10 +1574,10 @@ CREATE TRIGGER category_physical_delete BEFORE DELETE ON categories WHEN NOT EXI
  SELECT CASE WHEN EXISTS(SELECT 1 FROM prepaid_events e JOIN prepaid_projects p ON p.id=e.project_id WHERE p.book_id=OLD.book_id AND (json_extract(e.quote_json,'$.entry.categoryId')=OLD.id OR e.transaction_id IN (SELECT id FROM transactions WHERE category_id=OLD.id))) THEN RAISE(ABORT,'CATEGORY_HAS_PREPAID') END;
  SELECT CASE WHEN OLD.deleted_at_ms IS NULL AND OLD.archived_at_ms IS NULL AND NOT EXISTS(SELECT 1 FROM categories WHERE id<>OLD.id AND book_id=OLD.book_id AND kind=OLD.kind AND deleted_at_ms IS NULL AND archived_at_ms IS NULL) THEN RAISE(ABORT,'LAST_ACTIVE_CATEGORY') END;
  SELECT CASE WHEN EXISTS(SELECT 1 FROM category_delete_tx_proof) OR EXISTS(SELECT 1 FROM category_delete_balance_proof) THEN RAISE(ABORT,'CATEGORY_DELETE_INCOMPLETE') END;
- INSERT INTO category_delete_tx_proof SELECT id,paid_minor,book_minor,revision FROM transactions;
- INSERT INTO category_delete_balance_proof SELECT account_id,balance_minor FROM v_account_balances;
- INSERT INTO category_history SELECT OLD.id,OLD.book_id,OLD.kind,OLD.name,COALESCE(OLD.icon_key,'other'),'',OLD.id,OLD.name,COALESCE(OLD.icon_key,'other'),CAST(strftime('%s','now') AS INTEGER)*1000 WHERE EXISTS(SELECT 1 FROM transactions WHERE category_id=OLD.id);
- INSERT INTO category_history_nodes WITH RECURSIVE path(id,parent_id,name,icon_key,depth) AS (SELECT OLD.id,OLD.parent_id,OLD.name,COALESCE(OLD.icon_key,'other'),0 UNION ALL SELECT c.id,c.parent_id,c.name,COALESCE(c.icon_key,'other'),path.depth+1 FROM categories c JOIN path ON c.id=path.parent_id) SELECT OLD.id,id,parent_id,name,icon_key,depth FROM path WHERE EXISTS(SELECT 1 FROM category_history WHERE id=OLD.id);
+ INSERT INTO category_delete_tx_proof(id,paid_minor,book_minor,revision) SELECT id,paid_minor,book_minor,revision FROM transactions;
+ INSERT INTO category_delete_balance_proof(account_id,balance_minor) SELECT account_id,balance_minor FROM v_account_balances;
+ INSERT INTO category_history(id,book_id,kind,name,icon_key,path,root_id,root_name,root_icon,deleted_at_ms) SELECT OLD.id,OLD.book_id,OLD.kind,OLD.name,COALESCE(OLD.icon_key,'other'),'',OLD.id,OLD.name,COALESCE(OLD.icon_key,'other'),CAST(strftime('%s','now') AS INTEGER)*1000 WHERE EXISTS(SELECT 1 FROM transactions WHERE category_id=OLD.id);
+ INSERT INTO category_history_nodes(snapshot_id,node_id,parent_id,name,icon_key,depth) WITH RECURSIVE path(id,parent_id,name,icon_key,depth) AS (SELECT OLD.id,OLD.parent_id,OLD.name,COALESCE(OLD.icon_key,'other'),0 UNION ALL SELECT c.id,c.parent_id,c.name,COALESCE(c.icon_key,'other'),path.depth+1 FROM categories c JOIN path ON c.id=path.parent_id) SELECT OLD.id,id,parent_id,name,icon_key,depth FROM path WHERE EXISTS(SELECT 1 FROM category_history WHERE id=OLD.id);
  UPDATE category_history SET path=(SELECT group_concat(name,' / ') FROM (SELECT name FROM category_history_nodes WHERE snapshot_id=OLD.id ORDER BY depth DESC)),root_id=(SELECT node_id FROM category_history_nodes WHERE snapshot_id=OLD.id ORDER BY depth DESC LIMIT 1),root_name=(SELECT name FROM category_history_nodes WHERE snapshot_id=OLD.id ORDER BY depth DESC LIMIT 1),root_icon=(SELECT icon_key FROM category_history_nodes WHERE snapshot_id=OLD.id ORDER BY depth DESC LIMIT 1) WHERE id=OLD.id;
 END;
 
@@ -1632,15 +1631,15 @@ BEGIN
  SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM prepaid_projects p JOIN books b ON b.id=p.book_id WHERE p.id=NEW.project_id AND p.book_id=NEW.book_id AND p.revision=NEW.revision AND b.deleted_at_ms IS NULL AND b.archived_at_ms IS NULL) THEN RAISE(ABORT,'PREPAID_CHANGED') END;
  SELECT CASE WHEN EXISTS(SELECT 1 FROM prepaid_events WHERE project_id=NEW.project_id AND deleted_at_ms IS NULL) THEN RAISE(ABORT,'PREPAID_NOT_EMPTY') END;
  SELECT CASE WHEN EXISTS(SELECT 1 FROM prepaid_cleanup_transactions) OR EXISTS(SELECT 1 FROM prepaid_cleanup_balances) OR EXISTS(SELECT 1 FROM prepaid_cleanup_resources) THEN RAISE(ABORT,'PREPAID_CLEANUP_INCOMPLETE') END;
- INSERT INTO prepaid_cleanup_transactions SELECT transaction_id FROM prepaid_events WHERE project_id=NEW.project_id AND transaction_id IS NOT NULL;
+ INSERT INTO prepaid_cleanup_transactions(id) SELECT transaction_id FROM prepaid_events WHERE project_id=NEW.project_id AND transaction_id IS NOT NULL;
  SELECT CASE WHEN EXISTS(SELECT 1 FROM transactions t JOIN prepaid_cleanup_transactions c ON c.id=t.id WHERE t.deleted_at_ms IS NULL OR t.book_id<>NEW.book_id OR t.kind='transfer')
  OR EXISTS(SELECT 1 FROM expense_recoveries WHERE transaction_id IN (SELECT id FROM prepaid_cleanup_transactions))
  OR EXISTS(SELECT 1 FROM prepaid_events WHERE project_id<>NEW.project_id AND transaction_id IN (SELECT id FROM prepaid_cleanup_transactions))
  OR EXISTS(SELECT 1 FROM prepaid_allocations a JOIN prepaid_events e ON e.id=a.event_id JOIN prepaid_events fund ON fund.id=a.fund_id WHERE (e.project_id=NEW.project_id OR fund.project_id=NEW.project_id) AND e.project_id<>fund.project_id)
  THEN RAISE(ABORT,'PREPAID_LINKED_HISTORY') END;
- INSERT INTO prepaid_cleanup_balances SELECT account_id,balance_minor FROM v_account_balances;
- INSERT OR IGNORE INTO prepaid_cleanup_resources SELECT a.relative_path FROM attachments a JOIN prepaid_event_attachments l ON l.attachment_id=a.id JOIN prepaid_events e ON e.id=l.event_id WHERE e.project_id=NEW.project_id;
- INSERT OR IGNORE INTO prepaid_cleanup_resources SELECT a.relative_path FROM attachments a JOIN transaction_attachments l ON l.attachment_id=a.id WHERE l.transaction_id IN (SELECT id FROM prepaid_cleanup_transactions);
+ INSERT INTO prepaid_cleanup_balances(account_id,balance_minor) SELECT account_id,balance_minor FROM v_account_balances;
+ INSERT OR IGNORE INTO prepaid_cleanup_resources(relative_path) SELECT a.relative_path FROM attachments a JOIN prepaid_event_attachments l ON l.attachment_id=a.id JOIN prepaid_events e ON e.id=l.event_id WHERE e.project_id=NEW.project_id;
+ INSERT OR IGNORE INTO prepaid_cleanup_resources(relative_path) SELECT a.relative_path FROM attachments a JOIN transaction_attachments l ON l.attachment_id=a.id WHERE l.transaction_id IN (SELECT id FROM prepaid_cleanup_transactions);
  DELETE FROM prepaid_event_attachments WHERE event_id IN (SELECT id FROM prepaid_events WHERE project_id=NEW.project_id);
  DELETE FROM prepaid_allocations WHERE event_id IN (SELECT id FROM prepaid_events WHERE project_id=NEW.project_id);
  DELETE FROM transaction_attachments WHERE transaction_id IN (SELECT id FROM prepaid_cleanup_transactions);
@@ -1656,7 +1655,7 @@ BEGIN
  AND NOT EXISTS(SELECT 1 FROM categories WHERE icon_key='resource:'||attachments.relative_path)
  AND NOT EXISTS(SELECT 1 FROM accounts WHERE icon_key='resource:'||attachments.relative_path)
  AND NOT EXISTS(SELECT 1 FROM category_history_nodes WHERE icon_key='resource:'||attachments.relative_path);
- INSERT OR IGNORE INTO book_deletion_files SELECT relative_path FROM prepaid_cleanup_resources WHERE NOT EXISTS(SELECT 1 FROM attachments WHERE relative_path=prepaid_cleanup_resources.relative_path);
+ INSERT OR IGNORE INTO book_deletion_files(relative_path) SELECT relative_path FROM prepaid_cleanup_resources WHERE NOT EXISTS(SELECT 1 FROM attachments WHERE relative_path=prepaid_cleanup_resources.relative_path);
  SELECT CASE WHEN (SELECT COUNT(*) FROM prepaid_cleanup_balances)<>(SELECT COUNT(*) FROM v_account_balances) OR EXISTS(SELECT 1 FROM prepaid_cleanup_balances p LEFT JOIN v_account_balances b ON b.account_id=p.account_id WHERE b.account_id IS NULL OR b.balance_minor<>p.balance_minor) THEN RAISE(ABORT,'PREPAID_CLEANUP_BALANCE_CHANGED') END;
  DELETE FROM prepaid_cleanup_resources;
  DELETE FROM prepaid_cleanup_balances;
@@ -2512,11 +2511,11 @@ CREATE TRIGGER book_physical_delete BEFORE DELETE ON books BEGIN
   SELECT CASE WHEN EXISTS(SELECT 1 FROM v_prepaid_balances WHERE book_id=OLD.id AND (remaining_minor<>0 OR remaining_book_minor<>0)) THEN RAISE(ABORT,'BOOK_DELETE_PREPAID_OPEN') END;
   SELECT CASE WHEN (SELECT COUNT(*) FROM book_deletion_balances)<>(SELECT COUNT(*) FROM accounts)
   OR EXISTS(SELECT 1 FROM book_deletion_balances p JOIN accounts a ON a.id=p.account_id WHERE p.currency_id<>a.currency_id OR p.expected_minor<>(SELECT balance_minor FROM v_account_balances WHERE account_id=p.account_id)) THEN RAISE(ABORT,'BOOK_DELETE_BALANCE_CHANGED') END;
-  INSERT OR IGNORE INTO book_deletion_resources SELECT a.relative_path FROM attachments a WHERE EXISTS(SELECT 1 FROM transaction_attachments l JOIN transactions t ON t.id=l.transaction_id WHERE l.attachment_id=a.id AND t.book_id=OLD.id) OR EXISTS(SELECT 1 FROM prepaid_event_attachments l JOIN prepaid_events e ON e.id=l.event_id JOIN prepaid_projects p ON p.id=e.project_id WHERE l.attachment_id=a.id AND p.book_id=OLD.id);
-  INSERT OR IGNORE INTO book_deletion_resources SELECT substr(icon_key,10) FROM category_history WHERE book_id=OLD.id AND icon_key LIKE 'resource:%';
-  INSERT OR IGNORE INTO book_deletion_resources SELECT substr(n.icon_key,10) FROM category_history_nodes n JOIN category_history h ON h.id=n.snapshot_id WHERE h.book_id=OLD.id AND n.icon_key LIKE 'resource:%';
-  INSERT OR IGNORE INTO book_deletion_resources SELECT substr(icon_key,10) FROM categories WHERE book_id=OLD.id AND icon_key LIKE 'resource:%';
-  INSERT OR IGNORE INTO book_deletion_merchants SELECT merchant_id FROM transactions WHERE book_id=OLD.id AND merchant_id IS NOT NULL;
+  INSERT OR IGNORE INTO book_deletion_resources(relative_path) SELECT a.relative_path FROM attachments a WHERE EXISTS(SELECT 1 FROM transaction_attachments l JOIN transactions t ON t.id=l.transaction_id WHERE l.attachment_id=a.id AND t.book_id=OLD.id) OR EXISTS(SELECT 1 FROM prepaid_event_attachments l JOIN prepaid_events e ON e.id=l.event_id JOIN prepaid_projects p ON p.id=e.project_id WHERE l.attachment_id=a.id AND p.book_id=OLD.id);
+  INSERT OR IGNORE INTO book_deletion_resources(relative_path) SELECT substr(icon_key,10) FROM category_history WHERE book_id=OLD.id AND icon_key LIKE 'resource:%';
+  INSERT OR IGNORE INTO book_deletion_resources(relative_path) SELECT substr(n.icon_key,10) FROM category_history_nodes n JOIN category_history h ON h.id=n.snapshot_id WHERE h.book_id=OLD.id AND n.icon_key LIKE 'resource:%';
+  INSERT OR IGNORE INTO book_deletion_resources(relative_path) SELECT substr(icon_key,10) FROM categories WHERE book_id=OLD.id AND icon_key LIKE 'resource:%';
+  INSERT OR IGNORE INTO book_deletion_merchants(id) SELECT merchant_id FROM transactions WHERE book_id=OLD.id AND merchant_id IS NOT NULL;
   DELETE FROM transaction_attachments WHERE transaction_id IN (SELECT id FROM transactions WHERE book_id=OLD.id);
   DELETE FROM transaction_tags WHERE book_id=OLD.id;
   DELETE FROM fx_snapshots WHERE transaction_id IN (SELECT id FROM transactions WHERE book_id=OLD.id);
@@ -2553,7 +2552,7 @@ CREATE TRIGGER book_physical_delete BEFORE DELETE ON books BEGIN
   DELETE FROM import_batches WHERE book_id=OLD.id;
   DELETE FROM merchants WHERE id IN (SELECT id FROM book_deletion_merchants) AND NOT EXISTS(SELECT 1 FROM transactions WHERE merchant_id=merchants.id);
   DELETE FROM attachments WHERE relative_path IN (SELECT relative_path FROM book_deletion_resources) AND NOT EXISTS(SELECT 1 FROM transaction_attachments WHERE attachment_id=attachments.id) AND NOT EXISTS(SELECT 1 FROM prepaid_event_attachments WHERE attachment_id=attachments.id) AND NOT EXISTS(SELECT 1 FROM categories WHERE icon_key='resource:'||attachments.relative_path) AND NOT EXISTS(SELECT 1 FROM accounts WHERE icon_key='resource:'||attachments.relative_path) AND NOT EXISTS(SELECT 1 FROM category_history_nodes WHERE icon_key='resource:'||attachments.relative_path);
-  INSERT OR IGNORE INTO book_deletion_files SELECT relative_path FROM book_deletion_resources WHERE NOT EXISTS(SELECT 1 FROM attachments a WHERE a.relative_path=book_deletion_resources.relative_path) AND NOT EXISTS(SELECT 1 FROM categories c WHERE c.icon_key='resource:'||book_deletion_resources.relative_path) AND NOT EXISTS(SELECT 1 FROM accounts a WHERE a.icon_key='resource:'||book_deletion_resources.relative_path) AND NOT EXISTS(SELECT 1 FROM category_history_nodes n WHERE n.icon_key='resource:'||book_deletion_resources.relative_path);
+  INSERT OR IGNORE INTO book_deletion_files(relative_path) SELECT relative_path FROM book_deletion_resources WHERE NOT EXISTS(SELECT 1 FROM attachments a WHERE a.relative_path=book_deletion_resources.relative_path) AND NOT EXISTS(SELECT 1 FROM categories c WHERE c.icon_key='resource:'||book_deletion_resources.relative_path) AND NOT EXISTS(SELECT 1 FROM accounts a WHERE a.icon_key='resource:'||book_deletion_resources.relative_path) AND NOT EXISTS(SELECT 1 FROM category_history_nodes n WHERE n.icon_key='resource:'||book_deletion_resources.relative_path);
   INSERT INTO balance_adjustments(id,account_id,kind,before_minor,after_minor,delta_minor,reason,occurred_at_ms,created_at_ms)
   SELECT p.adjustment_id,p.account_id,'calibration',p.expected_minor-p.carry_minor,p.expected_minor,p.carry_minor,'账本删除余额结转',c.occurred_at_ms,c.occurred_at_ms FROM book_deletion_balances p CROSS JOIN book_deletion_context c WHERE p.carry_minor<>0;
   INSERT INTO account_movements(id,account_id,currency_id,adjustment_id,leg,delta_minor,occurred_at_ms)

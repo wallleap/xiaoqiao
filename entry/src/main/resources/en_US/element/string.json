@@ -5210,7 +5210,7 @@
     },
     {
       "name": "idx_schema_unsupported",
-      "value": "This book was created by an older version and cannot be opened. Clear the app data, then open the app again"
+      "value": "This ledger isn't compatible with this version, so it can't be opened. Your data is unchanged; use the version that created it"
     },
     {
       "name": "idx_108",

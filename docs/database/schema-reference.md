@@ -1,4 +1,4 @@
-# V28 字段字典（生成文件）
+# 首测冻结基线字段字典（生成文件）
 
 依据 [schema.sql](schema.sql) 生成；不要手动维护重复字段定义。
 
@@ -901,14 +901,13 @@
 | revision | INTEGER | 是 | 1 | — |
 | deleted_at_ms | INTEGER | 否 | — | — |
 
-## schema_migrations
+## schema_changes
 
-已完成迁移版本、校验和及时间。
+已自动应用的追加式结构变更标识与时间。
 
 | 字段 | 类型 | 必填 | 默认 | 外键 |
 | --- | --- | --- | --- | --- |
-| version（主键） | INTEGER | 是 | — | — |
-| checksum | TEXT | 是 | — | — |
+| id（主键） | TEXT | 是 | — | — |
 | applied_at_ms | INTEGER | 是 | — | — |
 
 ## spending_natures

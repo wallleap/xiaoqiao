@@ -132,6 +132,16 @@ export class LocalLedgerBackup {
       const candidate = await relationalStore.getRdbStore(this.context, { name: this.candidateName,
         securityLevel: relationalStore.SecurityLevel.S1 });
       try {
+        // The candidate is a disposable copy: additive structure is applied inside one transaction,
+        // so an interrupted upgrade rolls back before any byte of the live ledger is touched.
+        candidate.beginTransaction();
+        try {
+          await LedgerSchemaGuard.apply(candidate);
+          candidate.commit();
+        } catch (error) {
+          try { candidate.rollBack(); } catch (_) { /* The candidate file is discarded either way. */ }
+          throw error as Error;
+        }
         await LocalLedgerBackup.check(candidate);
         if (await LocalLedgerBackup.schema(candidate) !== schema) { throw new Error('BACKUP_SCHEMA_MISMATCH'); }
         return await LocalLedgerBackup.preview(candidate, (await fs.stat(this.candidate)).size);

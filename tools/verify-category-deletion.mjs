@@ -84,11 +84,9 @@ try {
  assert.equal((await workspace.entryDetail('a')).categoryId,'spare');
  await assert.rejects(repo.updateExpense(new ExpenseRecord(cmd),3),/CATEGORY_UNAVAILABLE/);
  assert.deepEqual(await rpc({op:'query',sql:'SELECT * FROM v_account_balances ORDER BY account_id'}),balances);
- // Install the V28 baseline markers and execute the production schema guard.
- await db.executeSql('DELETE FROM schema_migrations');
- const {LEDGER_SCHEMA_SHA256,LEDGER_SCHEMA_VERSION}=load(base+'/data/rdb/LedgerSchema.ets');
- await db.insert('schema_migrations',{version:LEDGER_SCHEMA_VERSION,checksum:LEDGER_SCHEMA_SHA256,applied_at_ms:1});
- await db.executeSql("INSERT OR REPLACE INTO db_meta(key,value) VALUES('schema_checksum',?)",[LEDGER_SCHEMA_SHA256]);
+ // Install the frozen-baseline markers and execute the production schema guard.
+ const {LEDGER_SCHEMA_FORMAT}=load(base+'/data/rdb/LedgerSchema.ets');
+ await db.executeSql("INSERT OR REPLACE INTO db_meta(key,value) VALUES('schema_format',?)",[LEDGER_SCHEMA_FORMAT]);
  await load(base+'/data/rdb/LedgerSchemaGuard.ets').LedgerSchemaGuard.require(db);
  // Historical resource icons must remain in complete-backup resource enumeration.
  const iconPath='icons/'+ 'a'.repeat(64)+'.svg';
@@ -161,5 +159,5 @@ try {
  assert(pageSource.includes("id('category-prepaid-' + reference.projectId)"));
  const refresh=pageSource.slice(pageSource.indexOf("Button($r('app.string.catmgmt_42')"),pageSource.indexOf("id('category-refresh')"));assert(refresh.includes('ButtonType.Capsule'));assert(refresh.includes('xq_brand'));assert(refresh.includes('xq_font_on_primary'));
  assert(!pageSource.includes('category-toggle-archive'));assert(pageSource.includes('category-delete-'));
- console.log('PASS production category delete: exact balances, unchanged snapshot/detail/search/statistics/CSV, no new picker option, history edit/reclassify, revision/last-category guards, V28 baseline guard/resource icons, UI confirmation and status chain (separate SQLite reader/writer, host only)');
+ console.log('PASS production category delete: exact balances, unchanged snapshot/detail/search/statistics/CSV, no new picker option, history edit/reclassify, revision/last-category guards, frozen-baseline guard/resource icons, UI confirmation and status chain (separate SQLite reader/writer, host only)');
 }finally{worker.stdin.end();await new Promise(resolve=>worker.on('exit',resolve));fs.rmSync(temp,{recursive:true,force:true});}

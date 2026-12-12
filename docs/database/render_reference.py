@@ -1,11 +1,11 @@
-"""Generate a field dictionary from the V28 baseline DDL using an in-memory database."""
+"""Generate a field dictionary from the frozen first-release baseline DDL using an in-memory database."""
 from pathlib import Path
 import sqlite3
 
 ROOT = Path(__file__).parent
 DESCRIPTIONS = {
     'db_meta': '数据集标识与元信息；初始化由后续迁移器写入。',
-    'schema_migrations': '已完成迁移版本、校验和及时间。',
+    'schema_changes': '已自动应用的追加式结构变更标识与时间。',
     'currencies': '版本化币种定义，历史精度不可原地修改。',
     'fx_quotes': '追加保存的参考报价，不能覆盖历史账目快照。',
     'books': '账本及固定的统计本位币。',
@@ -84,7 +84,7 @@ def render():
     db = sqlite3.connect(':memory:')
     try:
         db.executescript((ROOT / 'schema.sql').read_text())
-        out = ['# V28 字段字典（生成文件）', '',
+        out = ['# 首测冻结基线字段字典（生成文件）', '',
                '依据 [schema.sql](schema.sql) 生成；不要手动维护重复字段定义。', '',
                '生成命令：`python3 docs/database/render_reference.py`。这仅执行纯内存SQLite，不操作应用数据库。', '',
                '金额`*_minor`为精确整数最小单位；时间戳`*_ms`为毫秒；JSON字段由域层按版本解析，DDL不依赖JSON1。', '',

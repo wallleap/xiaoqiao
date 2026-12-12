@@ -2,7 +2,7 @@ import { LedgerBackupPackage } from '../backup/LedgerBackupPackage';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { relationalStore } from '@kit.ArkData';
-import { LEDGER_SCHEMA_SHA256, LEDGER_SCHEMA_STATEMENTS, LEDGER_SCHEMA_VERSION } from './LedgerSchema';
+import { LEDGER_SCHEMA_FORMAT, LEDGER_SCHEMA_STATEMENTS } from './LedgerSchema';
 import { LedgerSchemaGuard } from './LedgerSchemaGuard';
 import { BUILTIN_CURRENCIES } from '../../core/money/Currencies';
 import { RdbSession } from './RdbSession';
@@ -13,7 +13,7 @@ import { Diag } from '../Diag';
 
 export const DEFAULT_BOOK_ID: string = 'book-default';
 
-/** Creates schema only for an empty database. Non-empty stores are only checked against the baseline guard. */
+/** Creates schema only for an empty database. Existing stores keep their rows; only additive structure is applied. */
 export class LedgerDatabase {
   static requireName(name: string): void {
     if (name !== 'xiaoqiao.db' && !/^xiaoqiao_app_test_[a-zA-Z0-9_-]+\.db$/.test(name)) {
@@ -41,9 +41,11 @@ export class LedgerDatabase {
             for (const sql of LEDGER_SCHEMA_STATEMENTS) { if (!sql.startsWith('PRAGMA')) { await db.executeSql(sql); } }
             await LedgerDatabase.seed(db);
           });
-        } else {
-          await session.read(async (db: relationalStore.RdbStore): Promise<void> => LedgerSchemaGuard.require(db));
         }
+        // querySql uses a reader connection that cannot see uncommitted writes inside the
+        // bootstrap transaction, so the upgrade pass runs in its own write transaction after
+        // the seed commits. With an empty change list this is a validation-only no-op.
+        await session.write(async (db: relationalStore.RdbStore): Promise<void> => LedgerSchemaGuard.apply(db, Date.now()));
         return store;
       } catch (error) { await store.close(); throw error as Error; }
     } catch (error) {
@@ -55,8 +57,7 @@ export class LedgerDatabase {
   private static async seed(db: relationalStore.RdbStore): Promise<void> {
     try {
       const now = Date.now();
-      await db.insert('db_meta', { key: 'schema_checksum', value: LEDGER_SCHEMA_SHA256 });
-      await db.insert('schema_migrations', { version: LEDGER_SCHEMA_VERSION, checksum: LEDGER_SCHEMA_SHA256, applied_at_ms: now });
+      await db.insert('db_meta', { key: 'schema_format', value: LEDGER_SCHEMA_FORMAT });
       await db.insert('currencies', { id: 'CNY', code: 'CNY', numeric_code: '156', name: '人民币', symbol: '¥',
         minor_unit: 2, valid_from: '2026-01-01', source_version: 'xiaoqiao-cny-v1' });
       for (const currency of BUILTIN_CURRENCIES) {

@@ -121,7 +121,7 @@ export default function accountsTest() {
       try {
         let store = await LedgerDatabase.open(host, name);
         await store.close();
-        // Reopening must not treat the stored V28 baseline row as an unknown schema.
+        // Reopening must accept the frozen baseline format marker.
         store = await LedgerDatabase.open(host, name);
         await LedgerSchemaGuard.require(store);
         await store.close();

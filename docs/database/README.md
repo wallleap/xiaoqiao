@@ -76,3 +76,33 @@
 - **不兼容**：V27 及更早的本地账本、本地备份与 `.xqbackup`（schema 2～27）不再升级或恢复，打开时报 `UNSUPPORTED_LEDGER_SCHEMA`／恢复时报 `BACKUP_VERSION_UNSUPPORTED` 或 `PACKAGE_VERSION`。已有设备需清除应用数据后重新建库。首页“备份并升级账本”入口已移除；遇到 `UNSUPPORTED_LEDGER_SCHEMA` 时首页显示“账本版本过旧…请清除应用数据后重新打开”（`idx_schema_unsupported`），不显示重试按钮。
 - 主机验证：`python3 docs/database/verify_schema_baseline.py` 校验生成物、无残留迁移及守卫一致；其余 `verify_*.py` 直接以基线建库验证业务约束。字段字典用 `python3 docs/database/render_reference.py` 重新生成。
 
+## 首测冻结基线与追加式演进（当前有效规则）
+
+V28 是合并前的最后一个开发期版本号，**不作为对外基线**。首次公开测试起执行以下规则，替代上文"建库与校验"中的版本号／校验和门槛：
+
+### 冻结基线
+
+- [schema.sql](schema.sql) 在首测发布时冻结：文件中的任何对象（表、视图、触发器、索引）**不得再修改、删除或重建**，业务表、字段、约束与种子数据照原样进入首测。
+- 冻结前已完成定稿修正：移除仅记录开发期版本号的 `schema_migrations` 表，新增 `schema_changes` 登记已应用的结构变更；所有视图改为显式列清单、触发器写入全部带显式列清单，避免未来加列时通配投影膨胀或 UNION 列数错位。改写经旧新两版结构逐列比对，输出列、顺序与账务语义零差异。
+- 新库在 `db_meta` 写入固定格式标识 `schema_format = xiaoqiao-ledger`；`schema_changes` 初始为空表。文件 SHA-256 只用于生成器 `--check` 的开发期一致性校验，不再作为打开账本的门槛。
+- `python3 tools/generate-rdb-schema.py` 从 schema.sql 与 [schema-changes.json](schema-changes.json) 生成 `LedgerSchema.ets`。
+
+### 追加式结构变更
+
+- 首测之后的新结构**只能**追加到 `schema-changes.json`：按日期前缀排序的独立标识（如 `2027-01-05-note-color`），每个条目只允许新增表、为既有表新增可空或带常量默认值的列、新增非唯一索引。禁止 DROP、RENAME、重建对象、UPDATE/DELETE/INSERT 数据、加唯一约束或回填旧行；`NOT NULL` 新列必须带常量默认值。
+- 已发布条目不得再编辑；生成器与 `verify_schema_baseline.py` 在内存库上重放校验，禁止条目改写既有对象。
+- 建库与补齐分属两个写事务：HarmonyOS RDB 的 `querySql` 走只读连接，看不到同一事务内未提交的种子行（WAL 语义），2026-12-12 曾在模拟器上因此导致全新安装整体回滚。种子提交后才执行补齐事务；补齐事务内部只读取已提交状态，不依赖自身未写入的行。
+- 打开账本时 `LedgerSchemaGuard` 核对格式标识与已应用清单：清单必须是本版本已知条目的严格前缀；缺项在同一串行写事务内依次执行结构语句并登记，失败整体回滚，下次打开可安全重试。出现未知条目（更新版本的库被旧应用打开）或无格式标识（首测前的开发期库）时拒绝为 `UNSUPPORTED_LEDGER_SCHEMA`，不写入任何内容。
+- 首测前的开发期账本（含 V28）与备份不再打开或恢复，UI 提示"账本数据与当前版本不兼容，无法打开。数据未被修改"（`idx_schema_unsupported`），不引导清除应用数据。
+
+### 备份兼容
+
+- `.xqbackup` 清单保留 `version: 1`，`schema` 字段写入固定格式标识 `xiaoqiao-ledger`；首测前的数字版本清单（2～28）在 `inspect` 阶段即被拒绝，正式库不发生任何变化。
+- 恢复时先验证备份原包摘要，再在隔离候选库中以单事务自动补齐缺失结构，随后沿用原有结构比对、完整性、外键与资源校验及回滚副本流程；补齐失败只影响候选副本。本地、WebDAV 与华为云备份共用此路径。
+
+### 验证
+
+- `python3 docs/database/verify_schema_baseline.py`：生成物一致、无开发期版本残留、视图无通配投影、触发器无按位置写入、变更清单可重放且不改写既有对象。
+- `node tools/verify-schema-evolution.mjs`：生产 `LedgerSchemaGuard` 对合成变更的主机级验证，覆盖新装、自动补齐、重开幂等、V28 拒绝、降级拒绝与失败回滚六个场景。
+- 全量入口：`node tools/run-host-checks.mjs`。真机建库、恢复中断与 RDB 驱动行为仍需 ohosTest 设备验收。
+

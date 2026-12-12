@@ -40,7 +40,7 @@ async function clean(host: common.Context, name: string, paths: string[]): Promi
   await BackupFiles.remove(new LedgerResources(host, name).root);
   for (const path of paths) { await BackupFiles.remove(path); }
 }
-interface FixtureManifest { format: string; version: number; schema: number; createdAt: string; files: BackupFileInfo[]; }
+interface FixtureManifest { format: string; version: number; schema: string | number; createdAt: string; files: BackupFileInfo[]; }
 class FailingFinish extends LedgerBackupPackage {
   async finish(): Promise<void> { throw new Error('SIMULATED_COMMIT_FAILURE'); }
 }
