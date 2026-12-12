@@ -92,3 +92,35 @@ assert.match(navigator, /PanGesture\(\{ direction: PanDirection.Horizontal/);
 assert.equal((source.match(/\.translate\(\{ x: this\.periodPageX\(0\) \}\)/g) || []).length, 2);
 assert.match(source, /\.translate\(\{ x: \(1 - this\.switchReveal\) \* 28 \* this\.switchDirection \}\)/, 'inner content carries the range switch reveal offset');
 console.log('PASS statistics periods: synchronized offsets, cross-year paging, fling, cancellation and custom range guard');
+
+const body = source.slice(source.indexOf('private content()'), source.lastIndexOf('  build()'));
+assert.doesNotMatch(body, /LedgerLoading|stat_47/);
+assert.match(body, /if \(this\.statistics !== undefined\) \{\s*this\.trendCard\(\)/);
+assert.match(body, /\.enabled\(!this\.loading\).*\.id\('statistics-retry'\)/);
+const load = component.members.find(node => ts.isMethodDeclaration(node) && node.name.getText(tree) === 'load');
+const loadCode = ts.transpileModule(`(class { ${load.getText(tree)} });`,
+  { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
+const StatsLoader = vm.runInNewContext(loadCode, {
+  $r: key => key, I18nText: { get: key => key }, Diag: { error() {} }
+});
+const loader = new StatsLoader();
+const firstResult = { totalMinor: '250' };
+Object.assign(loader, {
+  active: true, bookId: 'book', dateRange: page.dateRange, requestId: 0, error: '',
+  workspace: { statistics: async () => firstResult }, playSwitchReveal() {}
+});
+await loader.load();
+assert.equal(loader.statistics, firstResult);
+loader.workspace.statistics = async () => { throw new Error('statistics failed'); };
+await loader.load();
+assert.equal(loader.error, 'app.string.stat_1');
+assert.equal(loader.statistics, firstResult);
+loader.workspace.statistics = async () => ({ totalMinor: '300' });
+const retry = loader.load();
+assert.equal(loader.error, 'app.string.stat_1');
+assert.equal(loader.loading, true);
+await retry;
+assert.equal(loader.error, '');
+assert.equal(loader.statistics.totalMinor, '300');
+assert.equal(loader.loading, false);
+console.log('PASS statistics loading has no inline prompt, preserves the last result on failure and clears the error on retry success');

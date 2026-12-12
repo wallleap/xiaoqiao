@@ -8,22 +8,19 @@ const require = createRequire(import.meta.url);
 const ts = require(TYPESCRIPT_PATH);
 function execute(source) {
   // Production state helpers now resolve labels through I18nText; the host table supplies the zh-Hans text.
-  const context = { exports: {}, $r: hostResource, I18nText: hostI18nText,
+  const context = { exports: {}, $r: hostResource, I18nText: hostI18nText, Diag: { error() {} },
     require: id => { assert.match(id, /\/I18nText$/); return { I18nText: hostI18nText }; } };
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   vm.runInNewContext(code, context);
   return context.exports;
 }
-const { summaryValue, summaryStatus } = execute(fs.readFileSync('entry/src/main/ets/presentation/profile/PersonalSummaryState.ets', 'utf8'));
+const { summaryValue } = execute(fs.readFileSync('entry/src/main/ets/presentation/profile/PersonalSummaryState.ets', 'utf8'));
 for (const value of ['1', '0', '0.00']) {
-  assert.equal(summaryValue(value, false, true, ''), '计算中…');
-  assert.equal(summaryValue(value, false, false, '失败'), '读取失败');
-  assert.equal(summaryValue(value, true, true, ''), value);
-  assert.equal(summaryValue(value, true, false, '失败'), value);
+  assert.equal(summaryValue(value, false, ''), '—');
+  assert.equal(summaryValue(value, false, '失败'), '读取失败');
+  assert.equal(summaryValue(value, true, ''), value);
+  assert.equal(summaryValue(value, true, '失败'), value);
 }
-assert.equal(summaryStatus(true, true, ''), '更新中');
-assert.equal(summaryStatus(true, false, '失败'), '更新失败');
-assert.equal(summaryStatus(true, false, ''), '');
 const source = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
 const from = source.indexOf('  private async refreshUsage('), to = source.indexOf('  private async refreshAfterDeletion(', from);
 const { Refresh } = execute('class Refresh {' + source.slice(from, to) + '}\nexports.Refresh=Refresh;');
@@ -36,7 +33,10 @@ resolveUsage({ firstEntryDate: '2025-11-09', entryCount: '1825' }); await usage;
 assert.equal(page.usageLoading, false); assert.equal(page.usage.entryCount, '1825');
 await page.refreshUsage({ usageSummary: async () => { throw new Error('read failed'); } });
 assert.equal(page.usage.entryCount, '1825'); assert(page.usageError.length > 0);
-await page.refreshUsage({ usageSummary: async () => ({ firstEntryDate: '', entryCount: '0' }) });
+const usageError = page.usageError;
+const usageRetry = page.refreshUsage({ usageSummary: async () => ({ firstEntryDate: '', entryCount: '0' }) });
+assert.equal(page.usageError, usageError);
+await usageRetry;
 assert.equal(page.usage.entryCount, '0'); assert.equal(page.usageError, '');
 let resolveNet;
 page.personalNetMinor = '10000';
@@ -48,17 +48,22 @@ await page.refreshAccountOverview({ accountOverview: async () => ({ netMinor: ''
 assert.equal(page.personalNetMinor, '12345'); assert(page.personalNetError.includes('USD')); assert(page.personalNetError.includes('EUR'));
 await page.refreshAccountOverview({ accountOverview: async () => { throw new Error('database'); } });
 assert.equal(page.personalNetMinor, '12345'); assert(page.personalNetError.includes('读取失败'));
-await page.refreshAccountOverview({ accountOverview: async () => ({ netMinor: '0' }) });
+const netError = page.personalNetError;
+const netRetry = page.refreshAccountOverview({ accountOverview: async () => ({ netMinor: '0' }) });
+assert.equal(page.personalNetError, netError);
+await netRetry;
 assert.equal(page.personalNetMinor, '0'); assert.equal(page.personalNetError, ''); assert.equal(page.accountError, '');
 console.log('PASS 首次计算/保留旧值更新/失败原因/重试成功/零值/缺失汇率/异步完成自动替换');
 
 // ArkUI builder condition dependencies must read decorated properties at the use site.
 const profileSource = fs.readFileSync('entry/src/main/ets/components/LocalBackupPage.ets', 'utf8');
-const stat = profileSource.slice(profileSource.indexOf('  private personalStat('), profileSource.indexOf('  private personalHeader('));
+const stat = profileSource.slice(profileSource.indexOf('  private personalStat('), profileSource.indexOf('  private memberBadgeContour('));
 assert(stat.includes('private personalStat(kind: number)'));
 assert(!stat.includes('loading: boolean'));
-assert(stat.includes('if (summaryStatus(kind === 2 ? this.netMinor.length > 0 : this.usage !== undefined,'));
-assert(stat.includes('kind === 2 ? this.netLoading : this.usageLoading'));
+assert(!stat.includes('summaryStatus'));
+assert.equal(stat.match(/\bText\(/g)?.length, 2, 'a value and its label are the only two rows');
 assert(stat.includes('kind === 2 ? this.netError : this.usageError'));
 for (const kind of [0, 1, 2]) assert(profileSource.includes('this.personalStat(' + kind + ')'));
-console.log('PASS 统计 Builder 条件直接依赖响应式属性，不捕获 loading/error 普通参数');
+assert.match(profileSource, /if \(this\.usageError\.length > 0\) \{[\s\S]*?\.enabled\(!this\.usageLoading\)/);
+assert.match(profileSource, /if \(this\.netError\.length > 0\) \{[\s\S]*?\.enabled\(!this\.netLoading\)/);
+console.log('PASS 三项只显示数值和标签，异常详情及重试入口保留至刷新成功');

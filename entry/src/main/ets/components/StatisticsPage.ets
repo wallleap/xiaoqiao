@@ -1,5 +1,5 @@
 import { applyPopupMaterial, applySegmentMaterial } from '../presentation/materials/MaterialOptions';
-import { LedgerLoadingIndicator, LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
+import { LedgerLoadingSkeleton } from './LedgerLoadingSkeleton';
 import { DEFAULT_TRANSACTION_COLORS, TransactionColors, TransactionColorKind } from '../presentation/ledger/TransactionColors';
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { CategoryIconBadge } from './CategoryIconBadge';
@@ -178,7 +178,10 @@ export struct StatisticsPage {
     if (this.rangeBookId !== this.bookId || this.rangeStartDay !== this.monthStartDay ||
       this.rangeWeekStartDay !== this.weekStartDay) {
       this.resetPeriodMotion();
+      this.requestId++;
+      this.loading = false;
       this.dateRange = currentRange(this.rangeValue(), new Date(), this.customStart, this.customEnd, this.monthStartDay, this.weekStartDay);
+      this.statistics = undefined; this.incomeStatistics = undefined; this.error = '';
       this.rangeBookId = this.bookId; this.rangeStartDay = this.monthStartDay;
       this.rangeWeekStartDay = this.weekStartDay;
     }
@@ -232,15 +235,17 @@ export struct StatisticsPage {
     this.loading = true;
     this.expenseTrendIndex = -1; this.incomeTrendIndex = -1; this.selectedBarKey = '';
     this.selectedExpenseSlice = ''; this.selectedIncomeSlice = '';
-    this.error = '';
     try {
       const range = this.dateRange;
       const results = await Promise.all([
         workspace.statistics(range.startDate, range.endDateExclusive, 'expense', range.bucketUnit),
         workspace.statistics(range.startDate, range.endDateExclusive, 'income', range.bucketUnit)
       ]);
-      if (request === this.requestId) { this.statistics = results[0]; this.incomeStatistics = results[1]; }
-    } catch (_) {
+      if (request === this.requestId) {
+        this.statistics = results[0]; this.incomeStatistics = results[1]; this.error = '';
+      }
+    } catch (error) {
+      Diag.error('StatisticsPage.load', error);
       if (request === this.requestId) { this.error = I18nText.get($r('app.string.stat_1')); }
     } finally {
       if (request === this.requestId) { this.loading = false; this.playSwitchReveal(); }
@@ -268,7 +273,7 @@ export struct StatisticsPage {
     this.beginSwitch(next - this.range);
     this.range = next;
     this.dateRange = currentRange(this.rangeValue(), new Date(), '', '', this.monthStartDay, this.weekStartDay);
-    this.statistics = undefined; this.incomeStatistics = undefined;
+    this.statistics = undefined; this.incomeStatistics = undefined; this.error = '';
     this.showAllCategories = false; this.showAllIncomeCategories = false;
     this.load();
   }
@@ -354,7 +359,7 @@ export struct StatisticsPage {
 
   private applyShiftedPeriod(direction: number): void {
     this.dateRange = this.shiftedPeriod(direction);
-    this.statistics = undefined; this.incomeStatistics = undefined;
+    this.statistics = undefined; this.incomeStatistics = undefined; this.error = '';
     this.showAllCategories = false; this.showAllIncomeCategories = false;
     this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
     this.load();
@@ -385,7 +390,7 @@ export struct StatisticsPage {
     this.dateRange = currentRange('custom', new Date(), this.customStart, this.customEnd);
     this.customError = '';
     this.showSheet = false;
-    this.statistics = undefined; this.incomeStatistics = undefined;
+    this.statistics = undefined; this.incomeStatistics = undefined; this.error = '';
     this.showAllCategories = false; this.showAllIncomeCategories = false;
     this.load();
   }
@@ -1361,15 +1366,16 @@ export struct StatisticsPage {
   private content() {
     Scroll(this.scroller) {
       Column({ space: 16 }) {
-        if (this.loading && this.statistics === undefined) {
-          LedgerLoadingSkeleton({ variant: 'charts', label: $r('app.string.stat_47') })
-        } else if (this.error.length > 0) {
+        if (this.error.length > 0) {
           Column({ space: 12 }) {
             Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning'))
-            Button($r('app.string.adjhist_8')).onClick(() => { this.load(); }).id('statistics-retry')
+            Button($r('app.string.adjhist_8'), { type: ButtonType.Capsule })
+              .height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
+              .enabled(!this.loading).onClick(() => { this.load(); }).id('statistics-retry')
           }.width('100%').padding(24)
-        } else {
-          if (this.loading) { LedgerLoadingIndicator({ label: $r('app.string.stat_47') }) }
+        }
+        if (this.statistics !== undefined) {
           this.trendCard()
           this.lineTrendCard(false)
           this.lineTrendCard(true)

@@ -853,25 +853,30 @@ struct Index {
 
   private async refreshUsage(workspace: LedgerWorkspace): Promise<void> {
     if (this.usageLoading) { return; }
-    this.usageLoading = true; this.usageError = '';
+    this.usageLoading = true;
     try { this.usage = await workspace.usageSummary(); this.usageError = ''; }
-    catch (_) { this.usageError = I18nText.get($r('app.string.idx_36')); }
+    catch (error) {
+      Diag.error('Index.refreshUsage', error);
+      this.usageError = I18nText.get($r('app.string.idx_36'));
+    }
     finally { this.usageLoading = false; }
   }
 
   private async refreshAccountOverview(workspace: LedgerWorkspace): Promise<void> {
     if (this.accountOverviewLoading) { return; }
-    this.accountOverviewLoading = true; this.personalNetError = '';
+    this.accountOverviewLoading = true;
     try {
       const overview = await workspace.accountOverview();
       this.accountOverview = overview; this.accountError = '';
       if (overview.netMinor.length > 0) {
         this.personalNetMinor = overview.netMinor;
+        this.personalNetError = '';
       } else {
         this.personalNetError = (overview.valuationMissing || []).length > 0 ?
           I18nText.get($r('app.string.idx_37')) + (overview.valuationMissing || []).join(I18nText.get($r('app.string.common_3'))) + I18nText.get($r('app.string.idx_38')) : I18nText.get($r('app.string.idx_39'));
       }
-    } catch (_) {
+    } catch (error) {
+      Diag.error('Index.refreshAccountOverview', error);
       this.accountError = I18nText.get($r('app.string.idx_40'));
       this.personalNetError = I18nText.get($r('app.string.idx_41'));
     } finally { this.accountOverviewLoading = false; }

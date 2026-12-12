@@ -1,7 +1,7 @@
 import { BookCoverColors, bookCoverColors } from '../presentation/books/BookCoverResources';
 import { SupportPageKind } from '../presentation/support/SupportContent';
 import { adaptiveColumns } from '../presentation/layout/AdaptiveGrid';
-import { summaryValue, summaryStatus } from '../presentation/profile/PersonalSummaryState';
+import { summaryValue } from '../presentation/profile/PersonalSummaryState';
 import { Money } from '../core/money/Money';
 import { authentication } from '@kit.AccountKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -182,23 +182,17 @@ export struct LocalBackupPage {
   }
 
   // Only the column kind is a builder argument. Read reactive props inside each UI expression,
-  // so conditional status nodes do not retain primitive loading/error snapshots.
+  // so the value reflects the latest summary.
   @Builder
   private personalStat(kind: number) {
     Column({ space: 6 }) {
       Text(summaryValue(kind === 0 ? this.recordedDays() : kind === 1 ? this.usage?.entryCount || '0' : this.netAssets(),
         kind === 2 ? this.netMinor.length > 0 : this.usage !== undefined,
-        kind === 2 ? this.netLoading : this.usageLoading, kind === 2 ? this.netError : this.usageError))
+        kind === 2 ? this.netError : this.usageError))
         .fontSize('20fp').fontFamily('XiaoQiaoDINMedium').fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.xq_font_primary')).maxLines(1).minFontSize('14fp').maxFontSize('20fp')
         .width('100%').height(30).textAlign(TextAlign.Center).textOverflow({ overflow: TextOverflow.Ellipsis })
       Text(kind === 0 ? $r('app.string.my_stat_days') : kind === 1 ? $r('app.string.my_stat_entries') : $r('app.string.my_stat_net_assets')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
-      if (summaryStatus(kind === 2 ? this.netMinor.length > 0 : this.usage !== undefined,
-        kind === 2 ? this.netLoading : this.usageLoading, kind === 2 ? this.netError : this.usageError).length > 0) {
-        Text(summaryStatus(kind === 2 ? this.netMinor.length > 0 : this.usage !== undefined,
-          kind === 2 ? this.netLoading : this.usageLoading, kind === 2 ? this.netError : this.usageError)).fontSize('10fp')
-          .fontColor((kind === 2 ? this.netLoading : this.usageLoading) ? $r('app.color.xq_font_secondary') : $r('app.color.xq_font_emphasize'))
-      }
     }.layoutWeight(1).alignItems(HorizontalAlign.Center)
   }
 
@@ -404,13 +398,15 @@ export struct LocalBackupPage {
         Divider().vertical(true).height(28).color($r('app.color.xq_app_divider_subtle'))
         this.personalStat(2)
       }.width('100%').alignItems(VerticalAlign.Center)
-      if (this.usageError.length > 0 && !this.usageLoading) {
-        Button($r('app.string.my_usage_error_retry', this.usageError)).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
+      if (this.usageError.length > 0) {
+        Button($r('app.string.my_usage_error_retry', this.usageError), { type: ButtonType.Capsule })
+          .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
           .backgroundColor(Color.Transparent).enabled(!this.usageLoading).onClick(() => { this.onRetryUsage(); })
       }
-      if (this.netError.length > 0 && !this.netLoading) {
-        Button($r('app.string.my_net_assets_error_retry', this.netError)).fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
-          .backgroundColor(Color.Transparent).onClick(() => { this.onRetryAssets(); })
+      if (this.netError.length > 0) {
+        Button($r('app.string.my_net_assets_error_retry', this.netError), { type: ButtonType.Capsule })
+          .fontSize('12fp').fontColor($r('app.color.xq_font_emphasize'))
+          .backgroundColor(Color.Transparent).enabled(!this.netLoading).onClick(() => { this.onRetryAssets(); })
       }
     }.width('100%').padding({ left: 4, right: 4, top: 8, bottom: 24 })
   }
