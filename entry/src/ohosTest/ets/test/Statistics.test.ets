@@ -74,7 +74,7 @@ export default function statisticsTest() {
         fixtureStep = 'save transport expense';
         await workspace.saveExpense(expense(workspace, 'stat-transport', '2027-01-06', 'expense-transport', '5', false));
         fixtureStep = 'resolve salary category';
-        const salary = (await workspace.snapshot('2027-01')).incomeCategories.find((item) => item.iconKey === 'salary');
+        const salary = (await workspace.snapshot('2027-01')).incomeCategories.find((item) => item.id.endsWith('income-salary'));
         if (salary === undefined) { throw new Error('Salary category unavailable in the isolated ledger'); }
         fixtureStep = 'save income with ' + salary.id;
         await workspace.saveIncome(income(workspace, 'stat-income', '2027-01-07', salary.id));

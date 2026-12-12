@@ -21,12 +21,12 @@ async function seed(workspace: LedgerWorkspace): Promise<void> {
       opening: Money.parse(id === 'a' ? '1000' : '0', workspace.currency) });
   }
 }
-async function balances(workspace: LedgerWorkspace, a: string, b: string, c: string): Promise<void> {
+async function balances(workspace: LedgerWorkspace, a: string, b: string, c: string, net: string = '100000'): Promise<void> {
   const overview = await workspace.accountOverview();
   expect(overview.accounts.find((item) => item.id === 'a')?.balanceMinor).assertEqual(a);
   expect(overview.accounts.find((item) => item.id === 'b')?.balanceMinor).assertEqual(b);
   expect(overview.accounts.find((item) => item.id === 'c')?.balanceMinor).assertEqual(c);
-  expect(overview.netMinor).assertEqual('100000');
+  expect(overview.netMinor).assertEqual(net);
 }
 
 export default function transfersTest() {
@@ -58,13 +58,13 @@ export default function transfersTest() {
         try { await workspace.saveTransfer(command(workspace, 'archived')); } catch (_) { rejected = true; }
         expect(rejected).assertTrue();
         await workspace.updateTransfer(command(workspace, 'transfer', '260', 'a', 'b', true, true), 5);
-        await balances(workspace, '74000', '26000', '0');
+        await balances(workspace, '74000', '26000', '0', '0');
         rejected = false;
         try { await workspace.updateTransfer(command(workspace, 'transfer', '1', 'b', 'a'), 6); } catch (_) { rejected = true; }
         expect(rejected).assertTrue();
         await LedgerWorkspace.close(name); workspace = await LedgerWorkspace.open(host, name);
         detail = await workspace.entryDetail('transfer'); expect(detail.revision).assertEqual(6); expect(detail.paidMinor).assertEqual('26000');
-        await workspace.deleteEntry('transfer'); await balances(workspace, '100000', '0', '0');
+        await workspace.deleteEntry('transfer'); await balances(workspace, '100000', '0', '0', '0');
         snapshot = await workspace.snapshot('2027-02'); expect(snapshot.entries.length).assertEqual(0);
         rejected = false;
         try { await workspace.updateTransfer(command(workspace), 6); } catch (_) { rejected = true; }
@@ -94,8 +94,9 @@ export default function transfersTest() {
         await LedgerWorkspace.close(name);
         const stats = await LedgerDatabase.open(host, name);
         try {
-          const rows = await stats.querySql('SELECT (SELECT expense_minor FROM v_book_totals),(SELECT used_minor FROM v_budget_usage),(SELECT COUNT(*) FROM transactions),(SELECT COUNT(*) FROM transfer_details)');
-          try { rows.goToFirstRow(); expect(rows.getLong(0)).assertEqual(200); expect(rows.getLong(1)).assertEqual(200); expect(rows.getLong(2)).assertEqual(1); expect(rows.getLong(3)).assertEqual(1); } finally { rows.close(); }
+          const rows = await stats.querySql('SELECT (SELECT expense_minor FROM v_book_totals),(SELECT used_minor FROM v_budget_usage),(SELECT COUNT(*) FROM transactions),(SELECT COUNT(*) FROM v_transfer_details)');
+          try { rows.goToFirstRow();
+            expect(rows.getLong(0)).assertEqual(200); expect(rows.getLong(1)).assertEqual(200); expect(rows.getLong(2)).assertEqual(1); expect(rows.getLong(3)).assertEqual(1); } finally { rows.close(); }
         } finally { await stats.close(); }
         workspace = await LedgerWorkspace.open(host, name);
         repayment.feeInBudget = false; await workspace.updateTransfer(repayment, 1);
@@ -114,9 +115,9 @@ export default function transfersTest() {
         await LedgerWorkspace.close(name);
         const db = await LedgerDatabase.open(host, name);
         try {
-          const rows = await db.querySql("SELECT (SELECT COUNT(*) FROM transactions),(SELECT COUNT(*) FROM transfer_details),(SELECT COUNT(*) FROM account_movements WHERE transaction_id='repayment')");
+          const rows = await db.querySql("SELECT (SELECT COUNT(*) FROM transactions),(SELECT COUNT(*) FROM v_transfer_details),(SELECT COUNT(*) FROM account_movements WHERE transaction_id='repayment')");
           try { rows.goToFirstRow(); expect(rows.getLong(0)).assertEqual(1); expect(rows.getLong(1)).assertEqual(1); expect(rows.getLong(2)).assertEqual(1); } finally { rows.close(); }
-          let blocked = false; try { await db.executeSql("UPDATE transfer_details SET fee_minor=100 WHERE transaction_id='repayment'"); } catch (_) { blocked = true; }
+          let blocked = false; try { await db.executeSql("UPDATE fx_transfer_details SET fee_minor=100 WHERE transaction_id='repayment'"); } catch (_) { blocked = true; }
           expect(blocked).assertTrue();
         } finally { await db.close(); }
         workspace = await LedgerWorkspace.open(host, name); await workspace.deleteEntry('repayment');

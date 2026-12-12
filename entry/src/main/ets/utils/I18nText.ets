@@ -6,6 +6,9 @@ export class I18nText {
 
   static initialize(context: common.Context): void { I18nText.context = context; }
 
+  /** 资源上下文仅在 EntryAbility.onCreate 后可用；测试运行器等场景返回 false。 */
+  static available(): boolean { return I18nText.context !== undefined; }
+
   static get(res: Resource): string {
     try { return I18nText.context?.resourceManager.getStringSync(res.id) ?? ''; } catch (_) { return ''; }
   }

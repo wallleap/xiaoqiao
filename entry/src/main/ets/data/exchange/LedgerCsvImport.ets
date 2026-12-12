@@ -928,7 +928,7 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
     let createCategory = categoryReview?.state === 'kept';
     if (ordinary && categoryId.length === 0 && categoryReview === undefined) {
       if (options.createMissingCategories) {
-        categoryName = categoryName || (kind === 'income' ? '其他收入' : '其它');
+        categoryName = categoryName || (kind === 'income' ? '其他收入' : '其他');
         createCategory = true;
       } else {
         const candidates = kind === 'income' ? snapshot.incomeCategories : snapshot.categories;
@@ -936,7 +936,7 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
           ['其它', '其他', '其他收入'].includes(category.name)) ||
           candidates.find((category: ExpenseCategory) => category.name.includes('其他'));
         categoryId = fallback?.id || '';
-        categoryName = fallback?.name || (kind === 'income' ? '其他收入' : '其它');
+        categoryName = fallback?.name || (kind === 'income' ? '其他收入' : '其他');
         createCategory = categoryId.length === 0;
       }
     }

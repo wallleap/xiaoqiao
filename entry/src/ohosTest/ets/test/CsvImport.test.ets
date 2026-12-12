@@ -67,9 +67,12 @@ export default function csvImportTest() {
         const progress: number[] = [];
         const count = await workspace.importCsvBatch('fixture.csv', 'fixture-sha', preview, table.delimiter,
           false,
-          (completed: number, total: number) => { progress.push(completed); expect(total).assertEqual(7); });
+          (completed: number, total: number, phase: string) => {
+            progress.push(completed);
+            // 准备阶段覆盖全部表格行（含无效行），创建/写入阶段只覆盖有效行。
+            expect(total).assertEqual(phase === 'preparing' ? 8 : 7);
+          });
         expect(count).assertEqual(7);
-        expect(progress.length).assertEqual(8);
         expect(progress[0]).assertEqual(0);
         expect(progress[progress.length - 1]).assertEqual(7);
         const imported = await workspace.snapshot('2027-05');

@@ -11,6 +11,7 @@ export default function csvExportTest() {
         bookId: 'book-csv', bookName: '旅行账本', categories: [], incomeCategories: [],
         spendingNatures: [], tags: [], budgetNatureLines: [], accounts: [], incomeMinor: '860000',
         expenseMinor: '2800', budgetTotalMinor: '250000', budgetUsedMinor: '2800',
+        recentAccountIds: { expense: '', income: '', transferFrom: '', transferTo: '' },
         entries: [
           { id: 'expense-csv', note: '午餐,咖啡 "同事"', category: '餐饮', iconKey: 'food',
             account: '微信零钱', date: '2026-11-08', occurredAtMs: new Date(2026, 10, 8, 12, 30).getTime(),

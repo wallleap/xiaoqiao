@@ -33,6 +33,7 @@ export default function xlsxExportTest() {
           bookId: 'book', bookName: '账本', categories: [], incomeCategories: [], spendingNatures: [], tags: [],
           budgetNatureLines: [], accounts: [], incomeMinor: '0', expenseMinor: '2800',
           budgetTotalMinor: '250000', budgetUsedMinor: '0',
+        recentAccountIds: { expense: '', income: '', transferFrom: '', transferTo: '' },
           entries: [{ id: 'xlsx-row', note: '午餐 & 咖啡', category: '餐饮', iconKey: 'food', account: '微信',
             date: '2026-11-08', occurredAtMs: new Date(2026, 10, 8, 12, 30).getTime(),
             offsetMinutes: -new Date(2026, 10, 8, 12, 30).getTimezoneOffset(), income: false,
@@ -57,7 +58,7 @@ export default function xlsxExportTest() {
         expect(table.headers.includes('转账用途')).assertTrue();
         expect(table.rows.length).assertEqual(1);
         expect(table.rows[0][0]).assertEqual('2026-11-08');
-        expect(table.rows[0][12]).assertEqual('28.00');
+        expect(table.rows[0][17]).assertEqual('28.00');
         const formulaParts = BackupZip.decodeOffice(await BackupFiles.read(path));
         await BackupFiles.mkdir(formulaDirectory + '/_rels');
         await BackupFiles.mkdir(formulaDirectory + '/xl/_rels');
