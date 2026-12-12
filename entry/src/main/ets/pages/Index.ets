@@ -1382,6 +1382,7 @@ struct Index {
     LedgerImportPage({
       workspace: this.workspace,
       monthKey: this.selectedMonth,
+      transactionColorSelection: this.transactionColorSelection,
       sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRegisterBack: (handler: () => boolean) => { this.ledgerImportBackHandler = handler; },
       previewRow: (entry: LedgerEntry, note: string, accountId: string, toAccountId: string, sourceCurrency: string) => {
@@ -2588,9 +2589,7 @@ struct Index {
   private entryAmountHasDetails(entry: LedgerEntry, preview?: LedgerRowPreview): boolean {
     return (!entry.transfer && entry.fx !== undefined && entry.fx.currencyId !== this.bookCode()) ||
       (entry.transfer === true && BigInt(entry.transferFeeMinor || '0') > BigInt(0)) ||
-      (!entry.income && BigInt(entry.discountMinor) > BigInt(0)) ||
-      this.entryAccountProfile(entry, false, preview) !== undefined ||
-      (entry.transfer === true && this.entryAccountProfile(entry, true, preview) !== undefined);
+      (!entry.income && BigInt(entry.discountMinor) > BigInt(0));
   }
 
   @Builder

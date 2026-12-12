@@ -6373,6 +6373,30 @@
       "value": "一端可選「不計入帳戶」。轉帳本金不計入收支和預算。"
     },
     {
+      "name": "import_category_source",
+      "value": "原分類：%1$s"
+    },
+    {
+      "name": "import_category_suggested",
+      "value": "建議分類：%1$s"
+    },
+    {
+      "name": "import_category_keep_source",
+      "value": "保留原分類「%1$s」"
+    },
+    {
+      "name": "import_category_keep_group",
+      "value": "保留「%1$s」（%2$d 筆待確認）"
+    },
+    {
+      "name": "import_category_review_pending",
+      "value": "請選擇現有分類，或確認保留原分類"
+    },
+    {
+      "name": "import_flow_review",
+      "value": "交易性質待核對，請檢查原表的收支類型、轉帳用途及帳戶後重新匯入"
+    },
+    {
       "name": "import_receipt_source_left",
       "value": "原表左側"
     },

@@ -6373,6 +6373,30 @@
       "value": "一端可选「不计入账户」。转账本金不计入收支和预算。"
     },
     {
+      "name": "import_category_source",
+      "value": "原分类：%1$s"
+    },
+    {
+      "name": "import_category_suggested",
+      "value": "建议分类：%1$s"
+    },
+    {
+      "name": "import_category_keep_source",
+      "value": "保留原分类“%1$s”"
+    },
+    {
+      "name": "import_category_keep_group",
+      "value": "保留“%1$s”（%2$d 笔待确认）"
+    },
+    {
+      "name": "import_category_review_pending",
+      "value": "请选择已有分类，或确认保留原分类"
+    },
+    {
+      "name": "import_flow_review",
+      "value": "交易性质待核对，请检查原表中的收支类型、转账用途和账户后重新导入"
+    },
+    {
       "name": "import_receipt_source_left",
       "value": "原表左侧"
     },

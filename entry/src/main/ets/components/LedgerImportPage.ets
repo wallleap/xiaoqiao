@@ -21,7 +21,10 @@ import { CsvImportMetadata, ImportBatchRowDetail, ImportBatchSummary, ImportPrev
 import { ExpenseCategory, LedgerAccount, LedgerSnapshot, SavedLedgerEntry } from '../domain/model/LedgerSnapshot';
 import { currencyDefinition, currencyUnit } from '../core/money/Currencies';
 import { Money } from '../core/money/Money';
-import { LedgerEntry, presentEntry } from '../presentation/ledger/LedgerOverview';
+import { LedgerEntry, presentEntry, displayAmount } from '../presentation/ledger/LedgerOverview';
+import { categoryIcon } from '../presentation/ledger/CategoryIcons';
+import { CategoryIconBadge } from './CategoryIconBadge';
+import { DEFAULT_TRANSACTION_COLORS, TransactionColors } from '../presentation/ledger/TransactionColors';
 import { SeedNames } from '../utils/SeedNames';
 import { transferPurposeLabel } from '../domain/model/TransferRecord';
 import { I18nText } from '../utils/I18nText';
@@ -38,13 +41,33 @@ enum ImportStage {
 interface ImportPreviewLine {
   row: CsvPreviewRow;
   startsDay: boolean;
+  endsDay: boolean;
+  dayIncomeMinor: string;
+  dayExpenseMinor: string;
   key: string;
+}
+
+interface ImportDayTotals {
+  income: bigint;
+  expense: bigint;
 }
 
 interface ImportSourceCell {
   column: number;
   header: string;
   value: string;
+}
+
+interface PendingCategoryGroup {
+  source: string;
+  type: string;
+  count: number;
+}
+
+interface ImportCategoryOption {
+  id: string;
+  label: string;
+  iconKey: string;
 }
 
 class ImportPreviewDataSource implements IDataSource {
@@ -147,12 +170,15 @@ export struct LedgerImportPage {
     sourceCurrency: string) => void = emptyImportPreviewRow;
   workspace: LedgerWorkspace | undefined = undefined;
   monthKey: string = '';
+  @Prop transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   onClose: () => void = () => {};
   onRegisterBack: (handler: () => boolean) => void = () => {};
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   @State private showGenericImport: boolean = false;
   @State private showReceiptAccounts: boolean = false;
   @State private receiptRowNumber: number = 0;
+  @State private categoryRowNumber: number = 0;
+  private readonly categoryChoices: Map<number, string> = new Map();
   @State private showImportMapping: boolean = false;
   @State private needsManualMapping: boolean = false;
   @State private genericImportMessage: string = '';
@@ -369,6 +395,7 @@ export struct LedgerImportPage {
 
   private applyImportRows(rawRows: string[][], headerIndex: number, delimiter: string,
     resetMapping: boolean = true): void {
+    this.categoryChoices.clear();
     const safeIndex = Math.max(0, Math.min(rawRows.length - 1, headerIndex));
     const table = tableFromRows(rawRows, delimiter, safeIndex);
     this.importRawRows = rawRows;
@@ -506,7 +533,7 @@ export struct LedgerImportPage {
     const selectedDuplicates = resetPosition ? [] :
       this.importPreview.filter((row: CsvPreviewRow) => row.duplicate && row.selected).map((row: CsvPreviewRow) => row.rowNumber);
     const preview = previewCsv(table, this.importMapping, this.snapshot,
-      { platform: this.loadedPlatform, receiptAccountChoices: this.receiptAccountChoices,
+      { platform: this.loadedPlatform, receiptAccountChoices: this.receiptAccountChoices, categoryChoices: this.categoryChoices,
         fileSha256: this.importSha256, sheetName: this.xlsxSheets[this.selectedSheetIndex()]?.name || '',
         createMissingCategories: automatic || this.createMissingCategories,
         createMissingAccounts: automatic || this.createMissingAccounts, feeInBudget: !automatic && this.importFeeInBudget,
@@ -540,9 +567,25 @@ export struct LedgerImportPage {
     const rows = this.filteredImportPreview();
     const visibleCount = this.showFullPreview ? rows.length : Math.min(rows.length, INITIAL_IMPORT_PREVIEW_ROWS);
     this.remainingPreviewCount = rows.length - visibleCount;
+    const totalsByDate = new Map<string, ImportDayTotals>();
+    for (const row of rows) {
+      if (!row.valid || row.type === 'transfer' || row.type === 'balance_snapshot' ||
+        row.type === 'refund' || row.type === 'reimbursement') { continue; }
+      let minor: bigint;
+      try { minor = BigInt(row.fx?.bookMinor || Money.parse(row.amount, currencyUnit(row.currencyId || 'CNY')).minor.toString()); }
+      catch (error) { continue; }
+      const totals: ImportDayTotals = totalsByDate.get(row.date) || { income: BigInt(0), expense: BigInt(0) };
+      if (row.type === 'income') { totals.income += minor; } else { totals.expense += minor; }
+      totalsByDate.set(row.date, totals);
+    }
     this.previewLines.replace(rows.slice(0, visibleCount).map((row: CsvPreviewRow, index: number): ImportPreviewLine => {
       const startsDay = row.valid && (index === 0 || row.date !== rows[index - 1].date);
+      const next = index + 1 < rows.length ? rows[index + 1] : undefined;
+      const totals = totalsByDate.get(row.date);
       return { row: row, startsDay: startsDay,
+        endsDay: row.valid && (next === undefined || next.date !== row.date),
+        dayIncomeMinor: (totals?.income || BigInt(0)).toString(),
+        dayExpenseMinor: (totals?.expense || BigInt(0)).toString(),
         key: `${this.previewRevision}:${row.rowNumber}:${row.selected}:${startsDay}` };
     }));
   }
@@ -580,6 +623,7 @@ export struct LedgerImportPage {
   }
 
   private updateMapping(field: string, index: number): void {
+    this.categoryChoices.clear();
     this.importMapping = {
       date: field === 'date' ? index : this.importMapping.date,
       time: field === 'time' ? index : this.importMapping.time,
@@ -739,6 +783,7 @@ export struct LedgerImportPage {
       return;
     }
     const profile = this.importProfiles[index - 1];
+    this.categoryChoices.clear();
     this.selectedImportProfileId = profile.id;
     this.importProfileName = profile.name;
     this.importMapping = profile.mapping;
@@ -827,6 +872,7 @@ export struct LedgerImportPage {
   }
 
   private issueCategory(issue: string): string {
+    if (issue === 'IMPORT_CATEGORY_REVIEW' || issue === 'IMPORT_FLOW_REVIEW') { return this.reviewIssueText(issue); }
     if (issue.startsWith('交易状态') || issue === '不计收支，已跳过') { return I18nText.get($r('app.string.import_20')); }
     if (issue.includes('账户')) { return I18nText.get($r('app.string.import_21')); }
     if (issue.includes('日期')) { return I18nText.get($r('app.string.import_22')); }
@@ -871,6 +917,8 @@ export struct LedgerImportPage {
     this.remainingPreviewCount = 0;
     this.showFullPreview = false;
     this.receiptAccountChoices = [];
+    this.categoryChoices.clear();
+    this.categoryRowNumber = 0;
     this.showReceiptAccounts = false;
     this.receiptRowNumber = 0;
     this.importFileName = '';
@@ -984,7 +1032,7 @@ export struct LedgerImportPage {
   }
 
   private async confirmImportCsv(): Promise<void> {
-    if (this.importBusy || this.showImportMapping || this.platformHeaderUnrecognized() ||
+    if (this.importBusy || this.showImportMapping || this.platformHeaderUnrecognized() || this.pendingCategoryGroups().length > 0 ||
       this.workspace === undefined || this.snapshot === undefined ||
       this.importPreview.filter((row: CsvPreviewRow) => row.valid && row.selected).length === 0) { return; }
     this.importBusy = true;
@@ -1053,7 +1101,7 @@ export struct LedgerImportPage {
     this.importPreview = this.importPreview.map((row: CsvPreviewRow) => {
       if (row.rowNumber !== rowNumber || !row.valid) { return row; }
       return { balanceSnapshotRawAmount: row.balanceSnapshotRawAmount, receiptSourceAccounts: row.receiptSourceAccounts, receiptSourceColumn: row.receiptSourceColumn, receiptAccountCurrencyId: row.receiptAccountCurrencyId, fx: row.fx, currencyId: row.currencyId, occurredAtMs: row.occurredAtMs, rowNumber: row.rowNumber, raw: row.raw, date: row.date, time: row.time, timeKnown: row.timeKnown,
-        type: row.type, amount: row.amount, categoryId: row.categoryId, categoryName: row.categoryName,
+        type: row.type, amount: row.amount, categoryId: row.categoryId, categoryName: row.categoryName, categoryReview: row.categoryReview,
         createCategory: row.createCategory, accountId: row.accountId, accountName: row.accountName,
         createAccount: row.createAccount, toAccountId: row.toAccountId, toAccountName: row.toAccountName,
         createToAccount: row.createToAccount, transferPurpose: row.transferPurpose,
@@ -1393,6 +1441,12 @@ export struct LedgerImportPage {
               .fontColor($r('app.color.xq_font_secondary')).width('100%')
               .id('data-import-issue-summary')
           }
+          ForEach(this.pendingCategoryGroups(), (group: PendingCategoryGroup) => {
+            Button(I18nText.format($r('app.string.import_category_keep_group'), group.source, group.count), { type: ButtonType.Capsule })
+              .constraintSize({ minHeight: 40 }).fontSize('14fp').fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.xq_font_emphasize')).backgroundColor($r('app.color.xq_comp_emphasize_tertiary'))
+              .enabled(!this.importBusy).onClick(() => { this.keepCategoryGroup(group); })
+          }, (group: PendingCategoryGroup) => group.type + ':' + group.source + ':' + group.count)
           Row({ space: 8 }) {
             Button($r('app.string.bill_25'), { type: ButtonType.Capsule }).height(32).fontSize('12fp')
               .fontColor(this.importPreviewMode === 0 ? Color.White : $r('app.color.xq_font_primary'))
@@ -1462,6 +1516,70 @@ export struct LedgerImportPage {
     return sourceName || I18nText.get($r('app.string.editor_69'));
   }
 
+  private reviewIssueText(issue: string): string {
+    if (issue === 'IMPORT_CATEGORY_REVIEW') { return I18nText.get($r('app.string.import_category_review_pending')); }
+    if (issue === 'IMPORT_FLOW_REVIEW') { return I18nText.get($r('app.string.import_flow_review')); }
+    return issue;
+  }
+
+  private pendingCategoryGroups(): PendingCategoryGroup[] {
+    const groups = new Map<string, PendingCategoryGroup>();
+    for (const row of this.importPreview) {
+      if (row.categoryReview?.state !== 'pending' || row.issues.length !== 1 || row.duplicate) { continue; }
+      const source = row.categoryReview.source;
+      const key = row.type + ':' + source;
+      const group = groups.get(key);
+      if (group) { group.count++; }
+      else { groups.set(key, { type: row.type, source: source, count: 1 }); }
+    }
+    return Array.from(groups.values());
+  }
+
+  private keepCategoryGroup(group: PendingCategoryGroup): void {
+    if (this.importBusy) { return; }
+    for (const row of this.importPreview) {
+      if (row.categoryReview?.state === 'pending' && row.type === group.type && row.categoryReview.source === group.source &&
+        row.issues.length === 1 && !row.duplicate) { this.categoryChoices.set(row.rowNumber, ''); }
+    }
+    this.refreshImportPreview(false);
+  }
+
+  private activeCategoryRow(): CsvPreviewRow | undefined {
+    return this.importPreview.find((row: CsvPreviewRow) => row.rowNumber === this.categoryRowNumber && !!row.categoryReview);
+  }
+
+  private categoryOptions(row: CsvPreviewRow): ImportCategoryOption[] {
+    const categories = (row.type === 'income' ? this.snapshot?.incomeCategories : this.snapshot?.categories) || [];
+    const byId = new Map<string, ExpenseCategory>();
+    categories.forEach((category: ExpenseCategory) => { byId.set(category.id, category); });
+    return categories.map((category: ExpenseCategory): ImportCategoryOption => {
+      const path = [category.name];
+      const visited = new Set<string>([category.id]);
+      let parent = byId.get(category.parentId);
+      while (parent && !visited.has(parent.id)) {
+        path.unshift(parent.name); visited.add(parent.id); parent = byId.get(parent.parentId);
+      }
+      return { id: category.id, label: path.join(' / '), iconKey: category.iconKey };
+    }).sort((left: ImportCategoryOption, right: ImportCategoryOption) => left.label.localeCompare(right.label));
+  }
+
+  private selectReviewCategory(categoryId: string): void {
+    const row = this.activeCategoryRow();
+    if (this.importBusy || !row || (categoryId && !this.categoryOptions(row).some((option: ImportCategoryOption) => option.id === categoryId))) { return; }
+    this.categoryChoices.set(row.rowNumber, categoryId);
+    this.showReceiptAccounts = false;
+    this.refreshImportPreview(false);
+  }
+
+  private reviewCategoryLabel(row: CsvPreviewRow): string {
+    if (!row.categoryId) {
+      return I18nText.format($r('app.string.import_category_keep_source'), row.categoryName);
+    }
+    const catalog = row.type === 'income' ? this.snapshot?.incomeCategories : this.snapshot?.categories;
+    const name = catalog?.find((category: ExpenseCategory) => category.id === row.categoryId)?.name || row.categoryName;
+    return row.categoryReview?.state === 'suggested' ? I18nText.format($r('app.string.import_category_suggested'), name) : name;
+  }
+
   @Builder
   private receiptAccountField(row: CsvPreviewRow) {
     Button({ type: ButtonType.Normal }) {
@@ -1472,10 +1590,11 @@ export struct LedgerImportPage {
           .textAlign(TextAlign.End).wordBreak(WordBreak.BREAK_ALL)
         FieldChevron()
       }.width('100%')
-    }.width('100%').constraintSize({ minHeight: 44 }).padding({ left: 12, right: 12, top: 8, bottom: 8 })
+    }.width('100%').constraintSize({ minHeight: 44 }).padding({ left: 12, right: 12, top: 8, bottom: 8 }).margin({ top: 8 })
       .backgroundColor($r('app.color.xq_app_surface_page')).borderRadius(12).enabled(!this.importBusy)
       .id(`import-receipt-account-${row.rowNumber}`)
       .onClick(() => {
+        this.categoryRowNumber = 0;
         this.receiptRowNumber = row.rowNumber;
         this.showReceiptAccounts = true;
       })
@@ -1523,14 +1642,14 @@ export struct LedgerImportPage {
             ].filter((value: string) => value.length > 0).join('；'))
               .fontSize('11fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
           }
-        }.width('100%').padding({ left: 12, right: 12 })
+        }.width('100%').padding({ left: 12, right: 12, top: 6, bottom: 10 })
       }
     } else {
       Column({ space: 5 }) {
         Text(I18nText.format($r('app.string.import_row_n'), row.rowNumber)).fontSize('13fp')
           .fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_warning')).width('100%')
         if (row.issues.length > 0) {
-          Text(row.issues.join('、')).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
+          Text(row.issues.map((issue: string) => this.reviewIssueText(issue)).join('、')).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
         }
         Column() {
           ForEach(this.sourceCells(row), (cell: ImportSourceCell) => {
@@ -1545,6 +1664,27 @@ export struct LedgerImportPage {
           }, (cell: ImportSourceCell) => cell.column.toString())
         }.width('100%').id(`data-import-source-row-${row.rowNumber}`)
       }.padding(12).width('100%').borderRadius(12).backgroundColor($r('app.color.xq_app_surface_card'))
+    }
+    if (row.categoryReview) {
+      Button({ type: ButtonType.Normal }) {
+        Row({ space: 8 }) {
+          Column({ space: 4 }) {
+            Text(I18nText.format($r('app.string.import_category_source'), row.categoryReview.source))
+              .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+            if (row.categoryReview.product) {
+              Text(row.categoryReview.product).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%')
+            }
+            if (row.note) {
+              Text(row.note).fontSize('14fp').fontColor($r('app.color.xq_font_primary')).width('100%')
+            }
+            Text(this.reviewCategoryLabel(row)).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize')).width('100%')
+          }.layoutWeight(1)
+          FieldChevron()
+        }.width('100%')
+      }.width('100%').constraintSize({ minHeight: 48 }).padding(12).margin({ top: 8 })
+        .backgroundColor($r('app.color.xq_app_surface_card')).borderRadius(12).enabled(!this.importBusy)
+        .id('import-review-category-' + row.rowNumber)
+        .onClick(() => { this.categoryRowNumber = row.rowNumber; this.showReceiptAccounts = true; })
     }
     if (row.receiptSourceAccounts !== undefined) { this.receiptAccountField(row) }
   }
@@ -1618,7 +1758,7 @@ export struct LedgerImportPage {
                   Text(row.rawPreview || $r('app.string.import_94')).fontSize('11fp').lineHeight('17fp')
                     .fontColor($r('app.color.xq_font_secondary')).width('100%').maxLines(2)
                   if (row.issues.length > 0) {
-                    Text(row.issues.join('、')).fontSize('11fp').fontColor($r('app.color.xq_warning')).width('100%')
+                    Text(row.issues.map((issue: string) => this.reviewIssueText(issue)).join('、')).fontSize('11fp').fontColor($r('app.color.xq_warning')).width('100%')
                   }
                 }.padding({ left: 10, right: 10, top: 8, bottom: 8 }).width('100%')
                   .borderRadius(10).backgroundColor($r('app.color.xq_app_surface_page'))
@@ -1657,9 +1797,7 @@ export struct LedgerImportPage {
   }
 
   @Builder
-  private receiptAccountSheet() {
-    HdsNavigation() {
-      List({ space: 8, scroller: this.receiptAccountScroller }) {
+  private receiptAccountItems() {
         ForEach(this.receiptSourceAccountOptions(), (name: string, column: number) => {
           if (name.trim().length > 0) {
             ListItem() {
@@ -1705,6 +1843,45 @@ export struct LedgerImportPage {
               .id(`import-receipt-account-option-${account.id}`).onClick(() => { this.selectReceiptAccount(account.id); })
           }.width('100%')
         }, (account: LedgerAccount) => account.id)
+  }
+
+  @Builder
+  private reviewOption(label: string, id: string, selected: boolean, iconKey: string = '', income: boolean = false) {
+    Button({ type: ButtonType.Normal }) {
+      Row({ space: 10 }) {
+        if (iconKey.length > 0) {
+          CategoryIconBadge({ icon: categoryIcon(iconKey, income), badgeSize: 36, glyphSize: 22 })
+        }
+        Text(label).layoutWeight(1).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
+          .textAlign(TextAlign.Start).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (selected) {
+          Image($r('app.media.lucide_check1')).width(18).height(18).fillColor($r('app.color.xq_icon_primary')).draggable(false)
+        }
+      }.width('100%')
+    }.width('100%').constraintSize({ minHeight: 52 }).padding({ left: 12, right: 14, top: 8, bottom: 8 }).borderRadius(12)
+      .backgroundColor(selected ? $r('app.color.xq_comp_emphasize_tertiary') : $r('app.color.xq_exchange_form_panel_background'))
+      .enabled(!this.importBusy).onClick(() => { this.selectReviewCategory(id); })
+  }
+
+  @Builder
+  private reviewCategoryItems(row: CsvPreviewRow) {
+    ListItem() {
+      this.reviewOption(I18nText.format($r('app.string.import_category_keep_source'), row.categoryName), '', !row.categoryId)
+    }
+    ForEach(this.categoryOptions(row), (option: ImportCategoryOption) => {
+      ListItem() { this.reviewOption(option.label, option.id, row.categoryId === option.id, option.iconKey, row.type === 'income') }
+    }, (option: ImportCategoryOption) => option.id)
+  }
+
+  @Builder
+  private receiptAccountSheet() {
+    HdsNavigation() {
+      List({ space: 8, scroller: this.receiptAccountScroller }) {
+        if (this.categoryRowNumber > 0 && this.activeCategoryRow()) {
+          this.reviewCategoryItems(this.activeCategoryRow()!)
+        } else {
+          this.receiptAccountItems()
+        }
       }.width('100%').height('100%').padding({ left: 16, right: 16 })
         .contentStartOffset(12).contentEndOffset(this.genericSheetBottomInset)
         .scrollBar(BarState.Off).cachedCount(3, true).clip(false)
@@ -1714,7 +1891,8 @@ export struct LedgerImportPage {
       .titleBar({
         enableComponentSafeArea: true,
         content: {
-          title: { mainTitle: this.activeReceipt()?.type === 'balance_snapshot' ? $r('app.string.acctedit_1') : $r('app.string.editor_80') },
+          title: { mainTitle: this.categoryRowNumber > 0 ? $r('app.string.editor_90') :
+            this.activeReceipt()?.type === 'balance_snapshot' ? $r('app.string.acctedit_1') : $r('app.string.editor_80') },
           menu: { value: [{ content: { icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
             action: (): void => { this.showReceiptAccounts = false; } } }] },
           divider: { showType: DividerShowType.OFF }
@@ -1806,7 +1984,7 @@ export struct LedgerImportPage {
         Button(this.importBusy ? $r('app.string.import_27') : $r('app.string.import_88'), { type: ButtonType.Capsule })
           .layoutWeight(1).height(44).fontSize('14fp').fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
-          .enabled(!this.importBusy && this.importPreview.some((row: CsvPreviewRow) => row.valid && row.selected))
+          .enabled(!this.importBusy && this.pendingCategoryGroups().length === 0 && this.importPreview.some((row: CsvPreviewRow) => row.valid && row.selected))
           .id('data-import-confirm').onClick(() => { this.confirmImportCsv(); })
       }.width('100%')
     }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 8, bottom: this.genericSheetBottomInset })
@@ -1814,28 +1992,55 @@ export struct LedgerImportPage {
   }
 
   @Builder
+  private importDayHeader(line: ImportPreviewLine) {
+    Row({ space: 12 }) {
+      Text(I18nText.ledgerDayTitle(line.row.date))
+        .fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+      Blank()
+      Row({ space: '16.8fp' }) {
+        Text() {
+          Span($r('app.string.bill_36'))
+          Span(displayAmount(line.dayIncomeMinor, currencyUnit(this.snapshot?.currencyId || 'CNY'))).fontFamily('XiaoQiaoDINRegular')
+        }.fontSize('12fp').fontColor(TransactionColors.color('income', this.transactionColorSelection)).maxLines(1)
+          .minFontSize('10fp').maxFontSize('12fp').textAlign(TextAlign.End).flexShrink(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text() {
+          Span($r('app.string.idx_101'))
+          Span(displayAmount(line.dayExpenseMinor, currencyUnit(this.snapshot?.currencyId || 'CNY'))).fontFamily('XiaoQiaoDINRegular')
+        }.fontSize('12fp').fontColor(TransactionColors.color('expense', this.transactionColorSelection)).maxLines(1)
+          .minFontSize('10fp').maxFontSize('12fp').textAlign(TextAlign.End).flexShrink(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }.constraintSize({ maxWidth: '75%' })
+    }.width('100%').padding({ top: 16, left: 12, right: 12, bottom: 12 })
+      .alignItems(VerticalAlign.Center).id(`import-day-${line.row.date}`)
+  }
+
+  @Builder
   private previewContent(scroller: Scroller, scrollId: string) {
     Column() {
-      List({ space: 16, scroller: scroller }) {
+      List({ space: 0, scroller: scroller }) {
         ListItem() {
           Column({ space: 16 }) {
             if (this.platformHeaderUnrecognized() && this.importMessage.length > 0) {
               this.importMessageText()
             }
-            this.importSection(ImportStage.Preview)
+            Column() { this.importSection(ImportStage.Preview) }.width('100%').margin({ bottom: 16 })
           }.width('100%')
         }.width('100%')
         LazyForEach(this.previewLines, (line: ImportPreviewLine) => {
           ListItem() {
-            Column({ space: 16 }) {
+            Column({ space: 0 }) {
               if (line.startsDay) {
-                Text(I18nText.ledgerDayTitle(line.row.date))
-                  .fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
-                  .padding({ left: 8, right: 8, top: 8 })
+                this.importDayHeader(line)
+              }
+              if (line.row.valid && !line.startsDay) {
+                Row() {
+                  Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
+                }.height(8).width('100%').padding({ left: 72, right: 12 })
               }
               this.previewLine(line.row)
             }.width('100%')
-          }.width('100%')
+          }.width('100%').margin({ bottom: line.endsDay || !line.row.valid ? 16 : 0 })
         }, (line: ImportPreviewLine) => line.key)
         if (this.remainingPreviewCount > 0) {
           ListItem() {

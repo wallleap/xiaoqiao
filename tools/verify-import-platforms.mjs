@@ -1,4 +1,5 @@
 import { TYPESCRIPT_PATH } from './host-env.mjs';
+import { createLoader, ETS_BASE } from './host-loader.mjs';
 /** Host coverage for production CSV header detection, platform routing and bundled assets. */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -147,7 +148,13 @@ function loadDomain(path) {
 const transferDomain = loadDomain(new URL('ets/domain/model/TransferRecord.ets', src));
 const expenseDomain = loadDomain(new URL('ets/domain/model/ExpenseRecord.ets', src));
 const importedAccounts = loadDomain(new URL('ets/domain/model/ImportedAccountMatch.ets', src));
-const { previewCsv, balanceSnapshotImportId } = evaluateModule(parser, {
+const load = createLoader();
+const { SeedNames } = load(ETS_BASE + '/utils/SeedNames.ets');
+const { I18nText } = load(ETS_BASE + '/utils/I18nText.ets');
+const expensePresets = load(ETS_BASE + '/data/rdb/ExpenseCategoryPreset.ets');
+const incomePresets = load(ETS_BASE + '/data/rdb/IncomeCategoryPreset.ets');
+const parserWithAliasTables = parser + '\nexport { EXPENSE_CATEGORY_ALIASES, INCOME_CATEGORY_ALIASES };';
+const { previewCsv, balanceSnapshotImportId, EXPENSE_CATEGORY_ALIASES, INCOME_CATEGORY_ALIASES } = evaluateModule(parserWithAliasTables, {
   '../../core/money/CurrencyUnit': currencyUnitModule,
   '../../core/money/Money': moneyModule,
   '../../core/money/Currencies': currencies,
@@ -156,6 +163,10 @@ const { previewCsv, balanceSnapshotImportId } = evaluateModule(parser, {
   '../../domain/model/TransferRecord': transferDomain,
   '../../domain/model/SpendingNature': {},
   '../../domain/model/LedgerLocation': {},
+  '../../utils/SeedNames': { SeedNames },
+  '../rdb/ExpenseCategoryPreset': expensePresets,
+  '../rdb/IncomeCategoryPreset': incomePresets,
+  './ImportCategoryHints': load(ETS_BASE + '/data/exchange/ImportCategoryHints.ets'),
   '../backup/BackupFiles': {},
   '@kit.ArkTS': {},
 });
@@ -191,6 +202,57 @@ const snapshot = {
   accounts: [{ id: 'cash', name: '现金', currencyId: 'CNY' }],
   spendingNatures: [], entries: []
 };
+function presetCategories(kind, groups) {
+  return Array.from(groups).flatMap(group => {
+    const id = `sample-book:${kind}-${group.key}`;
+    return [{ id, parentId: '', name: group.name }, ...Array.from(group.children ?? [], child => ({
+      id: `${id}-${child.key}`, parentId: id, name: child.name
+    }))];
+  });
+}
+const fullCatalog = {
+  ...snapshot, categories: presetCategories('expense', expensePresets.EXPENSE_CATEGORY_PRESET),
+  incomeCategories: presetCategories('income', incomePresets.INCOME_CATEGORY_PRESET)
+};
+const aliasHeaders = ['日期', '类型', '金额', '分类'];
+for (const [kind, categories, aliases] of [
+  ['支出', fullCatalog.categories, EXPENSE_CATEGORY_ALIASES],
+  ['收入', fullCatalog.incomeCategories, INCOME_CATEGORY_ALIASES]
+]) {
+  const entries = Object.entries(aliases);
+  const targetNames = new Set(Object.values(aliases));
+  const missing = categories.filter(category => !targetNames.has(category.name)).map(category => category.name);
+  assert.deepEqual(missing, [], `${kind}预设缺少别名：${missing.join('、')}`);
+  const byName = new Map(categories.map(category => [category.name, category.id]));
+  const table = tableFromRows([aliasHeaders, ...entries.map(([alias]) => ['2026-11-26', kind, '1.00', alias])], ',', 0);
+  for (const locale of ['base', 'en_US', 'ja_JP', 'ko_KR', 'zh_HK', 'zh_TW']) {
+    const strings = new Map(JSON.parse(read(`resources/${locale}/element/string.json`)).string.map(({ name, value }) => [name, value]));
+    I18nText.initialize({ resourceManager: { getStringSync: key => strings.get(key) } });
+    const localize = category => ({ ...category, name: SeedNames.category(category.name) });
+    const ledger = { ...fullCatalog, categories: fullCatalog.categories.map(localize), incomeCategories: fullCatalog.incomeCategories.map(localize) };
+    const preview = previewCsv(table, detectCsvMapping(table.headers), ledger,
+      { createMissingCategories: true, createMissingAccounts: false, existingIds: [] });
+    entries.forEach(([alias, target], index) => {
+      const label = `${locale} ${kind} ${alias} → ${target}`;
+      assert.ok(!byName.has(alias) && byName.has(target), label);
+      assert.equal(preview[index].valid, true, label);
+      assert.equal(preview[index].categoryId, byName.get(target), label);
+      assert.equal(preview[index].createCategory, false, label);
+    });
+  }
+}
+I18nText.initialize(undefined);
+const aliasBoundaryRows = tableFromRows([aliasHeaders, ...['打车', '地铁票', '交通 / 出租车', 'KTV', '绩效奖金', '当日打车报销']
+  .map(name => ['2026-11-26', '支出', '1.00', name])], ',', 0);
+const renamedMetro = fullCatalog.categories.map(category => category.name === '地铁' ? { ...category, name: '通勤专用' } : category);
+const boundaryPreview = previewCsv(aliasBoundaryRows, detectCsvMapping(aliasHeaders), {
+  ...fullCatalog, categories: renamedMetro.filter(category => category.name !== '唱歌')
+}, { createMissingCategories: true, createMissingAccounts: false, existingIds: [] });
+assert.equal(boundaryPreview[0].categoryId, 'sample-book:expense-transport-taxi');
+for (const row of boundaryPreview.slice(1)) {
+  assert.equal(row.categoryId, '', row.categoryName);
+  assert.equal(row.createCategory, true, row.categoryName);
+}
 const getKey = key => key.split('.').pop();
 const pickerContext = {
   exports: {},
@@ -268,10 +330,92 @@ vm.runInNewContext(ts.transpileModule(`${previewLimit} export ${importStages} ex
 }).outputText, pickerContext);
 const { ImportPage, ImportStage } = pickerContext.exports;
 const route = new ImportPage();
+const reviewPage = Object.assign(new ImportPage(), {
+  snapshot: fullCatalog, loadedPlatform: 'generic', needsManualMapping: true, xlsxSheets: [], selectedSheetIndex: () => 0,
+  existingImportIds: [], categoryChoices: new Map(), previewRevision: 0, importPreview: [], previewLines: new ImportPreviewDataSource()
+});
+const reviewHeaders = ['日期', '类型', '金额', '分类', '商品', '备注'];
+const reviewExamples = [
+  ['购物', '香蕉', '给家里买的', 'expense-food-fruit'],
+  ['购物', '', 'T恤', 'expense-clothes-tops'],
+  ['购物', '洗衣液', '', 'expense-home-household'],
+  ['购物', '香蕉和T恤', '', ''],
+  ['购物', '香蕉', 'T恤', ''],
+  ['购物', '', '淘宝', ''],
+  ['住房', '', '月租', 'expense-home-rent'],
+  ['住房', '', '电费', 'expense-home-utilities'],
+  ['住房', '', '', ''],
+  ['通讯', '', '宽带续费', 'expense-home-phone-internet'],
+  ['通讯', '', '买手机', 'expense-home-electronics'],
+  ['通讯', '', '', 'expense-home-phone-internet'],
+  ['数码', '', '', 'expense-home-electronics'],
+  ['维修', '', '修空调', ''],
+  ['维修', '', '修车', 'expense-car-repair'],
+  ['办公', '', '打印纸', 'expense-study-stationery'],
+  ['办公', '', '笔记本电脑', 'expense-home-electronics'],
+  ['烟酒', '', '啤酒', 'expense-food-alcohol'],
+  ['社交', '', '请客吃饭', 'expense-gift-treat'],
+  ['追星', '', '演唱会门票', 'expense-fun-shows'],
+  ['蔬菜', '', '', 'expense-food-groceries'],
+  ['礼品', '', '', 'expense-gift-gifts'],
+  ['家庭', '', '家用', ''],
+];
+const reviewInput = [reviewHeaders, ...reviewExamples.map(([category, product, note]) => ['2026-11-26', '支出', '10', category, product, note])];
+reviewPage.applyImportRows(reviewInput, 0, ',');
+for (const [index, [source, product, note, target]] of reviewExamples.entries()) {
+  const row = reviewPage.importPreview[index];
+  assert.equal(row.categoryId, target ? 'sample-book:' + target : '', `${source} ${product} ${note}`);
+  assert.equal(row.valid, !!target);
+  assert.equal(row.note, note);
+  if (!target) { assert.equal(row.categoryReview.state, 'pending'); }
+}
+const shoppingGroup = reviewPage.pendingCategoryGroups().find(group => group.source === '购物');
+assert.equal(shoppingGroup.count, 3);
+reviewPage.categoryRowNumber = 3;
+reviewPage.selectReviewCategory('sample-book:income-salary');
+assert.equal(reviewPage.categoryChoices.size, 0);
+reviewPage.selectReviewCategory('sample-book:expense-clothes');
+assert.equal(reviewPage.importPreview[1].categoryReview.state, 'chosen');
+reviewPage.keepCategoryGroup(shoppingGroup);
+assert.deepEqual(Array.from(reviewPage.importPreview.slice(0, 6), row => row.categoryReview.state),
+  ['suggested', 'chosen', 'suggested', 'kept', 'kept', 'kept']);
+assert.ok(reviewPage.importPreview.slice(3, 6).every(row => row.valid && row.selected && row.createCategory && row.categoryName === '购物'));
+const reviewedPurchases = reviewPage.importPreview.slice(0, 6);
+reviewPage.applyImportRows(reviewInput, 0, ',');
+assert.equal(reviewPage.categoryChoices.size, 0);
+assert.equal(reviewPage.importPreview[3].categoryReview.state, 'pending');
+const isolated = tableFromRows([reviewHeaders, ['2026-11-26', '支出', '10', '通讯', '', '']], ',', 0);
+const reviewed = (table, ledger = fullCatalog, opts = {}) => previewCsv(table, detectCsvMapping(table.headers), ledger,
+  { createMissingCategories: true, createMissingAccounts: false, existingIds: [], ...opts });
+const autoRow = reviewed(isolated)[0];
+assert.equal(autoRow.categoryReview.state, 'kept');
+assert.equal(autoRow.valid, true);
+assert.equal(autoRow.createCategory, true);
+const ownShopping = { ...fullCatalog, categories: [...fullCatalog.categories, { id: 'own', name: '购物', parentId: '' }] };
+const ownRow = reviewed(tableFromRows(reviewInput, ',', 0), ownShopping)[0];
+assert.equal(ownRow.categoryId, 'own');
+assert.equal(ownRow.categoryReview, undefined);
+const loanTable = tableFromRows([['日期', '类型', '金额', '分类', '账户', '转入账户', '转账用途'],
+  ...[
+    ['收入', '借入', '现金', '', ''], ['支出', '借出', '现金', '', ''],
+    ['转账', '借入', '', '现金', ''], ['收入', '借出', '现金', '', ''],
+    ['收入', '借入', '', '', ''], ['支出', '还款', '现金', '', ''],
+    ['', '收款', '', '', ''], ['收入', '收款', '现金', '', ''],
+    ['收入', '报销款', '现金', '', ''], ['转账', '借入', '', '现金', '借出']
+  ].map(([kind, source, from, to, purpose]) => ['2026-11-26', kind, '10', source, from, to, purpose])], ',', 0);
+const flows = reviewed(loanTable);
+assert.deepEqual(Array.from(flows.slice(0, 3), row => [row.type, row.transferPurpose, row.accountId, row.toAccountId, row.valid]),
+  [['transfer', 'borrow', '', 'cash', true], ['transfer', 'lend', 'cash', '', true], ['transfer', 'borrow', '', 'cash', true]]);
+assert.deepEqual(Array.from(flows.slice(3), row => row.valid), [false, false, false, false, true, false, false]);
+assert.equal(flows[7].categoryReview.state, 'kept');
+assert.equal(flows[7].valid, true);
+assert.equal(flows[7].createCategory, true);
+assert.ok(flows[9].issues.includes('IMPORT_FLOW_REVIEW'));
 let deferSlide = false;
 let finishSlide;
 const slides = [];
 Object.assign(route, {
+  categoryChoices: new Map(),
   snapshot,
   importStage: ImportStage.Sources,
   importCommitDialog: {
@@ -540,6 +684,43 @@ assert.equal(aliasCash.categoryId, 'income-gift-cash');
 assert.equal(aliasSidejob.categoryId, 'income-sidejob');
 assert.equal(aliasInvest.categoryId, 'income-investment');
 assert.equal(aliasPacket.createCategory, false);
+// Preset expense aliases resolve to seed names; exact names still win over aliases and traditional variants match.
+const expenseAliasSnapshot = {
+  ...snapshot,
+  categories: [
+    { id: 'cat-food', name: '餐饮', parentId: '', iconKey: 'food' },
+    { id: 'cat-coffee', name: '咖啡奶茶', parentId: 'cat-food', iconKey: 'icon00095' },
+    { id: 'cat-taxi', name: '打车', parentId: 'cat-transport', iconKey: 'icon00222' },
+    { id: 'cat-transport', name: '交通', parentId: '', iconKey: 'transport' },
+    { id: 'cat-metro', name: '地铁', parentId: 'cat-transport', iconKey: 'icon00110' },
+    { id: 'cat-shopping', name: '购物', parentId: '', iconKey: 'other' },
+    { id: 'cat-household', name: '日用清洁', parentId: 'cat-home', iconKey: 'icon00389' },
+    { id: 'cat-home', name: '生活', parentId: '', iconKey: 'home' }
+  ]
+};
+const expenseAliasRows = parseCsvRows(signedHeaders + '\n' + [
+  '奶茶,2026.11.16 23:46:09,-15.00,现金,账本,人民币,',
+  '地铁,2026.11.16 23:46:09,-4.00,现金,账本,人民币,',
+  '出租车,2026.11.16 23:46:09,-32.00,现金,账本,人民币,',
+  '购物,2026.11.16 23:46:09,-99.00,现金,账本,人民币,'
+].join('\n'), ',');
+const [aliasMilkTea, aliasMetro, aliasTaxi, exactShopping] =
+  previewCsv(tableFromRows(expenseAliasRows, ',', 0), detectCsvMapping(signedTable.headers, 'miaomiao'), expenseAliasSnapshot,
+    { platform: 'miaomiao', createMissingCategories: false, createMissingAccounts: true, existingIds: [] });
+assert.equal(aliasMilkTea.categoryId, 'cat-coffee');
+assert.equal(aliasMetro.categoryId, 'cat-metro');
+assert.equal(aliasTaxi.categoryId, 'cat-taxi');
+assert.equal(exactShopping.categoryId, 'cat-shopping', 'user-created exact category wins before aliases');
+// 繁体分类名整名直配
+const traditionalRows = parseCsvRows(signedHeaders + '\n' + [
+  '地鐵,2026.11.16 23:46:09,-4.00,现金,账本,人民币,',
+  '打車,2026.11.16 23:46:09,-32.00,现金,账本,人民币,'
+].join('\n'), ',');
+const [tradMetro, tradTaxi] =
+  previewCsv(tableFromRows(traditionalRows, ',', 0), detectCsvMapping(signedTable.headers, 'miaomiao'), expenseAliasSnapshot,
+    { platform: 'miaomiao', createMissingCategories: false, createMissingAccounts: true, existingIds: [] });
+assert.equal(tradMetro.categoryId, 'cat-metro');
+assert.equal(tradTaxi.categoryId, 'cat-taxi');
 const externalRows = parseCsvRows(signedHeaders + '\n' + [
   '借入,2026.11.22 08:35:10,500.00,不计入账户>现金,账本,人民币,',
   '还款,2026.11.22 08:35:10,-50.00,现金>不计入账户,账本,人民币,',
@@ -1034,6 +1215,18 @@ assert.equal(sqlite.prepare("SELECT selected_count FROM import_batches").get().s
 assert.equal(sqlite.prepare('SELECT count(*) AS n FROM imported_balance_snapshots WHERE import_row_id IS NULL').get().n, 0);
 assert.equal(sqlite.prepare('SELECT count(*) AS n FROM v_account_balances WHERE balance_minor<>0').get().n, 0);
 assert.deepEqual(sqlite.prepare('PRAGMA foreign_key_check').all(), []);
+for (const category of fullCatalog.categories.filter(item => ['餐饮', '水果', '服饰', '生活', '日用清洁'].includes(item.name))) {
+  insertRow('categories', { id: category.id, book_id: 'target-book', kind: 'expense', name: category.name, name_key: category.name,
+    parent_id: category.parentId || null, created_at_ms: 1, updated_at_ms: 1 });
+}
+assert.equal(await sqliteStore.importCsvBatch('review.csv', 'review-sha', reviewedPurchases, ','), 6);
+const committedReview = sqlite.prepare(`SELECT c.name AS category, t.note AS note, r.raw_json AS raw
+  FROM transactions t JOIN categories c ON c.id=t.category_id JOIN import_rows r ON r.id=t.import_row_id
+  JOIN import_batches b ON b.id=r.batch_id WHERE b.file_name='review.csv' ORDER BY r.row_number`).all();
+assert.deepEqual(committedReview.map(row => row.category), ['水果', '服饰', '日用清洁', '购物', '购物', '购物']);
+assert.equal(sqlite.prepare("SELECT count(*) AS n FROM categories WHERE book_id='target-book' AND name='购物' AND parent_id IS NULL").get().n, 1);
+assert.deepEqual(committedReview.map(row => row.note), reviewExamples.slice(0, 6).map(example => example[2]));
+assert.deepEqual(committedReview.map(row => JSON.parse(row.raw)), reviewInput.slice(1, 7));
 insertRow('books', { id: 'second-book', name: 'Second', base_currency_id: 'CNY', timezone: 'Asia/Shanghai',
   created_at_ms: 2, updated_at_ms: 2 });
 const firstMerchant = await sqliteStore.ensureCsvMerchant(sqliteAdapter, 'target-book', 'Coffee', 'First address');

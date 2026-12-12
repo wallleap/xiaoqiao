@@ -6,7 +6,11 @@ import { Money } from '../../core/money/Money';
 import { canOmitTransferAccount } from '../../domain/model/TransferRecord';
 import { matchImportedAccount } from '../../domain/model/ImportedAccountMatch';
 import { ExpenseCategory, LedgerAccount, LedgerSnapshot } from '../../domain/model/LedgerSnapshot';
+import { SeedNames } from '../../utils/SeedNames';
 import { BackupFiles } from '../backup/BackupFiles';
+import { EXPENSE_CATEGORY_PRESET } from '../rdb/ExpenseCategoryPreset';
+import { INCOME_CATEGORY_PRESET } from '../rdb/IncomeCategoryPreset';
+import { expenseHintTarget, isBroadExpenseName } from './ImportCategoryHints';
 import { util } from '@kit.ArkTS';
 import { LedgerLocation, locationFromDegrees } from '../../domain/model/LedgerLocation';
 
@@ -48,6 +52,7 @@ export interface CsvColumnMapping {
 }
 
 export interface CsvPreviewRow {
+  categoryReview?: ImportCategoryReview;
   balanceSnapshotRawAmount?: string;
   receiptSourceAccounts?: string[];
   receiptSourceColumn?: number;
@@ -98,7 +103,14 @@ export interface ImportReceiptAccountChoice {
   sourceColumn?: number;
 }
 
+export interface ImportCategoryReview {
+  source: string;
+  product: string;
+  state: 'suggested' | 'pending' | 'kept' | 'chosen';
+}
+
 export interface CsvImportOptions {
+  categoryChoices?: Map<number, string>;
   receiptAccountChoices?: ImportReceiptAccountChoice[];
   fileSha256?: string;
   sheetName?: string;
@@ -130,8 +142,21 @@ interface ParsedDateTime {
 }
 
 function normalizeHeader(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, '');
+  return value.trim().toLowerCase().replace(/\s+/g, '').replace(/./g,
+    (char: string): string => TRADITIONAL_SIMPLIFIED[char] || char);
 }
+
+/** 常见繁体异写 → 简体，只覆盖导入分类、账户文本中高频字，不是完整转换表。 */
+const TRADITIONAL_SIMPLIFIED: Record<string, string> = {
+  '頭': '头', '髮': '发', '車': '车', '醫': '医', '書': '书', '幣': '币', '飲': '饮', '費': '费',
+  '購': '购', '場': '场', '學': '学', '紅': '红', '時': '时', '運': '运', '動': '动', '錢': '钱',
+  '藥': '药', '飛': '飞', '遊': '游', '戲': '戏', '綫': '线', '網': '网', '點': '点', '餅': '饼',
+  '會': '会', '視': '视', '聽': '听', '廣': '广', '開': '开', '關': '关', '門': '门', '電': '电',
+  '話': '话', '腦': '脑', '機': '机', '險': '险', '檢': '检', '體': '体', '買': '买', '賣': '卖',
+  '養': '养', '禮': '礼', '鐵': '铁', '樂': '乐', '業': '业', '兒': '儿', '雜': '杂', '讀': '读',
+  '產': '产', '總': '总', '應': '应', '當': '当', '麼': '么', '號': '号', '價': '价', '現': '现',
+  '類': '类', '發': '发', '見': '见', '記': '记', '賬': '账', '帳': '账', '單': '单'
+};
 
 function column(headers: string[], aliases: string[]): number {
   for (let index = 0; index < headers.length; index++) {
@@ -169,11 +194,13 @@ export function detectCsvMapping(headers: string[], platform: string = ''): CsvC
     longitude: column(headers, ['经度', '经度(度)', '经度（度）', 'longitude', 'lng', 'lon']),
     status: column(headers, ['交易状态', '当前状态', '状态', 'status'])
   };
+  const explicitNote = column(headers, ['备注', 'note', 'memo']);
+  if (explicitNote >= 0) { mapping.note = explicitNote; }
   if (platform === 'alipay') {
     const direction = column(headers, ['收/支', '收支']);
     if (direction >= 0) { mapping.type = direction; }
     const note = column(headers, ['商品说明', '商品名称', '交易说明']);
-    if (note >= 0) { mapping.note = note; }
+    if (explicitNote < 0 && note >= 0) { mapping.note = note; }
   } else if (platform === 'miaomiao') {
     const date = column(headers, ['记账日期', '账单日期']);
     const time = column(headers, ['记账时间', '账单时间']);
@@ -461,16 +488,116 @@ export function importStatusIssue(status: string, rawType: string): string {
   return `交易状态需确认：${normalized}`;
 }
 
-/** 收入分类改名前的旧名 → 当前预设名；只在整名精确匹配不到时兜底。 */
-const LEGACY_INCOME_CATEGORY_ALIASES: Record<string, string> = {
-  '红包': '收红包',
-  '礼金': '收礼金',
-  '兼职': '兼职外快',
-  '理财': '理财收益'
+/**
+ * 外部记账软件常用分类名 → 本应用预设分类名；只在整名/路径精确匹配不到时兜底。
+ * 目标是预设种子名（简体中文）；用户改名后若原名或自定义名已精确命中，不走到这里。
+ */
+const EXPENSE_CATEGORY_ALIASES: Record<string, string> = {
+  '吃饭': '餐饮', '伙食': '餐饮', '用餐': '餐饮', '就餐': '餐饮', '外卖': '餐饮', '饭店': '餐饮',
+  '餐饮美食': '餐饮', '鲜果': '水果', '买水果': '水果', '调味品': '调料', '调味料': '调料',
+  '酒类': '酒水', '酒精饮品': '酒水', '啤酒': '酒水',
+  '早点': '早餐', '早饭': '早餐', '午饭': '午餐', '中餐': '午餐', '午饭便当': '午餐', '晚饭': '晚餐',
+  '宵夜': '夜宵', '咖啡': '咖啡奶茶', '奶茶': '咖啡奶茶', '咖啡茶饮': '咖啡奶茶', '酒水饮料': '饮料',
+  '饮品': '饮料', '零食': '零食甜点', '甜点': '零食甜点', '甜品': '零食甜点', '糕点': '零食甜点',
+  '买菜': '买菜食材', '蔬菜': '买菜食材', '食材': '买菜食材', '菜市场': '买菜食材', '生鲜': '买菜食材', '柴米油盐': '买菜食材',
+  '公交地铁': '交通', '公共交通': '交通', '车费': '交通', '交通出行': '交通', '公共汽车': '公交',
+  '公交车': '公交', '出租车': '打车', '网约车': '打车', '打的': '打车', '滴滴': '打车', '高铁': '火车高铁',
+  '火车票': '火车高铁', '机票': '飞机', '航班': '飞机', '大巴': '长途客车', '汽车票': '长途客车',
+  '共享单车': '单车', '骑行': '单车', '船票': '轮船',
+  '地铁票': '地铁', '地铁费': '地铁', '租车费': '租车', '汽车租赁': '租车',
+  '帽饰': '帽子', '棒球帽': '帽子', '衬衫': '上衣', '外套': '上衣', '裙子': '裙装', '连衣裙': '裙装',
+  '贴身内衣': '内衣', '内裤': '内衣', '长裤': '裤子', '牛仔裤': '裤子', '鞋子': '鞋袜', '袜子': '鞋袜',
+  '箱包': '箱包配饰', '手提包': '箱包配饰', '首饰': '珠宝首饰', '珠宝': '珠宝首饰',
+  '服装': '服饰', '衣服': '服饰', '衣物': '服饰', '穿戴': '服饰', '化妆品': '彩妆', '护肤美妆': '美容美发',
+  '护肤品': '护肤', '保养品': '护肤', '香水化妆品': '彩妆', '化妆品香水': '彩妆',
+  '洗护': '个人洗护', '洗护用品': '个人洗护', '洗浴': '洗浴足浴', '足浴': '洗浴足浴', '按摩': '洗浴足浴',
+  '理发': '美容美发', '美发': '美容美发', '美容': '美容美发',
+  '个人护理': '个护', '美妆个护': '个护', '淡香水': '香水', '古龙水': '香水',
+  '用车支出': '汽车', '养车费用': '汽车', '洗车费': '洗车', '车辆清洗': '洗车',
+  '汽车保养': '保养', '车辆保养': '保养', '修车': '维修', '汽车维修': '维修',
+  '车辆年检': '车检', '验车费': '车检', '交通事故赔偿': '事故赔偿', '车祸赔偿': '事故赔偿',
+  '购车支出': '购车款', '买车款': '购车款',
+  '加油': '加油费', '油费': '加油费', '充电': '充电费', '高速': '高速费', '过路费': '高速费',
+  '停车': '停车费', '违章': '交通罚款', '罚款': '交通罚款', '违章罚款': '交通罚款',
+  '玩乐': '娱乐', '休闲娱乐': '娱乐', '电影': '电影电视', '追剧': '视听会员', '影视会员': '视听会员',
+  'ktv': '唱歌', '卡拉ok': '唱歌', '买彩票': '彩票', '彩票投注': '彩票',
+  '游戏': '游戏电玩', '电玩': '游戏电玩', '桌游': '棋牌桌游', '棋牌': '棋牌桌游',
+  '聚会': '聚会玩乐', '演出': '歌舞演出', '旅游': '旅行', '出游': '旅行', '度假': '旅行', '健身': '运动健身',
+  '运动': '运动健身', '爱好': '兴趣用品', '数码': '数码电子', '电子': '数码电子', '电子产品': '数码电子',
+  '家电': '家用电器', '电器': '家用电器', '家具': '家居厨具', '厨具': '家居厨具', '日用': '日用清洁',
+  '日常生活': '生活', '居家生活': '生活',
+  '日用品': '日用清洁', '清洁': '日用清洁', '母婴': '母婴用品', '宝宝': '母婴用品',
+  '婴儿': '母婴用品', '宠物': '宠物用品', '烟': '烟草', '香烟': '烟草', '话费': '话费网费', '网费': '话费网费',
+  '手机费': '话费网费', '宽带': '话费网费', '快递': '快递邮费', '邮费': '快递邮费', '邮寄': '快递邮费',
+  '租房': '房租', '水电': '水电燃气', '水电煤': '水电燃气', '水费': '水电燃气', '电费': '水电燃气',
+  '燃气费': '水电燃气', '物业费': '物业维修', '物业管理': '物业维修', '家政': '家政保洁', '保洁': '家政保洁',
+  '酒店': '酒店住宿', '住宿': '酒店住宿', '宾馆': '酒店住宿', '订阅': '软件订阅', '软件': '软件订阅',
+  '会员订阅': '软件订阅', 'app': '软件订阅', '装修': '装修建材', '五金': '五金工具', '鲜花': '鲜花绿植',
+  '绿植': '鲜花绿植', '花卉': '鲜花绿植', '租赁': '租赁费', '文具': '办公文具',
+  '书籍': '学费教材', '教材': '学费教材', '学费': '学费教材', '书': '学费教材', '培训': '考试培训',
+  '教育学习': '学习', '学习支出': '学习',
+  '考试': '考试培训', '补习': '家教补习', '家教': '家教补习', '留学': '出国留学',
+  '医疗': '医疗健康', '看病': '门诊', '就医': '门诊', '药': '药品', '买药': '药品', '医药品': '药品',
+  '挂号费': '挂号', '门诊挂号': '挂号', '住院费': '住院', '住院治疗': '住院',
+  '健康体检': '体检', '体检费': '体检',
+  '保健品': '保健用品', '保健': '保健用品', '牙齿': '口腔牙科', '牙科': '口腔牙科', '口腔': '口腔牙科',
+  '人情往来': '人情', '送礼': '礼物', '礼品': '礼物', '随礼': '礼金', '份子钱': '礼金', '婚宴': '请客',
+  '发红包': '红包', '送红包': '红包', '社会公益': '公益', '公益慈善': '公益',
+  '请客吃饭': '请客', '孝敬': '孝敬长辈', '孝顺': '孝敬长辈', '长辈': '孝敬长辈', '捐赠': '公益捐赠',
+  '捐款': '公益捐赠', '慈善': '公益捐赠', '志愿': '志愿服务', '车险保险': '车险', '医疗险': '医疗保险',
+  '意外险': '意外保险', '人寿保险': '寿险', '保费': '保险', '保险费': '保险',
+  '其它': '其他', '其他支出': '其他', '其它支出': '其他'
 };
 
-function categoryPathMap(categories: ExpenseCategory[]): Map<string, string> {
+const INCOME_CATEGORY_ALIASES: Record<string, string> = {
+  '薪资': '工资', '薪水': '工资', '工资收入': '工资', '月薪': '工资', '工资奖金': '工资',
+  '绩效奖金': '奖金', '季度奖金': '奖金', '年终奖金': '年终奖', '年末奖金': '年终奖',
+  '生活费收入': '生活费', '父母给的生活费': '生活费', '新年压岁钱': '压岁钱', '压岁红包': '压岁钱',
+  '红包': '收红包', '礼金': '收礼金', '兼职': '兼职外快', '理财': '理财收益', '理财收入': '理财收益',
+  '投资收益': '理财收益', '投资': '理财收益', '炒股': '理财收益', '基金': '理财收益', '利息收入': '利息',
+  '存款利息': '利息', '股息': '分红', '股票分红': '分红', '副业': '兼职外快', '外快': '兼职外快',
+  '营业': '经营所得', '经营': '经营所得', '生意': '经营所得', '补贴': '福利补贴', '福利': '福利补贴',
+  '退休金': '养老金', '房租收入': '租金', '租金收入': '租金', '房租': '租金',
+  '中奖收入': '中奖', '彩票中奖': '中奖', '理赔': '保险理赔', '保险赔付': '保险理赔',
+  '个税退税': '退税', '二手': '闲置转卖', '转卖': '闲置转卖', '闲置': '闲置转卖', '变卖': '闲置转卖',
+  '其他': '其他收入', '其它': '其他收入', '其它收入': '其他收入', '杂项收入': '其他收入'
+};
+
+function presetNamesById(): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const kind of ['expense', 'income']) {
+    const groups = kind === 'expense' ? EXPENSE_CATEGORY_PRESET : INCOME_CATEGORY_PRESET;
+    for (const group of groups) {
+      const groupId = kind + '-' + group.key;
+      names.set(groupId, group.name);
+      for (const child of group.children || []) {
+        names.set(groupId + '-' + child.key, child.name);
+      }
+    }
+  }
+  return names;
+}
+
+const PRESET_NAMES_BY_ID = presetNamesById();
+const PRESET_NAMES = new Set<string>(PRESET_NAMES_BY_ID.values());
+
+interface ImportCategoryIndex {
+  names: Map<string, string>;
+  presets: Map<string, string>;
+  customNames: Map<string, string>;
+  byId: Map<string, ExpenseCategory>;
+}
+
+function aliasCategoryId(raw: string, index: ImportCategoryIndex, aliases: Record<string, string>): string {
+  const target = aliases[normalizeHeader(raw)];
+  if (typeof target !== 'string') { return ''; }
+  return index.presets.get(target) || index.names.get(normalizeHeader(target)) || '';
+}
+
+function categoryIndex(categories: ExpenseCategory[]): ImportCategoryIndex {
   const result: Map<string, string> = new Map();
+  const presets: Map<string, string> = new Map();
+  const customNames = new Map<string, string>();
   const byId: Map<string, ExpenseCategory> = new Map();
   categories.forEach((category: ExpenseCategory) => { byId.set(category.id, category); });
   const path = (category: ExpenseCategory): string => {
@@ -489,8 +616,17 @@ function categoryPathMap(categories: ExpenseCategory[]): Map<string, string> {
     const full = path(category);
     result.set(normalizeHeader(full), category.id);
     result.set(normalizeHeader(category.name), result.get(normalizeHeader(category.name)) || category.id);
+    const seedName = PRESET_NAMES_BY_ID.get(category.id.substring(category.id.lastIndexOf(':') + 1));
+    if (seedName !== undefined && (category.name === seedName || category.name === SeedNames.category(seedName))) {
+      presets.set(seedName, category.id);
+    } else {
+      const key = normalizeHeader(category.name);
+      const previous = customNames.get(key);
+      if (!category.parentId || previous === undefined) { customNames.set(key, category.id); }
+      else if (previous === '' || byId.get(previous)?.parentId) { customNames.set(key, ''); }
+    }
   }
-  return result;
+  return { names: result, presets: presets, customNames: customNames, byId: byId };
 }
 
 function miaomiaoCurrency(value: string): string {
@@ -555,8 +691,11 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
   options: CsvImportOptions = { createMissingCategories: false, createMissingAccounts: false,
     feeInBudget: false, existingIds: [] }): CsvPreviewRow[] {
   const miaomiao = options.platform === 'miaomiao';
-  const expenseCategoryIds = categoryPathMap(snapshot.categories);
-  const incomeCategoryIds = categoryPathMap(snapshot.incomeCategories);
+  const expenseCategoryIds = categoryIndex(snapshot.categories);
+  const incomeCategoryIds = categoryIndex(snapshot.incomeCategories);
+  const productColumn = column(table.headers, ['商品', '商品名称', '商品说明', '物品', 'product', 'item']);
+  const communicationDefault = miaomiao || table.rows.some((cells: string[]) =>
+    normalizeHeader(cells[mapping.category] || '') === '数码');
   const accountIds: Map<string, string> = new Map();
   snapshot.accounts.forEach((account) => { accountIds.set(account.currencyId + ':' + normalizeHeader(account.name), account.id); });
   const result: CsvPreviewRow[] = [];
@@ -573,6 +712,8 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
     const rawAmount = mapping.amount >= 0 ? raw[mapping.amount] || '' : '';
     const rawTransferAmount = mapping.transferAmount >= 0 ? raw[mapping.transferAmount] || '' : '';
     const rawCategory = mapping.category >= 0 ? raw[mapping.category] || '' : '';
+    const sourceName = normalizeHeader(rawCategory);
+    const loanCategory = ['借入', '借出', '还款'].includes(sourceName);
     const sourceAccount = mapping.account >= 0 ? raw[mapping.account] || '' : '';
     const accountParts = miaomiao ? sourceAccount.split(/[>＞]/) : [sourceAccount];
     const sourceAccountName = accountParts[0].trim() === '不计入账户' || miaomiao ?
@@ -580,23 +721,29 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
     const embeddedToAccount = accountParts.length > 1 ? miaomiaoAccountName(accountParts[1]) : '';
     const categoryPurpose = miaomiao ? rawCategory.trim() : '';
     const balanceSnapshot = categoryPurpose === '余额调整为';
-    const repayment = categoryPurpose === '还款' && accountParts.length === 2;
     const receipt = categoryPurpose === '收款';
     const editableAccount = receipt || balanceSnapshot;
     const sourceToAccount = mapping.toAccount >= 0 ? raw[mapping.toAccount] || '' : '';
+    const rawPurpose = mapping.purpose >= 0 ? raw[mapping.purpose] || '' : '';
+    const explicitPurpose = isTransferText(rawPurpose) ? rawPurpose : isTransferText(rawType) ? rawType : '';
+    const purposeText = rawPurpose || rawType;
+    const declaredPurpose = transferPurposeFromText(purposeText);
+    const repayment = sourceName === '还款' && ((miaomiao && accountParts.length === 2) ||
+      /信用卡|贷款|借款|车贷|房贷|credit_repayment|loan_repayment/.test(purposeText + sourceToAccount));
+    const singleDeposit = sourceName === '借入' && !sourceToAccount && accountParts.length === 1 &&
+      !/转出|付款|支出/.test(table.headers[mapping.account] || '');
     const receiptSourceAccounts = accountParts.length > 1 ? accountParts : [accountParts[0], sourceToAccount];
     const receiptSourceColumn = choice?.sourceColumn ??
       (miaomiaoAccountName(receiptSourceAccounts[1]) ? 1 : sourceAccountName ? 0 : -1);
-    const rawAccount = editableAccount ? miaomiaoAccountName(receiptSourceAccounts[receiptSourceColumn] || '') : sourceAccountName;
+    const rawAccount = singleDeposit ? '' : editableAccount ? miaomiaoAccountName(receiptSourceAccounts[receiptSourceColumn] || '') : sourceAccountName;
     const toTarget = accountParts.length > 1 ? (repayment ?
       embeddedToAccount.replace(/\s+\d+\s*\/\s*\d+$/, '') : embeddedToAccount) : sourceToAccount;
     const douyinMonthlyPay = repayment && toTarget.includes('抖音') &&
       toTarget.includes('放心借') && toTarget.includes('月付');
-    const rawToAccount = editableAccount ? '' : douyinMonthlyPay ? '抖音月付' :
+    const rawToAccount = singleDeposit ? miaomiaoAccountName(sourceAccountName) : editableAccount ? '' : douyinMonthlyPay ? '抖音月付' :
       toTarget.trim() === '不计入账户' ? '' : toTarget;
     if (accountParts.length > 2) { issues.push('转账账户格式无效，应为转出账户>转入账户'); }
     const note = mapping.note >= 0 ? raw[mapping.note] || '' : '';
-    const rawPurpose = mapping.purpose >= 0 ? raw[mapping.purpose] || '' : '';
     const rawFee = mapping.fee >= 0 ? raw[mapping.fee] || '' : '';
     const rawCoupon = mapping.coupon >= 0 ? raw[mapping.coupon] || '' : '';
     const rawFeeBudget = mapping.feeBudget >= 0 ? raw[mapping.feeBudget] || '' : '';
@@ -642,11 +789,22 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
     const knownCategoryTransfer = (['借入', '借出', '充值', '提现'].includes(categoryPurpose) ||
       EXTERNAL_RECEIPT_LABELS.includes(categoryPurpose)) &&
       (accountParts.length > 1 || !!rawToAccount);
-    const transfer = !editableAccount && (accountParts.length > 1 || knownCategoryTransfer || isTransferText(rawType) || isTransferText(rawPurpose));
+    const transfer = !editableAccount && (loanCategory || accountParts.length > 1 || knownCategoryTransfer || !!explicitPurpose);
     const effectiveRawAmount = transfer && rawTransferAmount.trim().length > 0 ? rawTransferAmount : rawAmount;
     let kind = balanceSnapshot ? 'balance_snapshot' : receipt ? 'income' : transfer ? 'transfer' : type(rawType);
     if (kind.length === 0) { kind = type(rawPurpose); }
     const recovery = kind === 'refund' || kind === 'reimbursement';
+    const sourceKind = type(rawType);
+    const expectedLoanPurpose = sourceName === '借入' ? 'borrow' : 'lend';
+    if ((loanCategory && (sourceKind === 'refund' || sourceKind === 'reimbursement' ||
+      (sourceName === '借入' ? sourceKind === 'expense' : sourceKind === 'income') ||
+      (sourceName === '还款' ? !repayment || !['transfer', 'loan_repayment', 'credit_repayment'].includes(declaredPurpose) :
+        declaredPurpose !== 'transfer' && declaredPurpose !== expectedLoanPurpose))) ||
+      (sourceName === '收款' && !receipt && !transfer && !recovery &&
+        (sourceKind !== 'income' || rawType.trim() === '收款' || !(rawAccount || rawToAccount))) ||
+      (sourceName === '报销款' && !recovery && !transfer)) {
+      issues.push('IMPORT_FLOW_REVIEW');
+    }
     if (kind === 'expense' && natureName.length > 0 && nature === undefined) { issues.push('预算分类未匹配，请先在设置中创建同名预算分类'); }
     const natureColor = (mapping.spendingNatureColor ?? -1) >= 0 ? (raw[mapping.spendingNatureColor ?? -1] || '').trim() : '';
     if (kind === 'expense' && natureColor.length > 0) {
@@ -673,8 +831,9 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
     let transferFee = '0.00';
     let transferCoupon = '0.00';
     const transferPurpose = repayment ?
-      (!rawToAccount || /车贷|房贷|贷款|借款|放心借/.test(rawToAccount) ? 'loan_repayment' : 'credit_repayment') :
-      transferPurposeFromText(rawPurpose || rawType || (knownCategoryTransfer ? categoryPurpose : ''));
+      (/车贷|房贷|贷款|借款|放心借|loan_repayment/.test(purposeText + rawToAccount) ||
+        (!rawToAccount && !/信用卡|credit_repayment/.test(purposeText)) ? 'loan_repayment' : 'credit_repayment') :
+      loanCategory ? transferPurposeFromText(sourceName) : transferPurposeFromText(purposeText || (knownCategoryTransfer ? categoryPurpose : ''));
     const rowCurrency = currencyUnit(fx?.currencyId || sourceCurrency || 'CNY');
     try {
       const parsed = amount(effectiveRawAmount, miaomiao ? rowCurrency : currencyUnit('CNY'), miaomiao, balanceSnapshot);
@@ -706,20 +865,34 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
         }
       }
     } catch (_) { issues.push('金额无效'); }
-    let categoryId = kind === 'transfer' || recovery || balanceSnapshot ? '' : (kind === 'income' ?
-      incomeCategoryIds.get(normalizeHeader(rawCategory)) :
-      expenseCategoryIds.get(normalizeHeader(rawCategory))) || '';
-    if (!categoryId && kind === 'income' && !recovery && !balanceSnapshot && !/[/>]/.test(rawCategory)) {
-      const aliasTarget = LEGACY_INCOME_CATEGORY_ALIASES[normalizeHeader(rawCategory)];
-      if (aliasTarget !== undefined) { categoryId = incomeCategoryIds.get(normalizeHeader(aliasTarget)) || ''; }
+    const ordinary = kind === 'expense' || kind === 'income';
+    const catalog = kind === 'income' ? incomeCategoryIds : expenseCategoryIds;
+    const broad = (kind === 'expense' && isBroadExpenseName(sourceName)) ||
+      (kind === 'income' && sourceName === '收款' && !receipt && !issues.includes('IMPORT_FLOW_REVIEW'));
+    let categoryId = ordinary ? (broad ? catalog.customNames : catalog.names).get(sourceName) || '' : '';
+    let categoryReview: ImportCategoryReview | undefined = undefined;
+    if (broad && !categoryId) {
+      const product = productColumn >= 0 && productColumn !== mapping.note && productColumn !== mapping.category ?
+        (raw[productColumn] || '').trim() : '';
+      const chosen = options.categoryChoices?.get(rowNumber);
+      const target = kind === 'expense' ? expenseHintTarget(sourceName, normalizeHeader(note), normalizeHeader(product),
+        communicationDefault, EXPENSE_CATEGORY_ALIASES, PRESET_NAMES) : '';
+      categoryId = chosen === undefined ? catalog.presets.get(target) || catalog.names.get(normalizeHeader(target)) || '' :
+        catalog.byId.get(chosen)?.id || '';
+      const unactionable = !categoryId && options.createMissingCategories;
+      categoryReview = { source: rawCategory.trim(), product: product, state: chosen === '' ? 'kept' :
+        !categoryId ? unactionable ? 'kept' : 'pending' : chosen === undefined ? 'suggested' : 'chosen' };
+      if (categoryReview.state === 'pending') { issues.push('IMPORT_CATEGORY_REVIEW'); }
+    } else if (!categoryId && ordinary && !/[/>]/.test(rawCategory)) {
+      categoryId = aliasCategoryId(rawCategory, catalog, kind === 'income' ? INCOME_CATEGORY_ALIASES : EXPENSE_CATEGORY_ALIASES);
     }
-    if (miaomiao && kind !== 'transfer' && !recovery && !balanceSnapshot) {
+    if (miaomiao && ordinary && !broad) {
       categoryId = miaomiaoCategoryId(kind === 'income' ? snapshot.incomeCategories : snapshot.categories,
         categoryId, rawCategory, note);
     }
     let categoryName = recovery ? (kind === 'refund' ? '退款' : '报销到账') : kind === 'transfer' ? '转账' : rawCategory.trim();
-    let createCategory = false;
-    if (kind !== 'transfer' && !recovery && !balanceSnapshot && categoryId.length === 0) {
+    let createCategory = categoryReview?.state === 'kept';
+    if (ordinary && categoryId.length === 0 && categoryReview === undefined) {
       if (options.createMissingCategories) {
         categoryName = categoryName || (kind === 'income' ? '其他收入' : '其它');
         createCategory = true;
@@ -774,7 +947,7 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
         (createAccount && createToAccount && normalizeHeader(rawAccount) === normalizeHeader(rawToAccount))) {
         issues.push('转出和转入账户不能相同');
       }
-    } else if (!recovery && !balanceSnapshot && categoryId.length === 0 && !createCategory) {
+    } else if (!recovery && !balanceSnapshot && categoryId.length === 0 && !createCategory && !categoryReview) {
       issues.push('分类未匹配');
     }
     // Unmatched accounts intentionally leave the entry without an account and never affect balances.
@@ -792,7 +965,7 @@ export function previewCsv(table: CsvTable, mapping: CsvColumnMapping, snapshot:
       receiptSourceColumn: editableAccount && !chosenReceiptId ? receiptSourceColumn : undefined, raw: raw, date: parsedDate.localDate, time: parsedDate.time,
       timeKnown: parsedDate.timeKnown, occurredAtMs: miaomiao && parsedDate.localDate ? parsedDate.occurredAtMs : undefined,
       type: kind, amount: paid, fx: fx, currencyId: miaomiao ? rowCurrency.id : undefined,
-      categoryId: categoryId, categoryName: categoryName, createCategory: createCategory,
+      categoryId: categoryId, categoryName: categoryName, createCategory: createCategory, categoryReview: categoryReview,
       accountId: accountId, accountName: receiptAccount !== undefined ? receiptAccount.name :
         accountId.length > 0 || createAccount ? accountText.trim() : '',
       createAccount: createAccount, toAccountId: toAccountId,

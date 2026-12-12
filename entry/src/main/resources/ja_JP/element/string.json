@@ -6373,6 +6373,30 @@
       "value": "片側の口座を管理対象外にできます。元本は収入、支出、予算に含まれません。"
     },
     {
+      "name": "import_category_source",
+      "value": "元のカテゴリ：%1$s"
+    },
+    {
+      "name": "import_category_suggested",
+      "value": "候補カテゴリ：%1$s"
+    },
+    {
+      "name": "import_category_keep_source",
+      "value": "元のカテゴリ「%1$s」を使う"
+    },
+    {
+      "name": "import_category_keep_group",
+      "value": "未確認の%2$d件に「%1$s」を使う"
+    },
+    {
+      "name": "import_category_review_pending",
+      "value": "既存のカテゴリを選ぶか、元のカテゴリを使うことを確認してください"
+    },
+    {
+      "name": "import_flow_review",
+      "value": "元のファイルで取引の種類、振替の目的、口座を確認してから再度インポートしてください"
+    },
+    {
       "name": "import_receipt_source_left",
       "value": "元の表の左側"
     },

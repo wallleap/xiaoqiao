@@ -6373,6 +6373,30 @@
       "value": "One side can use an untracked account. The principal is excluded from income, spending and budgets."
     },
     {
+      "name": "import_category_source",
+      "value": "Original category: %1$s"
+    },
+    {
+      "name": "import_category_suggested",
+      "value": "Suggested category: %1$s"
+    },
+    {
+      "name": "import_category_keep_source",
+      "value": "Keep original category “%1$s”"
+    },
+    {
+      "name": "import_category_keep_group",
+      "value": "Keep “%1$s” for %2$d pending entries"
+    },
+    {
+      "name": "import_category_review_pending",
+      "value": "Choose an existing category or confirm the original category"
+    },
+    {
+      "name": "import_flow_review",
+      "value": "Check the transaction type, transfer purpose and accounts in the source file before importing again"
+    },
+    {
       "name": "import_receipt_source_left",
       "value": "Source left"
     },
