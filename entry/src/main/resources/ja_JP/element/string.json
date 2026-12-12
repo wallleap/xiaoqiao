@@ -121,6 +121,18 @@
       "value": "小巧会員"
     },
     {
+      "name": "member_lifetime_title",
+      "value": "永久会員"
+    },
+    {
+      "name": "member_lifetime_price",
+      "value": "CN¥19.9"
+    },
+    {
+      "name": "member_payment_preview",
+      "value": "決済はまだご利用いただけません。会員ステータスはこの端末にのみ保存されます"
+    },
+    {
       "name": "member_status_active",
       "value": "会員有効中"
     },
@@ -186,7 +198,7 @@
     },
     {
       "name": "member_cta_activate",
-      "value": "会員を開通"
+      "value": "会員を試す"
     },
     {
       "name": "member_cta_deactivate",
@@ -194,7 +206,7 @@
     },
     {
       "name": "member_footer_note",
-      "value": "記帳の基本機能は無料で、会員登録は不要です。会員は付加価値サービスです。現在のバージョンは決済未対応のため、開通操作はローカルに状態を記録するだけです。正式な課金開始後は HUAWEI 決済に接続します。"
+      "value": "記帳の基本機能はどなたでも無料でご利用いただけます"
     },
     {
       "name": "my_huawei_account_user",

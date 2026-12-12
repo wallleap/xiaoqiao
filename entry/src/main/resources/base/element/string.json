@@ -121,6 +121,18 @@
       "value": "小巧会员"
     },
     {
+      "name": "member_lifetime_title",
+      "value": "永久会员"
+    },
+    {
+      "name": "member_lifetime_price",
+      "value": "¥19.9"
+    },
+    {
+      "name": "member_payment_preview",
+      "value": "支付尚未开放，会员状态仅记录在本机"
+    },
+    {
       "name": "member_status_active",
       "value": "会员生效中"
     },
@@ -186,7 +198,7 @@
     },
     {
       "name": "member_cta_activate",
-      "value": "开通会员"
+      "value": "体验开通"
     },
     {
       "name": "member_cta_deactivate",
@@ -194,7 +206,7 @@
     },
     {
       "name": "member_footer_note",
-      "value": "记账基础功能免费开放，无需会员。会员属于增值服务；当前版本尚未接入支付，开通操作仅在本地记录会员状态，正式计费上线后接入华为支付。"
+      "value": "记账基础功能免费开放，无需会员"
     },
     {
       "name": "my_huawei_account_user",

@@ -121,6 +121,18 @@
       "value": "小巧 멤버십"
     },
     {
+      "name": "member_lifetime_title",
+      "value": "평생 멤버십"
+    },
+    {
+      "name": "member_lifetime_price",
+      "value": "CN¥19.9"
+    },
+    {
+      "name": "member_payment_preview",
+      "value": "결제는 아직 지원되지 않으며 멤버십 상태는 이 기기에만 저장됩니다"
+    },
+    {
       "name": "member_status_active",
       "value": "멤버십 활성 상태"
     },
@@ -186,7 +198,7 @@
     },
     {
       "name": "member_cta_activate",
-      "value": "멤버십 개통"
+      "value": "멤버십 체험하기"
     },
     {
       "name": "member_cta_deactivate",
@@ -194,7 +206,7 @@
     },
     {
       "name": "member_footer_note",
-      "value": "가계부 기본 기능은 무료로 제공되며 멤버십이 필요하지 않습니다. 멤버십은 부가 서비스입니다. 현재 버전은 결제가 연동되지 않아 개통은 로컬 상태만 기록하며, 정식 과금 출시 후 HUAWEI 결제가 연동됩니다."
+      "value": "가계부 기본 기능은 누구나 무료로 이용할 수 있습니다"
     },
     {
       "name": "my_huawei_account_user",

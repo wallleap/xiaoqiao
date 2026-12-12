@@ -75,49 +75,71 @@ export struct MemberCenterPage {
 
   @Builder
   private headerCard() {
+    Row({ space: 4 }) {
+      Column({ space: 4 }) {
+        Row({ space: 8 }) {
+          Image($r('app.media.vip_wordmark')).width(32).height(14).objectFit(ImageFit.Contain)
+            .fillColor(this.member ? '#F6D69A' : '#E4EAF4').flexShrink(0).draggable(false).accessibilityLevel('no')
+          Text($r('app.string.member_brand')).fontSize('12fp').fontWeight(FontWeight.Medium)
+            .fontColor(this.member ? '#EBD1A8' : '#DAE3EE').layoutWeight(1)
+        }.width('100%')
+        Text($r('app.string.member_lifetime_title')).fontSize('25fp').fontWeight(FontWeight.Bold)
+          .fontColor(this.member ? '#FFF1D6' : '#F5F8FC').width('100%').margin({ top: 6 })
+        if (!this.member) {
+          Text($r('app.string.member_lifetime_price')).fontSize('30fp').fontFamily('XiaoQiaoDINBold')
+            .fontColor('#F5F8FC').width('100%')
+        }
+        Text(this.member ? $r('app.string.member_status_active') : $r('app.string.member_status_inactive'))
+          .fontSize('12fp').fontColor(this.member ? '#EBD1A8' : '#DAE3EE').width('100%')
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      Image(this.member ? $r('app.media.mascot_member_gold') : $r('app.media.mascot_member_silver'))
+        .width('47%').height(148).constraintSize({ maxWidth: 168 }).objectFit(ImageFit.Contain)
+        .flexShrink(0).draggable(false).accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
+    }.width('100%').padding({ left: 24, right: 16, top: 18, bottom: 20 })
+      .backgroundImage(this.member ? $r('app.media.member_card_gold') : $r('app.media.member_card_silver'))
+      .backgroundImageSize({ width: '100%', height: '100%' })
+  }
+
+  @Builder
+  private membershipOffer() {
     Column({ space: 8 }) {
-      Row({ space: 6 }) {
-        Image($r('app.media.vip_wordmark')).width(30).height(13.4).objectFit(ImageFit.Contain).draggable(false)
-          .fillColor(this.member ? '#FFD18F' : '#D6D9DF')
-        Text($r('app.string.member_brand')).fontSize('15fp').fontWeight(FontWeight.Medium)
-          .fontColor(this.member ? '#FFD18F' : '#D6D9DF')
-      }.width('100%')
-      Text(this.member ? $r('app.string.member_status_active') : $r('app.string.member_status_inactive')).fontSize('12fp')
-        .fontColor(this.member ? '#B3FFD18F' : '#99D6D9DF').width('100%')
+      this.headerCard()
       if (!this.member) {
-        Button($r('app.string.member_cta_activate')).width('100%').height(44).margin({ top: 16 })
-          .fontSize('14fp').fontWeight(FontWeight.Medium).type(ButtonType.Capsule)
+        Button($r('app.string.member_cta_activate')).width('100%').constraintSize({ minHeight: 44 })
+          .margin({ top: 4 }).fontSize('14fp').fontWeight(FontWeight.Medium).type(ButtonType.Capsule)
           .fontColor($r('app.color.xq_font_on_primary')).backgroundColor($r('app.color.xq_brand'))
           .onClick(() => { this.activate(); })
       }
-    }.width('100%').padding(16).borderRadius(16)
-      .linearGradient({ angle: 135, colors: this.member ?
-        [['#402716', 0.0], ['#2E1D0F', 1.0]] :
-        [['#34383F', 0.0], ['#23262C', 1.0]] })
+      Text($r('app.string.member_payment_preview')).fontSize('12fp')
+        .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8 })
+    }.width('100%')
   }
 
   @Builder
-  private benefitRow(spec: BenefitSpec) {
+  private benefitRow(spec: BenefitSpec, premium: boolean) {
     Row({ space: 12 }) {
-      Image(spec.icon).width(20).height(20).flexShrink(0).draggable(false)
-        .fillColor($r('app.color.xq_font_emphasize'))
+      Stack() {
+        Image(spec.icon).width(19).height(19).draggable(false).accessibilityLevel('no')
+          .fillColor(premium ? '#68491E' : $r('app.color.xq_font_emphasize'))
+      }.width(36).height(36).borderRadius(8).flexShrink(0)
+        .backgroundColor(premium ? '#F2E1C1' : $r('app.color.xq_app_surface_page'))
       Column({ space: 2 }) {
         Text(spec.title).fontSize('15fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary')).width('100%')
-        Text(spec.detail).fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
+        Text(spec.detail).fontSize('12fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-    }.width('100%').padding({ left: 16, right: 16, top: 8, bottom: 8 }).constraintSize({ minHeight: 56 })
+    }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 }).constraintSize({ minHeight: 56 })
   }
 
   @Builder
-  private benefitCard(title: Resource, rows: BenefitSpec[]) {
+  private benefitCard(title: Resource, rows: BenefitSpec[], premium: boolean) {
     Column() {
       Text(title).fontSize('18fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.xq_font_primary'))
         .width('100%').padding({ left: 8, right: 8 })
       Column() {
         ForEach(rows, (spec: BenefitSpec, index: number) => {
-          this.benefitRow(spec)
+          this.benefitRow(spec, premium)
           if (index < rows.length - 1) {
-            Divider().color($r('app.color.xq_app_surface_page')).margin({ left: 16, right: 16 })
+            Divider().color($r('app.color.xq_app_surface_page')).margin({ left: 64, right: 16 })
           }
         }, (spec: BenefitSpec, index: number) => `${index}-${spec.title}`)
       }.width('100%').margin({ top: 8 }).borderRadius(16).clip(true)
@@ -129,9 +151,9 @@ export struct MemberCenterPage {
     HdsNavigation() {
       Scroll(this.scroller) {
         Column({ space: 24 }) {
-          this.headerCard()
-          this.benefitCard($r('app.string.member_section_benefits'), this.memberBenefits())
-          this.benefitCard($r('app.string.member_section_base'), this.baseBenefits())
+          this.membershipOffer()
+          this.benefitCard($r('app.string.member_section_benefits'), this.memberBenefits(), true)
+          this.benefitCard($r('app.string.member_section_base'), this.baseBenefits(), false)
           if (this.member) {
             Button($r('app.string.member_cta_deactivate')).width('100%').height(44)
               .fontSize('14fp').type(ButtonType.Capsule)

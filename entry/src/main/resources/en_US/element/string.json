@@ -121,6 +121,18 @@
       "value": "Xiaoqiao VIP"
     },
     {
+      "name": "member_lifetime_title",
+      "value": "Lifetime membership"
+    },
+    {
+      "name": "member_lifetime_price",
+      "value": "CN¥19.9"
+    },
+    {
+      "name": "member_payment_preview",
+      "value": "Payments are unavailable. Membership status is saved only on this device"
+    },
+    {
       "name": "member_status_active",
       "value": "Membership active"
     },
@@ -186,7 +198,7 @@
     },
     {
       "name": "member_cta_activate",
-      "value": "Activate membership"
+      "value": "Try membership"
     },
     {
       "name": "member_cta_deactivate",
@@ -194,7 +206,7 @@
     },
     {
       "name": "member_footer_note",
-      "value": "Core bookkeeping features are free for everyone and require no membership. Membership is a value-added service; this build has no payment integration yet, so activation only records the state locally. Real billing will use Huawei payment when it launches."
+      "value": "Core bookkeeping features are free for everyone"
     },
     {
       "name": "my_huawei_account_user",

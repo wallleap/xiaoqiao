@@ -121,6 +121,18 @@
       "value": "小巧會員"
     },
     {
+      "name": "member_lifetime_title",
+      "value": "永久會員"
+    },
+    {
+      "name": "member_lifetime_price",
+      "value": "CN¥19.9"
+    },
+    {
+      "name": "member_payment_preview",
+      "value": "付款功能尚未開放，會員狀態只會記錄在此裝置"
+    },
+    {
       "name": "member_status_active",
       "value": "會員生效中"
     },
@@ -186,7 +198,7 @@
     },
     {
       "name": "member_cta_activate",
-      "value": "開通會員"
+      "value": "體驗開通"
     },
     {
       "name": "member_cta_deactivate",
@@ -194,7 +206,7 @@
     },
     {
       "name": "member_footer_note",
-      "value": "記帳基礎功能免費開放，無需會員。會員屬於增值服務；目前版本尚未接入支付，開通操作僅在本機記錄會員狀態，正式計費上線後接入華為支付。"
+      "value": "記帳基本功能免費開放，無須會員資格"
     },
     {
       "name": "my_huawei_account_user",

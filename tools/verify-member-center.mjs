@@ -15,7 +15,18 @@ assert(page.includes('onRegisterBack'), 'member center registers a back handler'
 assert(page.includes("icon: $r('app.media.lucide_cloud_upload1')"), 'cloud sync benefit listed');
 assert(page.includes("icon: $r('app.media.lucide_file_image1')"), 'cloud attachment benefit listed');
 assert.equal((page.match(/lucide_circle_check1/g) || []).length, 4, 'four base benefits listed');
-assert(page.includes('member_footer_note'), 'payment-not-integrated note shown');
+assert(page.includes('member_footer_note'), 'free core features note shown');
+assert(page.includes("Text($r('app.string.member_payment_preview'))"), 'payment preview notice shown beside the offer');
+assert.match(page, /if \(!this\.member\) \{\s*Text\(\$r\('app\.string\.member_lifetime_price'\)\)/,
+  'lifetime price is shown only before activation');
+for (const prefix of ['member_card', 'mascot_member']) {
+  assert(page.includes(`this.member ? $r('app.media.${prefix}_gold') : $r('app.media.${prefix}_silver')`),
+    `${prefix} switches from silver to gold when membership becomes active`);
+  for (const finish of ['gold', 'silver']) {
+    const art = fs.readFileSync(`entry/src/main/resources/base/media/${prefix}_${finish}.webp`);
+    assert.equal(art.toString('ascii', 8, 12), 'WEBP', `${prefix}_${finish} is packaged as WebP`);
+  }
+}
 assert(!page.includes('cloudEntry'), 'no standalone cloud entry on the member center');
 assert(page.includes('edgeEffect(EdgeEffect.Spring)'), 'member center scroll keeps spring bounce');
 
@@ -50,6 +61,7 @@ assert(index.includes('this.coveredVisibility(this.showHuaweiCloud || this.showW
 
 // Every new string key exists in all six locales.
 const keys = ['member_brand', 'member_status_active', 'member_status_inactive', 'member_section_benefits',
+  'member_lifetime_title', 'member_lifetime_price', 'member_payment_preview',
   'member_section_base', 'member_benefit_cloud_sync_title', 'member_benefit_cloud_sync_desc',
   'member_benefit_cloud_attachments_title', 'member_benefit_cloud_attachments_desc',
   'member_base_entries_title', 'member_base_entries_desc', 'member_base_planning_title', 'member_base_planning_desc',
@@ -57,8 +69,10 @@ const keys = ['member_brand', 'member_status_active', 'member_status_inactive', 
   'member_cta_activate', 'member_cta_deactivate', 'member_footer_note', 'my_revoke_huawei'];
 for (const loc of ['base', 'en_US', 'zh_TW', 'zh_HK', 'ja_JP', 'ko_KR']) {
   const json = JSON.parse(fs.readFileSync(`entry/src/main/resources/${loc}/element/string.json`, 'utf8'));
-  const names = new Set(json.string.map((entry) => entry.name));
-  for (const key of keys) { assert(names.has(key), `${loc} misses ${key}`); }
+  const strings = new Map(json.string.map(({ name, value }) => [name, value]));
+  for (const key of keys) { assert(strings.has(key), `${loc} misses ${key}`); }
+  assert.equal(strings.get('member_lifetime_price'), loc === 'base' ? '¥19.9' : 'CN¥19.9',
+    `${loc} displays the 19.9 CNY lifetime price`);
 }
 
 console.log('PASS: member center wiring, badges, strings and store verified.');
