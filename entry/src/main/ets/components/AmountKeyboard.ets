@@ -1,6 +1,16 @@
+import { vibrator } from '@kit.SensorServiceKit';
+import { Diag } from '../data/Diag';
 import { I18nText } from '../utils/I18nText';
 @Builder
 function emptyKeyboardSlot() {}
+
+function clickVibrate() {
+  try {
+    vibrator.vibrate(20, () => {})
+  } catch (error) {
+    Diag.error('AmountKeyboard.vibrate', error as Error);
+  }
+}
 
 @Component
 export struct AmountKeyboard {
@@ -30,7 +40,7 @@ export struct AmountKeyboard {
         .opacity(0.82)
     }.width('100%').height(40).padding(0).backgroundColor(Color.Transparent)
       .id(this.prefix + '-hide-keyboard').accessibilityText($r('app.string.keyboard_1'))
-      .onClick(() => { this.onDismiss(); })
+      .onClick(() => { clickVibrate(); this.onDismiss(); })
   }
 
   @Builder
@@ -56,7 +66,7 @@ export struct AmountKeyboard {
               .backgroundColor(key === '保存' ? $r('app.color.xq_brand') : $r('app.color.xq_app_surface_keyboard'))
               .fontColor(key === '保存' ? Color.White : $r('app.color.xq_font_primary'))
               .enabled(!this.disabled && (key !== '保存' || this.canSubmit))
-              .onClick(() => { this.onKey(key); })
+              .onClick(() => { clickVibrate(); this.onKey(key); })
           }, (key: string) => key)
         }.width('100%')
       }, (row: string[]) => row.join(','))
