@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { clickWhenReady, findWhenReady } from './DriverHelpers';
 import { Driver, ON, abilityDelegatorRegistry } from '@kit.TestKit';
 import { describe, expect, it } from '@ohos/hypium';
 
@@ -19,26 +20,26 @@ export default function categoryFlowTest() {
     it('shows_multi_level_category_management_and_editor', 0, async () => {
       const context = await uiContext();
       const driver = Driver.create();
-      await driver.waitForComponent(ON.id('ledger-tab-4'), 10000);
-      await (await driver.findComponent(ON.id('ledger-tab-4'))).click();
-      const settingsScroll = await driver.waitForComponent(ON.id('settings-scroll'), 10000);
+      await findWhenReady(driver, ON.id('ledger-tab-4'), 10000);
+      await clickWhenReady(driver, ON.id('ledger-tab-4'), 10000);
+      const settingsScroll = await findWhenReady(driver, ON.id('settings-scroll'), 10000);
       await (await settingsScroll.scrollSearch(ON.id('settings-categories'))).click();
-      await driver.waitForComponent(ON.id('category-management-page'), 5000);
-      await driver.waitForComponent(ON.text('餐饮'), 5000);
+      await findWhenReady(driver, ON.id('category-management-page'), 5000);
+      await findWhenReady(driver, ON.text('餐饮'), 5000);
       const childCount = await driver.waitForComponent(
         ON.text('5 个子分类').within(ON.id('category-row-expense-food')), 5000);
       expect(childCount !== null).assertTrue();
-      await driver.waitForComponent(ON.text('交通'), 5000);
+      await findWhenReady(driver, ON.text('交通'), 5000);
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-categories.png')).assertTrue();
-      await (await driver.findComponent(ON.id('category-create'))).click();
-      await driver.waitForComponent(ON.id('category-name'), 5000);
-      await driver.waitForComponent(ON.id('category-parent'), 5000);
-      await driver.waitForComponent(ON.id('category-icon-food'), 5000);
+      await clickWhenReady(driver, ON.id('category-create'), 10000);
+      await findWhenReady(driver, ON.id('category-name'), 5000);
+      await findWhenReady(driver, ON.id('category-parent'), 5000);
+      await findWhenReady(driver, ON.id('category-icon-food'), 5000);
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-category-editor.png')).assertTrue();
       await driver.pressBack();
       await driver.delayMs(500);
-      await (await driver.findComponent(ON.id('category-close'))).click();
-      await driver.waitForComponent(ON.id('settings-categories'), 5000);
+      await clickWhenReady(driver, ON.id('category-close'), 10000);
+      await findWhenReady(driver, ON.id('settings-categories'), 5000);
     });
   });
 }

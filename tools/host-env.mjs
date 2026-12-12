@@ -41,8 +41,9 @@ export const hostI18nText = {
   format: (res, ...args) => args.reduce((text, arg, i) =>
     text.replaceAll(`%${i + 1}$s`, String(arg)).replaceAll(`%${i + 1}$d`, String(arg)), hostText(res)),
 };
-/** Context for the real I18nText.initialize, so production modules resolve strings from the base table. */
-export const hostContext = { resourceManager: { getStringSync: id => hostText({ id }) } };
+/** Context for the real I18nText.initialize, so production modules resolve strings from the base table.
+ *  Accepts both a bare id (legacy call shape) and the full Resource object (production call shape). */
+export const hostContext = { resourceManager: { getStringSync: value => typeof value === 'object' && value !== null ? hostText(value) : hostText({ id: value }) } };
 for (const [name, path] of [['XQ_TYPESCRIPT_PATH', TYPESCRIPT_PATH], ['XQ_SDK_ROOT', SDK_ROOT]]) {
   if (!existsSync(path)) throw new Error(`Host tooling not found at ${path}; set ${name}`);
 }

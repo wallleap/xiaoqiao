@@ -10,7 +10,13 @@ export class I18nText {
   static available(): boolean { return I18nText.context !== undefined; }
 
   static get(res: Resource): string {
-    try { return I18nText.context?.resourceManager.getStringSync(res.id) ?? ''; } catch (_) { return ''; }
+    // 优先传完整 Resource 对象：ohosTest 测试包的 $r id 与主模块资源表不一致，
+    // 裸 id 会查空；带 bundleName/moduleName 的对象可跨模块解析。
+    const manager = I18nText.context?.resourceManager;
+    if (manager === undefined) { return ''; }
+    try { return manager.getStringSync(res); } catch (_) {
+      try { return manager.getStringSync(res.id) ?? ''; } catch (_) { return ''; }
+    }
   }
 
   /** 按位置替换 %1$s／%1$d 形式占位符；不依赖 SDK 变参重载行为。 */

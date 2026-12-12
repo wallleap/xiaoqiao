@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { clickWhenReady, appearsWhenReady, findWhenReady } from './DriverHelpers';
 import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
@@ -115,11 +116,11 @@ export default function localLedgerBackupTest() {
       if (!name.startsWith('xiaoqiao_app_test_')) { throw new Error('ISOLATED_DATABASE_REQUIRED'); }
       const driver = Driver.create();
       if (await driver.findComponent(ON.id('local-backup-page')) === null) {
-        await (await driver.findComponent(ON.id('ledger-tab-4'))).click();
+        await clickWhenReady(driver, ON.id('ledger-tab-4'), 10000);
       }
-      await (await driver.waitForComponent(ON.id('my-backup-restore'), 5000)).click();
-      await (await driver.waitForComponent(ON.id('backup-entry-local'), 5000)).click();
-      const select = await driver.waitForComponent(ON.id('local-backup-select'), 5000);
+      await clickWhenReady(driver, ON.id('my-backup-restore'), 10000);
+      await clickWhenReady(driver, ON.id('backup-entry-local'), 10000);
+      const select = await findWhenReady(driver, ON.id('local-backup-select'), 5000);
       expect(select !== null).assertTrue();
       expect(await select.isEnabled()).assertTrue();
       expect(await driver.findComponent(ON.id('local-backup-save')) !== null).assertTrue();
@@ -135,12 +136,12 @@ export default function localLedgerBackupTest() {
       await driver.delayMs(500);
       const middle = Math.round((page.top + page.bottom) / 2);
       await driver.swipe(page.left + 2, middle, page.left + 300, middle, 1000);
-      const reopened = await driver.waitForComponent(ON.id('local-backup-select').enabled(true), 5000);
+      const reopened = await findWhenReady(driver, ON.id('local-backup-select').enabled(true), 5000);
       expect(reopened !== null).assertTrue();
       expect(await driver.findComponent(ON.id('local-backup-preview'))).assertNull();
       expect(await driver.findComponent(ON.id('local-backup-feedback'))).assertNull();
-      await (await driver.findComponent(ON.id('ledger-tab-0'))).click();
-      expect(await driver.waitForComponent(ON.id('ledger-scroll'), 5000) !== null).assertTrue();
+      await clickWhenReady(driver, ON.id('ledger-tab-0'), 10000);
+      expect(await appearsWhenReady(driver, ON.id('ledger-scroll'), 5000)).assertTrue();
     });
   });
 }

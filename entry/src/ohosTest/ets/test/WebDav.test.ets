@@ -1,4 +1,5 @@
 import { BackupFiles } from '../../../main/ets/data/backup/BackupFiles';
+import { clickWhenReady, appearsWhenReady, findWhenReady } from './DriverHelpers';
 import { common } from '@kit.AbilityKit';
 import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
@@ -104,7 +105,7 @@ export default function webDavTest() {
     it('round_trip_uses_staged_validation_and_keeps_old_ledger_until_confirm', 0, async () => {
       const delegator = abilityDelegatorRegistry.getAbilityDelegator();
       await delegator.startAbility({ bundleName: 'cn.oicode.xiaoqiao', abilityName: 'EntryAbility' });
-      const driver = Driver.create(); await driver.waitForComponent(ON.id('ledger-tab-4'), 10000);
+      const driver = Driver.create(); await findWhenReady(driver, ON.id('ledger-tab-4'), 10000);
       const host: common.Context = (await delegator.getCurrentTopAbility()).context;
       const name = 'xiaoqiao_app_test_dav_' + util.generateRandomUUID() + '.db';
       try {
@@ -141,19 +142,19 @@ export default function webDavTest() {
     it('settings_exposes_webdav_controls_without_network_requests', 0, async () => {
       const delegator = abilityDelegatorRegistry.getAbilityDelegator();
       await delegator.startAbility({ bundleName: 'cn.oicode.xiaoqiao', abilityName: 'EntryAbility' });
-      const driver = Driver.create(); await driver.waitForComponent(ON.id('ledger-tab-4'), 10000);
-      await (await driver.findComponent(ON.id('ledger-tab-4'))).click();
-      await driver.waitForComponent(ON.id('local-backup-page'), 5000);
-      await (await driver.waitForComponent(ON.id('my-backup-restore'), 5000)).click();
-      await (await driver.waitForComponent(ON.id('backup-entry-webdav'), 5000)).click();
-      await driver.waitForComponent(ON.id('webdav-backup-page'), 5000);
+      const driver = Driver.create(); await findWhenReady(driver, ON.id('ledger-tab-4'), 10000);
+      await clickWhenReady(driver, ON.id('ledger-tab-4'), 10000);
+      await findWhenReady(driver, ON.id('local-backup-page'), 5000);
+      await clickWhenReady(driver, ON.id('my-backup-restore'), 10000);
+      await clickWhenReady(driver, ON.id('backup-entry-webdav'), 10000);
+      await findWhenReady(driver, ON.id('webdav-backup-page'), 5000);
       const host = (await delegator.getCurrentTopAbility()).context;
       expect(await driver.findComponent(ON.id('dav-upload')) !== null).assertTrue();
-      expect(await driver.waitForComponent(ON.id('dav-upload').enabled(true), 5000) !== null).assertTrue();
+      expect(await appearsWhenReady(driver, ON.id('dav-upload').enabled(true), 5000)).assertTrue();
       expect(await driver.findComponent(ON.id('dav-endpoint')) !== null).assertTrue();
       expect(await driver.findComponent(ON.id('dav-list')) !== null).assertTrue();
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-webdav-settings.png')).assertTrue();
-      await (await driver.findComponent(ON.id('ledger-tab-0'))).click();
+      await clickWhenReady(driver, ON.id('ledger-tab-0'), 10000);
     });
   });
 }

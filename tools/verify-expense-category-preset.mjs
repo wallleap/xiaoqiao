@@ -39,7 +39,7 @@ test('every expense preset name is localized and Chinese labels fit within four 
     const file = new URL(`${locale}/element/string.json`, resources);
     const entries = JSON.parse(readFileSync(file, 'utf8')).string;
     const strings = new Map(entries.map(({ name, value }) => [name, value]));
-    I18nText.initialize({ resourceManager: { getStringSync: (id) => id } });
+    I18nText.initialize({ resourceManager: { getStringSync: (v) => typeof v === 'object' && v !== null ? v.id : v } });
     for (const group of EXPENSE_CATEGORY_PRESET) {
       for (const { name } of [group, ...group.children]) {
         const resourceKey = SeedNames.category(name);

@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { clickWhenReady, findWhenReady } from './DriverHelpers';
 import { Driver, ON, abilityDelegatorRegistry } from '@kit.TestKit';
 import { describe, expect, it } from '@ohos/hypium';
 import { LedgerWorkspace } from '../../../main/ets/data/rdb/LedgerWorkspace';
@@ -21,12 +22,12 @@ export default function budgetNatureFlowTest() {
     it('sets_monthly_nature_budget_from_budget_page', 0, async () => {
       const context = await uiContext();
       const driver = Driver.create();
-      await driver.waitForComponent(ON.id('ledger-edit-budget'), 10000);
-      await (await driver.findComponent(ON.id('ledger-edit-budget'))).click();
-      await driver.waitForComponent(ON.id('budget-page'), 5000);
-      await (await driver.waitForComponent(ON.id('budget-nature-nature-survival'), 5000)).click();
+      await findWhenReady(driver, ON.id('ledger-edit-budget'), 10000);
+      await clickWhenReady(driver, ON.id('ledger-edit-budget'), 10000);
+      await findWhenReady(driver, ON.id('budget-page'), 5000);
+      await clickWhenReady(driver, ON.id('budget-nature-nature-survival'), 10000);
       await enterAmount(driver, 'budget-nature-input', '800');
-      await (await driver.waitForComponent(ON.id('budget-nature-input-key-保存').enabled(true), 5000)).click();
+      await clickWhenReady(driver, ON.id('budget-nature-input-key-保存').enabled(true), 10000);
       const name = AppStorage.get<string>('ledgerDatabaseName') || '';
       const workspace = await LedgerWorkspace.open(context, name);
       const now = new Date();
@@ -42,8 +43,8 @@ export default function budgetNatureFlowTest() {
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-budget-nature.png')).assertTrue();
       if (await driver.findComponent(ON.id('budget-nature-input')) !== null) { await driver.pressBack(); }
       await driver.delayMs(500);
-      await (await driver.findComponent(ON.id('budget-close'))).click();
-      await driver.waitForComponent(ON.id('ledger-edit-budget'), 5000);
+      await clickWhenReady(driver, ON.id('budget-close'), 10000);
+      await findWhenReady(driver, ON.id('ledger-edit-budget'), 5000);
     });
   });
 }

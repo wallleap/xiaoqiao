@@ -1,4 +1,5 @@
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import { clickWhenReady, findWhenReady } from './DriverHelpers';
 import { abilityDelegatorRegistry, Component, Driver, ON } from '@kit.TestKit';
 import { describe, expect, it } from '@ohos/hypium';
 import { Money } from '../../../main/ets/core/money/Money';
@@ -91,19 +92,19 @@ export default function statisticsFlowTest() {
         throw new Error('Statistics UI fixture: ' + fixtureStep + ': ' + (error as Error).message);
       }
 
-      await driver.waitForComponent(ON.id('ledger-tab-1'), 10000);
-      await (await driver.findComponent(ON.id('ledger-tab-1'))).click();
-      await driver.waitForComponent(ON.id('statistics-page'), 5000);
-      const balance = await driver.waitForComponent(ON.id('statistics-balance').text('结余  -¥10.00'), 5000);
+      await findWhenReady(driver, ON.id('ledger-tab-1'), 10000);
+      await clickWhenReady(driver, ON.id('ledger-tab-1'), 10000);
+      await findWhenReady(driver, ON.id('statistics-page'), 5000);
+      const balance = await findWhenReady(driver, ON.id('statistics-balance').text('结余  -¥10.00'), 5000);
       expect(balance !== null).assertTrue();
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-statistics-populated.png')).assertTrue();
 
-      const pageScroll = await driver.waitForComponent(ON.id('statistics-scroll'), 5000);
+      const pageScroll = await findWhenReady(driver, ON.id('statistics-scroll'), 5000);
       await (await findInStatistics(driver, pageScroll, 'statistics-category-expense-food')).click();
-      await driver.waitForComponent(ON.id('statistics-entries-sheet'), 5000);
+      await findWhenReady(driver, ON.id('statistics-entries-sheet'), 5000);
       const subtitle = await (await driver.findComponent(ON.id('statistics-entries-subtitle'))).getText();
       expect(subtitle.endsWith(' · 支出')).assertTrue();
-      await driver.waitForComponent(ON.id('statistics-entry-statistics-ui-food'), 5000);
+      await findWhenReady(driver, ON.id('statistics-entry-statistics-ui-food'), 5000);
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-statistics-entry-sheet.png')).assertTrue();
       await driver.pressBack();
       for (let attempt = 0; attempt < 20; attempt++) {
@@ -111,20 +112,20 @@ export default function statisticsFlowTest() {
         await driver.delayMs(100);
       }
       await driver.delayMs(600);
-      await driver.waitForComponent(ON.id('statistics-page'), 5000);
+      await findWhenReady(driver, ON.id('statistics-page'), 5000);
 
       await findInStatistics(driver, pageScroll, 'statistics-category-expense-transport');
       await (await findInStatistics(driver, pageScroll, 'statistics-tag-statistics-tag-travel')).click();
-      await driver.waitForComponent(ON.id('statistics-entries-sheet'), 5000);
-      await driver.waitForComponent(ON.id('statistics-entry-statistics-ui-food'), 5000);
+      await findWhenReady(driver, ON.id('statistics-entries-sheet'), 5000);
+      await findWhenReady(driver, ON.id('statistics-entry-statistics-ui-food'), 5000);
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-statistics-tag-sheet.png')).assertTrue();
       await driver.pressBack();
       await driver.delayMs(700);
       await findInStatistics(driver, pageScroll, 'statistics-budget-nature-survival');
 
       await pageScroll.scrollToTop(1200);
-      await (await driver.findComponent(ON.text('自定义'))).click();
-      await driver.waitForComponent(ON.id('statistics-custom-start'), 5000);
+      await clickWhenReady(driver, ON.text('自定义'), 10000);
+      await findWhenReady(driver, ON.id('statistics-custom-start'), 5000);
       await driver.delayMs(900);
       expect(await driver.screenCap(context.filesDir + '/xiaoqiao-statistics-custom-range.png')).assertTrue();
       await driver.pressBack();
@@ -135,8 +136,8 @@ export default function statisticsFlowTest() {
       context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT);
       await driver.delayMs(300);
 
-      await (await driver.findComponent(ON.id('ledger-tab-0'))).click();
-      await driver.waitForComponent(ON.text('日常账本'), 5000);
+      await clickWhenReady(driver, ON.id('ledger-tab-0'), 10000);
+      await findWhenReady(driver, ON.text('日常账本'), 5000);
     });
   });
 }

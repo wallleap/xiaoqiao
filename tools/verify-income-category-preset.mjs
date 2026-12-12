@@ -39,7 +39,7 @@ test('income preset has stable, unique categories and resolves every icon', () =
 
 test('income preset names do not collide with expense preset names or seed resource keys', () => {
   const expenseNames = new Set(flatten(EXPENSE_CATEGORY_PRESET).map(({ name }) => name));
-  I18nText.initialize({ resourceManager: { getStringSync: id => id } });
+  I18nText.initialize({ resourceManager: { getStringSync: (v) => typeof v === 'object' && v !== null ? v.id : v } });
   const keys = new Map();
   for (const { name } of flatten(INCOME_CATEGORY_PRESET)) {
     assert.ok(!expenseNames.has(name), `Income name collides with expense preset: ${name}`);
@@ -54,7 +54,7 @@ test('every income preset name is localized and Chinese labels fit within four c
     const file = new URL(`${locale}/element/string.json`, resources);
     const entries = JSON.parse(readFileSync(file, 'utf8')).string;
     const strings = new Map(entries.map(({ name, value }) => [name, value]));
-    I18nText.initialize({ resourceManager: { getStringSync: id => id } });
+    I18nText.initialize({ resourceManager: { getStringSync: (v) => typeof v === 'object' && v !== null ? v.id : v } });
     for (const { name } of flatten(INCOME_CATEGORY_PRESET)) {
       const resourceKey = SeedNames.category(name);
       assert.ok(resourceKey.startsWith('seed_cat_'), `Missing name resource for ${name}`);

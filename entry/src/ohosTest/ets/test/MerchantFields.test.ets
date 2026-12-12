@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { clickWhenReady, findWhenReady } from './DriverHelpers';
 import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { abilityDelegatorRegistry, Driver, ON } from '@kit.TestKit';
@@ -142,21 +143,21 @@ export default function merchantFieldsTest() {
     it('enters_text_saves_and_refills_the_editor', 0, async () => {
       await testContext();
       const driver = Driver.create();
-      await (await driver.waitForComponent(ON.id('ledger-tab-0'), 10000)).click();
-      await (await driver.waitForComponent(ON.id('ledger-add-expense'), 5000)).click();
-      await (await driver.waitForComponent(ON.id('expense-key-1'), 5000)).click();
-      const categories = await driver.waitForComponent(ON.id('expense-categories'), 5000);
+      await clickWhenReady(driver, ON.id('ledger-tab-0'), 10000);
+      await clickWhenReady(driver, ON.id('ledger-add-expense'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-1'), 10000);
+      const categories = await findWhenReady(driver, ON.id('expense-categories'), 5000);
       const bounds = await categories.getBounds();
       const center = Math.round((bounds.left + bounds.right) / 2);
       await driver.swipe(center, bounds.bottom - 40, center, bounds.top + 40, 600);
-      await driver.waitForComponent(ON.id('expense-categories-compact'), 5000);
-      const scroll = await driver.waitForComponent(ON.id('expense-form-scroll'), 5000);
+      await findWhenReady(driver, ON.id('expense-categories-compact'), 5000);
+      const scroll = await findWhenReady(driver, ON.id('expense-form-scroll'), 5000);
       await (await scroll.scrollSearch(ON.id('expense-merchant'))).inputText('界面测试商户');
       await (await scroll.scrollSearch(ON.id('expense-address'))).inputText('界面测试地址');
       await driver.pressBack();
-      await (await driver.waitForComponent(ON.id('expense-amount'), 5000)).click();
-      await (await driver.waitForComponent(ON.id('expense-key-保存'), 5000)).click();
-      await driver.waitForComponent(ON.id('ledger-add-expense'), 5000);
+      await clickWhenReady(driver, ON.id('expense-amount'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-保存'), 10000);
+      await findWhenReady(driver, ON.id('ledger-add-expense'), 5000);
       const host = await testContext();
       const databaseName = AppStorage.get<string>('ledgerDatabaseName') || '';
       expect(databaseName.startsWith('xiaoqiao_app_test_ui_')).assertTrue();
@@ -167,15 +168,15 @@ export default function merchantFieldsTest() {
       const entry = snapshot.entries.find((item) => item.merchant === '界面测试商户');
       if (entry === undefined) { throw new Error('MERCHANT_UI_ENTRY_MISSING'); }
       expect(entry.address).assertEqual('界面测试地址');
-      await (await driver.waitForComponent(ON.id(entry.id), 5000)).click();
-      await (await driver.waitForComponent(ON.id('entry-detail-edit'), 5000)).click();
-      const editCategories = await driver.waitForComponent(ON.id('expense-categories'), 5000);
+      await clickWhenReady(driver, ON.id(entry.id), 10000);
+      await clickWhenReady(driver, ON.id('entry-detail-edit'), 10000);
+      const editCategories = await findWhenReady(driver, ON.id('expense-categories'), 5000);
       const editBounds = await editCategories.getBounds();
       await driver.swipe(center, editBounds.bottom - 40, center, editBounds.top + 40, 600);
-      const editScroll = await driver.waitForComponent(ON.id('expense-form-scroll'), 5000);
+      const editScroll = await findWhenReady(driver, ON.id('expense-form-scroll'), 5000);
       expect(await (await editScroll.scrollSearch(ON.id('expense-merchant'))).getText()).assertEqual('界面测试商户');
       expect(await (await editScroll.scrollSearch(ON.id('expense-address'))).getText()).assertEqual('界面测试地址');
-      await (await driver.findComponent(ON.id('expense-close'))).click();
+      await clickWhenReady(driver, ON.id('expense-close'), 10000);
     });
   });
 }

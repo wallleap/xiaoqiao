@@ -29,7 +29,7 @@ function load(file) {
   return module.exports;
 }
 const { I18nText } = load(base + '/utils/I18nText.ets');
-I18nText.initialize({ resourceManager: { getStringSync: id => localizedStrings.get(id) } });
+I18nText.initialize({ resourceManager: { getStringSync: (v) => localizedStrings.get(typeof v === 'object' && v !== null ? v.id : v) } });
 const { prepareCurrencySwitch } = load(base + '/presentation/ledger/CurrencySwitchDraft.ets');
 const { currencyUnit, currencyDefinition } = load(base + '/core/money/Currencies.ets');
 const { enabledCurrencies, currencyProfiles, currencySettings, installCurrencySettings } = load(base + '/core/money/CurrencySettings.ets');

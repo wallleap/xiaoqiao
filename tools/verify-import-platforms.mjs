@@ -227,7 +227,7 @@ for (const [kind, categories, aliases] of [
   const table = tableFromRows([aliasHeaders, ...entries.map(([alias]) => ['2026-11-26', kind, '1.00', alias])], ',', 0);
   for (const locale of ['base', 'en_US', 'ja_JP', 'ko_KR', 'zh_HK', 'zh_TW']) {
     const strings = new Map(JSON.parse(read(`resources/${locale}/element/string.json`)).string.map(({ name, value }) => [name, value]));
-    I18nText.initialize({ resourceManager: { getStringSync: key => strings.get(key) } });
+    I18nText.initialize({ resourceManager: { getStringSync: (v) => strings.get(typeof v === 'object' && v !== null ? v.id : v) } });
     const localize = category => ({ ...category, name: SeedNames.category(category.name) });
     const ledger = { ...fullCatalog, categories: fullCatalog.categories.map(localize), incomeCategories: fullCatalog.incomeCategories.map(localize) };
     const preview = previewCsv(table, detectCsvMapping(table.headers), ledger,

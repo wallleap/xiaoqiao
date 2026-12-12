@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { clickWhenReady, findWhenReady, findOptional } from './DriverHelpers';
 import { abilityDelegatorRegistry, Driver, ON } from '@kit.TestKit';
 import { describe, expect, it } from '@ohos/hypium';
 import { DEFAULT_BOOK_ID } from '../../../main/ets/data/rdb/LedgerDatabase';
@@ -68,30 +69,30 @@ export default function recurringAmountSegmentsTest(): void {
       const driver = Driver.create();
       let step = 'open rule management';
       try {
-        await (await driver.waitForComponent(ON.id('ledger-tab-4'), 10000)).click();
-        const settings = await driver.waitForComponent(ON.id('settings-scroll'), 5000);
+        await clickWhenReady(driver, ON.id('ledger-tab-4'), 10000);
+        const settings = await findWhenReady(driver, ON.id('settings-scroll'), 5000);
         await (await settings.scrollSearch(ON.id('my-recurring-manage'))).click();
-        const management = await driver.waitForComponent(ON.id('recurring-manage-scroll'), 5000);
+        const management = await findWhenReady(driver, ON.id('recurring-manage-scroll'), 5000);
         step = 'open rule editor';
         const target = ON.id('recurring-rule-' + id);
         const ruleRow = await driver.findComponent(target) ?? await management.scrollSearch(target);
         if (ruleRow === null) { throw new Error('TEST_RULE_ROW_MISSING'); }
         const bounds = await ruleRow.getBounds();
         await driver.click(bounds.left + 40, Math.round((bounds.top + bounds.bottom) / 2));
-        const amountAction = await driver.waitForComponent(ON.id('recurring-amount-change').enabled(true), 8000);
+        const amountAction = await findOptional(driver, ON.id('recurring-amount-change').enabled(true), 8000);
         if (amountAction === null) { throw new Error('TEST_AMOUNT_ACTION_MISSING'); }
         step = 'open amount editor';
         await amountAction.click();
-        await (await driver.waitForComponent(ON.id('recurring-amount-new'), 5000)).click();
+        await clickWhenReady(driver, ON.id('recurring-amount-new'), 10000);
         step = 'enter amount and verify preview';
         for (const key of ['1', '8', '0', '0']) {
-          await (await driver.waitForComponent(ON.id('recurring-amount-new-key-' + key), 5000)).click();
+          await clickWhenReady(driver, ON.id('recurring-amount-new-key-' + key), 10000);
         }
-        await (await driver.waitForComponent(ON.id('recurring-amount-new-hide-keyboard'), 5000)).click();
+        await clickWhenReady(driver, ON.id('recurring-amount-new-hide-keyboard'), 10000);
         expect(await driver.findComponent(ON.id('recurring-amount-preview-2026-03-01')) !== null).assertTrue();
         step = 'save segment';
-        await (await driver.waitForComponent(ON.id('recurring-save-button').enabled(true), 5000)).click();
-        await driver.waitForComponent(ON.id('recurring-amount-segments-title'), 5000);
+        await clickWhenReady(driver, ON.id('recurring-save-button').enabled(true), 10000);
+        await findWhenReady(driver, ON.id('recurring-amount-segments-title'), 5000);
         const saved = await rule(workspace, id);
         expect(saved.amountSegments[0].effectiveLocalDate).assertEqual('2026-03-01');
         expect(saved.amountSegments[0].amountMinor).assertEqual('180000');

@@ -1,4 +1,5 @@
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import { clickWhenReady, appearsWhenReady, findWhenReady } from './DriverHelpers';
 import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { abilityDelegatorRegistry, Driver, ON } from '@kit.TestKit';
@@ -80,16 +81,16 @@ export default function attachmentsTest() {
         saved = true;
         const detail = await workspace.entryDetail(id);
         const detailTile = 'entry-attachment-' + detail.attachments?.[0].id;
-        await (await driver.waitForComponent(ON.id('ledger-tab-0'), 5000)).click();
-        await (await driver.waitForComponent(ON.id('ledger-month-selector'), 10000)).click();
+        await clickWhenReady(driver, ON.id('ledger-tab-0'), 10000);
+        await clickWhenReady(driver, ON.id('ledger-month-selector'), 10000);
         if (fixtureDate.getFullYear() < now.getFullYear()) {
-          await (await driver.waitForComponent(ON.text('上一周期'), 5000)).click();
+          await clickWhenReady(driver, ON.text('上一周期'), 10000);
         }
-        await (await driver.waitForComponent(ON.text((fixtureDate.getMonth() + 1).toString() + '月'), 5000)).click();
+        await clickWhenReady(driver, ON.text((fixtureDate.getMonth() + 1).toString() + '月'), 10000);
         const tileId = 'ledger-thumbnail-' + id + '-' + attachment.sha256;
         for (const mode of [ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT, ConfigurationConstant.ColorMode.COLOR_MODE_DARK]) {
           app.setColorMode(mode);
-          const tile = await driver.waitForComponent(ON.id(tileId), 5000);
+          const tile = await findWhenReady(driver, ON.id(tileId), 5000);
           const bounds = await tile.getBounds();
           expect(bounds.right - bounds.left).assertEqual(bounds.bottom - bounds.top);
           expect(await driver.findComponent(ON.type('Image').within(ON.id(tileId))) !== null).assertTrue();
@@ -97,14 +98,14 @@ export default function attachmentsTest() {
           const theme = mode === ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT ? 'light' : 'dark';
           expect(await driver.screenCap(host.filesDir + '/xiaoqiao-pdf-followup-' + theme + '.png')).assertTrue();
         }
-        await (await driver.waitForComponent(ON.id(id), 5000)).click();
-        const scroll = await driver.waitForComponent(ON.id('entry-detail-scroll'), 5000);
+        await clickWhenReady(driver, ON.id(id), 10000);
+        const scroll = await findWhenReady(driver, ON.id('entry-detail-scroll'), 5000);
         const tile = await scroll.scrollSearch(ON.id(detailTile));
         expect(tile !== null).assertTrue();
         await tile.click();
         await driver.delayMs(1500);
         expect(await driver.screenCap(host.filesDir + '/xiaoqiao-pdf-followup-preview.png')).assertTrue();
-        const title = await driver.waitForComponent(ON.text('XQ-PDF-E2E · PDF 凭证.pdf'), 5000);
+        const title = await findWhenReady(driver, ON.text('XQ-PDF-E2E · PDF 凭证.pdf'), 5000);
         expect(title !== null).assertTrue();
         await driver.pressBack();
       } finally {
@@ -216,22 +217,22 @@ export default function attachmentsTest() {
     it('opens_attachment_section_in_expense_editor', 0, async () => {
       const host = await testContext();
       const driver = Driver.create();
-      await driver.waitForComponent(ON.id('ledger-tab-0'), 10000);
-      await (await driver.findComponent(ON.id('ledger-tab-0'))).click();
-      await (await driver.waitForComponent(ON.id('ledger-add-expense'), 5000)).click();
-      const categories = await driver.waitForComponent(ON.id('expense-categories'), 5000);
+      await findWhenReady(driver, ON.id('ledger-tab-0'), 10000);
+      await clickWhenReady(driver, ON.id('ledger-tab-0'), 10000);
+      await clickWhenReady(driver, ON.id('ledger-add-expense'), 10000);
+      const categories = await findWhenReady(driver, ON.id('expense-categories'), 5000);
       const bounds = await categories.getBounds();
       const centerX = Math.round((bounds.left + bounds.right) / 2);
       await driver.swipe(centerX, bounds.bottom - 40, centerX, bounds.top + 40, 600);
-      await driver.waitForComponent(ON.id('expense-categories-compact'), 5000);
-      const formScroll = await driver.waitForComponent(ON.id('expense-form-scroll'), 5000);
+      await findWhenReady(driver, ON.id('expense-categories-compact'), 5000);
+      const formScroll = await findWhenReady(driver, ON.id('expense-form-scroll'), 5000);
       const card = await formScroll.scrollSearch(ON.id('expense-attachment-card'));
       expect(card !== null).assertTrue();
-      expect(await driver.waitForComponent(ON.id('expense-attachment-add').enabled(true), 5000) !== null).assertTrue();
-      expect(await driver.waitForComponent(ON.id('expense-attachment-quality'), 5000) !== null).assertTrue();
+      expect(await appearsWhenReady(driver, ON.id('expense-attachment-add').enabled(true), 5000)).assertTrue();
+      expect(await appearsWhenReady(driver, ON.id('expense-attachment-quality'), 5000)).assertTrue();
       expect(await driver.findComponent(ON.id('expense-attachment-list'))).assertNull();
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-attachments.png')).assertTrue();
-      await (await driver.findComponent(ON.id('expense-close'))).click();
+      await clickWhenReady(driver, ON.id('expense-close'), 10000);
       const source = host.cacheDir + '/attachment-ui-' + util.generateRandomUUID() + '.png';
       const databaseName = AppStorage.get<string>('ledgerDatabaseName') || '';
       const workspace = await LedgerWorkspace.open(host, databaseName);
@@ -250,22 +251,22 @@ export default function attachmentsTest() {
           attachments: [draft], occurredAtMs: now.getTime(), localDate: localDate,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           offsetMinutes: -now.getTimezoneOffset() });
-        await (await driver.waitForComponent(ON.id('ledger-tab-4'), 5000)).click();
-        const settings = await driver.waitForComponent(ON.id('settings-scroll'), 5000);
+        await clickWhenReady(driver, ON.id('ledger-tab-4'), 10000);
+        const settings = await findWhenReady(driver, ON.id('settings-scroll'), 5000);
         await (await settings.scrollSearch(ON.id('settings-ledger-export'))).click();
-        await driver.waitForComponent(ON.id('ledger-export-page'), 5000);
-        await (await driver.findComponent(ON.id('ledger-export-close'))).click();
-        await (await driver.waitForComponent(ON.id('ledger-tab-0'), 5000)).click();
-        const listThumbnail = await driver.waitForComponent(ON.id('ledger-thumbnail-attachment-ui-entry-' + draft.sha256), 5000);
-        const subtitle = await driver.waitForComponent(ON.id('ledger-entry-subtitle-attachment-ui-entry'), 5000);
+        await findWhenReady(driver, ON.id('ledger-export-page'), 5000);
+        await clickWhenReady(driver, ON.id('ledger-export-close'), 10000);
+        await clickWhenReady(driver, ON.id('ledger-tab-0'), 10000);
+        const listThumbnail = await findWhenReady(driver, ON.id('ledger-thumbnail-attachment-ui-entry-' + draft.sha256), 5000);
+        const subtitle = await findWhenReady(driver, ON.id('ledger-entry-subtitle-attachment-ui-entry'), 5000);
         expect((await listThumbnail.getBounds()).left).assertEqual((await subtitle.getBounds()).left);
-        await (await driver.waitForComponent(ON.id('attachment-ui-entry'), 5000)).click();
-        const detailScroll = await driver.waitForComponent(ON.id('entry-detail-scroll'), 5000);
+        await clickWhenReady(driver, ON.id('attachment-ui-entry'), 10000);
+        const detailScroll = await findWhenReady(driver, ON.id('entry-detail-scroll'), 5000);
         expect(await detailScroll.scrollSearch(ON.id('entry-detail-note-section').within(ON.id('entry-detail-receipt'))) !== null)
           .assertTrue();
-        expect(await (await driver.waitForComponent(ON.id('entry-detail-note'), 5000)).getText()).assertEqual('附件详情截图');
-        const gallery = await driver.waitForComponent(ON.id('entry-detail-attachments'), 5000);
-        const addImage = await driver.waitForComponent(ON.id('entry-detail-add-image').enabled(true), 5000);
+        expect(await (await findWhenReady(driver, ON.id('entry-detail-note'), 5000)).getText()).assertEqual('附件详情截图');
+        const gallery = await findWhenReady(driver, ON.id('entry-detail-attachments'), 5000);
+        const addImage = await findWhenReady(driver, ON.id('entry-detail-add-image').enabled(true), 5000);
         expect(await driver.screenCap(host.filesDir + '/xiaoqiao-entry-attachments.png')).assertTrue();
         const detail = await workspace.entryDetail('attachment-ui-entry');
         const attachmentId = detail.attachments?.[0].id || '';
@@ -274,7 +275,7 @@ export default function attachmentsTest() {
         expect(firstImageBounds.left).assertEqual((await gallery.getBounds()).left);
         expect((await addImage.getBounds()).left > firstImageBounds.right).assertTrue();
         await firstImage.click();
-        await driver.waitForComponent(ON.id('entry-attachment-preview-image'), 5000);
+        await findWhenReady(driver, ON.id('entry-attachment-preview-image'), 5000);
         await driver.delayMs(1500);
         expect(await driver.screenCap(host.filesDir + '/xiaoqiao-entry-attachment-preview.png')).assertTrue();
       } finally {

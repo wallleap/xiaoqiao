@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { clickWhenReady, findWhenReady, findOptional } from './DriverHelpers';
 import { relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { abilityDelegatorRegistry, Driver, ON } from '@kit.TestKit';
@@ -157,30 +158,30 @@ export default function entryEditTest() {
       const driver = Driver.create();
       let step = 'switch to source month';
       try {
-        await (await driver.waitForComponent(ON.id('ledger-tab-0'), 10000)).click();
-        await (await driver.waitForComponent(ON.id('ledger-month-selector'), 10000)).click();
+        await clickWhenReady(driver, ON.id('ledger-tab-0'), 10000);
+        await clickWhenReady(driver, ON.id('ledger-month-selector'), 10000);
         if (prior.getFullYear() < now.getFullYear()) {
-          await (await driver.waitForComponent(ON.text('上一周期'), 5000)).click();
+          await clickWhenReady(driver, ON.text('上一周期'), 10000);
         }
-        await (await driver.waitForComponent(ON.text((prior.getMonth() + 1).toString() + '月'), 5000)).click();
+        await clickWhenReady(driver, ON.text((prior.getMonth() + 1).toString() + '月'), 10000);
         step = 'open refund editor';
-        await (await driver.waitForComponent(ON.id(id), 5000)).click();
-        const menuButton = await driver.waitForComponent(ON.id('entry-detail-more').enabled(true), 10000);
+        await clickWhenReady(driver, ON.id(id), 10000);
+        const menuButton = await findWhenReady(driver, ON.id('entry-detail-more').enabled(true), 10000);
         await menuButton.click();
-        let refundAction = await driver.waitForComponent(ON.id('entry-detail-menu-refund').enabled(true), 1500);
+        let refundAction = await findOptional(driver, ON.id('entry-detail-menu-refund').enabled(true), 1500);
         if (refundAction === null) {
           await menuButton.click();
-          refundAction = await driver.waitForComponent(ON.id('entry-detail-menu-refund').enabled(true), 5000);
+          refundAction = await findWhenReady(driver, ON.id('entry-detail-menu-refund').enabled(true), 5000);
         }
         if (refundAction === null) { throw new Error('MISSING_REFUND_MENU_ACTION'); }
         await refundAction.click();
-        await (await driver.waitForComponent(ON.id('recovery-amount'), 5000)).click();
+        await clickWhenReady(driver, ON.id('recovery-amount'), 10000);
         for (const key of ['6', '0']) {
-          await (await driver.waitForComponent(ON.id('recovery-amount-key-' + key), 5000)).click();
+          await clickWhenReady(driver, ON.id('recovery-amount-key-' + key), 10000);
         }
-        await (await driver.waitForComponent(ON.id('recovery-amount-hide-keyboard'), 5000)).click();
+        await clickWhenReady(driver, ON.id('recovery-amount-hide-keyboard'), 10000);
         step = 'save refund';
-        await (await driver.waitForComponent(ON.id('recovery-save'), 5000)).click();
+        await clickWhenReady(driver, ON.id('recovery-save'), 10000);
         for (let i = 0; i < 40 && await driver.findComponent(ON.id('recovery-save')) !== null; i++) {
           await driver.delayMs(100);
         }
@@ -198,11 +199,11 @@ export default function entryEditTest() {
         if (friend === undefined) { throw new Error('MISSING_REFUND_MEMBER'); }
         expect(friend.pendingMinor).assertEqual('6000');
         step = 'save member settlement';
-        const scroll = await driver.waitForComponent(ON.id('entry-detail-scroll'), 5000);
+        const scroll = await findWhenReady(driver, ON.id('entry-detail-scroll'), 5000);
         const memberRow = await scroll.scrollSearch(ON.id('share-member-' + friend.id));
         await memberRow.click();
-        await (await driver.waitForComponent(ON.text('填入剩余'), 5000)).click();
-        await (await driver.waitForComponent(ON.id('share-settlement-save'), 5000)).click();
+        await clickWhenReady(driver, ON.text('填入剩余'), 10000);
+        await clickWhenReady(driver, ON.id('share-settlement-save'), 10000);
         for (let i = 0; i < 40 && await driver.findComponent(ON.id('share-settlement-save')) !== null; i++) {
           await driver.delayMs(100);
         }

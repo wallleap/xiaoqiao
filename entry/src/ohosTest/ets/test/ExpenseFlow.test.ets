@@ -1,4 +1,5 @@
 import { verifyAccountCalibrationUI } from './AccountCalibrationFlow';
+import { clickWhenReady, appearsWhenReady, findWhenReady, findOptional } from './DriverHelpers';
 import { verifyTransfersUI } from './TransfersFlow';
 import { verifyAccountsUI } from './AccountsFlow';
 import { enterAmount } from './AmountKeyboardFlow';
@@ -174,13 +175,13 @@ export default function expenseFlowTest() {
 
     it('date_and_time_picker_refresh_form_without_saving', 0, async () => {
       const driver = Driver.create();
-      await driver.waitForComponent(ON.text('开始记第一笔账'), 5000);
-      await (await driver.findComponent(ON.text('开始记第一笔账'))).click();
-      await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
+      await findWhenReady(driver, ON.text('开始记第一笔账'), 5000);
+      await clickWhenReady(driver, ON.text('开始记第一笔账'), 10000);
+      await findWhenReady(driver, ON.id('expense-native-keyboard'), 5000);
       await driver.pressBack();
       await driver.delayMs(500);
-      await (await driver.findComponent(ON.text('时间'))).click();
-      const datePicker = await driver.waitForComponent(ON.type('DatePicker'), 5000);
+      await clickWhenReady(driver, ON.text('时间'), 10000);
+      const datePicker = await findWhenReady(driver, ON.type('DatePicker'), 5000);
       const beforeDate = await datePicker.getText();
       const dateBounds = await datePicker.getBounds();
       const dayX = Math.round(dateBounds.right - (dateBounds.right - dateBounds.left) * 0.14);
@@ -192,8 +193,8 @@ export default function expenseFlowTest() {
       const parts = selectedDate.match(/(\d+)年(\d+)月(\d+)日/);
       if (parts === null) { throw new Error('UNEXPECTED_DATE_PICKER_VALUE'); }
       const expectedDate = parts[1] + '-' + parts[2].padStart(2, '0') + '-' + parts[3].padStart(2, '0');
-      await (await driver.findComponent(ON.text('确定'))).click();
-      const timePicker = await driver.waitForComponent(ON.type('TimePicker'), 5000);
+      await clickWhenReady(driver, ON.text('确定'), 10000);
+      const timePicker = await findWhenReady(driver, ON.type('TimePicker'), 5000);
       await driver.delayMs(500);
       const beforeTime = await timePicker.getText();
       const timeBounds = await timePicker.getBounds();
@@ -203,16 +204,16 @@ export default function expenseFlowTest() {
       await driver.delayMs(600);
       const selectedTime = await timePicker.getText();
       expect(selectedTime !== beforeTime).assertTrue();
-      await (await driver.findComponent(ON.text('确定'))).click();
-      await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
+      await clickWhenReady(driver, ON.text('确定'), 10000);
+      await findWhenReady(driver, ON.id('expense-native-keyboard'), 5000);
       // The keyboard can cover the lower form rows; inspect the returned value after hiding it.
       await driver.pressBack();
-      await driver.waitForComponent(ON.id('expense-resume-amount'), 5000);
+      await findWhenReady(driver, ON.id('expense-resume-amount'), 5000);
       const shown = await (await driver.findComponent(ON.id('expense-date-value'))).getText();
       expect(shown).assertEqual(expectedDate + ' ' + selectedTime);
       await driver.delayMs(500);
-      await (await driver.findComponent(ON.id('expense-close'))).click();
-      await driver.waitForComponent(ON.text('开始记第一笔账'), 5000);
+      await clickWhenReady(driver, ON.id('expense-close'), 10000);
+      await findWhenReady(driver, ON.text('开始记第一笔账'), 5000);
     });
 
     it('keyboard_expense_save_returns_to_real_home', 0, async () => {
@@ -222,10 +223,10 @@ export default function expenseFlowTest() {
       try {
       const driver = Driver.create();
       AppStorage.setOrCreate('ledgerPreview', false);
-      await driver.waitForComponent(ON.text('开始记第一笔账'), 5000);
-      await (await driver.findComponent(ON.text('开始记第一笔账'))).click();
-      await driver.waitForComponent(ON.id('expense-keyboard'), 5000);
-      const nativeKeyboard = await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
+      await findWhenReady(driver, ON.text('开始记第一笔账'), 5000);
+      await clickWhenReady(driver, ON.text('开始记第一笔账'), 10000);
+      await findWhenReady(driver, ON.id('expense-keyboard'), 5000);
+      const nativeKeyboard = await findWhenReady(driver, ON.id('expense-native-keyboard'), 5000);
       expect(nativeKeyboard !== null).assertTrue();
       expect(await driver.findComponent(ON.id('expense-navigation')) !== null).assertTrue();
       expect(await (await driver.findComponent(ON.id('expense-paid'))).getText()).assertEqual('实付 0.00 CNY');
@@ -252,7 +253,7 @@ export default function expenseFlowTest() {
       // The 32vp chip is centered in the 36vp toolbar, 6vp below the dismiss row.
       expect(Math.abs(initialDiscountBounds.top - hideBounds.bottom - 8 * pixelsPerVp) <= 2).assertTrue();
       expect(Math.abs(panelBounds.bottom - lastKeyBounds.bottom - 32 * pixelsPerVp) <= 2).assertTrue();
-      await driver.waitForComponent(ON.id('expense-kind-selector'), 5000);
+      await findWhenReady(driver, ON.id('expense-kind-selector'), 5000);
       const amountBeforeCollapse = await (await driver.findComponent(ON.id('expense-amount'))).getBounds();
       const titleBeforeCollapse = await (await driver.findComponent(ON.id('expense-kind-selector'))).getBounds();
       const amountCard = await (await driver.findComponent(ON.id('expense-amount-card'))).getBounds();
@@ -262,7 +263,7 @@ export default function expenseFlowTest() {
       const formViewport = await (await driver.findComponent(ON.id('expense-form-scroll'))).getBounds();
       const formCenterX = Math.round((formViewport.left + formViewport.right) / 2);
       await driver.swipe(formCenterX, formViewport.bottom - 20, formCenterX, formViewport.top + 20, 600);
-      await driver.waitForComponent(ON.id('expense-categories-compact'), 5000);
+      await findWhenReady(driver, ON.id('expense-categories-compact'), 5000);
       await driver.delayMs(600);
       const collapsedCard = await (await driver.findComponent(ON.id('expense-categories'))).getBounds();
       expect(collapsedCard.bottom - collapsedCard.top < (expandedCard.bottom - expandedCard.top) * 0.75).assertTrue();
@@ -270,36 +271,36 @@ export default function expenseFlowTest() {
       expect(Math.abs((await (await driver.findComponent(ON.id('expense-kind-selector'))).getBounds()).top - titleBeforeCollapse.top) <= 2).assertTrue();
       const firstCategoryCollapsed = await (await driver.findComponent(ON.id('expense-category-expense-food'))).getBounds();
       expect(Math.abs(firstCategoryCollapsed.top - firstCategoryBefore.top) <= 2).assertTrue();
-      const indicator = await driver.waitForComponent(ON.type('SwiperIndicator').within(ON.id('expense-categories-compact')), 5000);
+      const indicator = await findWhenReady(driver, ON.type('SwiperIndicator').within(ON.id('expense-categories-compact')), 5000);
       const indicatorBounds = await indicator.getBounds();
       expect((indicatorBounds.top + indicatorBounds.bottom) / 2 >= firstCategoryCollapsed.bottom - 2).assertTrue();
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-categories-collapsed.png')).assertTrue();
       const categoryY = Math.round((firstCategoryCollapsed.top + firstCategoryCollapsed.bottom) / 2);
       await driver.swipe(collapsedCard.right - 60, categoryY, collapsedCard.left + 60, categoryY, 600);
-      await driver.waitForComponent(ON.id('expense-category-expense-fun'), 5000);
+      await findWhenReady(driver, ON.id('expense-category-expense-fun'), 5000);
       await driver.swipe(collapsedCard.left + 60, categoryY, collapsedCard.right - 60, categoryY, 600);
-      await driver.waitForComponent(ON.id('expense-category-expense-food'), 5000);
+      await findWhenReady(driver, ON.id('expense-category-expense-food'), 5000);
       const collapsedForm = await (await driver.findComponent(ON.id('expense-form-scroll'))).getBounds();
       await driver.swipe(formCenterX, collapsedForm.top + 20, formCenterX, collapsedForm.bottom - 20, 600);
-      await driver.waitForComponent(ON.id('expense-categories-expanded'), 5000);
+      await findWhenReady(driver, ON.id('expense-categories-expanded'), 5000);
       await driver.delayMs(600);
       const restoredCategory = await (await driver.findComponent(ON.id('expense-category-expense-food'))).getBounds();
       expect(Math.abs(restoredCategory.top - firstCategoryBefore.top) <= 2).assertTrue();
       expect(Math.abs((await (await driver.findComponent(ON.id('expense-categories'))).getBounds()).bottom - expandedCard.bottom) <= 2).assertTrue();
-      await (await driver.findComponent(ON.text('收入').within(ON.id('expense-kind-selector')))).click();
-      await driver.waitForComponent(ON.id('expense-category-income-salary'), 5000);
+      await clickWhenReady(driver, ON.text('收入').within(ON.id('expense-kind-selector')), 10000);
+      await findWhenReady(driver, ON.id('expense-category-income-salary'), 5000);
       expect(await driver.findComponent(ON.id('expense-discount-control'))).assertNull();
       expect(await (await driver.findComponent(ON.id('expense-account-label'))).getText()).assertEqual('收款账户');
-      await (await driver.findComponent(ON.text('转账').within(ON.id('expense-kind-selector')))).click();
-      await driver.waitForComponent(ON.id('expense-to-account-value'), 5000);
+      await clickWhenReady(driver, ON.text('转账').within(ON.id('expense-kind-selector')), 10000);
+      await findWhenReady(driver, ON.id('expense-to-account-value'), 5000);
       expect(await driver.findComponent(ON.id('expense-categories'))).assertNull();
       expect(await driver.findComponent(ON.id('expense-discount-control'))).assertNull();
       expect(await driver.findComponent(ON.text('转账').selected(true).within(ON.id('expense-kind-selector'))) !== null).assertTrue();
-      await (await driver.findComponent(ON.text('支出').within(ON.id('expense-kind-selector')))).click();
-      await driver.waitForComponent(ON.id('expense-category-expense-food'), 5000);
+      await clickWhenReady(driver, ON.text('支出').within(ON.id('expense-kind-selector')), 10000);
+      await findWhenReady(driver, ON.id('expense-category-expense-food'), 5000);
       expect(await driver.findComponent(ON.id('expense-discount-control')) !== null).assertTrue();
-      await (await driver.findComponent(ON.id('expense-amount'))).click();
-      await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
+      await clickWhenReady(driver, ON.id('expense-amount'), 10000);
+      await findWhenReady(driver, ON.id('expense-native-keyboard'), 5000);
       const dismissRow = await (await driver.findComponent(ON.id('expense-hide-keyboard'))).getBounds();
       await driver.click(Math.round(dismissRow.left + (dismissRow.right - dismissRow.left) / 4),
         Math.round((dismissRow.top + dismissRow.bottom) / 2));
@@ -308,26 +309,26 @@ export default function expenseFlowTest() {
       expect(await driver.findComponent(ON.id('expense-amount')) !== null).assertTrue();
       const resumeBounds = await (await driver.findComponent(ON.id('expense-resume-amount'))).getBounds();
       expect(resumeBounds.bottom < keyboardBounds.bottom).assertTrue();
-      await (await driver.findComponent(ON.id('expense-amount'))).click();
-      await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
+      await clickWhenReady(driver, ON.id('expense-amount'), 10000);
+      await findWhenReady(driver, ON.id('expense-native-keyboard'), 5000);
       await driver.pressBack();
       await driver.delayMs(600);
       expect(await driver.findComponent(ON.id('expense-keyboard'))).assertNull();
       expect(await driver.findComponent(ON.id('expense-amount')) !== null).assertTrue();
-      await (await driver.findComponent(ON.id('expense-amount'))).click();
-      await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
-      const saveKey = await driver.waitForComponent(ON.id('expense-key-保存'), 5000);
+      await clickWhenReady(driver, ON.id('expense-amount'), 10000);
+      await findWhenReady(driver, ON.id('expense-native-keyboard'), 5000);
+      const saveKey = await findOptional(driver, ON.id('expense-key-保存'), 5000);
       if (saveKey === null) { throw new Error('EXPENSE_KEYBOARD_NOT_VISIBLE'); }
       // Invalid or pending amounts cannot save, but normal typing and recovery remain available.
-      expect(await driver.waitForComponent(ON.id('expense-key-保存').enabled(false), 3000) !== null).assertTrue();
-      await (await driver.findComponent(ON.id('expense-key-9'))).click();
-      await (await driver.findComponent(ON.id('expense-key-+'))).click();
-      expect(await driver.waitForComponent(ON.id('expense-key-保存').enabled(false), 3000) !== null).assertTrue();
-      await (await driver.findComponent(ON.id('expense-key-1'))).click();
-      expect(await driver.waitForComponent(ON.id('expense-key-保存').enabled(true), 3000) !== null).assertTrue();
-      await (await driver.findComponent(ON.id('expense-key-清空'))).click();
+      expect(await appearsWhenReady(driver, ON.id('expense-key-保存').enabled(false), 3000)).assertTrue();
+      await clickWhenReady(driver, ON.id('expense-key-9'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-+'), 10000);
+      expect(await appearsWhenReady(driver, ON.id('expense-key-保存').enabled(false), 3000)).assertTrue();
+      await clickWhenReady(driver, ON.id('expense-key-1'), 10000);
+      expect(await appearsWhenReady(driver, ON.id('expense-key-保存').enabled(true), 3000)).assertTrue();
+      await clickWhenReady(driver, ON.id('expense-key-清空'), 10000);
       for (const key of '900719925474099') {
-        await (await driver.findComponent(ON.id('expense-key-' + key))).click();
+        await clickWhenReady(driver, ON.id('expense-key-' + key), 10000);
       }
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('90071992547409');
       const inputError = await driver.findComponent(ON.id('expense-error'));
@@ -339,23 +340,23 @@ export default function expenseFlowTest() {
       const keyboardWithError = await (await driver.findComponent(ON.id('expense-native-keyboard'))).getBounds();
       expect(keyboardWithError.bottom - keyboardWithError.top).assertEqual(keyboardBounds.bottom - keyboardBounds.top);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-keyboard-error.png')).assertTrue();
-      await (await driver.findComponent(ON.id('expense-key-清空'))).click();
-      await (await driver.findComponent(ON.id('expense-key-9'))).click();
-      await (await driver.findComponent(ON.id('expense-key-⌫'))).click();
+      await clickWhenReady(driver, ON.id('expense-key-清空'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-9'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-⌫'), 10000);
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('0');
-      await (await driver.findComponent(ON.id('expense-key-9'))).click();
-      await (await driver.findComponent(ON.id('expense-key-清空'))).click();
+      await clickWhenReady(driver, ON.id('expense-key-9'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-清空'), 10000);
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('0');
       expect(await (await driver.findComponent(ON.id('expense-discount'))).getText()).assertEqual('0');
       for (const key of ['1', '2', '+', '3', '−', '2']) {
-        await (await driver.findComponent(ON.id('expense-key-' + key))).click();
+        await clickWhenReady(driver, ON.id('expense-key-' + key), 10000);
       }
-      await driver.waitForComponent(ON.id('expense-paid').text('实付 13.00 CNY'), 3000);
+      await findWhenReady(driver, ON.id('expense-paid').text('实付 13.00 CNY'), 3000);
       const discountControl = await driver.findComponent(ON.id('expense-discount-control'));
       const discountBefore = await discountControl.getBounds();
       await discountControl.click();
-      for (const key of ['−', '1']) { await (await driver.findComponent(ON.id('expense-key-' + key))).click(); }
-      const discountError = await driver.waitForComponent(ON.id('expense-error').text('优惠金额无法计算或超出范围，请修改输入'), 5000);
+      for (const key of ['−', '1']) { await clickWhenReady(driver, ON.id('expense-key-' + key), 10000); }
+      const discountError = await findWhenReady(driver, ON.id('expense-error').text('优惠金额无法计算或超出范围，请修改输入'), 5000);
       expect(discountError !== null).assertTrue();
       const discountErrorBounds = await discountError.getBounds();
       const discountInError = await (await driver.findComponent(ON.id('expense-discount-control'))).getBounds();
@@ -363,14 +364,14 @@ export default function expenseFlowTest() {
       expect(discountErrorBounds.top >= discountInError.bottom && discountErrorBounds.bottom <= firstKeyInError.top).assertTrue();
       // Wait for native keyboard avoidance to settle after the error line changes the panel height.
       await driver.delayMs(350);
-      await (await driver.findComponent(ON.id('expense-key-清空'))).click();
+      await clickWhenReady(driver, ON.id('expense-key-清空'), 10000);
       for (let attempt = 0; attempt < 20; attempt++) {
         if (await driver.findComponent(ON.id('expense-error')) === null) { break; }
         await driver.delayMs(50);
       }
       expect(await driver.findComponent(ON.id('expense-error'))).assertNull();
       for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']) {
-        await (await driver.findComponent(ON.id('expense-key-' + key))).click();
+        await clickWhenReady(driver, ON.id('expense-key-' + key), 10000);
       }
       expect(await (await driver.findComponent(ON.id('expense-discount'))).getText()).assertEqual('123456789');
       const discountLong = await discountControl.getBounds();
@@ -381,18 +382,18 @@ export default function expenseFlowTest() {
       const originalAmount = await (await driver.findComponent(ON.id('expense-amount'))).getBounds();
       expect(paidInCard.top >= originalAmount.bottom).assertTrue();
       expect(paidInCard.bottom < (await (await driver.findComponent(ON.id('expense-native-keyboard'))).getBounds()).top).assertTrue();
-      await (await driver.findComponent(ON.id('expense-key-清空'))).click();
+      await clickWhenReady(driver, ON.id('expense-key-清空'), 10000);
       expect(await (await driver.findComponent(ON.id('expense-discount'))).getText()).assertEqual('0');
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('12+3−2');
       for (const key of ['5', '+', '2', '−', '5']) {
-        await (await driver.findComponent(ON.id('expense-key-' + key))).click();
+        await clickWhenReady(driver, ON.id('expense-key-' + key), 10000);
       }
       expect(await (await driver.findComponent(ON.id('expense-discount'))).getText()).assertEqual('5+2−5');
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('12+3−2');
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-discount-expression.png')).assertTrue();
-      await (await driver.findComponent(ON.id('expense-amount'))).click();
-      await driver.waitForComponent(ON.id('expense-paid').text('实付 11.00 CNY'), 3000);
-      await driver.waitForComponent(ON.id('expense-keyboard'), 5000);
+      await clickWhenReady(driver, ON.id('expense-amount'), 10000);
+      await findWhenReady(driver, ON.id('expense-paid').text('实付 11.00 CNY'), 3000);
+      await findWhenReady(driver, ON.id('expense-keyboard'), 5000);
       await driver.delayMs(600);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-input.png')).assertTrue();
       // Collapse the pinned categories through the user's vertical gesture before accessing lower form fields.
@@ -400,7 +401,7 @@ export default function expenseFlowTest() {
       const categoriesCenterX = Math.round((categoriesBeforeNote.left + categoriesBeforeNote.right) / 2);
       await driver.swipe(categoriesCenterX, categoriesBeforeNote.bottom - 40,
         categoriesCenterX, categoriesBeforeNote.top + 40, 600);
-      await driver.waitForComponent(ON.id('expense-categories-compact'), 5000);
+      await findWhenReady(driver, ON.id('expense-categories-compact'), 5000);
       await driver.delayMs(600);
       const formScroll = await driver.findComponent(ON.id('expense-form-scroll'));
       const noteInput = await formScroll.scrollSearch(ON.id('expense-note'));
@@ -420,27 +421,27 @@ export default function expenseFlowTest() {
       // The trailing edge is part of the same action as the icon and label.
       await driver.click(shareBounds.right - Math.round(20 * pixelsPerVp),
         Math.round((shareBounds.top + shareBounds.bottom) / 2));
-      expect(await driver.waitForComponent(ON.id('expense-share-done'), 5000) !== null).assertTrue();
+      expect(await appearsWhenReady(driver, ON.id('expense-share-done'), 5000)).assertTrue();
       await driver.pressBack();
-      await driver.waitForComponent(ON.id('expense-share-entry'), 5000);
+      await findWhenReady(driver, ON.id('expense-share-entry'), 5000);
       const nature = await formScroll.scrollSearch(ON.id('expense-nature-nature-growth'));
       await nature.click();
-      await (await driver.findComponent(ON.id('expense-amount'))).click();
-      await driver.waitForComponent(ON.id('expense-native-keyboard'), 5000);
+      await clickWhenReady(driver, ON.id('expense-amount'), 10000);
+      await findWhenReady(driver, ON.id('expense-native-keyboard'), 5000);
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('12+3−2');
       expect(await (await driver.findComponent(ON.id('expense-paid'))).getText()).assertEqual('实付 11.00 CNY');
       await (await driver.findComponent(ON.id('expense-form-scroll'))).scrollToTop(1200);
       await driver.delayMs(600);
-      await (await driver.findComponent(ON.id('expense-category-expense-food'))).click();
-      await driver.waitForComponent(ON.text('已选中父分类；关闭可保留，或继续选择子分类'), 5000);
+      await clickWhenReady(driver, ON.id('expense-category-expense-food'), 10000);
+      await findWhenReady(driver, ON.text('已选中父分类；关闭可保留，或继续选择子分类'), 5000);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-category-sheet.png')).assertTrue();
-      const meal = await driver.waitForComponent(ON.id('expense-category-expense-food-lunch'), 5000);
+      const meal = await findOptional(driver, ON.id('expense-category-expense-food-lunch'), 5000);
       if (meal === null) { throw new Error('MEAL_SHEET_NOT_VISIBLE'); }
       await meal.click();
       await driver.delayMs(600);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-editor.png')).assertTrue();
-      await (await driver.findComponent(ON.id('expense-key-保存'))).click();
-      const saved = await driver.waitForComponent(ON.text('午餐'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-保存'), 10000);
+      const saved = await findWhenReady(driver, ON.text('午餐'), 10000);
       expect(await saved.getText()).assertEqual('午餐');
       const workspace = await LedgerWorkspace.open(host, name);
       const command = sample(workspace, 'unused');
@@ -450,7 +451,7 @@ export default function expenseFlowTest() {
       expect(snapshot.entries[0].grossMinor).assertEqual('1300');
       expect(snapshot.entries[0].discountMinor).assertEqual('200');
       expect((await workspace.entryDetail(snapshot.entries[0].id)).spendingNatureId).assertEqual('nature-growth');
-      const original = await driver.waitForComponent(ON.id('ledger-original-' + snapshot.entries[0].id), 5000);
+      const original = await findWhenReady(driver, ON.id('ledger-original-' + snapshot.entries[0].id), 5000);
       expect(await original.getText()).assertEqual('¥13.00');
       expect(await (await driver.findComponent(ON.id('ledger-discount-value-' + snapshot.entries[0].id))).getText())
         .assertEqual('优惠 2.00');
@@ -459,7 +460,7 @@ export default function expenseFlowTest() {
       expect(snapshot.expenseMinor).assertEqual('1100');
       expect(snapshot.budgetTotalMinor).assertEqual('250000');
       expect(snapshot.budgetUsedMinor).assertEqual('1100');
-      const today = await driver.waitForComponent(ON.text('今天'), 5000);
+      const today = await findWhenReady(driver, ON.text('今天'), 5000);
       const dateLabel = snapshot.entries[0].date.substring(5).replace('-', '月') + '日';
       const dateText = await driver.findComponent(ON.text(dateLabel).within(ON.id('ledger-day-' + snapshot.entries[0].date)));
       expect((await dateText.getBounds()).top >= (await today.getBounds()).bottom).assertTrue();
@@ -467,66 +468,66 @@ export default function expenseFlowTest() {
       for (const text of await driver.findComponents(ON.type('Text'))) {
         expect((await text.getText()).includes('不使用账户')).assertFalse();
       }
-      const expenseTotal = await driver.waitForComponent(ON.id('ledger-expense-total'), 5000);
+      const expenseTotal = await findWhenReady(driver, ON.id('ledger-expense-total'), 5000);
       expect(await expenseTotal.getText()).assertEqual('11.00');
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-expense-saved.png')).assertTrue();
       // Read the saved receipt and edit the same record, then restore its amount for the existing delete checks.
       const savedId = snapshot.entries[0].id;
-      const homeScroll = await driver.waitForComponent(ON.id('ledger-scroll'), 5000);
+      const homeScroll = await findWhenReady(driver, ON.id('ledger-scroll'), 5000);
       await homeScroll.scrollToBottom(1200);
-      const savedRow = await driver.waitForComponent(ON.id(savedId), 5000);
+      const savedRow = await findWhenReady(driver, ON.id(savedId), 5000);
       const savedBounds = await savedRow.getBounds();
       await savedRow.click();
-      await (await driver.waitForComponent(ON.id('entry-detail-close'), 5000)).click();
-      const returnedRow = await driver.waitForComponent(ON.id(savedId), 5000);
+      await clickWhenReady(driver, ON.id('entry-detail-close'), 10000);
+      const returnedRow = await findWhenReady(driver, ON.id(savedId), 5000);
       expect(Math.abs((await returnedRow.getBounds()).top - savedBounds.top) <= 2).assertTrue();
       await returnedRow.click();
-      await driver.waitForComponent(ON.id('entry-detail-amount'), 5000);
+      await findWhenReady(driver, ON.id('entry-detail-amount'), 5000);
       expect(await (await driver.findComponent(ON.id('entry-detail-amount'))).getText()).assertEqual('11.00');
       expect(await (await driver.findComponent(ON.id('entry-detail-discount'))).getText()).assertEqual('优惠 2.00');
-      await driver.waitForComponent(ON.text('成长提升'), 5000);
+      await findWhenReady(driver, ON.text('成长提升'), 5000);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-entry-receipt.png')).assertTrue();
-      const detailScroll = await driver.waitForComponent(ON.id('entry-detail-scroll'), 5000);
+      const detailScroll = await findWhenReady(driver, ON.id('entry-detail-scroll'), 5000);
       expect(await detailScroll.scrollSearch(ON.id('entry-detail-add-image').enabled(true)) !== null).assertTrue();
-      await driver.waitForComponent(ON.text('备注').within(ON.id('entry-detail-note-section')), 5000);
+      await findWhenReady(driver, ON.text('备注').within(ON.id('entry-detail-note-section')), 5000);
       expect(await driver.findComponent(ON.id('entry-detail-note'))).assertNull();
-      await (await driver.findComponent(ON.id('entry-detail-edit'))).click();
-      await driver.waitForComponent(ON.id('expense-edit-title'), 5000);
+      await clickWhenReady(driver, ON.id('entry-detail-edit'), 10000);
+      await findWhenReady(driver, ON.id('expense-edit-title'), 5000);
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('13.00');
       expect(await (await driver.findComponent(ON.id('expense-discount'))).getText()).assertEqual('2.00');
-      await (await driver.findComponent(ON.id('expense-key-清空'))).click();
-      await (await driver.findComponent(ON.id('expense-key-1'))).click();
-      await (await driver.findComponent(ON.id('expense-key-4'))).click();
-      await (await driver.findComponent(ON.id('expense-key-保存'))).click();
-      await driver.waitForComponent(ON.id('entry-detail-amount'), 5000);
+      await clickWhenReady(driver, ON.id('expense-key-清空'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-1'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-4'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-保存'), 10000);
+      await findWhenReady(driver, ON.id('entry-detail-amount'), 5000);
       expect(await (await driver.findComponent(ON.id('entry-detail-amount'))).getText()).assertEqual('12.00');
       const editedSnapshot = await workspace.snapshot(command.localDate.substring(0, 7));
       expect(editedSnapshot.entries.length).assertEqual(1);
       expect(editedSnapshot.entries[0].id).assertEqual(savedId);
       expect(editedSnapshot.expenseMinor).assertEqual('1200'); expect(editedSnapshot.budgetUsedMinor).assertEqual('1200');
       await driver.delayMs(3200); // HDS saved feedback dismisses before the next bottom action.
-      await (await driver.findComponent(ON.id('entry-detail-edit'))).click();
-      await driver.waitForComponent(ON.id('expense-edit-title'), 5000);
-      await (await driver.findComponent(ON.id('expense-key-清空'))).click();
-      await (await driver.findComponent(ON.id('expense-key-1'))).click();
-      await (await driver.findComponent(ON.id('expense-key-3'))).click();
-      await (await driver.findComponent(ON.id('expense-key-保存'))).click();
-      await driver.waitForComponent(ON.id('entry-detail-amount'), 5000);
+      await clickWhenReady(driver, ON.id('entry-detail-edit'), 10000);
+      await findWhenReady(driver, ON.id('expense-edit-title'), 5000);
+      await clickWhenReady(driver, ON.id('expense-key-清空'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-1'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-3'), 10000);
+      await clickWhenReady(driver, ON.id('expense-key-保存'), 10000);
+      await findWhenReady(driver, ON.id('entry-detail-amount'), 5000);
       expect(await (await driver.findComponent(ON.id('entry-detail-amount'))).getText()).assertEqual('11.00');
       await driver.delayMs(3200);
-      await (await driver.findComponent(ON.id('entry-detail-close'))).click();
-      await driver.waitForComponent(ON.id(savedId), 5000);
-      await (await driver.findComponent(ON.id('ledger-edit-budget'))).click();
-      await driver.waitForComponent(ON.text('修改月预算'), 5000);
+      await clickWhenReady(driver, ON.id('entry-detail-close'), 10000);
+      await findWhenReady(driver, ON.id(savedId), 5000);
+      await clickWhenReady(driver, ON.id('ledger-edit-budget'), 10000);
+      await findWhenReady(driver, ON.text('修改月预算'), 5000);
       await enterAmount(driver, 'ledger-budget-input', '3000+');
-      expect(await driver.waitForComponent(ON.id('ledger-budget-input-key-保存').enabled(false), 3000) !== null).assertTrue();
-      await (await driver.findComponent(ON.id('ledger-budget-input-key-⌫'))).click();
+      expect(await appearsWhenReady(driver, ON.id('ledger-budget-input-key-保存').enabled(false), 3000)).assertTrue();
+      await clickWhenReady(driver, ON.id('ledger-budget-input-key-⌫'), 10000);
       await driver.delayMs(600);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-budget-editing.png')).assertTrue();
-      const budgetSave = await driver.waitForComponent(ON.id('ledger-budget-input-key-保存').enabled(true), 3000);
+      const budgetSave = await findOptional(driver, ON.id('ledger-budget-input-key-保存').enabled(true), 3000);
       if (budgetSave === null) { throw new Error('BUDGET_SAVE_NOT_VISIBLE'); }
       await budgetSave.click();
-      const remaining = await driver.waitForComponent(ON.text('2,989.00'), 5000);
+      const remaining = await findWhenReady(driver, ON.text('2,989.00'), 5000);
       expect(remaining !== null).assertTrue();
       expect((await workspace.snapshot(command.localDate.substring(0, 7))).budgetTotalMinor).assertEqual('300000');
       await driver.delayMs(600); // Wait for the sheet's exit animation before the visual capture.
@@ -538,22 +539,22 @@ export default function expenseFlowTest() {
       await driver.delayMs(600);
       expect(await (await driver.findComponent(ON.id('ledger-edit-' + rowId))).isEnabled()).assertTrue();
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-ledger-swipe.png')).assertTrue();
-      await (await driver.findComponent(ON.id('ledger-edit-' + rowId))).click();
-      await driver.waitForComponent(ON.id('expense-edit-title'), 5000);
-      await (await driver.findComponent(ON.id('expense-close'))).click();
-      await driver.waitForComponent(ON.id('entry-detail-amount'), 5000);
+      await clickWhenReady(driver, ON.id('ledger-edit-' + rowId), 10000);
+      await findWhenReady(driver, ON.id('expense-edit-title'), 5000);
+      await clickWhenReady(driver, ON.id('expense-close'), 10000);
+      await findWhenReady(driver, ON.id('entry-detail-amount'), 5000);
       expect((await workspace.entryDetail(rowId)).revision).assertEqual(3);
-      await (await driver.findComponent(ON.id('entry-detail-close'))).click();
-      const swipeAgain = await (await driver.waitForComponent(ON.id(rowId), 5000)).getBounds();
+      await clickWhenReady(driver, ON.id('entry-detail-close'), 10000);
+      const swipeAgain = await (await findWhenReady(driver, ON.id(rowId), 5000)).getBounds();
       const swipeY = Math.round((swipeAgain.top + swipeAgain.bottom) / 2);
       await driver.swipe(swipeAgain.right - 20, swipeY, swipeAgain.left + 20, swipeY, 600);
       await driver.delayMs(600);
-      const deleteAction = await driver.waitForComponent(ON.id('ledger-delete-' + rowId), 5000);
+      const deleteAction = await findWhenReady(driver, ON.id('ledger-delete-' + rowId), 5000);
       await deleteAction.click();
-      await driver.waitForComponent(ON.text('确定删除这笔账目吗？'), 5000);
+      await findWhenReady(driver, ON.text('确定删除这笔账目吗？'), 5000);
       const deleteMessage = '午餐・¥11.00\n账目删除之后不能恢复，请谨慎删除';
-      expect(await (await driver.waitForComponent(ON.text(deleteMessage), 5000)).getText()).assertEqual(deleteMessage);
-      await (await driver.findComponent(ON.text('取消'))).click();
+      expect(await (await findWhenReady(driver, ON.text(deleteMessage), 5000)).getText()).assertEqual(deleteMessage);
+      await clickWhenReady(driver, ON.text('取消'), 10000);
       await driver.delayMs(600);
       expect((await workspace.snapshot(command.localDate.substring(0, 7))).entries.length).assertEqual(1);
       // Right-swipe closes the actions; long press opens a native preview context menu instead.
@@ -562,82 +563,82 @@ export default function expenseFlowTest() {
       expect(await driver.findComponent(ON.id('ledger-delete-' + rowId))).assertNull();
       await (await driver.findComponent(ON.id(rowId))).longClick();
       await driver.delayMs(600);
-      await driver.waitForComponent(ON.id('ledger-menu-delete-' + rowId), 5000);
+      await findWhenReady(driver, ON.id('ledger-menu-delete-' + rowId), 5000);
       expect(await (await driver.findComponent(ON.id('ledger-menu-edit-' + rowId))).isEnabled()).assertTrue();
       expect(await driver.findComponent(ON.id('ledger-delete-' + rowId))).assertNull();
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-ledger-long-press.png')).assertTrue();
       // The long-press edit entry also loads the same record; cancel must not write.
-      await (await driver.findComponent(ON.id('ledger-menu-edit-' + rowId))).click();
-      await driver.waitForComponent(ON.id('expense-edit-title'), 5000);
-      await (await driver.findComponent(ON.id('expense-close'))).click();
-      await driver.waitForComponent(ON.id('entry-detail-amount'), 5000);
+      await clickWhenReady(driver, ON.id('ledger-menu-edit-' + rowId), 10000);
+      await findWhenReady(driver, ON.id('expense-edit-title'), 5000);
+      await clickWhenReady(driver, ON.id('expense-close'), 10000);
+      await findWhenReady(driver, ON.id('entry-detail-amount'), 5000);
       expect((await workspace.entryDetail(rowId)).revision).assertEqual(3);
-      await (await driver.findComponent(ON.id('entry-detail-close'))).click();
+      await clickWhenReady(driver, ON.id('entry-detail-close'), 10000);
       await driver.delayMs(600);
       expect((await workspace.snapshot(command.localDate.substring(0, 7))).entries.length).assertEqual(1);
       expect(await driver.findComponent(ON.id('ledger-menu-delete-' + rowId))).assertNull();
       await (await driver.findComponent(ON.id(rowId))).longClick();
       await driver.delayMs(600);
-      await (await driver.waitForComponent(ON.id('ledger-menu-delete-' + rowId), 5000)).click();
-      await driver.waitForComponent(ON.text('确定删除这笔账目吗？'), 5000);
+      await clickWhenReady(driver, ON.id('ledger-menu-delete-' + rowId), 10000);
+      await findWhenReady(driver, ON.text('确定删除这笔账目吗？'), 5000);
       await driver.delayMs(400);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-ledger-delete-confirm.png')).assertTrue();
       const confirms = await driver.findComponents(ON.text('删除'));
       await confirms[confirms.length - 1].click();
-      await driver.waitForComponent(ON.text('开始记第一笔账'), 5000);
+      await findWhenReady(driver, ON.text('开始记第一笔账'), 5000);
       const deleted = await workspace.snapshot(command.localDate.substring(0, 7));
       expect(deleted.entries.length).assertEqual(0);
       expect(deleted.expenseMinor).assertEqual('0');
       expect(deleted.budgetUsedMinor).assertEqual('0');
-      await driver.waitForComponent(ON.text('3,000.00'), 5000);
+      await findWhenReady(driver, ON.text('3,000.00'), 5000);
       expect(await driver.findComponent(ON.id('ledger-day-' + snapshot.entries[0].date))).assertNull();
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-ledger-deleted.png')).assertTrue();
       // Income uses the same editor, but no discount/budget controls and no expense-budget effect.
       await driver.delayMs(3200);
-      await (await driver.findComponent(ON.text('开始记第一笔账'))).click();
-      await driver.waitForComponent(ON.id('expense-keyboard'), 5000);
-      await (await driver.findComponent(ON.text('收入').within(ON.id('expense-kind-selector')))).click();
-      await driver.waitForComponent(ON.id('expense-category-income-salary'), 5000);
+      await clickWhenReady(driver, ON.text('开始记第一笔账'), 10000);
+      await findWhenReady(driver, ON.id('expense-keyboard'), 5000);
+      await clickWhenReady(driver, ON.text('收入').within(ON.id('expense-kind-selector')), 10000);
+      await findWhenReady(driver, ON.id('expense-category-income-salary'), 5000);
       expect(await driver.findComponent(ON.id('expense-discount-control'))).assertNull();
       expect(await driver.findComponent(ON.id('expense-budget-rule'))).assertNull();
       expect(await (await driver.findComponent(ON.id('expense-account-label'))).getText()).assertEqual('收款账户');
-      for (const key of ['1', '2', '5', '+', '7', '5']) { await (await driver.findComponent(ON.id('expense-key-' + key))).click(); }
+      for (const key of ['1', '2', '5', '+', '7', '5']) { await clickWhenReady(driver, ON.id('expense-key-' + key), 10000); }
       expect(await (await driver.findComponent(ON.id('expense-paid'))).getText()).assertEqual('收入 200.00 CNY');
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-income-input.png')).assertTrue();
-      await (await driver.findComponent(ON.id('expense-key-保存'))).click();
-      await driver.waitForComponent(ON.text('工资'), 5000);
+      await clickWhenReady(driver, ON.id('expense-key-保存'), 10000);
+      await findWhenReady(driver, ON.text('工资'), 5000);
       let incomeSnapshot = await workspace.snapshot(command.localDate.substring(0, 7));
       expect(incomeSnapshot.entries.length).assertEqual(1);
       expect(incomeSnapshot.incomeMinor).assertEqual('20000'); expect(incomeSnapshot.budgetUsedMinor).assertEqual('0');
       const incomeId = incomeSnapshot.entries[0].id;
       expect(incomeSnapshot.entries[0].income).assertTrue();
-      await (await driver.findComponent(ON.id(incomeId))).click();
-      await driver.waitForComponent(ON.id('entry-detail-amount'), 5000);
+      await clickWhenReady(driver, ON.id(incomeId), 10000);
+      await findWhenReady(driver, ON.id('entry-detail-amount'), 5000);
       expect(await (await driver.findComponent(ON.id('entry-detail-amount'))).getText()).assertEqual('200.00');
       expect(await driver.findComponent(ON.id('entry-detail-discount'))).assertNull();
-      await (await driver.findComponent(ON.id('entry-detail-edit'))).click();
-      await driver.waitForComponent(ON.text('编辑收入'), 5000);
+      await clickWhenReady(driver, ON.id('entry-detail-edit'), 10000);
+      await findWhenReady(driver, ON.text('编辑收入'), 5000);
       expect(await (await driver.findComponent(ON.id('expense-amount'))).getText()).assertEqual('200.00');
       expect(await driver.findComponent(ON.id('expense-discount-control'))).assertNull();
-      await (await driver.findComponent(ON.id('expense-key-清空'))).click();
-      for (const key of ['2', '5', '0']) { await (await driver.findComponent(ON.id('expense-key-' + key))).click(); }
-      await (await driver.findComponent(ON.id('expense-key-保存'))).click();
-      await driver.waitForComponent(ON.id('entry-detail-amount').text('250.00'), 5000);
+      await clickWhenReady(driver, ON.id('expense-key-清空'), 10000);
+      for (const key of ['2', '5', '0']) { await clickWhenReady(driver, ON.id('expense-key-' + key), 10000); }
+      await clickWhenReady(driver, ON.id('expense-key-保存'), 10000);
+      await findWhenReady(driver, ON.id('entry-detail-amount').text('250.00'), 5000);
       await driver.delayMs(3200);
       expect(await driver.screenCap(host.filesDir + '/xiaoqiao-income-receipt.png')).assertTrue();
       incomeSnapshot = await workspace.snapshot(command.localDate.substring(0, 7));
       expect(incomeSnapshot.entries.length).assertEqual(1); expect(incomeSnapshot.entries[0].id).assertEqual(incomeId);
       expect(incomeSnapshot.incomeMinor).assertEqual('25000'); expect(incomeSnapshot.budgetUsedMinor).assertEqual('0');
-      await (await driver.findComponent(ON.id('entry-detail-edit'))).click();
-      await driver.waitForComponent(ON.text('编辑收入'), 5000);
-      await (await driver.findComponent(ON.id('expense-close'))).click();
-      await driver.waitForComponent(ON.id('entry-detail-amount'), 5000);
+      await clickWhenReady(driver, ON.id('entry-detail-edit'), 10000);
+      await findWhenReady(driver, ON.text('编辑收入'), 5000);
+      await clickWhenReady(driver, ON.id('expense-close'), 10000);
+      await findWhenReady(driver, ON.id('entry-detail-amount'), 5000);
       expect((await workspace.entryDetail(incomeId)).revision).assertEqual(2);
-      await (await driver.findComponent(ON.id('entry-detail-delete'))).click();
-      await driver.waitForComponent(ON.text('确定删除这笔账目吗？'), 5000);
+      await clickWhenReady(driver, ON.id('entry-detail-delete'), 10000);
+      await findWhenReady(driver, ON.text('确定删除这笔账目吗？'), 5000);
       const incomeConfirms = await driver.findComponents(ON.text('删除'));
       await incomeConfirms[incomeConfirms.length - 1].click();
-      await driver.waitForComponent(ON.text('开始记第一笔账'), 5000);
+      await findWhenReady(driver, ON.text('开始记第一笔账'), 5000);
       expect((await workspace.snapshot(command.localDate.substring(0, 7))).incomeMinor).assertEqual('0');
       await verifyAccountsUI(driver, host, workspace, command.localDate.substring(0, 7));
       await verifyTransfersUI(driver, host, workspace, command.localDate.substring(0, 7));
