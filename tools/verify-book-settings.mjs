@@ -106,7 +106,7 @@ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'xq-book-settings-'));
 const fixture=spawnSync('python3',['-c',`
 import sys,sqlite3
 sys.path.insert(0,sys.argv[1]+'/docs/database')
-# Production snapshot queries target the current schema, so build the fixture through the full V27 chain.
+# Production snapshot queries target the current schema, so build the fixture from the recurring amount-segment test setup.
 from verify_recurring_amount_segments import RecurringAmountSegmentTests
 f=RecurringAmountSegmentTests();f.setUp();f.helper=f.fixture.h
 f.db.execute("UPDATE books SET base_currency_id='USD',month_start_day=25 WHERE id='b2'")

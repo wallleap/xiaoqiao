@@ -1,4 +1,4 @@
-"""Account metadata checks against the V28 baseline, using disposable in-memory databases only."""
+"""Account metadata checks against the frozen first-release baseline, using disposable in-memory databases only."""
 import sqlite3
 import unittest
 import verify_schema as schema_tests

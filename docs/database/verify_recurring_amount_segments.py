@@ -1,4 +1,4 @@
-"""V27 recurring amount changes against the generated SQLite schema."""
+"""Recurring amount-segment rules against the frozen baseline schema. The feature entered during dev-cycle V27."""
 import json
 from pathlib import Path
 import re

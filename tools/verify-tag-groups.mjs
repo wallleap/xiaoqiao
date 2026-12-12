@@ -1,5 +1,5 @@
 /**
- * Tag group field: production ValidatedTag plus LedgerWorkspace tags/createTag/updateTag against the V28
+ * Tag group field: production ValidatedTag plus LedgerWorkspace tags/createTag/updateTag against the frozen first-release
  * baseline schema in node:sqlite. Host only; RDB bridging and UI stay in ohosTest.
  *
  *   node tools/verify-tag-groups.mjs

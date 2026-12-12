@@ -4,7 +4,9 @@
 
 2026-11-03 更新：用户授权首次建库及默认数据，新增 LedgerDatabase / LedgerWorkspace 接入同币种支出闭环；只创建空库，已有非空库不重建、不覆盖、不升级。范围与验证见[真实支出闭环](../development/expense-flow.md)。前述“尚未创建正式账本”为 P0 阶段记录。
 
-2026-12-06 更新：V1～V27 增量迁移已合并为 [V28 合并基线](#v28合并基线)。下文及 `docs/development/` 中提到的 `schema-vN-*.sql`、`generate-*-schema.py`、`*Migration.ets` 均为历史记录，文件已删除，可在合并前的 Git 历史中查阅。
+2026-12-06 更新：V1～V27 增量迁移已合并为 V28 合并基线（见文末历史记录）。下文及 `docs/development/` 中提到的 `schema-vN-*.sql`、`generate-*-schema.py`、`*Migration.ets` 均为历史记录，文件已删除，可在合并前的 Git 历史中查阅。
+
+2026-12-12 更新：首次公开测试前数据库定稿为[首测冻结基线](#首测冻结基线与追加式演进当前有效规则)，开发期版本号与校验和门槛全部移除，V28 仅作为合并过程的历史称谓保留。
 
 ## 已知需求
 
@@ -28,7 +30,7 @@
 ## 设计文件
 
 - [逻辑模型V1](model-v1.md)：关系、业务规则、金额和备份设计。
-- [V28 合并基线 SQL](schema.sql)：应用唯一建库来源，64 张表、25 个视图及全部触发器。
+- [首测冻结基线 SQL](schema.sql)：应用唯一建库来源，64 张表、25 个视图及全部触发器；发布后冻结，新结构只追加到 [schema-changes.json](schema-changes.json)。
 - [字段字典](schema-reference.md)：由 schema.sql 生成，维护命令见文件头。
 - [验证说明](verification.md)：57项纯内存测试结果、故障修正与验证限制。
 - [写入流程与接入边界](write-contract.md)：事务服务必须保证的流程，不能只依靠SQL约束。
@@ -60,9 +62,9 @@
 
 运行 `python3 tools/generate-book-scope-schema.py` 可从 SQL 重新生成 ArkTS 迁移语句和校验和。`python3 docs/database/verify_book_scope.py` 使用内存 SQLite 验证迁移。
 
-## V28合并基线
+## 历史记录：V28 合并基线（已被首测冻结基线取代）
 
-[schema.sql](schema.sql) 由 V1～V27 迁移在空库上依次执行后导出合成，结构经逐表字段、外键、索引及视图／触发器 SQL 比对与原迁移链一致，再在此基础上新增：
+本节为 2026-12-06 的过程记录，描述合并时点的结构来源，其中的版本号、校验和与升级规则已失效，以"首测冻结基线"一节为准。当时 schema.sql 由 V1～V27 迁移在空库上依次执行后导出合成，结构经逐表字段、外键、索引及视图／触发器 SQL 比对与原迁移链一致，再在此基础上新增：
 
 - `tags.group_name`：标签分组名，`NOT NULL DEFAULT ''`，空串表示未分组，最长 20 字符且不允许首尾空白。
 - `recurring_rules.merchant_id`／`merchant_name_snapshot`／`address_text`：周期规则商户与地址模板，均可空；`merchant_id` 须属于同一账本（`recurring_rule_merchant_insert/update` 触发器）。`v_recurring_rule_overview`、`v_recurring_occurrences` 同步输出三列。
@@ -70,11 +72,7 @@
 
 建库与校验：
 
-- `python3 tools/generate-rdb-schema.py` 从 schema.sql 生成 `LedgerSchema.ets`（`LEDGER_SCHEMA_VERSION = 28` 与 SHA-256）；`--check` 只校验不写入。
-- `LedgerDatabase` 只为空库执行基线并写入种子（人民币、内置币种、默认账本、收支分类、四个内置消费性质），`schema_migrations` 仅一行 `28`。
-- 非空库、本地备份候选与完整备份包统一由 `LedgerSchemaGuard` 校验 `schema_checksum` 与唯一迁移行；备份清单 `schema` 只接受 28。
-- **不兼容**：V27 及更早的本地账本、本地备份与 `.xqbackup`（schema 2～27）不再升级或恢复，打开时报 `UNSUPPORTED_LEDGER_SCHEMA`／恢复时报 `BACKUP_VERSION_UNSUPPORTED` 或 `PACKAGE_VERSION`。已有设备需清除应用数据后重新建库。首页“备份并升级账本”入口已移除；遇到 `UNSUPPORTED_LEDGER_SCHEMA` 时首页显示“账本版本过旧…请清除应用数据后重新打开”（`idx_schema_unsupported`），不显示重试按钮。
-- 主机验证：`python3 docs/database/verify_schema_baseline.py` 校验生成物、无残留迁移及守卫一致；其余 `verify_*.py` 直接以基线建库验证业务约束。字段字典用 `python3 docs/database/render_reference.py` 重新生成。
+- 当时的建库与校验规则（版本号 28、文件校验和、`schema_migrations` 单行记录、只接受 schema 28 的备份清单、拒绝旧库并提示清除数据）已随首测冻结全部移除，不再适用于当前代码。
 
 ## 首测冻结基线与追加式演进（当前有效规则）
 
