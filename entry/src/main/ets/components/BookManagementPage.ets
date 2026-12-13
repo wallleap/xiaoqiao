@@ -372,6 +372,8 @@ export struct BookManagementPage {
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.editor_25') },
@@ -446,6 +448,7 @@ export struct BookManagementPage {
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: this.editing ? (this.editingBook === undefined ? $r('app.string.idx_126') : $r('app.string.idx_109')) : $r('app.string.idx_127') },
           backIcon: { action: () => { this.back(); } }, divider: { showType: DividerShowType.OFF } },
         style: { originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },

@@ -2,10 +2,11 @@ import { bundleManager, common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, TitleBarContentOptions, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
-import { SupportPageKind, HelpQuestion, FeedbackDraft, FEEDBACK_EMAIL, supportTitle, searchHelp, feedbackText, feedbackMailUri } from '../presentation/support/SupportContent';
+import { SupportPageKind, HelpQuestion, FeedbackDraft, FEEDBACK_EMAIL, ICP_RECORD_TEXT, ICP_RECORD_URL, supportTitle, searchHelp, feedbackText, feedbackMailUri } from '../presentation/support/SupportContent';
 import { I18nText } from '../utils/I18nText';
 import { InlineFieldLabel, SearchField } from './FormFieldContainer';
 import { MascotIllustration } from './MascotIllustration';
+import { Diag } from '../data/Diag';
 
 /** Three local-information subpages share navigation and return handling, without requiring a ledger or login. */
 @Component
@@ -94,6 +95,17 @@ export struct SupportPage {
   }
   private toggleQuestion(id: string): void {
     this.expanded = this.expanded.includes(id) ? this.expanded.filter((value: string) => value !== id) : [...this.expanded,id];
+  }
+  private openIcpRecord(): void {
+    try {
+      const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      if (host === undefined) { return; }
+      host.startAbility({ action: 'ohos.want.action.viewData', uri: ICP_RECORD_URL }).catch((error: Error) => {
+        Diag.error('SupportPage.openIcpRecord', error);
+      });
+    } catch (error) {
+      Diag.error('SupportPage.openIcpRecord', error);
+    }
   }
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
@@ -211,6 +223,10 @@ export struct SupportPage {
     }.width('100%').constraintSize({ minHeight: 52 }).padding(16).borderRadius(20)
       .fontColor($r('app.color.xq_font_primary')).backgroundColor($r('app.color.xq_app_surface_card'))
       .onClick(() => { this.onOpenPrivacy(); }).id('about-privacy')
+    // 工信部备案公示：灰色居中文字链接，点击用系统浏览器打开备案查询页。
+    Text(ICP_RECORD_TEXT).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+      .width('100%').textAlign(TextAlign.Center).padding({ top: 8 })
+      .onClick(() => { this.openIcpRecord(); }).id('about-icp-record')
     if (this.versionError) {
       Text(this.versionError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })
       Button($r('app.string.support_32'), { type: ButtonType.Capsule }).height(40).fontSize('14fp').fontWeight(FontWeight.Medium)
@@ -240,6 +256,7 @@ export struct SupportPage {
       }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off).clip(false).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: this.titleBarContent(),
         style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },

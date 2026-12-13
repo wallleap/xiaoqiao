@@ -318,6 +318,8 @@ export struct RecurrenceManagePage {
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({ enableComponentSafeArea: true,
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         content: { title: { mainTitle: $r('app.string.recurring_adjust_occurrence') },
           divider: { showType: DividerShowType.OFF },
           menu: { value: [{ content: { icon: $r('sys.symbol.xmark'), type: IconStyleMode.SMALL,
@@ -491,6 +493,7 @@ export struct RecurrenceManagePage {
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.recurring_title') }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'recurring-manage-close', action: (): void => { this.onClose(); } } },
         style: {

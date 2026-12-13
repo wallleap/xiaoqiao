@@ -669,6 +669,7 @@ export struct InstallmentEditPage {
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.installment_create_title') },
           divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'installment-edit-close', action: (): void => { if (!this.saving) { this.onClose(); } } } },

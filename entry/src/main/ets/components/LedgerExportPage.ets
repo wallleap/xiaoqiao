@@ -369,6 +369,8 @@ export struct LedgerExportPage {
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.idx_128') },
@@ -461,6 +463,8 @@ export struct LedgerExportPage {
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.acctedit_1') },
@@ -557,6 +561,8 @@ export struct LedgerExportPage {
       }.width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.acctdetail_22') },
@@ -608,6 +614,8 @@ export struct LedgerExportPage {
       }.width('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.export_14') },
@@ -977,6 +985,7 @@ export struct LedgerExportPage {
         .bindSheet($$this.showRangeSheet, this.rangeSheet(), this.adaptiveSheetOptions())
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.export_17') }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'ledger-export-close', action: () => { if (!this.busy) { this.onClose(); } } } },
         style: {

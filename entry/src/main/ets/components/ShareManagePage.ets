@@ -204,6 +204,7 @@ export struct ShareManagePage {
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.share_title') }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'share-manage-close', action: (): void => { this.onClose(); } } },
         style: {

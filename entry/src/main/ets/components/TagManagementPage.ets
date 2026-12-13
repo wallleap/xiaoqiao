@@ -340,6 +340,8 @@ export struct TagManagementPage {
         .onSizeChange(() => { this.measureBottomInset(); })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: this.sheetTitle(),
         style: {
@@ -593,6 +595,7 @@ export struct TagManagementPage {
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.detail_34') }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'tag-close', action: () => { if (!this.navigateBack()) { this.onClose(); } } } },
         style: {

@@ -1207,6 +1207,8 @@ export struct StatisticsPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.stat_41') },
@@ -1305,6 +1307,8 @@ export struct StatisticsPage {
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('statistics-entries-sheet')
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: this.selectedSheetTitle || $r('app.string.stat_44') },

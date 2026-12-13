@@ -3,7 +3,6 @@ import { systemShare } from '@kit.ShareKit';
 import { uniformTypeDescriptor as utd } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType } from '@kit.UIDesignKit';
-import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { I18nText } from '../utils/I18nText';
 import { Diag } from '../data/Diag';
 
@@ -64,16 +63,6 @@ export struct PrivacyPage {
     }
   }
 
-  private statusBarColor(): string {
-    const host = this.getUIContext().getHostContext();
-    if (host === undefined) { return '#E5000000'; }
-    try {
-      return '#' + (host.resourceManager.getColorSync($r('app.color.xq_font_primary').id) >>> 0).toString(16).padStart(8, '0');
-    } catch (_) {
-      return '#E5000000';
-    }
-  }
-
   private updateTitleBarBottom(bottom: number): void {
     if (bottom >= 0 && bottom !== this.titleBarBottom) {
       this.titleBarBottom = bottom;
@@ -121,6 +110,9 @@ export struct PrivacyPage {
   @Builder
   private webBody() {
     Column() {
+      Progress({ value: this.loadingProgress, total: 100, type: ProgressType.Linear })
+        .width('100%').height(2).color($r('app.color.xq_brand'))
+        .backgroundColor(Color.Transparent).opacity(this.loadingProgress < 100 && !this.loadFailed ? 1 : 0)
       Refresh({ refreshing: this.refreshing, builder: this.refreshHeaderBuilder() }) {
         Web({ src: PRIVACY_POLICY_URL, controller: this.controller })
           .width('100%').height('100%')
@@ -195,9 +187,6 @@ export struct PrivacyPage {
     HdsNavigation() {
       Stack({ alignContent: Alignment.Top }) {
         if (this.loadFailed) { this.failedBody() } else { this.webBody() }
-        Progress({ value: this.loadingProgress, total: 100, type: ProgressType.Linear })
-          .width('100%').height(2).color($r('app.color.xq_brand'))
-          .backgroundColor(Color.Transparent).opacity(this.loadingProgress < 100 && !this.loadFailed ? 1 : 0)
       }.width('100%').height('100%').clip(false)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({
@@ -214,10 +203,11 @@ export struct PrivacyPage {
           menu: { value: [{ content: { icon: $r('app.media.lucide_share1'), action: () => { this.handleShare(); } } }] }
         },
         style: {
-          originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
-          systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE }
+          // 常驻 ADAPTIVE 沉浸光感材质（与及时通知 SharePage 一致）：Web 无 ArkTS Scroller
+          // 控制器，无法绑定滚动联动，系统按设备算力自适应档位实时采样下层内容模糊。
+          // 不做降级分支与支持度判断。
+          systemMaterialEffect: { materialType: hdsMaterial.MaterialType.ADAPTIVE, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE }
         } })
-      .systemBarStyle({ statusBarContentColor: this.statusBarColor() }, { statusBarContentColor: this.statusBarColor() })
       .hideBackButton(false)
       .backgroundColor($r('app.color.xq_app_surface_page'))
       .id('privacy-page')

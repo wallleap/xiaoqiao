@@ -876,6 +876,7 @@ export struct RecurrenceEditPage {
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: this.editingAmount ? $r('app.string.recurring_amount_change_title') :
             this.mode === 'edit' ? $r('app.string.recurring_edit_title') :
             $r('app.string.recurring_create_title') }, divider: { showType: DividerShowType.OFF },

@@ -83,6 +83,7 @@ export struct BackupRestorePage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.backup_29') }, divider: { showType: DividerShowType.OFF },
           backIcon: { action: () => { this.onClose(); } } },
         style: {

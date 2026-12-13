@@ -2079,6 +2079,8 @@ struct Index {
     if (this.workspace !== undefined && this.ledger !== undefined) {
       ExpenseEditor({ workspace: this.workspace, bookId: this.ledger.bookId, bookCurrencyId: this.bookCode(), initialPrepaid: this.expenseFromPrepaid,
         chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.chip : undefined,
+        chipSelectedMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.selectedChip : undefined,
+        chipEmptyMaterial: this.filterMaterials?.empty,
         sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
         editingEntry: this.editingEntry, categories: this.editCategories(), incomeCategories: this.editCategories(true), accounts: this.editAccounts(),
         recentAccountIds: this.ledger.recentAccountIds,
@@ -2849,6 +2851,17 @@ struct Index {
     });
   }
 
+  /**
+   * ChipGroup 材质取值。UIMaterial ENABLE 模式下传 undefined 会恢复系统默认材质
+   * （选中态渲染为系统蓝色），必须显式回退 Material.empty 才能走 itemStyle 的品牌配色。
+   */
+  private chipSystemMaterial(selected: boolean): SystemUiMaterial | undefined {
+    const materials = this.filterMaterials;
+    if (materials === undefined) { return undefined; }
+    if (!this.materialReady || this.forceLegacyMaterials) { return materials.empty; }
+    return selected ? materials.selectedChip : materials.chip;
+  }
+
   @Builder
   private filterChips() {
     if (deviceInfo.apiAvailable('26.0.0')) {
@@ -2859,7 +2872,8 @@ struct Index {
         itemStyle: { size: ChipSize.NORMAL, backgroundColor: $r('app.color.xq_app_filter_unselected'),
           fontColor: $r('app.color.xq_font_primary'), selectedBackgroundColor: $r('app.color.xq_brand'),
           selectedFontColor: $r('app.color.xq_font_on_primary') },
-        backgroundSystemMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.chip : undefined,
+        backgroundSystemMaterial: this.chipSystemMaterial(false),
+        selectedBackgroundSystemMaterial: this.chipSystemMaterial(true),
         chipGroupSpace: { startSpace: 0, endSpace: 0, itemSpace: 8 },
         chipGroupPadding: { top: 4, bottom: 4 },
         onChange: (selected: number[]) => { this.selectKind(selected); }
@@ -3203,6 +3217,8 @@ struct Index {
         .nestedScroll({ scrollForward: NestedScrollMode.SELF_ONLY, scrollBackward: NestedScrollMode.SELF_ONLY })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.idx_128') },
@@ -3264,6 +3280,8 @@ struct Index {
         .padding({ left: 16, right: 16, top: 12, bottom: this.bookBottomInset })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.budget_19') },

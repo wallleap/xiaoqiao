@@ -108,7 +108,7 @@ export struct AccountSortPage {
           .onClick(() => { this.save(); }).id('account-sort-save')
       }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: 32 })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
-      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: $r('app.string.accksort_11') }, divider: { showType: DividerShowType.OFF },
+      .titleBar({ avoidLayoutSafeArea: true, enableComponentSafeArea: true, content: { title: { mainTitle: $r('app.string.accksort_11') }, divider: { showType: DividerShowType.OFF },
         backIcon: { action: () => { this.closePage(); } } }, style: {
           originalStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },
           scrollEffectStyle: { contentStyle: { titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') }, backIconStyle: { backgroundColor: ImmersiveUtil.iconBackground(), iconColor: $r('app.color.xq_icon_primary') } } },

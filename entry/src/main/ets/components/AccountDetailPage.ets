@@ -1288,6 +1288,8 @@ export struct AccountDetailPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: '' },
@@ -1408,6 +1410,8 @@ export struct AccountDetailPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.acctdetail_38') },
@@ -1544,6 +1548,7 @@ export struct AccountDetailPage {
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.acctdetail_1') },
           divider: { showType: DividerShowType.OFF },
           backIcon: { action: () => { if (this.tagBatchActive) { this.exitTagBatch(); } else { this.onClose(); } } },

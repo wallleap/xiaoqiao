@@ -219,6 +219,7 @@ export struct InstallmentManagePage {
       }.width('100%').height('100%')
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.installment_title') }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'installment-manage-close', action: (): void => { this.onClose(); } } },
         style: {

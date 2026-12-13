@@ -464,6 +464,7 @@ export struct SettingsPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.settings_title') }, divider: { showType: DividerShowType.OFF },
           backIcon: { action: () => { if (!this.navigateBack()) { this.onClose(); } } } },
         style: {

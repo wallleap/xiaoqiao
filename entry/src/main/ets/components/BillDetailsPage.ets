@@ -199,6 +199,8 @@ export struct BillDetailsPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.bill_3') },
@@ -962,7 +964,7 @@ export struct BillDetailsPage {
       }.width('100%').height('100%').clip(this.flowPeriodDirection !== 0)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
-      .titleBar({ enableComponentSafeArea: true, content: { title: { mainTitle: $r('app.string.bill_41') },
+      .titleBar({ avoidLayoutSafeArea: true, enableComponentSafeArea: true, content: { title: { mainTitle: $r('app.string.bill_41') },
         stackBuilder: (): void => { this.viewAction(); },
         bottomBuilder: { builder: (): void => { this.fixedPeriodControls(); }, height: this.isFlow() ? 104 : 56 },
         divider: { showType: DividerShowType.OFF }, backIcon: { action: () => { if (this.tagBatchActive) { this.exitTagBatch(); } else { this.onClose(); } } } },

@@ -138,6 +138,7 @@ export struct AttachmentRecordsPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.acl_records_title') }, divider: { showType: DividerShowType.OFF },
           backIcon: { action: () => { this.onClose(); } } },
         style: {

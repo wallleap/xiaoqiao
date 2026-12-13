@@ -3,6 +3,9 @@ export type SupportPageKind = 'help' | 'feedback' | 'about';
 export interface HelpQuestion { id: string; question: string; answer: string; }
 export interface FeedbackDraft { title: string; detail: string; contact: string; version: string; }
 export const FEEDBACK_EMAIL: string = 'vonnelu@163.com';
+/** 工信部 ICP 备案号与查询页。备案号为法定公示文本，不做多语言。 */
+export const ICP_RECORD_TEXT: string = '赣ICP备20000895号-4A';
+export const ICP_RECORD_URL: string = 'https://beian.miit.gov.cn/';
 
 export const HELP_QUESTIONS: HelpQuestion[] = [
   { id: 'local', question: I18nText.get($r('app.string.supportct_1')), answer: I18nText.get($r('app.string.supportct_2')) },

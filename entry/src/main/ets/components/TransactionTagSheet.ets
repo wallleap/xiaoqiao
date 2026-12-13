@@ -310,6 +310,8 @@ export struct TransactionTagSheet {
       this.body()
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: this.mode === 'batch' ? $r('app.string.entrytag_batch_mode') : $r('app.string.entrytag_sheet_title') },

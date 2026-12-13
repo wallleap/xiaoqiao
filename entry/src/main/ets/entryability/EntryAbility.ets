@@ -1,4 +1,4 @@
-import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { AppearanceSettings } from '../data/settings/AppearanceSettings';
@@ -50,6 +50,33 @@ export default class EntryAbility extends UIAbility {
       AppearanceSettings.applyColorMode(this.context);
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
+    }
+
+    // 沉浸式全屏布局：内容延伸到状态栏/导航条背面，各页面经 HDS 标题栏与
+    // ignoreLayoutSafeArea 自行避让。未开启时内容窗口从状态栏下方才开始，
+    // 网页类页面无法滚入顶栏背面，沉浸光感材质也无内容可采样。
+    // 失败场景（自由窗口等不支持形态）回退默认布局，系统自动避让。
+    try {
+      const mainWindow: window.Window = windowStage.getMainWindowSync();
+      mainWindow.setWindowLayoutFullScreen(true).then(() => {
+        hilog.info(DOMAIN, 'testTag', '%{public}s', 'Immersive full screen layout enabled');
+        // 全屏后状态栏覆盖在应用内容上，须显式设置透明背景与深浅色文字，
+        // 否则系统默认样式在浅色页面上渲染为不可读的白色。
+        try {
+          const config = this.context.resourceManager.getConfigurationSync();
+          const isDark: boolean = (config.colorMode as number) === (ConfigurationConstant.ColorMode.COLOR_MODE_DARK as number);
+          mainWindow.setWindowSystemBarProperties({
+            statusBarColor: '#00000000',
+            statusBarContentColor: isDark ? '#FFFFFF' : '#000000'
+          });
+        } catch (err) {
+          hilog.error(DOMAIN, 'testTag', 'Failed to set system bar style. Cause: %{public}s', JSON.stringify(err));
+        }
+      }).catch((err: Error) => {
+        hilog.error(DOMAIN, 'testTag', 'Failed to enable full screen layout. Cause: %{public}s', JSON.stringify(err));
+      });
+    } catch (err) {
+      hilog.error(DOMAIN, 'testTag', 'Failed to get main window. Cause: %{public}s', JSON.stringify(err));
     }
 
     windowStage.loadContent('pages/Index', (err) => {

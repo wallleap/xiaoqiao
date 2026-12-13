@@ -266,6 +266,8 @@ export struct ExchangeRatesPage {
       }.width('100%').height('100%').padding({ left: 16, right: 16, top: 12, bottom: this.bottomInset })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.fx_9') },
@@ -408,6 +410,7 @@ export struct ExchangeRatesPage {
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.fx_24') }, backIcon: { action: () => { this.onClose(); } },
           menu: { maxCount: 1, value: [{ content: { icon: $r('app.media.lucide_plus1'), label: $r('app.string.curr_5'), isEnabled: this.workspace !== undefined, action: () => { this.manage(); } } }] },
           bottomBuilder: { builder: (): void => { this.rateSearchBar(); }, height: 60, showType: BottomBuilderShowType.DIRECTLY_SHOW },

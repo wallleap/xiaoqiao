@@ -438,7 +438,7 @@ export struct LedgerSearchPage {
         .onReachEnd(() => { if (!this.error) { this.fetchPage(true); } })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
-      .titleBar({ enableComponentSafeArea: true, content: {
+      .titleBar({ avoidLayoutSafeArea: true, enableComponentSafeArea: true, content: {
         title: { mainTitle: this.pendingReimbursements ? $r('app.string.editor_86') : '' },
         stackBuilder: this.pendingReimbursements ? undefined : (): void => { this.titleSearch(); },
         bottomBuilder: this.pendingReimbursements ? undefined :

@@ -282,6 +282,7 @@ export struct CustomS3ConfigPage {
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.s3_page_title') }, divider: { showType: DividerShowType.OFF },
           backIcon: { action: () => { if (!this.busy) { this.onClose(); } } } },
         style: {

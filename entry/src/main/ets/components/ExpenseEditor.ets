@@ -82,6 +82,9 @@ export struct ExpenseEditor {
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
   @Prop chipMaterial: SystemUiMaterial | undefined = undefined;
+  // ENABLE 模式下 ChipGroup 材质传 undefined 会恢复系统默认蓝色；选不中态需显式传 Material.empty。
+  @Prop chipSelectedMaterial: SystemUiMaterial | undefined = undefined;
+  @Prop chipEmptyMaterial: SystemUiMaterial | undefined = undefined;
   // The material is an immutable native instance supplied when the editor opens.
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   workspace: LedgerWorkspace | undefined = undefined;
@@ -1123,6 +1126,8 @@ export struct ExpenseEditor {
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.editor_25') },
@@ -1922,6 +1927,8 @@ export struct ExpenseEditor {
         .onSizeChange(() => { this.measureCurrencyBottomInset(); })
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.editor_59') },
@@ -2777,6 +2784,8 @@ export struct ExpenseEditor {
       }
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: this.optionSheetTitleBarContent(),
         style: {
@@ -2893,7 +2902,8 @@ export struct ExpenseEditor {
           itemStyle: { size: ChipSize.NORMAL, backgroundColor: $r('app.color.xq_app_filter_unselected'),
             fontColor: $r('app.color.xq_font_secondary'), selectedBackgroundColor: $r('app.color.xq_brand'),
             selectedFontColor: $r('app.color.xq_font_on_primary') },
-          backgroundSystemMaterial: this.chipMaterial,
+          backgroundSystemMaterial: this.chipMaterial ?? this.chipEmptyMaterial,
+          selectedBackgroundSystemMaterial: this.chipSelectedMaterial ?? this.chipEmptyMaterial,
           chipGroupSpace: { startSpace: 0, endSpace: 0, itemSpace: 8 },
           chipGroupPadding: { top: 4, bottom: 4 },
           onChange: (selected: number[]) => { this.selectKind(selected); }
@@ -3003,6 +3013,7 @@ export struct ExpenseEditor {
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI).hideBackButton(false)
       .dynamicHideTitleBar({ hideTitleArea: false, hideBottomBuilder: false, hideStatusBar: false })
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: '' }, stackBuilder: (): void => { this.title(); },
         divider: { showType: DividerShowType.OFF }, backIcon: { componentId: 'expense-close', label: $r('app.string.editor_112'), action: () => { if (!this.saving) { this.onClose(); } } } },
         style: { systemMaterialEffect: {

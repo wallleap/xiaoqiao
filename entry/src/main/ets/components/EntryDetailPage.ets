@@ -944,6 +944,8 @@ export struct EntryDetailPage {
       }.width('100%').height('100%')
     }.width('100%').height('100%').titleMode(HdsNavigationTitleMode.MODAL)
       .titleBar({
+        // Sheet 浮层自身已避开状态栏，标题栏再避让窗口布局安全区会重复下移。
+        avoidLayoutSafeArea: false,
         enableComponentSafeArea: true,
         content: {
           title: { mainTitle: $r('app.string.detail_image_preview') },
@@ -1218,6 +1220,7 @@ export struct EntryDetailPage {
       }.width('100%').height('100%').constraintSize({ maxWidth: 720 }).align(Alignment.Top)
     }.mode(NavigationMode.Stack).titleMode(HdsNavigationTitleMode.MINI)
       .titleBar({ enableComponentSafeArea: true,
+        avoidLayoutSafeArea: true,
         content: { title: { mainTitle: $r('app.string.detail_43') }, stackBuilder: (): void => { this.moreAction(); }, divider: { showType: DividerShowType.OFF },
           backIcon: { componentId: 'entry-detail-close', label: $r('app.string.detail_44'), action: () => { if (!this.busy) { this.onClose(); } } } },
         style: { systemMaterialEffect: { materialType: ImmersiveUtil.materialType(), materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE },
