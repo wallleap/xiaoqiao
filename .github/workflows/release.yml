@@ -296,14 +296,14 @@ jobs:
           java -jar "$SIGN_TOOL" sign-app \
             -keyAlias "$SIGN_KEY_ALIAS" \
             -signAlg "SHA256withECDSA" \
-            -mode "localSignature" \
-            -appCertFile "$MATERIAL_DIR/release.p12" \
+            -mode "localSign" \
+            -appCertFile "$MATERIAL_DIR/release.cer" \
             -profileFile "$MATERIAL_DIR/releaseProfile.p7b" \
-            -appCertFilePwd "$SIGN_STORE_PASSWORD" \
+            -keystoreFile "$MATERIAL_DIR/release.p12" \
+            -keystorePwd "$SIGN_STORE_PASSWORD" \
             -keyPwd "$SIGN_KEY_PASSWORD" \
             -inFile "$UNSIGNED_APP" \
-            -outFile "$SIGNED_APP" \
-            -signatureAlgorithm "SHA256withECDSA"
+            -outFile "$SIGNED_APP"
           # 自检：签名后 .app 必须存在且为非空合法 zip
           [ -f "$SIGNED_APP" ] && [ "$(unzip -t "$SIGNED_APP" > /dev/null 2>&1; echo $?)" = "0" ] \
             || { echo "::error::签名产物异常: $SIGNED_APP"; exit 1; }
