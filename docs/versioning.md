@@ -107,6 +107,14 @@ bin/release --ci             # 打 tag v1.2.0 并推送，触发 Actions 自动�
 
 同版本重传：`bin/release --bump-rev` → 提交 → `bin/release --ci`（tag 形如 `v1.2.0-r3`）。
 
+HarmonyOS 测试版从已推送的候选分支手动触发 Release 工作流。例如在 `release/0.1.0` 分支构建并上传 `0.1.0`：
+
+```bash
+gh workflow run release.yml --ref release/0.1.0 -f version=0.1.0 -f release_type=6 -f skip_agc_upload=false
+```
+
+CI 会签名并将测试包上传至 AGC，构建产物可在 Actions 运行详情中下载。GitHub Release 步骤仅用于正式版本。上传后在 AGC 测试渠道确认包状态并完成后续分发操作。
+
 ### 首次使用前置
 
 1. 推送仓库到 GitHub 并确认 Actions 可用。

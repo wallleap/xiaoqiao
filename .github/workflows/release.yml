@@ -5,7 +5,7 @@ name: Release — Build · Sign · Upload AGC
 #   prepare      解析 tag（v1.2.0 / v1.2.0-r3）并与 AppScope/app.json5 交叉校验
 #   build-sign   容器构建 unsigned APP → hap-sign-tool 用 signature/ 发布材料重签名
 #   upload-agc   AGC Publish API 四步上传（oauth → upload-url → PUT OBS → register）
-#   github-release  创建 GitHub Release 并附 .app / sha256 / 证书指纹
+#   github-release  为正式版本创建 GitHub Release 并附 .app / sha256 / 证书指纹
 #
 # 触发:
 #   push tag v1.2.0（buildVersion=0）或 v1.2.0-r3（buildVersion=3）
@@ -46,7 +46,7 @@ on:
           - '6'
         default: '1'
       skip_agc_upload:
-        description: '跳过 AGC 上传（仅出包 + GitHub Release）'
+        description: '跳过 AGC 上传（保留构建产物，正式版本仍创建 GitHub Release）'
         type: boolean
         default: false
 
@@ -499,7 +499,7 @@ jobs:
   github-release:
     name: GitHub Release
     needs: [ prepare, build-sign ]
-    if: always() && needs.build-sign.result == 'success'
+    if: always() && needs.build-sign.result == 'success' && needs.prepare.outputs.release_type == '1'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
