@@ -374,7 +374,6 @@ jobs:
             ${{ env.SIGNED_APP }}.sha256
             ${{ env.SIGNED_APP }}-cert-fingerprint.txt
           if-no-files-found: error
-          archive: false
 
       # 签名材料只在本 job 内使用，结束后立即清理（含失败场景）
       - name: 清理签名材料
