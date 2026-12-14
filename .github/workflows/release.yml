@@ -418,11 +418,16 @@ jobs:
           : "${AGC_CLIENT_SECRET:?需要 Secret AGC_CLIENT_SECRET}"
           : "${AGC_APP_ID:?需要 Secret AGC_APP_ID}"
           # 获取 token（后续步骤复用）
-          TOKEN_RES="$(curl -sS -X POST 'https://oauth-login.cloud.huawei.com/oauth2/v3/token' \
-            -H 'Content-Type: application/x-www-form-urlencoded' \
-            -d "grant_type=client_credentials&client_id=${AGC_CLIENT_ID}&client_secret=${AGC_CLIENT_SECRET}")"
+          TOKEN_RES="$(jq -nc '{grant_type: "client_credentials", client_id: env.AGC_CLIENT_ID, client_secret: env.AGC_CLIENT_SECRET}' \
+            | curl -sS -X POST 'https://connect-api.cloud.huawei.com/api/oauth2/v1/token' \
+              -H 'Content-Type: application/json' --data-binary @-)"
           TOKEN="$(printf '%s' "$TOKEN_RES" | jq -r '.access_token // empty')"
-          [ -n "$TOKEN" ] || { echo "::error::获取 AGC oauth token 失败: $TOKEN_RES"; exit 1; }
+          if [ -z "$TOKEN" ]; then
+            TOKEN_ERROR="$(printf '%s' "$TOKEN_RES" | jq -c '.ret // .error // "unknown"' | tr -d '\r\n')"
+            echo "::error::获取 AGC oauth token 失败: $TOKEN_ERROR"
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
           echo "AGC_TOKEN=$TOKEN" >> "$GITHUB_ENV"
           # 草稿状态检查：state=7 表示存在可上传版本的草稿
           DRAFT_RES="$(curl -sS -X GET \
@@ -432,7 +437,7 @@ jobs:
           echo "草稿检查响应: $DRAFT_RES"
           STATE="$(printf '%s' "$DRAFT_RES" | jq -r '.draftState // .state // empty')"
           if [ -n "$STATE" ] && [ "$STATE" != "7" ]; then
-            echo "::error::AGC 无可用草稿（state=$STATE，期望 7）。请在 AGC 后台手动创建版本草稿后重试，或勾选 skip_agc_upload 跳过上传。"
+            echo "::error::AGC 无可用草稿（state=${STATE}，期望 7）。请在 AGC 后台手动创建版本草稿后重试，或勾选 skip_agc_upload 跳过上传。"
             exit 1
           fi
           echo "草稿状态通过（state=$STATE）"
