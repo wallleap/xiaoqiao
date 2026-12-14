@@ -67,6 +67,8 @@ export struct ExpenseRecoveryPanel {
   @State private lineError: string = '';
   @State private memberRefundTexts: string[] = [];
   @State private memberRefundError: string = '';
+  @State private lineRowsVersion: number = 0;
+  @State private memberRowsVersion: number = 0;
   private lineAllocationsEdited: boolean = false;
   private memberRefundsEdited: boolean = false;
   private active: boolean = false;
@@ -122,7 +124,11 @@ export struct ExpenseRecoveryPanel {
     if (key === '保存') { this.lineControllerAt(index).stopEditing(); return; }
     const next = ExpenseAmountInput.appendDecimal(this.lineAmountTexts[index], key, currencyUnit(this.entry.currencyId).scale);
     if (next !== this.lineAmountTexts[index]) {
-      this.lineAmountTexts[index] = next; this.lineAllocationsEdited = true; this.lineError = '';
+      const texts = this.lineAmountTexts.slice();
+      texts[index] = next;
+      this.lineAmountTexts = texts;
+      this.lineAllocationsEdited = true;
+      this.lineError = '';
     }
   }
 
@@ -130,7 +136,11 @@ export struct ExpenseRecoveryPanel {
     if (key === '保存') { this.memberControllerAt(index).stopEditing(); return; }
     const next = ExpenseAmountInput.appendDecimal(this.memberRefundTexts[index], key, currencyUnit(this.entry.currencyId).scale);
     if (next !== this.memberRefundTexts[index]) {
-      this.memberRefundTexts[index] = next; this.memberRefundsEdited = true; this.memberRefundError = '';
+      const texts = this.memberRefundTexts.slice();
+      texts[index] = next;
+      this.memberRefundTexts = texts;
+      this.memberRefundsEdited = true;
+      this.memberRefundError = '';
     }
   }
 
@@ -189,6 +199,11 @@ export struct ExpenseRecoveryPanel {
     return BigInt(line.amountMinor) - refunded;
   }
 
+  private lineAllocationKey(line: ExpenseLineView, index: number): string {
+    return [line.id, line.categoryName, line.amountMinor, line.refundedMinor,
+      this.decimal(this.lineRemaining(index).toString()), String(this.lineRowsVersion)].join(':');
+  }
+
   /** 按可退上限取整并从末尾向前补足尾差，已退完的行不会分到金额。 */
   private refundDraftParts(amountMinor: bigint, capacities: bigint[]): bigint[] {
     const zero = BigInt(0);
@@ -221,6 +236,7 @@ export struct ExpenseRecoveryPanel {
       (_: ExpenseLineView, index: number): bigint => this.lineRemaining(index)));
     this.lineAmountTexts = parts.map((part: bigint): string =>
       Money.fromMinorText(part.toString(), currencyUnit(this.entry.currencyId)).toDecimalString());
+    this.lineRowsVersion++;
   }
 
   private onAmountDraftChanged(): void {
@@ -248,6 +264,11 @@ export struct ExpenseRecoveryPanel {
     return BigInt(member.shareMinor) - refunded;
   }
 
+  private memberRefundKey(member: ExpenseShareMemberView): string {
+    return [member.id, member.name, String(member.isSelf), member.shareMinor, member.refundedMinor,
+      this.decimal(this.memberRefundRemaining(member).toString()), String(this.memberRowsVersion)].join(':');
+  }
+
   /** 金额草稿变化时按剩余可退比例预填各成员映射；用户手动改过任一行后停止联动。 */
   private reflowMemberRefunds(amountMinor: bigint): void {
     if (this.memberRefundsEdited) { return; }
@@ -257,6 +278,7 @@ export struct ExpenseRecoveryPanel {
       (member: ExpenseShareMemberView): bigint => this.memberRefundRemaining(member)));
     this.memberRefundTexts = parts.map((part: bigint): string =>
       Money.fromMinorText(part.toString(), currencyUnit(this.entry.currencyId)).toDecimalString());
+    this.memberRowsVersion++;
   }
 
   /** 编辑回款时，旧分配随本次保存替换，不占用本次可退余额。 */
@@ -786,7 +808,7 @@ export struct ExpenseRecoveryPanel {
                     this.decimal(this.lineRemaining(index).toString())))
                     .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
                 }.width('100%')
-              }, (line: ExpenseLineView) => line.id)
+              }, (line: ExpenseLineView, index: number) => this.lineAllocationKey(line, index))
               if (this.lineError.length > 0) {
                 Text(this.lineError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
                   .id('recovery-line-allocation-error')
@@ -822,7 +844,7 @@ export struct ExpenseRecoveryPanel {
                     this.decimal(this.memberRefundRemaining(member).toString())))
                     .fontSize('11fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
                 }.width('100%')
-              }, (member: ExpenseShareMemberView) => member.id)
+              }, (member: ExpenseShareMemberView) => this.memberRefundKey(member))
               if (this.memberRefundError.length > 0) {
                 Text(this.memberRefundError).fontSize('12fp').fontColor($r('app.color.xq_warning')).width('100%')
                   .id('recovery-member-refund-error')

@@ -751,7 +751,9 @@ export struct ExpenseEditor {
 
   private choose(item: ExpenseCategory): void {
     if (this.showSplit && this.splitRowEditing >= 0) {
-      this.splitCategoryIds[this.splitRowEditing] = item.id;
+      const lineIds = this.splitCategoryIds.slice();
+      lineIds[this.splitRowEditing] = item.id;
+      this.splitCategoryIds = lineIds;
       this.splitError = '';
       this.splitRowEditing = -1;
       this.showOptions = false;
@@ -759,7 +761,11 @@ export struct ExpenseEditor {
     }
     if (this.activeEditorSheets !== 0 && !this.showOptions) { return; }
     this.selectedId = item.id; // Parent is already selected; dismissing the sheet keeps it.
-    if (this.splitActive && this.splitCategoryIds.length > 0) { this.splitCategoryIds[0] = item.id; }
+    if (this.splitActive && this.splitCategoryIds.length > 0) {
+      const lineIds = this.splitCategoryIds.slice();
+      lineIds[0] = item.id;
+      this.splitCategoryIds = lineIds;
+    }
     this.clearFieldError(ExpenseErrorField.Category);
     if (this.activeCategories().some((child: ExpenseCategory) => child.parentId === item.id)) {
       this.parentId = item.id;

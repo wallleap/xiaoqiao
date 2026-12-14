@@ -84,7 +84,12 @@ export struct ExpenseShareSheet {
   private pressAmount(index: number, key: string): void {
     if (key === '保存') { this.controllerAt(index).stopEditing(); return; }
     const next = ExpenseAmountInput.appendDecimal(this.amountTexts[index], key, this.currency().scale);
-    if (next !== this.amountTexts[index]) { this.amountTexts[index] = next; this.error = ''; }
+    if (next !== this.amountTexts[index]) {
+      const texts = this.amountTexts.slice();
+      texts[index] = next;
+      this.amountTexts = texts;
+      this.error = '';
+    }
   }
 
   private menu(): HdsNavigationMenuItemOptions[] {
@@ -141,7 +146,12 @@ export struct ExpenseShareSheet {
         .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
         .maxLength(40).enabled(index !== 0)
         .onChange((value: string) => {
-          if (index > 0) { this.names[index] = value; this.error = ''; }
+          if (index > 0 && this.names[index] !== value) {
+            const next = this.names.slice();
+            next[index] = value;
+            this.names = next;
+            this.error = '';
+          }
         })
         .id('expense-share-name-' + index)
       TextInput({ text: this.amountTexts[index], controller: this.controllerAt(index) }).fontSize('16fp')
@@ -194,7 +204,7 @@ export struct ExpenseShareSheet {
           }.width('100%').id('expense-share-mode')
           ForEach(this.names, (name: string, index: number) => {
             this.memberRow(index)
-          }, (name: string, index: number) => index + '-' + name)
+          }, (_name: string, index: number) => this.names.length + ':' + index + ':' + String(this.evenMode))
           if (this.names.length < MAX_SHARE_MEMBERS) {
             Row({ space: 6 }) {
               Image($r('app.media.lucide_plus1')).width(16).height(16).fillColor($r('app.color.xq_font_emphasize')).draggable(false)

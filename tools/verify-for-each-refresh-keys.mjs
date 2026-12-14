@@ -28,6 +28,8 @@ assert.match(editor, /\(nature: SpendingNatureChoice\) => \[nature\.id, nature\.
   'spending nature key must include name, color and selection');
 assert.match(editor, /\(tag: TagChoice\) => \[tag\.id, tag\.name, tag\.colorKey, String\(this\.selectedTagIds\.includes\(tag\.id\)\)/,
   'tag picker key must include name, color and selection');
+assert.match(editor, /const lineIds = this\.splitCategoryIds\.slice\(\);/,
+  'split category edits must replace the linked draft array');
 
 const colors = read('TransactionColorsPage.ets');
 assert.match(colors, /\(option: TransactionColorOption\) => option\.id \+ ':' \+ this\.selection/,
@@ -58,6 +60,56 @@ assert.match(filter, /String\(this\.pendingTagIds\.includes\(tag\.id\)\)/,
 const entryTags = read('TransactionTagSheet.ets');
 assert.match(entryTags, /String\(this\.selectedTagIds\.includes\(tag\.id\)\)/,
   'entry tag key must include the selected state');
+
+const shareSheet = read('ExpenseShareSheet.ets');
+assert.match(shareSheet, /\(_name: string, index: number\) => this\.names\.length \+ ':' \+ index \+ ':' \+ String\(this\.evenMode\)/,
+  'editable share rows must key on structure and mode, not the live member name');
+assert.match(method(shareSheet, 'pressAmount'), /this\.amountTexts = texts/,
+  'share amount edits must replace the linked draft array');
+assert.doesNotMatch(shareSheet, /this\.amountTexts\[index\] = next/,
+  'share amount edits must not mutate the linked array in place');
+assert.match(shareSheet, /const next = this\.names\.slice\(\);/,
+  'share member name edits must replace the linked draft array');
+
+const splitSheet = read('ExpenseSplitSheet.ets');
+assert.match(method(splitSheet, 'pressAmount'), /this\.amountTexts = texts/,
+  'split amount edits must replace the linked draft array');
+assert.doesNotMatch(splitSheet, /this\.amountTexts\[index\] = next/,
+  'split amount edits must not mutate the linked array in place');
+assert.match(splitSheet, /this\.noteTexts = notes/,
+  'split note edits must replace the linked draft array');
+assert.match(splitSheet, /}, \(categoryId: string, index: number\) => index \+ '-' \+ categoryId\)/,
+  'split rows must keep a structural key while the amount draft changes');
+
+const recovery = read('ExpenseRecoveryPanel.ets');
+assert.match(method(recovery, 'lineAllocationKey'), /line\.categoryName[\s\S]*?lineRemaining/,
+  'recovery line key must include rendered read-only data and the live remaining hint');
+assert.match(method(recovery, 'lineAllocationKey'), /lineRowsVersion/,
+  'recovery line key must refresh after programmatic reflow');
+assert.doesNotMatch(method(recovery, 'lineAllocationKey'), /lineAmountTexts/,
+  'recovery line key must not include the editable draft');
+assert.match(method(recovery, 'memberRefundKey'), /member\.name[\s\S]*?memberRefundRemaining/,
+  'recovery member key must include rendered read-only data and the live remaining hint');
+assert.match(method(recovery, 'memberRefundKey'), /memberRowsVersion/,
+  'recovery member key must refresh after programmatic reflow');
+assert.doesNotMatch(method(recovery, 'memberRefundKey'), /memberRefundTexts/,
+  'recovery member key must not include the editable draft');
+assert.match(method(recovery, 'pressLineAmount'), /this\.lineAmountTexts = texts/,
+  'recovery line amount edits must replace the state array');
+assert.doesNotMatch(recovery, /this\.lineAmountTexts\[index\] = next/,
+  'recovery line amount edits must not mutate the state array in place');
+assert.match(method(recovery, 'pressMemberRefund'), /this\.memberRefundTexts = texts/,
+  'recovery member amount edits must replace the state array');
+assert.doesNotMatch(recovery, /this\.memberRefundTexts\[index\] = next/,
+  'recovery member amount edits must not mutate the state array in place');
+assert.match(method(recovery, 'reflowLineAllocations'), /this\.lineRowsVersion\+\+/,
+  'programmatic line reflow must invalidate the read-only row key');
+assert.match(method(recovery, 'reflowMemberRefunds'), /this\.memberRowsVersion\+\+/,
+  'programmatic member reflow must invalidate the read-only row key');
+assert.match(recovery, /this\.lineAllocationKey\(line, index\)/,
+  'recovery line rows must use the stable draft-aware key');
+assert.match(recovery, /this\.memberRefundKey\(member\)/,
+  'recovery member rows must use the stable draft-aware key');
 
 const categories = read('CategoryManagementPage.ets');
 assert.match(categories, /categoryIconKey\(this\.iconKey, this\.kind === 'income'\)\)/,

@@ -79,7 +79,12 @@ export struct ExpenseSplitSheet {
   private pressAmount(index: number, key: string): void {
     if (key === '保存') { this.controllerAt(index).stopEditing(); return; }
     const next = ExpenseAmountInput.appendDecimal(this.amountTexts[index], key, this.currency().scale);
-    if (next !== this.amountTexts[index]) { this.amountTexts[index] = next; this.error = ''; }
+    if (next !== this.amountTexts[index]) {
+      const texts = this.amountTexts.slice();
+      texts[index] = next;
+      this.amountTexts = texts;
+      this.error = '';
+    }
   }
 
   private money(minor: bigint): string {
@@ -129,7 +134,13 @@ export struct ExpenseSplitSheet {
         .placeholderColor($r('app.color.xq_font_secondary'))
         .backgroundColor($r('app.color.xq_exchange_form_field_background'))
         .border({ width: 1, color: $r('app.color.xq_exchange_form_border') }).borderRadius(12)
-        .onChange((value: string) => { this.noteTexts[index] = value; })
+        .onChange((value: string) => {
+          if (this.noteTexts[index] !== value) {
+            const notes = this.noteTexts.slice();
+            notes[index] = value;
+            this.noteTexts = notes;
+          }
+        })
         .id('expense-split-line-note-' + index)
     }.width('100%').padding(12).borderRadius(14)
       .backgroundColor($r('app.color.xq_app_surface_card'))
