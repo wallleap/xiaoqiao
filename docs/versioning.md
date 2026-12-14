@@ -113,7 +113,7 @@ HarmonyOS 测试版从已推送的候选分支手动触发 Release 工作流。�
 gh workflow run release.yml --ref release/0.1.0 -f version=0.1.0 -f release_type=6 -f skip_agc_upload=false
 ```
 
-CI 会签名并将测试包上传至 AGC，构建产物可在 Actions 运行详情中下载。GitHub Release 步骤仅用于正式版本。上传后在 AGC 测试渠道确认包状态并完成后续分发操作。
+CI 会签名并将测试包上传至 AGC，构建产物可在 Actions 运行详情中下载。GitHub Release 步骤仅用于正式版本。测试版通过 Testing API 登记到测试专区。软件包解析由 AGC 异步执行，解析后可在 AGC 将软件包关联到测试版本并完成后续分发。
 
 ### 首次使用前置
 
@@ -136,7 +136,7 @@ base64 -i signature/releaseProfile.p7b   # → Secret RELEASE_P7B_B64
 | `AGC_CLIENT_ID` / `AGC_CLIENT_SECRET` | AGC Connect API 凭证（AGC「团队管理 → 常规」创建） |
 | `AGC_APP_ID` | AGC 应用 ID |
 
-4. AGC 后台为当前版本创建**草稿**（上传 API 要求草稿 state=7）。
+4. 确认 AGC API 客户端有该应用的上传和软件包登记权限。测试包上传后，在 AGC 将已解析的软件包关联到测试版本。
 
 CI 内签名材料由 Secrets 解码到 runner 临时目录（`$RUNNER_TEMP`），仅签名 job 内使用、结束即清理，不进入仓库和构建产物。真正需要保密的只有 `.p12` 密码——`.p12` 本身是加密容器，`.cer`/`.p7b` 是公开材料；仓库本身可公开。若不想配置 CI 签名，可用手动触发 `--skip-agc-upload` 仅出包，或改用本地 `bin/release` 流程。
 

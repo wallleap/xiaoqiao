@@ -4,7 +4,7 @@ name: Release — Build · Sign · Upload AGC
 # 自动发版流水线（4 job）:
 #   prepare      解析 tag（v1.2.0 / v1.2.0-r3）并与 AppScope/app.json5 交叉校验
 #   build-sign   容器构建 unsigned APP → hap-sign-tool 用 signature/ 发布材料重签名
-#   upload-agc   AGC Publish API 四步上传（oauth → upload-url → PUT OBS → register）
+#   upload-agc   AGC 取令牌、获取 OBS 上传地址、传输并登记软件包
 #   github-release  为正式版本创建 GitHub Release 并附 .app / sha256 / 证书指纹
 #
 # 触发:
@@ -383,7 +383,7 @@ jobs:
           echo "签名材料已清理"
 
   # ==========================================================
-  # Job 3/4 · upload-agc —— AGC Publish API 四步上传
+  # Job 3/4 · upload-agc —— 上传并登记 AGC 软件包
   # ==========================================================
   upload-agc:
     name: Upload AGC
@@ -402,12 +402,7 @@ jobs:
           name: xiaoqiao-${{ needs.prepare.outputs.version }}-packages
           path: artifact
 
-      # --------------------------------------------------------
-      # AGC Connect API（oauth token 上传文件大小受限制，用 upload-url 分段上传）
-      # 步骤: ① 草稿前置检查(state=7) → ② oauth token → ③ upload-url → ④ PUT OBS → ⑤ register
-      # 文档: https://developer.huawei.com/consumer/cn/doc/AppGallery-connect-References/agcapi-app-package-upload
-      # --------------------------------------------------------
-      - name: AGC 上传前置检查（草稿状态）
+      - name: 获取 AGC API 访问令牌
         env:
           AGC_CLIENT_ID: ${{ secrets.AGC_CLIENT_ID }}
           AGC_CLIENT_SECRET: ${{ secrets.AGC_CLIENT_SECRET }}
@@ -429,18 +424,6 @@ jobs:
           fi
           echo "::add-mask::$TOKEN"
           echo "AGC_TOKEN=$TOKEN" >> "$GITHUB_ENV"
-          # 草稿状态检查：state=7 表示存在可上传版本的草稿
-          DRAFT_RES="$(curl -sS -X GET \
-            "https://connect-api.cloud.huawei.com/api/publish/v2/app-draft?appId=${AGC_APP_ID}" \
-            -H "Authorization: Bearer ${TOKEN}" \
-            -H "client_id: ${AGC_CLIENT_ID}")"
-          echo "草稿检查响应: $DRAFT_RES"
-          STATE="$(printf '%s' "$DRAFT_RES" | jq -r '.draftState // .state // empty')"
-          if [ -n "$STATE" ] && [ "$STATE" != "7" ]; then
-            echo "::error::AGC 无可用草稿（state=${STATE}，期望 7）。请在 AGC 后台手动创建版本草稿后重试，或勾选 skip_agc_upload 跳过上传。"
-            exit 1
-          fi
-          echo "草稿状态通过（state=$STATE）"
 
       - name: 上传 .app 至 AGC
         env:
@@ -448,53 +431,64 @@ jobs:
           AGC_APP_ID: ${{ secrets.AGC_APP_ID }}
         run: |
           set -euo pipefail
-          APP_FILE="$(find artifact -name '*-signed.app' -type f | head -n 1)"
+          APP_FILE="$(find artifact -name '*-signed.app' -type f -print -quit)"
           [ -n "$APP_FILE" ] || { echo "::error::未找到签名 .app 产物"; exit 1; }
-          echo "上传文件: $APP_FILE ($(du -h "$APP_FILE" | cut -f1))"
+          FILE_NAME="$(basename "$APP_FILE")"
+          FILE_SIZE="$(wc -c < "$APP_FILE" | tr -d '[:space:]')"
+          FILE_SHA256="$(sha256sum "$APP_FILE" | cut -d ' ' -f 1)"
 
-          # ② 获取 upload-url（authCode 一次性，10 分钟有效）
-          UPLOAD_URL_RES="$(curl -sS -X GET \
-            "https://connect-api.cloud.huawei.com/api/publish/v2/upload-url?appId=${AGC_APP_ID}&suffix=app" \
-            -H "Authorization: Bearer ${AGC_TOKEN}" \
-            -H "client_id: ${AGC_CLIENT_ID}")"
-          echo "upload-url 响应: $UPLOAD_URL_RES"
-          UPLOAD_URL="$(printf '%s' "$UPLOAD_URL_RES" | jq -r '.uploadUrl // empty')"
-          AUTH_CODE="$(printf '%s' "$UPLOAD_URL_RES" | jq -r '.authCode // empty')"
-          [ -n "$UPLOAD_URL" ] && [ -n "$AUTH_CODE" ] || { echo "::error::获取 upload-url 失败"; exit 1; }
-
-          # ③ PUT 文件到 OBS
-          HTTP_CODE="$(curl -sS -o upload_obs_resp.txt -w '%{http_code}' -X PUT "$UPLOAD_URL" \
-            -H "Content-Type: application/octet-stream" \
-            --data-binary "@$APP_FILE")"
-          [ "$HTTP_CODE" = "200" ] || { echo "::error::OBS 上传失败 HTTP $HTTP_CODE"; cat upload_obs_resp.txt; exit 1; }
-          echo "OBS 上传成功"
-
-          # ④ 登记软件包（releaseType: 1=正式全量 6=HarmonyOS 测试）
-          REGISTER_RES="$(curl -sS -X POST \
-            "https://connect-api.cloud.huawei.com/api/publish/v2/app-package?appId=${AGC_APP_ID}" \
+          UPLOAD_URL_RES="$(curl -sS --get \
+            'https://connect-api.cloud.huawei.com/api/publish/v2/upload-url/for-obs' \
             -H "Authorization: Bearer ${AGC_TOKEN}" \
             -H "client_id: ${AGC_CLIENT_ID}" \
-            -H "Content-Type: application/json" \
-            -d "{
-              \"releaseType\": ${RELEASE_TYPE},
-              \"fileName\": \"$(basename "$APP_FILE")\",
-              \"packageType\": 1,
-              \"authCode\": \"${AUTH_CODE}\"
-            }")"
-          echo "register 响应: $REGISTER_RES"
-          RET="$(printf '%s' "$REGISTER_RES" | jq -r '.ret.code // .code // empty')"
-          if [ -n "$RET" ] && [ "$RET" != "0" ]; then
-            echo "::error::AGC 软件包登记失败（ret.code=$RET）"
-            printf '%s' "$REGISTER_RES" | jq . 2>/dev/null || true
-            exit 1
+            -H 'Content-Type: application/json' \
+            --data-urlencode "appId=$AGC_APP_ID" \
+            --data-urlencode "fileName=$FILE_NAME" \
+            --data-urlencode "contentLength=$FILE_SIZE" \
+            --data-urlencode "sha256=$FILE_SHA256" \
+            --data-urlencode "releaseType=$RELEASE_TYPE")"
+          RET="$(jq -r '.ret.code // "unknown"' <<< "$UPLOAD_URL_RES")"
+          [ "$RET" = "0" ] || { echo "::error::获取 AGC 上传地址失败（ret.code=${RET}）"; exit 1; }
+          UPLOAD_URL="$(jq -er '.urlInfo.url | select(type == "string" and startswith("https://"))' <<< "$UPLOAD_URL_RES")"
+          OBJECT_ID="$(jq -er '.urlInfo.objectId | select(type == "string" and length > 0)' <<< "$UPLOAD_URL_RES")"
+          UPLOAD_METHOD="$(jq -er '.urlInfo.method | select(. == "PUT")' <<< "$UPLOAD_URL_RES")"
+          HEADER_LINES="$(jq -er '.urlInfo.headers | to_entries[] | "\(.key): \(.value)"' <<< "$UPLOAD_URL_RES")"
+          UPLOAD_HEADERS=()
+          while IFS= read -r header; do
+            UPLOAD_HEADERS+=(-H "$header")
+          done <<< "$HEADER_LINES"
+
+          HTTP_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -X "$UPLOAD_METHOD" \
+            "${UPLOAD_HEADERS[@]}" --data-binary "@$APP_FILE" "$UPLOAD_URL")"
+          [ "$HTTP_CODE" = "200" ] || { echo "::error::OBS 上传失败 HTTP $HTTP_CODE"; exit 1; }
+          echo "OBS 上传成功"
+
+          if [ "$RELEASE_TYPE" = "6" ]; then
+            REGISTER_URL="https://connect-api.cloud.huawei.com/api/publish/v2/test/version/pkg?appId=${AGC_APP_ID}"
+            REGISTER_METHOD="POST"
+            REGISTER_BODY="$(jq -nc --arg name "$FILE_NAME" --arg object "$OBJECT_ID" \
+              '{distributeMode: 1, file: {fileName: $name, objectId: $object}}')"
+          else
+            REGISTER_URL="https://connect-api.cloud.huawei.com/api/publish/v3/app-package-info?appId=${AGC_APP_ID}&releaseType=${RELEASE_TYPE}"
+            REGISTER_METHOD="PUT"
+            REGISTER_BODY="$(jq -nc --arg name "$FILE_NAME" --arg object "$OBJECT_ID" \
+              '{fileName: $name, objectId: $object}')"
           fi
+          REGISTER_RES="$(printf '%s' "$REGISTER_BODY" | curl -sS -X "$REGISTER_METHOD" "$REGISTER_URL" \
+            -H "Authorization: Bearer ${AGC_TOKEN}" \
+            -H "client_id: ${AGC_CLIENT_ID}" \
+            -H 'Content-Type: application/json' --data-binary @-)"
+          RET="$(jq -r '.ret.code // "unknown"' <<< "$REGISTER_RES")"
+          [ "$RET" = "0" ] || { echo "::error::AGC 软件包登记失败（ret.code=${RET}）"; exit 1; }
+          PACKAGE_ID="$(jq -er '(.pkgVersion[0] // .packageId) | select(type == "string" and length > 0)' <<< "$REGISTER_RES")"
 
           {
             echo "### AGC 上传完成"
             echo ""
-            echo "- 应用: \`$BUNDLE_NAME\`（appId: \`$AGC_APP_ID\`）"
-            echo "- 版本: \`$VERSION\`（versionCode \`$VERSION_CODE\`，releaseType \`$RELEASE_TYPE\`）"
-            echo "- 状态: 软件包已登记至草稿，请前往 AGC 后台提交审核"
+            echo "- 应用: $BUNDLE_NAME"
+            echo "- 版本: ${VERSION}（versionCode ${VERSION_CODE}，releaseType ${RELEASE_TYPE}）"
+            echo "- 软件包 ID: $PACKAGE_ID"
+            echo "- 状态: AGC 已接收登记，软件包解析由平台异步执行"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ==========================================================
