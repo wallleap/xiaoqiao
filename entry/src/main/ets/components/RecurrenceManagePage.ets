@@ -388,7 +388,11 @@ export struct RecurrenceManagePage {
         if (index < this.openOccurrences.length - 1) {
           Divider().color($r('app.color.xq_comp_divider')).margin({ left: MANAGEMENT_ROW_INSET, right: MANAGEMENT_ROW_INSET })
         }
-      }, (occurrence: RecurringOccurrenceView) => occurrence.occurrenceId + ':' + occurrence.status)
+      }, (occurrence: RecurringOccurrenceView) => occurrence.occurrenceId + ':' + occurrence.occurrenceRevision + ':' +
+        occurrence.ruleName + ':' + occurrence.status + ':' + occurrence.errorCode + ':' +
+        occurrence.scheduledLocalDate + ':' + occurrence.amountMinor + ':' + occurrence.actualLocalDate + ':' +
+        occurrence.accountId + ':' + occurrence.currencyId + ':' + occurrence.bookMinor + ':' +
+        occurrence.transactionId)
     }.width('100%').borderRadius(MANAGEMENT_CARD_RADIUS).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
       .id('recurring-manage-occurrences')
   }

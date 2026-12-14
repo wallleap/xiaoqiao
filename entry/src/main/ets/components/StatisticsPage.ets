@@ -137,6 +137,7 @@ export struct StatisticsPage {
   @State private selectedBarIncome: boolean = false;
   @State private barChartWidth: number = 280;
   private requestId: number = 0;
+  private entriesRequest: number = 0;
   private rangeBookId: string = '';
   private rangeStartDay: number = 1;
   private rangeWeekStartDay: number = 1;
@@ -157,7 +158,7 @@ export struct StatisticsPage {
     if (this.active) { this.load(); }
   }
 
-  aboutToDisappear(): void { this.resetPeriodMotion(); }
+  aboutToDisappear(): void { this.resetPeriodMotion(); this.entriesRequest++; }
 
   private applyRangeMaterial(): void {
     const options = SegmentButtonOptions.tab({
@@ -243,6 +244,7 @@ export struct StatisticsPage {
       ]);
       if (request === this.requestId) {
         this.statistics = results[0]; this.incomeStatistics = results[1]; this.error = '';
+        this.refreshOpenEntries();
       }
     } catch (error) {
       Diag.error('StatisticsPage.load', error);
@@ -424,13 +426,44 @@ export struct StatisticsPage {
   private async loadEntries(): Promise<void> {
     const workspace = this.workspace;
     if (workspace === undefined || (this.selectedCategory === undefined && this.selectedTagId.length === 0)) { return; }
+    const request = ++this.entriesRequest;
     this.entriesLoading = true;
     this.entriesError = '';
     try {
-      this.entries = await workspace.statisticsEntries(this.dateRange.startDate, this.dateRange.endDateExclusive,
+      const entries = await workspace.statisticsEntries(this.dateRange.startDate, this.dateRange.endDateExclusive,
         this.kindValue(), this.selectedCategory?.key || '', this.selectedTagId);
-    } catch (_) { this.entriesError = I18nText.get($r('app.string.stat_3')); }
-    finally { this.entriesLoading = false; }
+      if (request === this.entriesRequest) { this.entries = entries; }
+    } catch (_) {
+      if (request === this.entriesRequest) { this.entriesError = I18nText.get($r('app.string.stat_3')); }
+    }
+    finally { if (request === this.entriesRequest) { this.entriesLoading = false; } }
+  }
+
+  /** Keep an already-open category/tag sheet in sync with the refreshed statistics. */
+  private refreshOpenEntries(): void {
+    if (!this.showSheet || this.sheetMode !== 1) { return; }
+    const statistics = this.kind === 1 ? this.incomeStatistics : this.statistics;
+    if (this.selectedCategory !== undefined) {
+      const current = (statistics?.categories || []).find((category: StatisticsCategory): boolean =>
+        category.key === this.selectedCategory?.key);
+      if (current !== undefined) {
+        this.selectedCategory = current;
+        this.selectedSheetTitle = current.name;
+        this.selectedSheetAmount = current.amountMinor;
+      } else {
+        this.selectedSheetAmount = '0';
+      }
+    } else {
+      const current = (statistics?.tagCategories || []).find((tag: StatisticsTagCategory): boolean =>
+        tag.key === this.selectedTagId);
+      if (current !== undefined) {
+        this.selectedSheetTitle = '#' + current.name;
+        this.selectedSheetAmount = current.amountMinor;
+      } else {
+        this.selectedSheetAmount = '0';
+      }
+    }
+    this.loadEntries();
   }
 
   private axisStartLabel(): string {
@@ -455,12 +488,19 @@ export struct StatisticsPage {
     return BigInt(value) > BigInt(0) ? value : '0';
   }
 
-  private barHeight(value: string): number {
+  /** Bars are scaled against the largest bucket in either direction, so a change
+   * in any bucket also changes every other bar's height. */
+  private barMaximum(): bigint {
     let maximum = BigInt(0);
     for (const item of [...(this.statistics?.buckets || []), ...(this.incomeStatistics?.buckets || [])]) {
       const amount = BigInt(item.amountMinor);
       if (amount > maximum) { maximum = amount; }
     }
+    return maximum;
+  }
+
+  private barHeight(value: string): number {
+    const maximum = this.barMaximum();
     const amount = BigInt(this.positiveMinor(value));
     if (amount <= BigInt(0) || maximum <= BigInt(0)) { return 0; }
     return Math.max(4, Number(amount * BigInt(52) / maximum));
@@ -639,7 +679,8 @@ export struct StatisticsPage {
                 .backgroundColor(this.selectedBarKey === bucket.key ? $r('app.color.xq_app_filter_unselected') : Color.Transparent)
                 .accessibilityText(bucket.label + I18nText.get($r('app.string.stat_10')) + this.amount(this.positiveMinor(bucket.amountMinor)) +
                 I18nText.get($r('app.string.stat_11')) + this.amount(this.positiveMinor(this.bucketMinor(bucket.key, true)))).id('statistics-bucket-' + bucket.key)
-            }, (bucket: StatisticsBucket) => bucket.key)
+            }, (bucket: StatisticsBucket) => bucket.key + ':' + bucket.label + ':' + bucket.amountMinor + ':' +
+              this.bucketMinor(bucket.key, true) + ':' + this.barMaximum().toString() + ':' + this.transactionColorSelection)
           }.width('100%').height(124).position({ x: 0, y: 44 }).hitTestBehavior(HitTestMode.None)
           if (this.selectedBarKey.length > 0) {
             Column({ space: 2 }) {
@@ -1015,8 +1056,8 @@ export struct StatisticsPage {
             Path().commands(this.ringPath(slice, income)).width(RING_SIZE).height(RING_SIZE)
               .fill(slice.color.fill).strokeWidth(0).hitTestBehavior(HitTestMode.None)
               .accessibilityText(slice.name + ' ' + this.percent(slice.share))
-          }, (slice: CategoryRingSlice) => `${slice.key}:${slice.startAngle}:${slice.sweepAngle}:${slice.color.fill.id}:` +
-            `${this.selectedRingKey(income) === slice.key}`)
+          }, (slice: CategoryRingSlice) => `${slice.key}:${slice.amountMinor}:${slice.startAngle}:${slice.sweepAngle}:` +
+            `${slice.color.fill.id}:${this.selectedRingKey(income) === slice.key}`)
           Column({ space: 4 }) {
             if (this.selectedRingKey(income).length > 0) {
               Text(this.selectedRingSlice(income)?.name || '').fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
@@ -1040,8 +1081,9 @@ export struct StatisticsPage {
             .onActionEnd((event: GestureEvent) => { this.dragRing(income, event); }))
         ForEach(this.ringLabels(income), (label: CategoryRingLabel) => {
           this.ringLabel(income, label)
-        }, (label: CategoryRingLabel) => `${label.slice.key}:${label.slice.name}:${label.slice.share}:${label.slice.color.label.id}:` +
-          `${label.anchor.x}:${label.anchor.y}:${label.x}:${label.y}:${label.width}`)
+        }, (label: CategoryRingLabel) => `${label.slice.key}:${label.slice.name}:${label.slice.amountMinor}:` +
+          `${label.slice.share}:${label.slice.color.label.id}:${label.anchor.x}:${label.anchor.y}:` +
+          `${label.x}:${label.y}:${label.width}`)
       }.width('100%').height(RING_CHART_HEIGHT)
         .onAreaChange((_oldArea: Area, area: Area) => {
           const width = Number(area.width);
@@ -1085,7 +1127,8 @@ export struct StatisticsPage {
         ForEach((income ? this.showAllIncomeCategories : this.showAllCategories) ? this.rankedCategories(income) :
           this.rankedCategories(income).slice(0, 5), (category: StatisticsCategory) => {
           this.categoryRow(category, income ? 'income' : 'expense')
-        }, (category: StatisticsCategory) => category.key + ':' + category.amountMinor)
+        }, (category: StatisticsCategory) => category.key + ':' + category.name + ':' + category.iconKey + ':' +
+          category.amountMinor + ':' + category.share + ':' + this.transactionColorSelection)
       }
     }.width('100%').id(income ? 'statistics-income-category-ranking' : 'statistics-category-ranking')
   }
@@ -1126,7 +1169,8 @@ export struct StatisticsPage {
         }.width('100%').padding({ left: 8, right: 8 })
         ForEach((this.statistics?.budgetCategories || []).slice(0, 5), (category: StatisticsBudgetCategory) => {
           this.budgetRow(category)
-        }, (category: StatisticsBudgetCategory) => category.key + ':' + category.amountMinor)
+        }, (category: StatisticsBudgetCategory) => category.key + ':' + category.name + ':' + category.colorKey + ':' +
+          category.amountMinor + ':' + category.share + ':' + this.transactionColorSelection)
       }.width('100%').id('statistics-budget-ranking')
     }
   }
@@ -1167,7 +1211,8 @@ export struct StatisticsPage {
             if (index < Math.min(5, this.rankedTags().length) - 1) {
               Divider().color($r('app.color.xq_comp_divider')).margin({ left: 36, right: 16 })
             }
-          }, (item: TagRankingItem) => item.kind + ':' + item.tag.key + ':' + item.tag.amountMinor + ':' + item.tag.entryCount)
+          }, (item: TagRankingItem) => JSON.stringify([item.kind, item.tag.key, item.tag.name, item.tag.colorKey,
+            item.tag.amountMinor, item.tag.entryCount, this.transactionColorSelection]))
         }.width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
       }.width('100%').id('statistics-tag-ranking')
     }
@@ -1300,7 +1345,9 @@ export struct StatisticsPage {
         } else {
           ForEach(this.entries, (entry: StatisticsEntry) => {
             ListItem() { this.entryRow(entry) }
-          }, (entry: StatisticsEntry) => entry.id)
+          }, (entry: StatisticsEntry) => entry.id + ':' + (entry.transactionId || '') + ':' + entry.title + ':' +
+            entry.categoryKey + ':' + entry.categoryName + ':' + entry.iconKey + ':' + entry.date + ':' +
+            entry.amountMinor + ':' + this.transactionColorSelection)
         }
       }.width('100%').height('100%').padding({ left: 16, right: 16 })
         .clip(false).cachedCount(3, true).contentStartOffset(12).contentEndOffset(this.bottomInset)

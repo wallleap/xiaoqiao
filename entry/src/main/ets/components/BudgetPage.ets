@@ -20,6 +20,7 @@ import { Diag } from '../data/Diag';
 @Component
 export struct BudgetPage {
   workspace: LedgerWorkspace | undefined = undefined;
+  @Prop @Watch('reload') refreshToken: number = 0;
   monthKey: string = '';
   monthLabel: string = '';
   sheetMaterial: SystemUiMaterial | undefined = undefined;
@@ -33,6 +34,9 @@ export struct BudgetPage {
   @State private showNatureEditor: boolean = false;
   @State private error: string = '';
   @State private bottomInset: number = 0;
+  private loadRequest: number = 0;
+  private totalDirty: boolean = false;
+  private pendingReload: boolean = false;
   // Read the code at each render call; do not rely on a component accessor-backed property.
   private amountCurrency(): CurrencyUnit {
     return currencyUnit(this.snapshot?.currencyId || this.workspace?.bookCurrency?.id || 'CNY');
@@ -46,6 +50,11 @@ export struct BudgetPage {
 
   aboutToAppear(): void { this.load(); }
 
+  private reload(): void {
+    if (this.busy) { this.pendingReload = true; return; }
+    this.load();
+  }
+
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
     if (host === undefined) { return '#E5000000'; }
@@ -58,12 +67,33 @@ export struct BudgetPage {
 
   private async load(): Promise<void> {
     if (this.workspace === undefined) { this.loading = false; return; }
+    const request = ++this.loadRequest;
     this.loading = true; this.error = '';
     try {
-      this.snapshot = await this.workspace.snapshot(this.monthKey.replace(I18nText.get($r('app.string.bill_8')), '-').replace(I18nText.get($r('app.string.bill_9')), '-01'));
-      this.totalInput = Money.fromMinorText(this.snapshot.budgetTotalMinor, this.amountCurrency()).toDecimalString();
-    } catch (_) { this.error = I18nText.get($r('app.string.budget_1')); }
-    finally { this.loading = false; }
+      const snapshot = await this.workspace.snapshot(this.monthKey.replace(I18nText.get($r('app.string.bill_8')), '-').replace(I18nText.get($r('app.string.bill_9')), '-01'));
+      if (request !== this.loadRequest) { return; }
+      this.snapshot = snapshot;
+      // Never replace a draft the user is still editing with a background snapshot.
+      if (!this.totalDirty) {
+        this.totalInput = Money.fromMinorText(snapshot.budgetTotalMinor, this.amountCurrency()).toDecimalString();
+      }
+      this.reconcileEditingNature(snapshot);
+    } catch (_) {
+      if (request === this.loadRequest) { this.error = I18nText.get($r('app.string.budget_1')); }
+    }
+    finally { if (request === this.loadRequest) { this.loading = false; } }
+  }
+
+  private reconcileEditingNature(snapshot: LedgerSnapshot): void {
+    const editing = this.editing;
+    if (editing === undefined) { return; }
+    const current = snapshot.budgetNatureLines.find((line: BudgetNatureLine): boolean =>
+      line.natureId === editing.natureId);
+    if (current === undefined) {
+      this.showNatureEditor = false; this.editing = undefined;
+    } else {
+      this.editing = current;
+    }
   }
 
   private validTotal(): boolean {
@@ -110,7 +140,16 @@ export struct BudgetPage {
       this.onClose();
     } catch (_) {
       this.error = I18nText.get($r('app.string.budget_2'));
-    } finally { this.busy = false; }
+    } finally {
+      this.busy = false;
+      this.flushPendingReload();
+    }
+  }
+
+  private flushPendingReload(): void {
+    if (!this.pendingReload) { return; }
+    this.pendingReload = false;
+    this.load();
   }
 
   private editNature(line: BudgetNatureLine): void {
@@ -130,7 +169,10 @@ export struct BudgetPage {
       await this.load();
     } catch (_) {
       this.error = I18nText.get($r('app.string.budget_3'));
-    } finally { this.busy = false; }
+    } finally {
+      this.busy = false;
+      this.flushPendingReload();
+    }
   }
 
   private sheetOptions(): SheetOptions {
@@ -266,6 +308,7 @@ export struct BudgetPage {
                   currencySymbol: this.symbol(), symbolSize: 20, symbolColor: $r('app.color.xq_font_secondary'),
                   controller: this.totalController, disabled: this.busy,
                   canSubmit: this.validTotal() && !this.exceedsAllocated() && !this.busy,
+                  onChange: () => { this.totalDirty = true; },
                   submitLabel: I18nText.get($r('app.string.budget_6')), onSubmit: () => { this.saveTotal(); },
                   fontSize: '28fp', fontFamily: 'XiaoQiaoDINMedium', fieldHeight: 56 }).layoutWeight(1)
               }.width('100%').padding({ left: 14, right: 14, top: 2, bottom: 2 })
@@ -320,7 +363,8 @@ export struct BudgetPage {
                       Divider().strokeWidth(0.5).color($r('app.color.xq_app_divider_subtle'))
                         .margin({ left: 16, right: 16 })
                     }
-                  }, (line: BudgetNatureLine) => line.natureId + ':' + line.amountMinor)
+                  }, (line: BudgetNatureLine) => line.natureId + ':' + line.name + ':' + line.colorKey + ':' +
+                    line.amountMinor + ':' + line.usedMinor + ':' + String(line.archived))
                 }.width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
               }
               Text($r('app.string.budget_18'))

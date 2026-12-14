@@ -11,26 +11,42 @@ import { MascotIllustration } from './MascotIllustration';
 
 @Component
 export struct AccountAdjustmentHistoryPage {
-  account: AccountProfile | undefined = undefined;
+  @Prop account: AccountProfile | undefined = undefined;
   workspace: LedgerWorkspace | undefined = undefined;
+  @Prop @Watch('reload') refreshToken: number = 0;
   onClose: () => void = () => {};
   @State private items: AccountAdjustment[] = [];
   @State private loading: boolean = false;
   @State private error: string = '';
   @State private next: AdjustmentCursor | undefined = undefined;
+  private request: number = 0;
+  private active: boolean = false;
   private readonly scroller: Scroller = new Scroller();
   private amountCurrency(): CurrencyUnit { return currencyUnit(this.account?.currencyId || 'CNY'); }
 
-  aboutToAppear(): void { this.load(false); }
+  aboutToAppear(): void { this.active = true; this.load(false); }
+  aboutToDisappear(): void { this.active = false; this.request++; }
+
+  private reload(): void {
+    if (this.active) { this.load(false); }
+  }
+
   private async load(more: boolean): Promise<void> {
-    if (this.loading || (more && this.next === undefined)) { return; }
+    // A refresh must replace an in-flight page request instead of being dropped;
+    // otherwise a write committed while "load more" is running stays invisible.
+    if (more && (this.loading || this.next === undefined)) { return; }
+    const request = ++this.request;
     this.loading = true; this.error = '';
     try {
       if (this.workspace === undefined || this.account === undefined) { throw new Error('ACCOUNT_UNAVAILABLE'); }
       const page = await this.workspace.accountAdjustments(this.account.id, more ? this.next : undefined);
-      this.items = more ? this.items.concat(page.items) : page.items; this.next = page.next;
-    } catch (_) { this.error = I18nText.get($r('app.string.adjhist_1')); }
-    finally { this.loading = false; }
+      if (this.active && request === this.request) {
+        this.items = more ? this.items.concat(page.items) : page.items; this.next = page.next;
+      }
+    } catch (_) {
+      if (this.active && request === this.request) { this.error = I18nText.get($r('app.string.adjhist_1')); }
+    }
+    finally { if (request === this.request) { this.loading = false; } }
   }
   private money(minor: string): string { return Money.fromMinorText(minor, this.amountCurrency()).toDecimalString(); }
   private signed(minor: string): string { return (BigInt(minor) > BigInt(0) ? '+' : '') + this.money(minor); }
@@ -89,7 +105,9 @@ export struct AccountAdjustmentHistoryPage {
               }
               Text(this.historyDate(item)).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
             }.padding(20).width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).id('adjustment-row-' + item.id)
-          }, (item: AccountAdjustment) => item.id)
+          }, (item: AccountAdjustment) => JSON.stringify([item.id, item.kind, item.beforeMinor, item.afterMinor,
+            item.deltaMinor, item.reason, item.rawAmount || '', item.offsetMinutes === undefined ? 0 : item.offsetMinutes,
+            item.occurredAtMs]))
           if (this.loading) { Text($r('app.string.adjhist_7')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).padding(16) }
           if (this.error) {
             Text(this.error).fontSize('14fp').fontColor($r('app.color.xq_warning')).width('100%').padding({ left: 8, right: 8 })

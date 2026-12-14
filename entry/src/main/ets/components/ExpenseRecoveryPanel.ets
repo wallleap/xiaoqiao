@@ -43,7 +43,7 @@ export struct ExpenseRecoveryPanel {
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
   @Require @Prop entry: EntryDetail;
   @Prop sheetMaterial: SystemUiMaterial | undefined = undefined;
-  accounts: LedgerAccount[] = [];
+  @Prop accounts: LedgerAccount[] = [];
   workspace: LedgerWorkspace | undefined = undefined;
   onChanged: () => Promise<void> = async () => {};
   controller: ExpenseRecoveryController | undefined = undefined;
@@ -948,7 +948,9 @@ export struct ExpenseRecoveryPanel {
           .accessibilityText(item.kind === 'refund' ? $r('app.string.recovery_edit_refund', this.decimal(item.amountMinor), this.receiptTime(item), item.accountName) :
             $r('app.string.recovery_edit_reimburse', this.decimal(item.amountMinor), this.receiptTime(item), item.accountName))
           .onClick(() => { this.open(item.kind, item); }).id('recovery-item-' + item.id)
-      }, (item: ExpenseRecovery) => item.id + ':' + item.revision)
+      }, (item: ExpenseRecovery) => JSON.stringify([item.id, item.revision, item.transactionId, item.kind,
+        item.amountMinor, item.bookMinor || '', item.accountId, item.accountName, item.localDate, item.occurredAtMs,
+        item.offsetMinutes, item.note, item.balanceMode]))
     }.width('100%').padding({ top: this.summaryVisible() || (this.entry.recoveries || []).length > 0 ? 16 : 0,
       bottom: (this.entry.recoveries || []).length > 0 ? 12 : 0 }).enabled(!this.working && this.workspace !== undefined)
       .id('expense-recovery-panel')

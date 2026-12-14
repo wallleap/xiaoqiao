@@ -166,7 +166,9 @@ export struct InstallmentManagePage {
         if (index < this.plansOf(state).length - 1) {
           Divider().color($r('app.color.xq_comp_divider')).margin({ left: MANAGEMENT_ROW_INSET, right: MANAGEMENT_ROW_INSET })
         }
-      }, (row: InstallmentRowModel) => row.planId + ':' + row.planState + ':' + row.paidPeriodCount)
+      }, (row: InstallmentRowModel) => row.planId + ':' + row.accountId + ':' + row.currencyId + ':' +
+        row.principalMinor + ':' + row.remainingMinor + ':' + row.paidPeriodCount + ':' + row.periodCount + ':' +
+        row.nextDueLocalDate + ':' + row.planState + ':' + row.bookName)
     }.width('100%').borderRadius(MANAGEMENT_CARD_RADIUS).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
       .id(cardId)
   }

@@ -47,6 +47,7 @@ const workspace = {
 };
 const context = {
   exports: {}, AppStorage: { get: () => undefined }, LedgerWorkspace: { open: async () => workspace },
+  LedgerDataChange: { revision: () => 0 },
   LedgerKind: { All: 'all' }, TransactionColors: { publish: colors => published.push(colors) },
   Diag: { error: (...args) => errors.push(args) },
 };
@@ -59,6 +60,7 @@ const page = Object.assign(new context.exports.Index(), {
   kind: 'income', keyword: 'previous ledger', account: 'cash', selectedTagIds: ['home-tag'],
   pendingAccount: 'cash', pendingTagIds: ['home-tag'], activeSwipeId: 'old-entry',
   ledgerVersion: 0, todayText: () => '2026-11-20', bodyScroller: { scrollTo() {} },
+  ledgerReloadTimer: 0, ledgerReloadScheduled: false,
   refreshAccountOverview: async () => undefined, refreshUsage: async () => undefined,
   exitTagBatch: () => undefined,
 });

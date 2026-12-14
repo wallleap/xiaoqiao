@@ -40,8 +40,11 @@ interface AccountTypeSelectionSnapshot {
 @Component
 export struct AccountEditor {
   @Prop operationBusy: boolean = false;
+  @Prop refreshToken: number = 0;
   workspace: LedgerWorkspace | undefined = undefined;
-  original: AccountProfile | undefined = undefined;
+  @Prop original: AccountProfile | undefined = undefined;
+  /** Current persisted row for balance and history; never used as the draft's edit baseline. */
+  @Prop liveAccount: AccountProfile | undefined = undefined;
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   onClose: () => void = () => {};
   onCreated: (id: string) => void = () => {};
@@ -99,6 +102,37 @@ export struct AccountEditor {
       this.nextDueMinor = Money.fromMinorText(this.original.nextDueMinor || '0', this.amountCurrency()).toDecimalString();
     }
     this.measureCurrencyBottomInset();
+  }
+
+  private currentAccount(): AccountProfile | undefined {
+    return this.liveAccount ?? this.original;
+  }
+
+  /**
+   * A background balance change (or reorder) advances the row revision without
+   * touching metadata. In that case the user's draft can reuse the live revision;
+   * if any metadata changed, keep the original revision so the write conflicts
+   * instead of silently overwriting another edit.
+   */
+  private metadataUnchanged(original: AccountProfile, live: AccountProfile): boolean {
+    return live.kind === original.kind && live.currencyId === original.currencyId && live.name === original.name &&
+      live.brand === original.brand && live.iconKey === original.iconKey &&
+      (live.iconVariant || '') === (original.iconVariant || '') && live.brandColor === original.brandColor &&
+      live.includeInNetAssets === original.includeInNetAssets && live.archived === original.archived &&
+      (live.accountType || '') === (original.accountType || '') &&
+      (live.issuerKey || '') === (original.issuerKey || '') &&
+      (live.cardTail || '') === (original.cardTail || '') && (live.note || '') === (original.note || '') &&
+      (live.creditLimitMinor || '0') === (original.creditLimitMinor || '0') &&
+      (live.billDay || 0) === (original.billDay || 0) && (live.dueDay || 0) === (original.dueDay || 0) &&
+      (live.nextDueDateMs || 0) === (original.nextDueDateMs || 0) &&
+      (live.nextDueMinor || '0') === (original.nextDueMinor || '0');
+  }
+
+  private saveRevision(): number {
+    const original = this.original;
+    if (original === undefined) { return 0; }
+    const live = this.liveAccount;
+    return live !== undefined && this.metadataUnchanged(original, live) ? live.revision : original.revision;
   }
   private metadataDirty(): boolean {
     return this.original !== undefined && (this.name.trim() !== this.original.name || this.styleKey !== this.original.iconKey || this.includeNet !== this.original.includeInNetAssets || this.note.trim() !== (this.original.note || '') || this.cardTail !== (this.original.cardTail || '') || this.issuerKey !== (this.original.issuerKey || '') || this.typeKey !== (this.original.accountType || (this.original.kind === 'liability' ? 'other_credit' : 'other_asset')) || this.creditDirty());
@@ -408,7 +442,7 @@ export struct AccountEditor {
       this.onBusy(true);
       if (this.workspace === undefined) { throw new Error('WORKSPACE_UNAVAILABLE'); }
       if (this.original === undefined) { await this.workspace.createAccount(command); this.onCreated(command.id); }
-      else { await this.workspace.updateAccount(command, this.original.revision); }
+      else { await this.workspace.updateAccount(command, this.saveRevision()); }
       this.onSaved();
     } catch (error) {
       if ((error as Error).message === 'ACCOUNT_CHANGED') {
@@ -449,10 +483,11 @@ export struct AccountEditor {
 
   build() {
     if (this.original !== undefined && this.balancePage === 1) {
-      AccountCalibrationPage({ account: this.original, workspace: this.workspace, onClose: () => { this.balancePage = 0; },
+      AccountCalibrationPage({ account: this.currentAccount(), workspace: this.workspace, onClose: () => { this.balancePage = 0; },
         onSaved: () => { this.onSaved(); }, onBusy: (value: boolean) => { this.busy = value; this.onBusy(value); } })
     } else if (this.original !== undefined && this.balancePage === 2) {
-      AccountAdjustmentHistoryPage({ account: this.original, workspace: this.workspace, onClose: () => { this.balancePage = 0; } })
+      AccountAdjustmentHistoryPage({ account: this.currentAccount(), workspace: this.workspace, refreshToken: this.refreshToken,
+        onClose: () => { this.balancePage = 0; } })
     } else if (this.step === 1) {
       AccountBankPicker({ accountKind: this.kind, query: $bankQuery, scroller: this.bankScroller,
         statusBarContentColor: this.statusBarColor(),
@@ -529,13 +564,13 @@ export struct AccountEditor {
                 Text(this.kind === 'liability' ? $r('app.string.acctedit_28') : $r('app.string.acctedit_29'))
                   .fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
               } else {
-                Text(Money.fromMinorText(this.original.balanceMinor, this.amountCurrency()).toDecimalString()).fontSize('14fp')
+                Text(Money.fromMinorText(this.currentAccount()?.balanceMinor || '0', this.amountCurrency()).toDecimalString()).fontSize('14fp')
                   .fontFamily('XiaoQiaoDINMedium').fontColor($r('app.color.xq_font_primary')).width('100%').id('account-current-balance')
                 Text($r('app.string.acctedit_30')).fontSize('12fp').fontColor($r('app.color.xq_font_tertiary')).width('100%')
                 Row({ space: 12 }) {
                   Button($r('app.string.calib_31'), { type: ButtonType.Capsule }).fontSize('14fp').fontColor($r('app.color.xq_font_emphasize'))
                     .backgroundColor($r('app.color.xq_app_surface_keyboard')).layoutWeight(1).height(40).id('account-calibrate')
-                    .enabled(!this.busy && !this.operationBusy && !this.conflict && !this.original.archived && !this.metadataDirty())
+                    .enabled(!this.busy && !this.operationBusy && !this.conflict && !(this.currentAccount()?.archived ?? false) && !this.metadataDirty())
                     .onClick(() => { this.balancePage = 1; })
                   Button($r('app.string.acctedit_31'), { type: ButtonType.Capsule }).fontSize('14fp').fontColor($r('app.color.xq_font_primary'))
                     .backgroundColor($r('app.color.xq_app_surface_keyboard')).layoutWeight(1).height(40).id('account-adjustments')
@@ -633,7 +668,7 @@ export struct AccountEditor {
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off).clip(false).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         Row({ space: 12 }) {
           if (this.original !== undefined) {
-            Button(this.original.archived ? $r('app.string.acctedit_35') : $r('app.string.acctedit_36'), { type: ButtonType.Capsule }).height(48).layoutWeight(1)
+            Button((this.currentAccount()?.archived ?? false) ? $r('app.string.acctedit_35') : $r('app.string.acctedit_36'), { type: ButtonType.Capsule }).height(48).layoutWeight(1)
               .fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).backgroundColor($r('app.color.xq_app_surface_card'))
               .enabled(!this.busy && !this.operationBusy && !this.conflict).id('account-archive').onClick(() => { this.onArchive(); })
           }

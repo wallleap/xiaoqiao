@@ -119,7 +119,9 @@ export struct ShareManagePage {
         if (index < items.length - 1) {
           Divider().color($r('app.color.xq_comp_divider')).margin({ left: MANAGEMENT_ROW_INSET, right: MANAGEMENT_ROW_INSET })
         }
-      }, (item: ShareEntrySummary) => item.id + ':' + item.pendingMinor + ':' + item.settledCount)
+      }, (item: ShareEntrySummary) => JSON.stringify([item.id, item.currencyId, item.currencySymbol, item.title,
+        item.localDate, item.occurredAtMs, item.paidMinor, item.pendingMinor, item.memberCount, item.settledCount,
+        emphasizePending]))
     }.width('100%').borderRadius(MANAGEMENT_CARD_RADIUS).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
   }
 
@@ -155,7 +157,9 @@ export struct ShareManagePage {
         if (index < this.settlements.length - 1) {
           Divider().color($r('app.color.xq_comp_divider')).margin({ left: MANAGEMENT_ROW_INSET, right: MANAGEMENT_ROW_INSET })
         }
-      }, (item: ShareSettlementHistoryItem) => item.id)
+      }, (item: ShareSettlementHistoryItem) => item.id + ':' + item.transactionId + ':' + item.direction + ':' +
+        item.memberName + ':' + item.entryTitle + ':' + item.localDate + ':' + item.accountName + ':' +
+        item.currencyId + ':' + item.amountMinor)
     }.width('100%').borderRadius(MANAGEMENT_CARD_RADIUS).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
   }
 

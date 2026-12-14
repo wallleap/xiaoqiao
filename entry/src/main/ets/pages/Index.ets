@@ -70,13 +70,14 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { ApiInfo } from '../utils/ApiInfo';
 import { FilterMaterials } from '../presentation/materials/FilterMaterials';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
+import { LedgerDataChange } from '../data/rdb/LedgerDataChange';
 import { SavedLedgerEntry, LedgerSnapshot, LedgerUsageSummary, ExpenseCategory, LedgerAccount, SpendingNatureChoice, TagChoice } from '../domain/model/LedgerSnapshot';
 import { LedgerBook } from '../domain/model/LedgerBook';
 import { EntryDetail } from '../domain/model/EntryDetail';
 import { MonthlyBudget, BudgetProgress, DEFAULT_MONTHLY_BUDGET_MINOR } from '../domain/model/MonthlyBudget';
 import { Money } from '../core/money/Money';
 import { ExpenseAmountInput } from '../presentation/ledger/ExpenseAmountInput';
-import { LedgerEntry, LedgerKind, DailyTotals, displayAmount, filterEntries, previewEntries, presentEntry, dailyTotals, isToday, navigationHandoff, splitCategoryLabel } from '../presentation/ledger/LedgerOverview';
+import { LedgerEntry, LedgerKind, DailyTotals, displayAmount, filterEntries, previewEntries, presentEntry, dailyTotals, isToday, navigationHandoff, splitCategoryLabel, ledgerEntryRenderKey } from '../presentation/ledger/LedgerOverview';
 import { I18nText } from '../utils/I18nText';
 import { SeedNames } from '../utils/SeedNames';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
@@ -223,8 +224,8 @@ struct Index {
   private accountTagBackHandler: () => boolean = () => false;
   private supportReturnOffset: number = 0;
   @State private showExchangeRates: boolean = false;
-  @State private accountOverview: AccountOverview | undefined = undefined;
-  @State private accountError: string = '';
+  @State @Watch('syncRecordSource') private accountOverview: AccountOverview | undefined = undefined;
+  @State @Watch('syncRecordSource') private accountError: string = '';
   @State private accountOverviewLoading: boolean = false;
   @State private personalNetMinor: string = '';
   @State private personalNetError: string = '';
@@ -241,6 +242,8 @@ struct Index {
   @State private showDetailAdjustments: boolean = false;
   @State private weekStartDay: number = WeekStartSettings.day();
   @State private editingAccount: AccountProfile | undefined = undefined;
+  /** Live account row while the editor is open; the editor keeps its own revision baseline. */
+  @State private editingAccountLive: AccountProfile | undefined = undefined;
   @State private accountSaving: boolean = false;
   @State private kind: LedgerKind = LedgerKind.All;
   /** 收支筛选切换时的滑入/淡入进度，1 表示完全就位。 */
@@ -289,6 +292,13 @@ struct Index {
   @State private schemaUnsupported: boolean = false;
   @State private loading: boolean = true;
   private ledgerLoadRequest: number = 0;
+  private accountOverviewRequest: number = 0;
+  private usageRequest: number = 0;
+  private lastLoadedRevision: number = 0;
+  private targetedRefreshes: number = 0;
+  private ledgerReloadTimer: number = 0;
+  private ledgerReloadScheduled: boolean = false;
+  private readonly ledgerChangeListener = (): void => { this.scheduleLedgerReload(); };
   private syncingRecurring: boolean = false;
   @State private initializingEmptyLedger: boolean = false;
   @State private showExpense: boolean = false;
@@ -298,6 +308,7 @@ struct Index {
   @State private editingEntry: EntryDetail | undefined = undefined;
   @State private detailLoading: boolean = false;
   @State private detailSourceCardId: string = '';
+  @State private detailOrigin: string = '';
   private detailSourceLabels: EntryCardLabels | undefined = undefined;
   @State private entryCardReveal: CardReveal | undefined = undefined;
   @State private entryRevealProgress: number = 1;
@@ -309,6 +320,7 @@ struct Index {
   @State private detailError: string = '';
   private detailId: string = '';
   private detailRequest: number = 0;
+  private detailRefreshRequest: number = 0;
   @State private savingExpense: boolean = false;
   @State private selectedMonth: string = '';
   @State private budgetInput: string = '';
@@ -378,6 +390,8 @@ struct Index {
   /** 账目行只构建一次，三个筛选各自是否显示/日期头/分隔线/当天合计预先算好。 */
   private buildRecordRows(): LedgerRecordRow[] {
     const entries = this.entries(LedgerKind.All);
+    const accountKey = this.accountRenderKey();
+    const colorKey = this.transactionColorSelection;
     const groups: LedgerEntry[][] = [];
     const dates: string[] = [];
     for (const entry of entries) {
@@ -419,8 +433,7 @@ struct Index {
           });
         }
         rows.push({
-          id: entry.id + ':' + entry.date + ':' + entry.minor + ':' + entry.category + ':' + (entry.splitCount || 0) + ':' +
-            (entry.recoveryBadges || []).join(',') + ':' + (entry.featureBadges || []).join(','),
+          id: ledgerEntryRenderKey(entry) + ':' + this.recordViewsKey(views) + ':' + accountKey + ':' + colorKey,
           entry: entry,
           date: dates[g],
           views: views
@@ -429,6 +442,19 @@ struct Index {
       for (let k = 0; k < 3; k++) { if (firstIndex[k] >= 0) { daySeen[k] = true; } }
     }
     return rows;
+  }
+
+  private recordViewsKey(views: LedgerKindView[]): string {
+    return JSON.stringify(views.map((view: LedgerKindView): string[] => [String(view.visible), String(view.head),
+      String(view.headTop), String(view.divider), view.head ? view.incomeMinor : '', view.head ? view.expenseMinor : '']));
+  }
+
+  /** Account avatars and names are resolved at render time, so their key must
+   * change with the profile even when the ledger entry itself is unchanged. */
+  private accountRenderKey(): string {
+    return JSON.stringify((this.accountOverview?.accounts || []).map((account: AccountProfile): string[] =>
+      [account.id, String(account.revision), account.name, account.iconKey, account.iconVariant || '',
+        account.brandColor, account.currencyId, String(account.archived)]));
   }
 
   /** 数据或关键字/账户/标签变化时重建行；切换全部/支出/收入不触发重建。 */
@@ -594,6 +620,7 @@ struct Index {
       familySrc: $rawfile('fonts/D-DIN-PRO-700-Bold.ttf') });
     const now = new Date();
     this.selectedMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    LedgerDataChange.subscribe(this.ledgerChangeListener);
     this.loadLedger().then(() => { this.refreshRecurringOnShow(); });
     this.loadFilterMaterials();
   }
@@ -655,8 +682,30 @@ struct Index {
     return !this.preview && this.loading && !this.initializingEmptyLedger;
   }
 
+  /**
+   * Any committed write can change rows shown by several tabs. Coalesce bursts
+   * (imports, batch tag edits, recurring posting) into one reload, and never
+   * start a second reload while one is already running; loadLedger() checks the
+   * revision again when it finishes and schedules a trailing reload if needed.
+   */
+  private scheduleLedgerReload(): void {
+    if (this.preview || this.ledgerReloadScheduled) { return; }
+    this.ledgerReloadScheduled = true;
+    const timer = setTimeout(() => {
+      if (this.ledgerReloadTimer !== timer) { return; }
+      this.ledgerReloadTimer = 0;
+      this.ledgerReloadScheduled = false;
+      if (!this.loading && this.targetedRefreshes === 0 &&
+        LedgerDataChange.revision() > this.lastLoadedRevision) { this.loadLedger(); }
+    }, 40);
+    this.ledgerReloadTimer = timer;
+  }
+
   private async loadLedger(): Promise<void> {
+    if (this.ledgerReloadTimer !== 0) { clearTimeout(this.ledgerReloadTimer); this.ledgerReloadTimer = 0; }
+    this.ledgerReloadScheduled = false;
     const request = ++this.ledgerLoadRequest;
+    const dataRevision = LedgerDataChange.revision();
     this.loading = true;
     this.prepaidCount = 0; this.pendingPrepaidCount = 0;
     this.myOperationRequest++; this.myOperationCounts = undefined;
@@ -702,6 +751,9 @@ struct Index {
       let pending = 0;
       for (const project of projects) { if (BigInt(project.remainingMinor) > BigInt(0)) { pending++; } }
       this.pendingPrepaidCount = pending;
+      // Acknowledge the revision only after every root slice has been re-read;
+      // otherwise a failed slice could be marked as loaded until the next write.
+      this.lastLoadedRevision = Math.max(this.lastLoadedRevision, dataRevision);
       if (this.selectedTab === 4) { this.refreshMyOperationCounts(workspace); }
     } catch (error) {
       if (request !== this.ledgerLoadRequest) { return; }
@@ -715,6 +767,7 @@ struct Index {
       if (request === this.ledgerLoadRequest) {
         this.loading = false;
         this.initializingEmptyLedger = false;
+        if (LedgerDataChange.revision() !== dataRevision) { this.scheduleLedgerReload(); }
       }
     }
   }
@@ -855,22 +908,38 @@ struct Index {
   }
 
   private async refreshUsage(workspace: LedgerWorkspace): Promise<void> {
-    if (this.usageLoading) { return; }
+    const request = ++this.usageRequest;
+    const bookId = workspace.bookId();
     this.usageLoading = true;
-    try { this.usage = await workspace.usageSummary(); this.usageError = ''; }
+    try {
+      const usage = await workspace.usageSummary();
+      if (request === this.usageRequest && workspace.bookId() === bookId) {
+        this.usage = usage; this.usageError = '';
+      }
+    }
     catch (error) {
       Diag.error('Index.refreshUsage', error);
-      this.usageError = I18nText.get($r('app.string.idx_36'));
+      if (request === this.usageRequest && workspace.bookId() === bookId) {
+        this.usageError = I18nText.get($r('app.string.idx_36'));
+      }
     }
-    finally { this.usageLoading = false; }
+    finally { if (request === this.usageRequest) { this.usageLoading = false; } }
   }
 
   private async refreshAccountOverview(workspace: LedgerWorkspace): Promise<void> {
-    if (this.accountOverviewLoading) { return; }
+    const request = ++this.accountOverviewRequest;
+    const bookId = workspace.bookId();
     this.accountOverviewLoading = true;
     try {
       const overview = await workspace.accountOverview();
+      if (request !== this.accountOverviewRequest || workspace.bookId() !== bookId) { return; }
       this.accountOverview = overview; this.accountError = '';
+      if (this.showAccountEditor && this.editingAccount !== undefined) {
+        const refreshed = overview.accounts.find((item: AccountProfile): boolean => item.id === this.editingAccount?.id);
+        // Keep the draft's original revision so a concurrent metadata edit still conflicts;
+        // the editor separately reads the live balance and can rebase only if metadata is unchanged.
+        this.editingAccountLive = refreshed;
+      }
       if (overview.netMinor.length > 0) {
         this.personalNetMinor = overview.netMinor;
         this.personalNetError = '';
@@ -880,24 +949,57 @@ struct Index {
       }
     } catch (error) {
       Diag.error('Index.refreshAccountOverview', error);
-      this.accountError = I18nText.get($r('app.string.idx_40'));
-      this.personalNetError = I18nText.get($r('app.string.idx_41'));
-    } finally { this.accountOverviewLoading = false; }
+      if (request === this.accountOverviewRequest && workspace.bookId() === bookId) {
+        this.accountError = I18nText.get($r('app.string.idx_40'));
+        this.personalNetError = I18nText.get($r('app.string.idx_41'));
+      }
+    } finally { if (request === this.accountOverviewRequest) { this.accountOverviewLoading = false; } }
   }
 
   private async refreshAfterDeletion(workspace: LedgerWorkspace): Promise<void> {
     const request = this.ledgerLoadRequest;
+    const dataRevision = LedgerDataChange.revision();
+    let failed = false;
+    this.targetedRefreshes++;
     try {
       const ledger = await workspace.snapshot(this.selectedMonth);
       if (request !== this.ledgerLoadRequest || ledger.bookId !== this.ledger?.bookId || workspace.bookId() !== ledger.bookId) { return; }
+      const colors = await workspace.transactionColors(ledger.bookId);
+      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return; }
+      const books = await workspace.books();
+      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return; }
       this.ledger = ledger;
+      this.books = books;
+      TransactionColors.publish(colors);
       this.ledgerVersion++;
       this.loadError = '';
-      await this.refreshUsage(workspace);
+      const availableTags = new Set(ledger.tags.map((tag: TagChoice) => tag.id));
+      this.selectedTagIds = this.selectedTagIds.filter((id: string) => availableTags.has(id));
+      // The targeted path must re-read every slice that loadLedger() owns; otherwise
+      // advancing lastLoadedRevision would hide changes committed before this refresh.
+      await Promise.all([this.refreshAccountOverview(workspace), this.refreshUsage(workspace)]);
+      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return; }
+      const projects = await workspace.prepaidProjects();
+      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return; }
+      this.prepaidCount = projects.length;
+      let pending = 0;
+      for (const project of projects) { if (BigInt(project.remainingMinor) > BigInt(0)) { pending++; } }
+      this.pendingPrepaidCount = pending;
       if (this.selectedTab === 4) { this.refreshMyOperationCounts(workspace); }
+      this.lastLoadedRevision = Math.max(this.lastLoadedRevision, dataRevision);
     } catch (error) {
+      failed = true;
       Diag.error('Index.refreshAfterDeletion', error as Error);
       if (request === this.ledgerLoadRequest) { this.loadError = I18nText.get($r('app.string.idx_42')); }
+    } finally {
+      this.targetedRefreshes = Math.max(0, this.targetedRefreshes - 1);
+      if (failed && request === this.ledgerLoadRequest) {
+        // The targeted path did not cover every slice; fall back to a full read
+        // instead of leaving lastLoadedRevision pointing at stale data.
+        await this.loadLedger();
+      } else if (this.targetedRefreshes === 0 && LedgerDataChange.revision() > this.lastLoadedRevision) {
+        this.scheduleLedgerReload();
+      }
     }
   }
 
@@ -907,7 +1009,7 @@ struct Index {
     }
     const current = account === undefined ? undefined : this.accountOverview?.accounts.find((item: AccountProfile) => item.id === account.id);
     if (account !== undefined && current === undefined) { this.notify(I18nText.get($r('app.string.idx_48'))); return; }
-    this.editingAccount = current; this.showAccountEditor = true;
+    this.editingAccount = current; this.editingAccountLive = current; this.showAccountEditor = true;
   }
 
   private detailAccount(): AccountProfile | undefined {
@@ -1066,12 +1168,12 @@ struct Index {
   }
 
   private async accountSaved(): Promise<void> {
-    this.showAccountEditor = false; this.editingAccount = undefined;
+    this.showAccountEditor = false; this.editingAccount = undefined; this.editingAccountLive = undefined;
     await this.loadLedger(); this.notify(I18nText.get($r('app.string.idx_49')));
   }
 
   private archiveAccount(): void {
-    const account = this.editingAccount;
+    const account = this.editingAccountLive ?? this.editingAccount;
     if (account === undefined || this.accountSaving) { return; }
     const archive = !account.archived;
     this.getUIContext().getPromptAction().showDialog({ title: archive ? $r('app.string.idx_50') : $r('app.string.idx_51'),
@@ -1083,7 +1185,7 @@ struct Index {
       this.accountSaving = true;
       try {
         await this.workspace.archiveAccount(account.id, account.revision, archive);
-        this.showAccountEditor = false; this.editingAccount = undefined; await this.loadLedger();
+        this.showAccountEditor = false; this.editingAccount = undefined; this.editingAccountLive = undefined; await this.loadLedger();
         this.notify(archive ? I18nText.get($r('app.string.idx_54')) : I18nText.get($r('app.string.idx_55')));
       } catch (_) { this.notify(I18nText.get($r('app.string.idx_56'))); }
       finally { this.accountSaving = false; }
@@ -1118,6 +1220,7 @@ struct Index {
   private budgetPage() {
     BudgetPage({
       workspace: this.workspace,
+      refreshToken: this.ledgerVersion,
       monthKey: this.selectedMonth,
       monthLabel: this.month(),
       sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
@@ -1270,6 +1373,7 @@ struct Index {
   private installmentDetailPage() {
     InstallmentDetailPage({
       workspace: this.workspace,
+      refreshToken: this.ledgerVersion,
       planId: this.installmentDetailPlanId,
       sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onRegisterBack: (handler: () => boolean) => { this.installmentDetailBackHandler = handler; },
@@ -1289,7 +1393,7 @@ struct Index {
         this.showInstallmentEdit = false;
         this.loadLedger();
         this.notify(I18nText.get($r('app.string.installment_toast_created')));
-        if (this.showDetail) { this.openDetail(this.detailId); }
+        if (this.showDetail) { this.refreshOpenDetail(); }
       }
     })
   }
@@ -1303,6 +1407,7 @@ struct Index {
   @Builder
   private prepaidPage() {
     PrepaidPage({
+      refreshToken: this.ledgerVersion,
       returnToCaller: this.prepaidProjectId.length > 0,
       onInitialActionHandled: () => { if (this.prepaidInitialAction !== 'all') { this.prepaidInitialAction = ''; } },
       initialAction: this.prepaidInitialAction, initialProjectId: this.prepaidProjectId,
@@ -1423,6 +1528,7 @@ struct Index {
   private ledgerExportPage() {
     LedgerExportPage({
       workspace: this.workspace,
+      refreshToken: this.ledgerVersion,
       monthKey: this.selectedMonth,
       accountProfiles: this.accountError.length === 0 ? (this.accountOverview?.accounts || []) : [],
       sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
@@ -1464,6 +1570,7 @@ struct Index {
   @Builder
   private detailPrepaidPage() {
     PrepaidPage({ returnToCaller: true,
+      refreshToken: this.ledgerVersion,
       initialAction: this.detailPrepaidInitialAction,
       onInitialActionHandled: () => { this.detailPrepaidInitialAction = ''; },
       initialProjectId: this.detailPrepaidProjectId,
@@ -1486,15 +1593,20 @@ struct Index {
   @Builder
   private detailAdjustmentHistoryPage() {
     AccountAdjustmentHistoryPage({ account: this.detailAccount(), workspace: this.workspace,
+      refreshToken: this.ledgerVersion,
       onClose: () => { this.showDetailAdjustments = false; } })
   }
 
   @Builder
   private accountEditorPage() {
-    AccountEditor({ workspace: this.workspace, original: this.editingAccount, operationBusy: this.accountSaving,
+    AccountEditor({ workspace: this.workspace, original: this.editingAccount, liveAccount: this.editingAccountLive,
+      operationBusy: this.accountSaving,
+      refreshToken: this.ledgerVersion,
       onCreated: (id: string) => { if (this.showExpense) { this.expenseCreatedOption = 'accounts:' + id; } },
       sheetMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
-      onClose: () => { if (!this.accountSaving) { this.showAccountEditor = false; this.editingAccount = undefined; } },
+      onClose: () => { if (!this.accountSaving) {
+        this.showAccountEditor = false; this.editingAccount = undefined; this.editingAccountLive = undefined;
+      } },
       onBusy: (busy: boolean) => { this.accountSaving = busy; }, onSaved: () => { this.accountSaved(); },
       onArchive: () => { this.archiveAccount(); } })
   }
@@ -1536,9 +1648,12 @@ struct Index {
     const sourceStillOpen = (): boolean => sourceTab === this.selectedTab && sourceSearch === this.showSearchPage &&
       sourceBills === this.showBillDetails && sourceAccount === this.detailAccountId && sourceSubpage === this.subpageOpen();
     this.activeSwipeId = ''; this.detailId = id; this.detail = undefined;
+    this.detailOrigin = sourceCardId.length > 0 ? this.detailOriginFor(sourceCardId) : this.currentDetailOrigin();
     this.detailLoading = true; this.detailError = ''; this.detailAttachmentError = '';
     if (!fromCard) { this.showDetail = true; }
     const request = ++this.detailRequest;
+    this.detailRefreshRequest++;
+    const dataRevision = LedgerDataChange.revision();
     try {
       const detail = await this.workspace.entryDetail(id);
       if (request !== this.detailRequest || (fromCard && !sourceStillOpen())) { return; }
@@ -1556,6 +1671,12 @@ struct Index {
         if (edit && id === detail.id) { this.editDetail(); }
         else if (edit) { this.notify(I18nText.get($r('app.string.idx_61'))); }
       }
+      // A commit that landed while entryDetail() was reading must not be masked by
+      // the older snapshot; refresh in place once the receipt has data.
+      if (request === this.detailRequest && this.detail !== undefined &&
+        LedgerDataChange.revision() !== dataRevision) {
+        this.refreshOpenDetail();
+      }
     } catch (error) {
       Diag.error('Index.openDetail', error);
       if (request === this.detailRequest && (!fromCard || sourceStillOpen())) {
@@ -1563,6 +1684,31 @@ struct Index {
         if (fromCard) { this.showDetail = true; }
       }
     } finally { if (request === this.detailRequest) { this.detailLoading = false; } }
+  }
+
+  /**
+   * Refresh the open receipt in place after a committed write. This deliberately
+   * bypasses openDetail()'s reveal/loading gates: those protect the card transition,
+   * not the data, and reusing the user retry path would blank the receipt.
+   */
+  private async refreshOpenDetail(): Promise<void> {
+    const workspace = this.workspace;
+    const id = this.detailId;
+    if (!this.showDetail || this.detailClosing || this.detail === undefined || workspace === undefined || id.length === 0) { return; }
+    const request = ++this.detailRefreshRequest;
+    try {
+      const detail = await workspace.entryDetail(id);
+      if (request === this.detailRefreshRequest && this.showDetail && !this.detailClosing &&
+        this.detailId === id && this.detail?.id === id) {
+        this.detail = detail;
+      }
+    } catch (error) {
+      Diag.error('Index.refreshOpenDetail', error as Error);
+      if ((error as Error).message === 'TRANSACTION_NOT_FOUND' && request === this.detailRefreshRequest &&
+        this.showDetail && this.detailId === id) {
+        this.closeDetail(false);
+      }
+    }
   }
 
   private async switchToDetailBook(): Promise<void> {
@@ -1678,6 +1824,7 @@ struct Index {
     this.showDetail = false;
     this.detail = undefined;
     this.detailSourceCardId = '';
+    this.detailOrigin = '';
     this.detailSourceLabels = undefined;
     this.entryCardReveal = undefined;
     this.entryReceiptMotion = undefined;
@@ -1736,6 +1883,7 @@ struct Index {
   private closeDetail(animate: boolean = true): void {
     if (this.detailClosing) { return; }
     this.detailRequest++;
+    this.detailRefreshRequest++;
     this.detailLoading = false;
     const reveal = this.entryCardReveal;
     if (!animate || !this.showDetail || this.detail === undefined || reveal === undefined || this.entryRevealProgress === 0) {
@@ -1766,7 +1914,7 @@ struct Index {
     if (this.expenseFromPrepaid) {
       this.expenseFromPrepaid = false; this.showPrepaid = true; return;
     }
-    if (this.showDetail) { this.openDetail(this.detailId); }
+    if (this.showDetail) { this.refreshOpenDetail(); }
   }
 
   private async expenseSaved(date: string): Promise<void> {
@@ -1798,7 +1946,7 @@ struct Index {
         this.bodyScroller.scrollTo({ xOffset: 0, yOffset: 0 });
       }
     }
-    if (edited) { await this.openDetail(this.detailId); this.notify(I18nText.get($r('app.string.idx_63'))); }
+    if (edited) { await this.refreshOpenDetail(); this.notify(I18nText.get($r('app.string.idx_63'))); }
   }
 
   private editCategories(income: boolean = false): ExpenseCategory[] {
@@ -1845,6 +1993,26 @@ struct Index {
     return this.entryCardReveal !== undefined && source.length > 0 && this.detailSourceCardId.startsWith(source);
   }
 
+  private detailOriginFor(sourceCardId: string): string {
+    for (const prefix of ['home-receipt-', 'account-receipt-', 'bill-receipt-', 'search-receipt-']) {
+      if (sourceCardId.startsWith(prefix)) { return prefix; }
+    }
+    return this.currentDetailOrigin();
+  }
+
+  private currentDetailOrigin(): string {
+    if (this.showSearchPage) { return 'search-receipt-'; }
+    if (this.showBillDetails) { return 'bill-receipt-'; }
+    if (this.showAccountDetail) { return 'account-receipt-'; }
+    return 'home-receipt-';
+  }
+
+  /** Only the page that opened the receipt may mount it; otherwise every kept-alive
+   * tab runs its own detail lifecycle and duplicate reads on every commit. */
+  private detailOriginIs(source: string): boolean {
+    return this.detailOrigin === source;
+  }
+
   private entrySourceCovered(): boolean {
     return this.showDetail && this.entryRevealProgress >= 1;
   }
@@ -1867,7 +2035,7 @@ struct Index {
     EntryDetailPage({ workspace: this.workspace, refreshToken: this.ledgerVersion, accounts: this.editAccounts(),
       accountProfiles: this.accountError.length === 0 ? this.accountOverview?.accounts || [] : [],
       menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
-      onRecoveryChanged: async (): Promise<void> => { await this.loadLedger(); if (this.workspace !== undefined) { await this.refreshAccountOverview(this.workspace); } if (this.showDetail) { await this.openDetail(this.detailId); } },
+      onRecoveryChanged: async (): Promise<void> => { await this.loadLedger(); if (this.showDetail) { await this.refreshOpenDetail(); } },
       entry: this.detail, loading: this.detailLoading, error: this.detailError,
       receiptElementId: this.entryRevealFor(source) ? 'entry-detail-' + this.detailSourceCardId : '',
       receiptMotion: this.entryRevealFor(source) ? this.entryReceiptMotion : undefined,
@@ -1885,6 +2053,7 @@ struct Index {
       onAddImages: () => { this.addDetailImages(); },
       onRegisterBack: (handler: () => boolean) => { this.detailBackHandler = handler; },
       onClose: () => { this.closeDetail(); }, onEdit: () => { this.editDetail(); },
+      onRefresh: () => { this.refreshOpenDetail(); },
       onRetry: () => { this.openDetail(this.detailId); }, onDelete: () => {
         if (this.detail !== undefined && this.detail.bookId === this.ledger?.bookId && !this.bookBusy) {
           this.confirmDelete({ id: this.detail.id, category: this.detail.kind === 'transfer' ? transferPurposeLabel(this.detail.transferPurpose || 'transfer') : this.detail.categoryPath, minor: this.detail.kind === 'transfer' ? (this.detail.transferOutMinor || this.detail.bookMinor) : this.detail.bookMinor });
@@ -1946,7 +2115,7 @@ struct Index {
       this.activeSwipeId = '';
       if (this.showDetail && (this.detailId === entry.id || this.detail?.id === entry.id)) { this.closeDetail(false); }
       // Refresh both views after the committed write without replacing the list with a loading view.
-      await Promise.all([this.refreshAfterDeletion(workspace), this.refreshAccountOverview(workspace)]);
+      await this.refreshAfterDeletion(workspace);
       this.notify(this.loadError.length > 0 || this.accountError.length > 0 ? I18nText.get($r('app.string.idx_67')) : I18nText.get($r('app.string.idx_68')));
     } catch (_) { /* Dismissing the native confirmation does not write any data. */ }
     finally { this.deleting = false; this.deletePromptOpen = false; }
@@ -2040,7 +2209,7 @@ struct Index {
     if (kind === 'categories') { this.showCategories = true; }
     else if (kind === 'tags') { this.showTags = true; }
     else if (kind === 'natures') { this.showSpendingNatures = true; }
-    else if (kind === 'accounts') { this.editingAccount = undefined; this.showAccountEditor = true; }
+    else if (kind === 'accounts') { this.editingAccount = undefined; this.editingAccountLive = undefined; this.showAccountEditor = true; }
   }
 
   @Builder
@@ -2124,7 +2293,9 @@ struct Index {
     }
     if (this.showLedgerExport) { this.showLedgerExport = false; return true; }
     if (this.showSpendingNatures) { this.showSpendingNatures = false; this.loadLedger(); return true; }
-    if (this.showAccountEditor) { if (!this.accountSaving) { this.showAccountEditor = false; this.editingAccount = undefined; } return true; }
+    if (this.showAccountEditor) { if (!this.accountSaving) {
+      this.showAccountEditor = false; this.editingAccount = undefined; this.editingAccountLive = undefined;
+    } return true; }
     if (this.showExpense) { if (!this.savingExpense) { this.closeEditor(); } return true; }
     // 周期规则编辑最深；管理页之下打开的账目详情由下方 showDetail 分支先关闭。
     if (this.showRecurrenceEdit) { if (!this.recurrenceEditBackHandler()) { this.showRecurrenceEdit = false; } return true; }
@@ -2161,7 +2332,15 @@ struct Index {
   }
 
   aboutToDisappear(): void {
+    LedgerDataChange.unsubscribe(this.ledgerChangeListener);
+    if (this.ledgerReloadTimer !== 0) { clearTimeout(this.ledgerReloadTimer); this.ledgerReloadTimer = 0; }
+    this.ledgerReloadScheduled = false;
+    this.ledgerLoadRequest++;
+    this.accountOverviewRequest++;
+    this.usageRequest++;
+    this.myOperationRequest++;
     this.detailRequest++;
+    this.detailRefreshRequest++;
     this.cancelAccountCardReveal();
     this.cancelEntryCardReveal();
     this.dismissPrepaidNotice();
@@ -3542,7 +3721,7 @@ struct Index {
           }
         }.width('100%').height('100%')
           .visibility(this.coveredVisibility(this.entrySourceCovered() && !this.showSearchPage))
-        if (this.showDetail && !this.showSearchPage) {
+        if (this.showDetail && this.detailOriginIs('home-receipt-')) {
           this.detailLayer('home-receipt-')
         }
       }.width('100%').height('100%')
@@ -3816,7 +3995,7 @@ struct Index {
             .translate({ x: (this.accountCardReveal?.dx || 0) * (1 - this.accountRevealProgress),
               y: (this.accountCardReveal?.dy || 0) * (1 - this.accountRevealProgress) })
             .visibility(this.coveredVisibility(this.entrySourceCovered() || this.showAccountEditor || this.showDetailPrepaid || this.showDetailAdjustments))
-          if (this.showDetail) {
+          if (this.showDetail && this.detailOriginIs('account-receipt-')) {
             this.detailLayer('account-receipt-')
           }
           if (this.showAccountEditor) {
@@ -3858,7 +4037,7 @@ struct Index {
               chipMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.searchControl : undefined,
               menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined })
           }.width('100%').height('100%').visibility(this.coveredVisibility(this.entrySourceCovered() && !this.showSearchPage))
-          if (this.showDetail && !this.showSearchPage) {
+          if (this.showDetail && this.detailOriginIs('bill-receipt-')) {
             this.detailLayer('bill-receipt-')
           }
         }.width('100%').height('100%')
@@ -3894,7 +4073,7 @@ struct Index {
           }.width('100%').height('100%').visibility(this.coveredVisibility(this.entrySourceCovered()))
           .translate({ x: this.parallaxX(this.searchCovered() && !(this.showExpense && this.expenseSlidesVertically)) })
           .animation({ duration: PAGE_SLIDE_MS, curve: Curve.EaseInOut })
-          if (this.showDetail && !this.searchCovered()) {
+          if (this.showDetail && this.detailOriginIs('search-receipt-')) {
             this.detailLayer('search-receipt-')
           }
         }.width('100%').height('100%').visibility(this.coveredVisibility(this.searchCovered()))

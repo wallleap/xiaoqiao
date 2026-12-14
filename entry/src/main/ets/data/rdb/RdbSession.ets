@@ -1,4 +1,5 @@
 import { relationalStore } from '@kit.ArkData';
+import { LedgerDataChange } from './LedgerDataChange';
 import { SerialTaskQueue } from './SerialTaskQueue';
 
 export class LedgerRollbackFailure extends Error {
@@ -43,7 +44,7 @@ export class RdbSession {
   /** An exclusive maintenance operation can quarantine the handle if rollback fails. */
   invalidate(): void { this.unusable = true; }
 
-  write<T>(work: (store: relationalStore.RdbStore) => Promise<T>): Promise<T> {
+  write<T>(work: (store: relationalStore.RdbStore) => Promise<T>, notify: boolean = true): Promise<T> {
     return this.queue.run(async (): Promise<T> => {
       this.requireUsable();
       // execute() inspects the writer connection; querySql() may inspect a different reader.
@@ -57,6 +58,7 @@ export class RdbSession {
       try {
         const value = await work(this.store);
         this.store.commit();
+        if (notify) { LedgerDataChange.publish(); }
         return value;
       } catch (error) {
         try {

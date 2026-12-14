@@ -10,7 +10,7 @@ import { BillCalendarDay, billCalendarDays, billDateKey, billMonthShiftOutcome, 
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, IconStyleMode } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
-import { LedgerEntry, LedgerKind, DailyTotals, presentEntry, filterEntries, dailyTotals, displayAmount } from '../presentation/ledger/LedgerOverview';
+import { LedgerEntry, LedgerKind, DailyTotals, presentEntry, filterEntries, dailyTotals, displayAmount, ledgerEntryRenderKey } from '../presentation/ledger/LedgerOverview';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { LedgerFlowQuery, LedgerFlowDay, LedgerSearchCursor } from '../domain/model/LedgerSearch';
 import { WeekStartSettings } from '../data/settings/WeekStartSettings';
@@ -673,7 +673,8 @@ export struct BillDetailsPage {
       ForEach(this.rowsOf(cells), (row: number) => {
         Row() {
           ForEach(cells.slice(row * 7, row * 7 + 7), (cell: BillCalendarCell) => { this.calendarCell(cell) },
-            (cell: BillCalendarCell) => cell.day.date + ':' + cell.incomeMinor + ':' + cell.expenseMinor)
+            (cell: BillCalendarCell) => cell.day.date + ':' + cell.incomeMinor + ':' + cell.expenseMinor + ':' +
+              this.transactionColorSelection)
         }.width('100%')
       }, (row: number) => monthKey + ':' + row.toString())
     }.width('100%')
@@ -920,11 +921,12 @@ export struct BillDetailsPage {
                         onDelete: () => { this.onDeleteEntry(entry); },
                         menuMaterial: this.menuMaterial,
                         content: () => { this.entryRow(entry); } }).width('100%')
-                    }, (entry: LedgerEntry) => entry.id)
+                    }, (entry: LedgerEntry) => ledgerEntryRenderKey(entry) + ':' + this.transactionColorSelection)
                   }.width('100%')
                 }.width('100%')
               }
-            }, (date: string) => date)
+            }, (date: string) => date + ':' + this.totals(date).incomeMinor + ':' + this.totals(date).expenseMinor + ':' +
+              this.transactionColorSelection)
             if (this.loadingMore) {
               ListItem() { LedgerLoadingIndicator() }
             } else if (this.error) {

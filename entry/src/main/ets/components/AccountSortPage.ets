@@ -8,7 +8,7 @@ import { I18nText } from '../utils/I18nText';
 
 @Component
 export struct AccountSortPage {
-  accounts: AccountProfile[] = [];
+  @Prop @Watch('accountsChanged') accounts: AccountProfile[] = [];
   workspace: LedgerWorkspace | undefined = undefined;
   onClose: () => void = () => {};
   onSaved: () => void = () => {};
@@ -20,6 +20,7 @@ export struct AccountSortPage {
   @State private error: string = '';
   private originalIds: string[] = [];
   private active: boolean = false;
+  private pendingAccountsChange: boolean = false;
   private readonly scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
@@ -29,6 +30,44 @@ export struct AccountSortPage {
     this.onRegisterBack((): boolean => { this.closePage(); return true; });
   }
   aboutToDisappear(): void { this.active = false; this.onRegisterBack((): boolean => false); }
+
+  /**
+   * Background balance writes advance account revisions but must not discard the
+   * local drag order. A clean page adopts the authoritative order; a dirty page
+   * refreshes each row, appends newly active accounts and drops archived/deleted
+   * ones from both the rows and the original-order baseline.
+   */
+  private accountsChanged(): void {
+    if (!this.active) { return; }
+    if (this.saving || this.dragging || this.confirming) { this.pendingAccountsChange = true; return; }
+    this.applyAccounts();
+  }
+
+  private flushPendingAccountsChange(): void {
+    if (!this.pendingAccountsChange || !this.active || this.saving || this.dragging || this.confirming) { return; }
+    this.applyAccounts();
+  }
+
+  private applyAccounts(): void {
+    this.pendingAccountsChange = false;
+    const live = this.accounts.filter((item: AccountProfile) => !item.archived);
+    const incomingIds = live.map((item: AccountProfile) => item.id);
+    if (!this.dirty()) {
+      this.rows = live;
+      this.originalIds = incomingIds;
+      return;
+    }
+    const byId = new Map<string, AccountProfile>();
+    for (const account of live) { byId.set(account.id, account); }
+    const rows = this.rows.filter((item: AccountProfile) => byId.has(item.id))
+      .map((item: AccountProfile) => byId.get(item.id) as AccountProfile);
+    for (const account of live) {
+      if (!rows.some((item: AccountProfile) => item.id === account.id)) { rows.push(account); }
+    }
+    this.rows = rows;
+    this.originalIds = incomingIds;
+  }
+
   private dirty(): boolean { return this.rows.some((item: AccountProfile, index: number) => item.id !== this.originalIds[index]); }
   private move(from: number, to: number): void {
     if (this.saving || this.confirming || !Number.isInteger(from) || !Number.isInteger(to) ||
@@ -36,6 +75,7 @@ export struct AccountSortPage {
     const next = this.rows.slice();
     const moved = next.splice(from, 1)[0]; next.splice(to, 0, moved); this.rows = next;
   }
+  private finishDrag(): void { this.dragging = false; this.flushPendingAccountsChange(); }
   private async closePage(): Promise<void> {
     if (this.saving || this.dragging || this.confirming) { return; }
     if (!this.dirty()) { this.onClose(); return; }
@@ -46,7 +86,7 @@ export struct AccountSortPage {
         buttons: [{ text: $r('app.string.accksort_3'), color: $r('app.color.xq_font_primary') }, { text: $r('app.string.accksort_4'), color: $r('app.color.xq_warning') }] });
       if (result.index === 1 && this.active) { this.onClose(); }
     } catch (_) { /* Dismissing keeps the local order. */ }
-    finally { if (this.active) { this.confirming = false; } }
+    finally { if (this.active) { this.confirming = false; this.flushPendingAccountsChange(); } }
   }
   private async save(): Promise<void> {
     if (this.workspace === undefined || this.saving || this.dragging || this.confirming || !this.dirty()) { return; }
@@ -54,10 +94,13 @@ export struct AccountSortPage {
     try {
       await this.workspace.reorderAccounts(this.rows.map((item: AccountProfile): AccountOrderItem => ({ id: item.id, revision: item.revision })));
     } catch (_) {
-      if (this.active) { this.error = I18nText.get($r('app.string.accksort_5')); this.saving = false; }
+      if (this.active) {
+        this.error = I18nText.get($r('app.string.accksort_5')); this.saving = false;
+        this.flushPendingAccountsChange();
+      }
       return;
     }
-    if (this.active) { this.saving = false; this.onSaved(); }
+    if (this.active) { this.saving = false; this.onSaved(); this.flushPendingAccountsChange(); }
   }
   private statusBarColor(): string {
     const host = this.getUIContext().getHostContext();
@@ -94,9 +137,10 @@ export struct AccountSortPage {
                 Image($r('app.media.lucide_grip_vertical1')).width(20).height(24).fillColor($r('app.color.xq_icon_secondary')).draggable(false)
               }.width('100%').padding(16).constraintSize({ minHeight: 72 }).borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
             }.id('account-sort-row-' + item.id).accessibilityText(item.name + I18nText.get($r('app.string.accksort_7')))
-          }, (item: AccountProfile) => item.id)
+          }, (item: AccountProfile) => item.id + ':' + item.revision + ':' + item.name + ':' + item.currencyId + ':' +
+            item.iconKey + ':' + (item.iconVariant || '') + ':' + item.brandColor)
             .onMove((from: number, to: number) => { this.move(from, to); }, {
-              onDragStart: () => { this.dragging = true; }, onDrop: () => { this.dragging = false; }
+              onDragStart: () => { this.dragging = true; }, onDrop: () => { this.finishDrag(); }
             })
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off).clip(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).enabled(!this.saving && !this.confirming)

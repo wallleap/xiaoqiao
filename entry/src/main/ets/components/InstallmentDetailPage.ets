@@ -21,6 +21,7 @@ import { InstallmentAllocationView, InstallmentPeriodView, InstallmentPlanView,
 @Component
 export struct InstallmentDetailPage {
   workspace: LedgerWorkspace | undefined = undefined;
+  @Prop @Watch('refreshTokenChanged') refreshToken: number = 0;
   planId: string = '';
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   onClose: () => void = () => {};
@@ -45,13 +46,16 @@ export struct InstallmentDetailPage {
   @State private linking: boolean = false;
   @State private linkBottomInset: number = 0;
   private request: number = 0;
+  private candidateRequest: number = 0;
+  private refreshing: boolean = false;
+  private refreshPending: boolean = false;
   private promptOpen: boolean = false;
   private readonly scroller: Scroller = new Scroller();
   private readonly linkScroller: Scroller = new Scroller();
   private readonly linkAmountController: TextInputController = new TextInputController();
 
   aboutToAppear(): void { this.load(); this.onRegisterBack((): boolean => this.attemptClose()); }
-  aboutToDisappear(): void { this.request++; }
+  aboutToDisappear(): void { this.request++; this.candidateRequest++; }
 
   /** 操作中拦截系统返回；正常时关闭页面并告知已消费。 */
   private attemptClose(): boolean {
@@ -148,21 +152,103 @@ export struct InstallmentDetailPage {
     const workspace = this.workspace;
     const plan = this.plan;
     if (workspace === undefined || plan === undefined) { return; }
-    const request = ++this.request;
+    const request = ++this.candidateRequest;
     this.candidatesLoading = true;
     this.candidates = [];
     try {
       const candidates = await workspace.installmentRepaymentCandidates(plan.accountId);
-      if (request === this.request) {
+      if (request === this.candidateRequest) {
         this.candidates = this.settling ? candidates.filter((candidate: InstallmentRepaymentCandidate): boolean =>
           BigInt(candidate.remainingMinor) >= BigInt(this.linkRemainingMinor)) : candidates;
       }
     } catch (error) {
       Diag.error('InstallmentDetailPage.loadCandidates', error as Error);
-      if (request === this.request) { this.linkError = installmentErrorText((error as Error).message); }
+      if (request === this.candidateRequest) { this.linkError = installmentErrorText((error as Error).message); }
     } finally {
-      if (request === this.request) { this.candidatesLoading = false; }
+      if (request === this.candidateRequest) { this.candidatesLoading = false; }
     }
+  }
+
+  private refreshTokenChanged(): void {
+    if (this.working || this.linking) { this.refreshPending = true; return; }
+    this.refreshFromDataChange();
+  }
+
+  private finishWorking(): void {
+    this.working = false;
+    this.flushPendingRefresh();
+  }
+
+  private finishLinking(): void {
+    this.linking = false;
+    this.flushPendingRefresh();
+  }
+
+  private flushPendingRefresh(): void {
+    if (!this.refreshPending || this.working || this.linking) { return; }
+    this.refreshPending = false;
+    this.refreshFromDataChange();
+  }
+
+  /**
+   * Reload the plan first, then rebuild any open repayment sheet against the new
+   * remaining amount. Running both reads concurrently would filter candidates with
+   * the previous plan snapshot and could leave a selection that no longer fits.
+   */
+  private async refreshFromDataChange(): Promise<void> {
+    if (this.refreshing) { this.refreshPending = true; return; }
+    this.refreshing = true;
+    try {
+      await this.load();
+      if (this.loadError.length > 0 || this.plan === undefined || !this.showLinkSheet) { return; }
+      if (this.settling) {
+        await this.refreshSettlementPreview();
+        if (!this.showLinkSheet) { return; }
+      } else {
+        const period = this.periods.find((item: InstallmentPeriodView): boolean => item.periodId === this.linkPeriodId);
+        if (period === undefined) { this.showLinkSheet = false; return; }
+        this.linkRemainingMinor = period.remainingMinor;
+      }
+      await this.loadCandidates();
+      this.reconcileSelectedCandidate();
+    } finally {
+      this.refreshing = false;
+      this.flushPendingRefresh();
+    }
+  }
+
+  private async refreshSettlementPreview(): Promise<void> {
+    const workspace = this.workspace;
+    if (workspace === undefined) { return; }
+    try {
+      const preview = await workspace.installmentSettlementPreview(this.planId);
+      if (BigInt(preview.remainingMinor) <= BigInt(0)) {
+        this.showLinkSheet = false; this.settling = false; this.settlementPreview = undefined;
+        return;
+      }
+      this.settlementPreview = preview;
+      this.linkRemainingMinor = preview.remainingMinor;
+    } catch (error) {
+      Diag.error('InstallmentDetailPage.refreshSettlementPreview', error as Error);
+      this.showLinkSheet = false; this.settling = false; this.settlementPreview = undefined;
+      this.toast(installmentErrorText((error as Error).message));
+    }
+  }
+
+  private reconcileSelectedCandidate(): void {
+    const selected = this.selectedRepayment;
+    if (selected === undefined) { return; }
+    const current = this.candidates.find((candidate: InstallmentRepaymentCandidate): boolean =>
+      candidate.transactionId === selected.transactionId);
+    if (current === undefined) {
+      this.selectedRepayment = undefined;
+      this.linkAmountText = '';
+      this.linkError = '';
+      return;
+    }
+    this.selectedRepayment = current;
+    // Preserve the user's amount. The existing cap validation blocks an over-limit
+    // value instead of silently rewriting a draft while the plan refreshes.
   }
 
   private selectCandidate(candidate: InstallmentRepaymentCandidate): void {
@@ -259,7 +345,7 @@ export struct InstallmentDetailPage {
       Diag.error('InstallmentDetailPage.confirmLink', error as Error);
       this.linkError = installmentErrorText((error as Error).message);
     } finally {
-      this.linking = false;
+      this.finishLinking();
     }
   }
 
@@ -283,7 +369,7 @@ export struct InstallmentDetailPage {
       Diag.error('InstallmentDetailPage.confirmSettle', error as Error);
       this.toast(installmentErrorText((error as Error).message));
     } finally {
-      this.working = false;
+      this.finishWorking();
     }
   }
 
@@ -300,7 +386,7 @@ export struct InstallmentDetailPage {
       Diag.error('InstallmentDetailPage.confirmSettlementLink', error as Error);
       this.linkError = installmentErrorText((error as Error).message);
     } finally {
-      this.linking = false;
+      this.finishLinking();
     }
   }
 
@@ -332,7 +418,7 @@ export struct InstallmentDetailPage {
       Diag.error('InstallmentDetailPage.unbindAllocation', error as Error);
       this.toast(installmentErrorText((error as Error).message));
     } finally {
-      this.working = false;
+      this.finishWorking();
     }
   }
 
@@ -364,7 +450,7 @@ export struct InstallmentDetailPage {
       Diag.error('InstallmentDetailPage.deletePlan', error as Error);
       this.toast(installmentErrorText((error as Error).message));
     } finally {
-      this.working = false;
+      this.finishWorking();
     }
   }
 
@@ -479,7 +565,9 @@ export struct InstallmentDetailPage {
         if (index < this.periods.length - 1) {
           Divider().color($r('app.color.xq_comp_divider')).margin({ left: 16, right: 16 })
         }
-      }, (period: InstallmentPeriodView) => period.periodId + ':' + period.allocatedMinor + ':' + period.planState)
+      }, (period: InstallmentPeriodView) => period.periodId + ':' + period.periodIndex + ':' + period.dueLocalDate + ':' +
+        period.periodPrincipalMinor + ':' + period.plannedFeeMinor + ':' + period.allocatedMinor + ':' +
+        period.remainingMinor + ':' + period.periodRevision + ':' + period.planStatus + ':' + period.planState)
     }.width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
       .id('installment-detail-periods')
   }
@@ -515,7 +603,10 @@ export struct InstallmentDetailPage {
         if (index < this.allocations.length - 1) {
           Divider().color($r('app.color.xq_comp_divider')).margin({ left: 16, right: 16 })
         }
-      }, (allocation: InstallmentAllocationView) => allocation.allocationId + ':' + allocation.allocatedPrincipalMinor)
+      }, (allocation: InstallmentAllocationView) => allocation.allocationId + ':' + allocation.periodId + ':' +
+        allocation.allocatedPrincipalMinor + ':' + allocation.repaymentTransactionId + ':' + allocation.note + ':' +
+        allocation.periodIndex + ':' + allocation.dueLocalDate + ':' + allocation.repaymentOccurredAtMs + ':' +
+        allocation.repaymentNote)
     }.width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
       .id('installment-detail-allocations')
   }

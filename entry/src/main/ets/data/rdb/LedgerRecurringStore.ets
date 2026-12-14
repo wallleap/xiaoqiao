@@ -22,12 +22,14 @@ export class LedgerRecurringStore {
     let changed = 0;
     try {
       const now = Date.now();
+      // The caller reloads explicitly when materialization changed rows; a no-op
+      // sync must not wake every page on each foreground return.
       changed = await this.scope.session.write(async (db: relationalStore.RdbStore): Promise<number> => {
         if (await this.scope.activeBookFromMeta(db) !== bookId) { return 0; }
         const created = await RdbRecurringRules.materializeDueOccurrences(db, bookId, now);
         if (created > 0) { await RdbRecurringRules.seal(db); }
         return created;
-      });
+      }, false);
       changed += await this.autoPostDueOccurrences(bookId, now);
     } catch (error) {
       Diag.error('LedgerRecurringStore.syncRecurringOccurrences', error as Error);
@@ -59,7 +61,7 @@ export class LedgerRecurringStore {
             if (latest === null || latest.occurrenceRevision !== occurrence.occurrenceRevision) { return 0; }
             const code = failure.message.length > 0 ? failure.message.slice(0, 40) : 'RECURRING_POST_FAILED';
             return RdbRecurringRules.markOccurrenceFailed(db, occurrence.occurrenceId, code, Date.now());
-          });
+          }, false);
         } catch (markError) {
           Diag.error('LedgerRecurringStore.autoPostDueOccurrences.mark', markError as Error);
         }
@@ -210,7 +212,7 @@ export class LedgerRecurringStore {
         throw new Error('RECURRING_OCCURRENCE_CHANGED');
       }
       return await this.scope.recurringPoster.post(db, bookId, occurrence, bookFx, now);
-    });
+    }, !automatic);
   }
 
   /** UI 手动确认一期：跨币种时自动获取报价；缺价等可修复错误原样抛出，由界面映射提示。 */

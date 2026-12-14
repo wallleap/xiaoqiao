@@ -23,7 +23,7 @@ const {ExpenseAmountInput}=load(base+'/presentation/ledger/ExpenseAmountInput.et
 const source=fs.readFileSync(process.env.XQ_BUDGET_TEST_SOURCE || base+'/components/BudgetPage.ets','utf8');
 const tree=ts.createSourceFile('budget.ts',source.replace('export struct','class'),ts.ScriptTarget.Latest,true);
 const cls=tree.statements.find(ts.isClassDeclaration);
-const names=['amountCurrency','symbol','amount','load','validTotal','validNature','sumAllocated','previewTotalMinor','previewUnallocated','exceedsAllocated','editNature','saveTotal','saveNature'];
+const names=['amountCurrency','symbol','amount','load','reconcileEditingNature','flushPendingReload','validTotal','validNature','sumAllocated','previewTotalMinor','previewUnallocated','exceedsAllocated','editNature','saveTotal','saveNature'];
 const methods=cls.members.filter(m=>ts.isMethodDeclaration(m)&&names.includes(m.name.getText(tree))).map(m=>m.getText(tree)).join('\n');
 const overview=ts.createSourceFile('overview.ts',fs.readFileSync(base+'/presentation/ledger/LedgerOverview.ets','utf8'),ts.ScriptTarget.Latest,true);
 const format=overview.statements.find(m=>ts.isFunctionDeclaration(m)&&m.name?.text==='displayAmount').getText(overview).replace('export ','');
@@ -31,7 +31,8 @@ const strings={'app.string.bill_8':'年','app.string.bill_9':'月','app.string.b
 const context={exports:{},currencyUnit,currencyDefinition,CurrencyUnit,Money,ExpenseAmountInput,
   $r:(key)=>({key}),I18nText:{get:(res)=>strings[res?.key]||''}};
 vm.runInNewContext(ts.transpileModule(format+'\nclass Page{'+methods+'}\nexports.Page=Page;',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText,context);
-function page(extra={}){return Object.assign(new context.exports.Page(),{totalInput:'0',natureInput:'0',loading:true,busy:false,monthKey:'2026-11',error:'',...extra});}
+function page(extra={}){return Object.assign(new context.exports.Page(),{totalInput:'0',natureInput:'0',loading:true,busy:false,monthKey:'2026-11',error:'',
+  loadRequest:0,totalDirty:false,pendingReload:false,...extra});}
 // Same symbol() and amount() invoked on the first render at the reported crash site.
 let p=page();assert.equal(p.symbol(),'¥');assert.equal(p.amount('0'),'0.00');assert.equal(p.validTotal(),true);
 p=page({workspace:{}});assert.equal(p.symbol(),'¥');assert.equal(p.amount('123'),'1.23');

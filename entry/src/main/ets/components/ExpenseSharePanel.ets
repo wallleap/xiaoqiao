@@ -19,7 +19,7 @@ import { window } from '@kit.ArkUI';
 @Component
 export struct ExpenseSharePanel {
   @Require @Prop entry: EntryDetail;
-  accounts: LedgerAccount[] = [];
+  @Prop accounts: LedgerAccount[] = [];
   workspace: LedgerWorkspace | undefined = undefined;
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   onChanged: () => Promise<void> = async () => {};
@@ -469,7 +469,9 @@ export struct ExpenseSharePanel {
         }.width('100%').padding({ left: 8, right: 8 })
         ForEach(this.shareMembers(), (member: ExpenseShareMemberView) => {
           this.memberRow(member)
-        }, (member: ExpenseShareMemberView) => member.id)
+        }, (member: ExpenseShareMemberView) => JSON.stringify([member.id, member.name, member.isSelf,
+          member.shareMinor, member.bookShareMinor, member.refundedMinor, member.netReceivedMinor,
+          member.pendingMinor, member.overpaidMinor, member.sortOrder]))
         if (this.settlements().length > 0) {
           Text($r('app.string.share_settlements_title')).fontSize('13fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_secondary')).width('100%').padding({ left: 8, right: 8, top: 4 })

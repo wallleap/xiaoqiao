@@ -9,7 +9,7 @@ import { LedgerSearchCursor } from '../domain/model/LedgerSearch';
 import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, ScrollEffectType, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LedgerWorkspace } from '../data/rdb/LedgerWorkspace';
-import { LedgerEntry, presentEntry, displayAmount } from '../presentation/ledger/LedgerOverview';
+import { LedgerEntry, presentEntry, displayAmount, ledgerEntryRenderKey } from '../presentation/ledger/LedgerOverview';
 import { Money } from '../core/money/Money';
 import { currencyUnit, currencyDefinition } from '../core/money/Currencies';
 import { I18nText } from '../utils/I18nText';
@@ -28,7 +28,7 @@ export struct LedgerSearchPage {
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
   workspace: LedgerWorkspace | undefined = undefined;
   pendingReimbursements: boolean = false;
-  accounts: AccountProfile[] = [];
+  @Prop accounts: AccountProfile[] = [];
   chipMaterial: SystemUiMaterial | undefined = undefined;
   menuMaterial: SystemUiMaterial | undefined = undefined;
   @State private accountId: string = '';
@@ -324,7 +324,8 @@ export struct LedgerSearchPage {
         MenuItem({ content: (this.accountId === account.id ? '✓ ' : '') + account.name + ' · ' + account.currencyId + (account.archived ? I18nText.get($r('app.string.recovery_1')) : '') })
           .contentFontColor(this.accountId === account.id ? $r('app.color.xq_font_emphasize') : $r('app.color.xq_font_primary'))
           .onClick(() => { this.selectAccount(account.id); })
-      }, (account: AccountProfile) => account.id)
+      }, (account: AccountProfile) => account.id + ':' + account.revision + ':' + account.name + ':' +
+        account.currencyId + ':' + String(account.archived))
     }
   }
   @Builder
@@ -406,7 +407,7 @@ export struct LedgerSearchPage {
                   content: () => { this.resultRow(entry); } }).width('100%')
               }
             }
-          }, (entry: LedgerEntry) => entry.id)
+          }, (entry: LedgerEntry) => ledgerEntryRenderKey(entry) + ':' + this.transactionColorSelection)
           if (this.loading) { ListItem() { Text($r('app.string.search_5')).fontSize('14fp').padding(24) } }
           else if (this.error) {
             ListItem() {

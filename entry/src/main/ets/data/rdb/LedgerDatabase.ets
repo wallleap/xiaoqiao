@@ -40,12 +40,12 @@ export class LedgerDatabase {
           await session.write(async (db: relationalStore.RdbStore): Promise<void> => {
             for (const sql of LEDGER_SCHEMA_STATEMENTS) { if (!sql.startsWith('PRAGMA')) { await db.executeSql(sql); } }
             await LedgerDatabase.seed(db);
-          });
+          }, false);
         }
         // querySql uses a reader connection that cannot see uncommitted writes inside the
         // bootstrap transaction, so the upgrade pass runs in its own write transaction after
         // the seed commits. With an empty change list this is a validation-only no-op.
-        await session.write(async (db: relationalStore.RdbStore): Promise<void> => LedgerSchemaGuard.apply(db, Date.now()));
+        await session.write(async (db: relationalStore.RdbStore): Promise<void> => LedgerSchemaGuard.apply(db, Date.now()), false);
         return store;
       } catch (error) { await store.close(); throw error as Error; }
     } catch (error) {

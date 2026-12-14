@@ -34,6 +34,7 @@ export struct PrepaidPage {
   initialAction: string = '';
   onInitialActionHandled: () => void = () => {};
   workspace: LedgerWorkspace | undefined = undefined;
+  @Prop @Watch('refreshTokenChanged') refreshToken: number = 0;
   @Prop accounts: LedgerAccount[] = [];
   @Prop categories: ExpenseCategory[] = [];
   @Prop incomeCategories: ExpenseCategory[] = [];
@@ -88,6 +89,7 @@ export struct PrepaidPage {
   private formRevision: number = 1;
   private active: boolean = false;
   private request: number = 0;
+  private pendingRefresh: boolean = false;
   private readonly scroller: Scroller = new Scroller();
   private readonly formScroller: Scroller = new Scroller();
   private readonly bookRateController: TextInputController = new TextInputController();
@@ -123,6 +125,12 @@ export struct PrepaidPage {
 
   aboutToAppear(): void { this.active = true; this.onRegisterBack(()=>{this.closePage();return true;}); this.openInitialAction(); }
   aboutToDisappear(): void { this.active = false; this.request++; this.onBusy(false); this.discardImages(); }
+
+  private refreshTokenChanged(): void {
+    if (!this.active) { return; }
+    if (this.working || this.loading) { this.pendingRefresh = true; return; }
+    this.reload(this.detail?.project.id || '');
+  }
   private async openInitialAction(): Promise<void> {
     const action = this.initialAction;
     if (this.initialProjectId.length === 0) {
@@ -134,7 +142,16 @@ export struct PrepaidPage {
     if (!this.active || this.error || this.detail?.project.id !== this.initialProjectId) { return; }
     if (['consume', 'refund', 'fund', 'edit'].includes(action)) { this.openForm(action); }
   }
-  private setWorking(value: boolean): void { this.working=value; this.onBusy(value); }
+  private setWorking(value: boolean): void {
+    this.working = value;
+    this.onBusy(value);
+    if (!value) { this.flushPendingRefresh(); }
+  }
+  private flushPendingRefresh(): void {
+    if (!this.active || !this.pendingRefresh || this.working || this.loading) { return; }
+    this.pendingRefresh = false;
+    this.reload(this.detail?.project.id || '');
+  }
   private bookCode(): string { return this.workspace?.bookCurrency.id || 'CNY'; }
   private money(minor: string, code: string = this.bookCode()): string { return Money.fromMinorText(minor,currencyUnit(code)).toDecimalString(); }
   private title(): string {
@@ -191,7 +208,12 @@ export struct PrepaidPage {
       const detail=current ? await this.workspace.prepaidDetail(current) : undefined;
       if (this.active && version===this.request) { this.projects=list; this.detail=detail; }
     } catch (_) { if (this.active && version===this.request) { this.error=I18nText.get($r('app.string.prepaid_19')); } }
-    finally { if (this.active && version===this.request) { this.loading=false; } }
+    finally {
+      if (this.active && version===this.request) {
+        this.loading=false;
+        this.flushPendingRefresh();
+      }
+    }
   }
 
   private selectFilter(next: string): void {
@@ -734,7 +756,12 @@ export struct PrepaidPage {
             .fontColor($r('app.color.xq_font_primary')).width('100%').padding({ left: 8, right: 8 })
           ForEach(this.timeline(), (event: PrepaidEvent) => {
             this.eventCard(event, this.detail?.project.currencyId || 'CNY')
-          }, (event: PrepaidEvent) => event.id)
+          }, (event: PrepaidEvent) => JSON.stringify([event.id, event.kind, event.amountMinor, event.bookMinor,
+            event.cashMinor, event.cashBookMinor, event.remainingMinor, event.remainingBookMinor, event.localDate,
+            event.accountId, event.accountName, event.accountCurrencyId, event.transactionId, event.note,
+            event.entryContext || null,
+            event.attachments.map((image: LedgerAttachmentDraft): string[] => [image.relativePath, image.sha256,
+              String(image.bytes), image.mimeType, image.originalName || '']), this.transactionColorSelection]))
         }.width('100%')
       }
     }

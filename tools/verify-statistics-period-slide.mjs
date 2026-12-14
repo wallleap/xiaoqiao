@@ -107,7 +107,7 @@ const loader = new StatsLoader();
 const firstResult = { totalMinor: '250' };
 Object.assign(loader, {
   active: true, bookId: 'book', dateRange: page.dateRange, requestId: 0, error: '',
-  workspace: { statistics: async () => firstResult }, playSwitchReveal() {}
+  workspace: { statistics: async () => firstResult }, playSwitchReveal() {}, refreshOpenEntries() {}
 });
 await loader.load();
 assert.equal(loader.statistics, firstResult);

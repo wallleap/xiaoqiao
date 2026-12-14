@@ -25,6 +25,12 @@ export struct BookList {
 
   private actionsEnabled(): boolean { return !this.busy && !this.preview && !this.editing; }
 
+  private bookKey(book: LedgerBook): string {
+    return book.id + ':' + book.revision + ':' + book.name + ':' + String(book.archived) + ':' +
+      (book.coverPalette || '') + ':' + (book.coverIcon || '') + ':' + (book.entryCount || '') + ':' +
+      String(!book.archived && book.id === this.currentBookId);
+  }
+
   private contextMenuOptions(): ContextMenuOptions {
     const options: ContextMenuOptions = {
       preview: MenuPreviewMode.IMAGE, previewBorderRadius: 16, borderRadius: 20, mask: true
@@ -97,7 +103,7 @@ export struct BookList {
     Column({ space: this.management ? 12 : 8 }) {
       ForEach(this.books.filter((book: LedgerBook) => !book.archived), (book: LedgerBook) => {
         this.row(book)
-      }, (book: LedgerBook) => book.id)
+      }, (book: LedgerBook) => this.bookKey(book))
       if (!this.management) {
         Button({ type: ButtonType.Normal, stateEffect: false }) {
           Row({ space: 8 }) {
@@ -126,7 +132,8 @@ export struct BookList {
             })
           if (this.archivedExpanded) {
             Column({ space: 8 }) {
-              ForEach(this.books.filter((book: LedgerBook) => book.archived), (book: LedgerBook) => { this.row(book) }, (book: LedgerBook) => book.id)
+              ForEach(this.books.filter((book: LedgerBook) => book.archived), (book: LedgerBook) => { this.row(book) },
+                (book: LedgerBook) => this.bookKey(book))
             }.width('100%').padding({ left: 8, right: 8, bottom: 8 })
               .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: -8 })))
           }

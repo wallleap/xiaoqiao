@@ -27,8 +27,9 @@ import { FieldChevron, DateRangeFields } from './FormFieldContainer';
 @Component
 export struct LedgerExportPage {
   workspace: LedgerWorkspace | undefined = undefined;
+  @Prop @Watch('refreshTokenChanged') refreshToken: number = 0;
   monthKey: string = '';
-  accountProfiles: AccountProfile[] = [];
+  @Prop accountProfiles: AccountProfile[] = [];
   sheetMaterial: SystemUiMaterial | undefined = undefined;
   onClose: () => void = () => {};
   @State private snapshot: LedgerSnapshot | undefined = undefined;
@@ -37,6 +38,8 @@ export struct LedgerExportPage {
   @State private exportBookName: string = '';
   @State private exportKind: string = 'all';
   @State private exportAccountNames: string[] = [];
+  private selectedExportAccountIds: string[] = [];
+  private knownExportAccountIds: string[] = [];
   private accountSelectionInitialized: boolean = false;
   @State private showAccountSheet: boolean = false;
   @State private accountBottomInset: number = 0;
@@ -58,13 +61,38 @@ export struct LedgerExportPage {
   @State private message: string = '';
   @State private error: boolean = false;
   @State private selectedExportKeys: string[] = DEFAULT_LEDGER_EXPORT_KEYS.slice();
+  private active: boolean = false;
+  private loadRequest: number = 0;
+  private rangeRequest: number = 0;
+  private pendingRefresh: boolean = false;
   private readonly scroller: Scroller = new Scroller();
   private readonly bookSheetScroller: Scroller = new Scroller();
   private readonly accountSheetScroller: Scroller = new Scroller();
   private readonly rangeSheetScroller: Scroller = new Scroller();
   private readonly fieldSheetScroller: Scroller = new Scroller();
 
-  aboutToAppear(): void { this.load(); }
+  aboutToAppear(): void { this.active = true; this.load(); }
+
+  aboutToDisappear(): void {
+    this.active = false;
+    this.loadRequest++;
+    this.rangeRequest++;
+    this.pendingRefresh = false;
+  }
+
+  /** A committed write changes the rows the preview and CSV are built from. */
+  private refreshTokenChanged(): void {
+    if (!this.active) { return; }
+    if (this.loading || this.rangeQuerying) { this.pendingRefresh = true; return; }
+    this.load();
+  }
+
+  /** Replay one refresh that arrived while the preview was reading. */
+  private consumePendingRefresh(): void {
+    if (!this.active || !this.pendingRefresh || this.loading || this.rangeQuerying) { return; }
+    this.pendingRefresh = false;
+    this.load();
+  }
 
   private dateText(value: string): string {
     return value.replace(/-/g, '/');
@@ -87,19 +115,25 @@ export struct LedgerExportPage {
 
   private async load(): Promise<void> {
     if (this.workspace === undefined) { this.loading = false; return; }
+    const request = ++this.loadRequest;
     this.loading = true;
     this.message = '';
     this.error = false;
     try {
-      if (this.exportBooks.length === 0) {
-        this.exportBooks = (await this.workspace.books()).filter((book: LedgerBook) => !book.archived);
-      }
-      if (this.exportBookIds.length === 0) { this.exportBookIds = [this.workspace.bookId()]; }
-      this.snapshot = await this.workspace.snapshot(this.monthKey, this.exportBookIds[0]);
-      if (!this.accountSelectionInitialized) {
-        this.exportAccountNames = (this.snapshot?.accounts || []).map((account: LedgerAccount) => account.name);
-        this.accountSelectionInitialized = true;
-      }
+      const books = (await this.workspace.books()).filter((book: LedgerBook) => !book.archived);
+      if (request !== this.loadRequest) { return; }
+      this.exportBooks = books;
+      const availableBookIds = new Set(books.map((book: LedgerBook) => book.id));
+      const selectedBooks = this.exportBookIds.filter((id: string) => availableBookIds.has(id));
+      this.exportBookIds = selectedBooks.length > 0 ? selectedBooks : [this.workspace.bookId()];
+      this.pendingBookIds = this.pendingBookIds.filter((id: string) => availableBookIds.has(id));
+      const allAccountsSelected = this.accountSelectionInitialized && this.knownExportAccountIds.length > 0 &&
+        this.knownExportAccountIds.every((id: string) => this.selectedExportAccountIds.includes(id));
+      const snapshot = await this.workspace.snapshot(this.monthKey, this.exportBookIds[0]);
+      if (request !== this.loadRequest) { return; }
+      this.snapshot = snapshot;
+      const accountIds = (this.snapshot?.accounts || []).map((account: LedgerAccount) => account.id);
+      this.reconcileExportAccountSelection(accountIds, allAccountsSelected);
       if (this.exportStartDate.length === 0) {
         const monthParts = this.monthKey.split('-');
         this.exportStartDate = this.monthKey + '-01';
@@ -107,13 +141,21 @@ export struct LedgerExportPage {
       }
       await this.loadExportRange();
     }
-    catch (_) { this.message = I18nText.get($r('app.string.export_1')); this.error = true; }
-    finally { this.loading = false; }
+    catch (_) {
+      if (request === this.loadRequest) { this.message = I18nText.get($r('app.string.export_1')); this.error = true; }
+    }
+    finally {
+      if (request === this.loadRequest) {
+        this.loading = false;
+        this.consumePendingRefresh();
+      }
+    }
   }
 
   private async loadExportRange(): Promise<void> {
     const workspace = this.workspace;
     if (workspace === undefined || this.exportStartDate.length === 0 || this.exportEndDate.length === 0) { return; }
+    const request = ++this.rangeRequest;
     this.rangeQuerying = true;
     this.exportSnapshot = undefined;
     this.exportRangeEntries = [];
@@ -141,10 +183,12 @@ export struct LedgerExportPage {
       while (cursor <= endMonth) {
         for (const bookId of bookIds) {
           const snapshot = await workspace.snapshot(cursor, bookId);
+          if (request !== this.rangeRequest) { return; }
           if (!bookNames.includes(snapshot.bookName)) { bookNames.push(snapshot.bookName); }
           let importSources = importSourcesByBook.get(bookId);
           if (importSources === undefined) {
             importSources = await workspace.importSourcesForExport(bookId, this.exportStartDate, this.exportEndDate);
+            if (request !== this.rangeRequest) { return; }
             importSourcesByBook.set(bookId, importSources);
           }
           for (const entry of snapshot.entries) {
@@ -164,17 +208,23 @@ export struct LedgerExportPage {
       }
       entries.sort((left: SavedLedgerEntry, right: SavedLedgerEntry) =>
         right.occurredAtMs - left.occurredAtMs || right.id.localeCompare(left.id));
+      if (request !== this.rangeRequest) { return; }
       this.exportRangeEntries = entries;
       this.exportBookName = bookNames.length === 1 ? bookNames[0] : I18nText.get($r('app.string.export_books_multiple'));
       this.applyExportFilters();
       this.message = '';
       this.error = false;
     } catch (_) {
-      this.exportSnapshot = undefined;
-      this.message = I18nText.get($r('app.string.export_3'));
-      this.error = true;
+      if (request === this.rangeRequest) {
+        this.exportSnapshot = undefined;
+        this.message = I18nText.get($r('app.string.export_3'));
+        this.error = true;
+      }
     } finally {
-      this.rangeQuerying = false;
+      if (request === this.rangeRequest) {
+        this.rangeQuerying = false;
+        this.consumePendingRefresh();
+      }
     }
   }
 
@@ -199,34 +249,57 @@ export struct LedgerExportPage {
     return (this.snapshot?.accounts || []).map((account: LedgerAccount) => account.name);
   }
 
-  private isExportAccountSelected(label: string): boolean {
-    return this.exportAccountNames.includes(label);
+  private allExportAccountIds(): string[] {
+    return (this.snapshot?.accounts || []).map((account: LedgerAccount) => account.id);
   }
 
-  private toggleExportAccount(label: string): void {
-    if (this.exportAccountNames.includes(label)) {
-      this.exportAccountNames = this.exportAccountNames.filter((name: string) => name !== label);
-    } else {
-      this.exportAccountNames = this.exportAccountNames.concat([label]);
-    }
+  private reconcileExportAccountSelection(accountIds: string[], allAccountsSelected: boolean): void {
+    const selectedIds = !this.accountSelectionInitialized || allAccountsSelected ? accountIds.slice() :
+      this.selectedExportAccountIds.filter((id: string) => accountIds.includes(id));
+    this.knownExportAccountIds = accountIds;
+    this.applyAccountSelection(selectedIds);
+    this.accountSelectionInitialized = true;
+  }
+
+  /** Keep selections by account id so a rename keeps the account selected and
+   * only changes the name used by the existing name-based export filter. */
+  private applyAccountSelection(accountIds: string[]): void {
+    this.selectedExportAccountIds = accountIds;
+    const accounts = this.snapshot?.accounts || [];
+    this.exportAccountNames = accounts.filter((account: LedgerAccount) => accountIds.includes(account.id))
+      .map((account: LedgerAccount) => account.name);
+  }
+
+  private isExportAccountSelected(accountId: string): boolean {
+    return this.selectedExportAccountIds.includes(accountId);
+  }
+
+  private toggleExportAccount(accountId: string): void {
+    const next = this.selectedExportAccountIds.includes(accountId) ?
+      this.selectedExportAccountIds.filter((id: string) => id !== accountId) :
+      this.selectedExportAccountIds.concat([accountId]);
+    this.applyAccountSelection(next);
     this.applyExportFilters();
   }
 
   private toggleAllExportAccounts(): void {
-    const all = this.allExportAccountNames();
-    this.exportAccountNames = all.length > 0 && this.exportAccountNames.length >= all.length ? [] : all;
+    const all = this.allExportAccountIds();
+    const allSelected = all.length > 0 && all.every((id: string) => this.selectedExportAccountIds.includes(id));
+    this.applyAccountSelection(allSelected ? [] : all);
     this.applyExportFilters();
   }
 
   private invertExportAccountSelection(): void {
-    const selected = this.exportAccountNames;
-    this.exportAccountNames = this.allExportAccountNames().filter((name: string) => !selected.includes(name));
+    const selected = this.selectedExportAccountIds;
+    this.applyAccountSelection(this.allExportAccountIds().filter((id: string) => !selected.includes(id)));
     this.applyExportFilters();
   }
 
   private exportAccountSummary(): ResourceStr {
-    const all = this.allExportAccountNames();
-    if (all.length > 0 && this.exportAccountNames.length === all.length) { return $r('app.string.export_4'); }
+    const all = this.allExportAccountIds();
+    if (all.length > 0 && all.every((id: string) => this.selectedExportAccountIds.includes(id))) {
+      return $r('app.string.export_4');
+    }
     if (this.exportAccountNames.length === 1) { return this.exportAccountNames[0]; }
     return I18nText.format($r('app.string.export_accounts_count'), this.exportAccountNames.length);
   }
@@ -354,7 +427,8 @@ export struct LedgerExportPage {
             ListItem() {
               this.bookSheetItemRow(book)
             }
-          }, (book: LedgerBook) => book.id)
+          }, (book: LedgerBook) => book.id + ':' + book.revision + ':' + book.name + ':' + String(book.archived) + ':' +
+            (book.coverPalette || '') + ':' + (book.coverIcon || '') + ':' + (book.entryCount || ''))
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false).cachedCount(3, true).contentEndOffset(8)
         Text(this.pendingBookSummary()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
@@ -449,7 +523,7 @@ export struct LedgerExportPage {
             ListItem() {
               this.accountSheetItemRow(account.name, account.id)
             }
-          }, (account: LedgerAccount) => account.id)
+          }, (account: LedgerAccount) => account.id + ':' + account.name + ':' + account.currencyId + ':' + (account.kind || ''))
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .clip(false).cachedCount(3, true).contentEndOffset(16)
         Text(this.exportAccountSummary()).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
@@ -471,7 +545,8 @@ export struct LedgerExportPage {
           menu: {
             value: [{
               content: {
-                icon: this.allExportAccountNames().length > 0 && this.exportAccountNames.length >= this.allExportAccountNames().length ?
+                icon: this.allExportAccountIds().length > 0 &&
+                  this.allExportAccountIds().every((id: string) => this.selectedExportAccountIds.includes(id)) ?
                   $r('app.string.export_clear_all') : $r('app.string.export_select_all'),
                 label: $r('app.string.export_select_all'),
                 type: TextStyleMode.NORMAL, isEnabled: this.allExportAccountNames().length > 0,
@@ -506,7 +581,7 @@ export struct LedgerExportPage {
   private accountSheetItemRow(label: string, accountId: string = '') {
     Row({ space: 8 }) {
       Row({ space: 10 }) {
-        this.selectionIndicator(this.isExportAccountSelected(label))
+        this.selectionIndicator(this.isExportAccountSelected(accountId))
         AccountAvatar({ iconKey: this.exportAccountProfile(accountId)?.iconKey || 'bank_card',
           brandColor: this.exportAccountProfile(accountId)?.brandColor || '#5378B8',
           iconVariant: this.exportAccountProfile(accountId)?.iconVariant || 'monochrome', diameter: 36 })
@@ -516,7 +591,7 @@ export struct LedgerExportPage {
       }.layoutWeight(1).padding(12).constraintSize({ minHeight: 64 }).backgroundColor(Color.Transparent)
         .hitTestBehavior(HitTestMode.None)
     }.width('100%').borderRadius(12).backgroundColor($r('app.color.xq_exchange_currency_card_background'))
-      .onClick(() => { this.toggleExportAccount(label); })
+      .onClick(() => { this.toggleExportAccount(accountId); })
   }
 
   @Builder

@@ -57,6 +57,23 @@ export interface LedgerEntry {
   icon: Resource;
 }
 
+/** Stable ForEach identity that also changes when any rendered field changes. */
+export function ledgerEntryRenderKey(entry: LedgerEntry): string {
+  const fx = entry.fx;
+  const fxKey = fx === undefined ? '' : JSON.stringify([fx.currencyId, fx.paidMinor, fx.grossMinor, fx.discountMinor,
+    fx.bookMinor, fx.bookCurrencyId || '', fx.accountCurrencyId, fx.accountMinor, fx.receivedCurrencyId || '',
+    fx.receivedMinor || '', fx.bookFeeMinor || '']);
+  // JSON keeps user text containing ':' from colliding with field separators.
+  return JSON.stringify([entry.id, entry.title, entry.category, entry.account, entry.date, entry.time, String(entry.income),
+    String(entry.transfer === true), entry.recoveryKind || '', entry.prepaidId || '', entry.prepaidKind || '',
+    entry.toAccount || '', entry.expenseMinor || '', entry.transferFeeMinor || '', entry.transferCouponMinor || '',
+    entry.minor, entry.grossMinor, entry.discountMinor, entry.tags || [], entry.tagIds || [],
+    entry.splitCategories || [], String(entry.splitCount || 0),
+    entry.recoveryBadges || [], entry.featureBadges || [],
+    entry.pendingReimbursementMinor || '', String(entry.reimbursementPending === true), fxKey,
+    entry.icon === undefined ? '' : String(entry.icon.id)]);
+}
+
 export function displayAmount(minor: string, currency: CurrencyUnit = new CurrencyUnit('CNY', 'CNY', 2)): string {
   const value = Money.fromMinorText(minor, currency).toDecimalString();
   const parts = value.split('.');

@@ -74,7 +74,7 @@ export struct EntryDetailPage {
   @StorageProp('transactionColorSelection') private transactionColorSelection: string = DEFAULT_TRANSACTION_COLORS;
   private transactionColor(kind: TransactionColorKind): Resource { return TransactionColors.color(kind,this.transactionColorSelection); }
   @Prop @Watch('entryChanged') entry: EntryDetail | undefined = undefined;
-  @Prop @Watch('entryChanged') refreshToken: number = 0;
+  @Prop @Watch('refreshTokenChanged') refreshToken: number = 0;
   @Prop loading: boolean = false;
   @Prop receiptElementId: string = '';
   @Prop receiptMotion: ReceiptMotion | undefined = undefined;
@@ -87,8 +87,8 @@ export struct EntryDetailPage {
   @Prop menuMaterial: SystemUiMaterial | undefined = undefined;
   @Prop attachmentError: string = '';
   workspace: LedgerWorkspace | undefined = undefined;
-  accounts: LedgerAccount[] = [];
-  accountProfiles: AccountProfile[] = [];
+  @Prop accounts: LedgerAccount[] = [];
+  @Prop accountProfiles: AccountProfile[] = [];
   onRecoveryChanged: () => Promise<void> = async () => {};
   onReceiptLayout: (area: Area) => void = () => {};
   onClose: () => void = () => {};
@@ -97,6 +97,8 @@ export struct EntryDetailPage {
   onAddImages: () => void = () => {};
   onDelete: () => void = () => {};
   onRetry: () => void = () => {};
+  /** In-place background refresh; unlike onRetry it must not clear the receipt. */
+  onRefresh: () => void = () => {};
   onSetRecurring: () => void = () => {};
   onOpenRecurringRule: (ruleId: string) => void = () => {};
   onAddInstallment: () => void = () => {};
@@ -186,6 +188,11 @@ export struct EntryDetailPage {
     this.loadInstallmentPlans();
     this.publicLinkHashes = [];
     this.refreshPublicLinks();
+  }
+
+  /** A committed write elsewhere may change this receipt, tags or linked plans. */
+  private refreshTokenChanged(): void {
+    if (this.entry !== undefined) { this.onRefresh(); }
   }
 
   private async refreshPublicLinks(): Promise<void> {
@@ -373,7 +380,7 @@ export struct EntryDetailPage {
             .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             .constraintSize({ maxWidth: '100%' })
             .id('entry-detail-tag-' + tag.id)
-        }, (tag: TagChoice) => tag.id)
+        }, (tag: TagChoice) => tag.id + ':' + tag.name + ':' + tag.colorKey)
       }.layoutWeight(1).id('entry-detail-tags')
     }.width('100%').alignItems(VerticalAlign.Top).padding({ top: 8, bottom: 8 })
   }
@@ -487,7 +494,8 @@ export struct EntryDetailPage {
               }
               this.openImageGallery(attachment);
             })
-        }, (attachment: LedgerAttachment) => attachment.id)
+        }, (attachment: LedgerAttachment) => attachment.id + ':' + attachment.relativePath + ':' +
+          attachment.sha256 + ':' + attachment.bytes + ':' + attachment.mimeType + ':' + (attachment.originalName || ''))
         if ((this.entry?.attachments || []).length < MAX_LEDGER_ATTACHMENTS) {
           AttachmentAddButton({ fieldId: 'entry-detail-add-image', busy: this.attachmentBusy,
             canAdd: !this.busy && !this.recoveryWorking && this.entry?.canEdit === true && this.workspace !== undefined,
@@ -1012,7 +1020,9 @@ export struct EntryDetailPage {
                 .width('100%').textAlign(TextAlign.Start)
             }
           }.width('100%')
-        }, (line: ExpenseLineView) => line.id)
+        }, (line: ExpenseLineView) => line.id + ':' + line.categoryId + ':' + line.categoryName + ':' +
+          line.amountMinor + ':' + line.bookMinor + ':' + line.refundedMinor + ':' + line.note + ':' +
+          line.sortOrder)
       }.width('100%').padding(14).margin({ top: 4, bottom: 8 }).borderRadius(14)
         .backgroundColor($r('app.color.xq_app_surface_page')).alignItems(HorizontalAlign.Start)
         .id('entry-detail-split-lines')

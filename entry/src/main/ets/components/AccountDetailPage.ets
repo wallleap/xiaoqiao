@@ -43,7 +43,7 @@ interface CalendarWeekRow { key: string; startKey: string; selected: boolean; ce
 @Component
 export struct AccountDetailPage {
   workspace: LedgerWorkspace | undefined = undefined;
-  @Require @Prop account: AccountProfile;
+  @Require @Prop @Watch('accountChanged') account: AccountProfile;
   @Prop @Watch('refresh') refreshToken: number = 0;
   @StorageProp('colorMode') private colorMode: ColorMode = ColorMode.LIGHT;
   onClose: () => void = () => {};
@@ -106,6 +106,7 @@ export struct AccountDetailPage {
   private reconcileTarget: AccountStatementItem | undefined = undefined;
   private reconcileLoaded: boolean = false;
   @State private items: AccountStatementItem[] = [];
+  @State private liveAccount: AccountProfile | undefined = undefined;
   @State private totals: AccountStatementTotals = { inflowMinor: '0', outflowMinor: '0' };
   @State private loading: boolean = true;
   @State private loadingMore: boolean = false;
@@ -141,6 +142,7 @@ export struct AccountDetailPage {
   @State private draftEnd: string = '';
   private cursor: AccountStatementCursor | undefined = undefined;
   private request: number = 0;
+  private accountRequest: number = 0;
   private active: boolean = false;
   private readonly scroller: Scroller = new Scroller();
   private readonly periodSheetScroller: Scroller = new Scroller();
@@ -148,6 +150,7 @@ export struct AccountDetailPage {
 
   aboutToAppear(): void {
     this.active = true;
+    this.liveAccount = this.account;
     this.onRegisterTagBack(() => this.tagBackHandler());
     const options: SegmentButtonOptions = SegmentButtonOptions.tab({
       buttons: [{ text: $r('app.string.bill_26') }, { text: $r('app.string.bill_9') },
@@ -187,10 +190,35 @@ export struct AccountDetailPage {
   aboutToDisappear(): void {
     this.active = false;
     this.request++;
+    this.accountRequest++;
   }
 
   private refresh(): void {
-    if (this.active) { this.reload(); }
+    if (!this.active) { return; }
+    this.refreshAccountSnapshot();
+    this.reload();
+  }
+
+  private accountChanged(): void {
+    this.accountRequest++;
+    this.liveAccount = this.account;
+  }
+
+  private accountProfile(): AccountProfile { return this.liveAccount ?? this.account; }
+
+  private async refreshAccountSnapshot(): Promise<void> {
+    const workspace = this.workspace;
+    if (workspace === undefined) { return; }
+    const request = ++this.accountRequest;
+    const accountId = this.account.id;
+    try {
+      const overview = await workspace.accountOverview();
+      if (!this.active || request !== this.accountRequest) { return; }
+      const current = overview.accounts.find((item: AccountProfile) => item.id === accountId);
+      if (current !== undefined) { this.liveAccount = current; }
+    } catch (error) {
+      Diag.error('AccountDetailPage.refreshAccountSnapshot', error as Error);
+    }
   }
 
   private tagBackHandler(): boolean {
@@ -812,11 +840,11 @@ export struct AccountDetailPage {
   }
 
   private format(minor: string): string {
-    const parts = Money.fromMinorText(minor, currencyUnit(this.account.currencyId)).toDecimalString().split('.');
+    const parts = Money.fromMinorText(minor, currencyUnit(this.accountProfile().currencyId)).toDecimalString().split('.');
     return parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (parts.length > 1 ? '.' + parts[1] : '');
   }
 
-  private symbol(): string { return currencyDefinition(this.account.currencyId).symbol; }
+  private symbol(): string { return currencyDefinition(this.accountProfile().currencyId).symbol; }
   private amountText(minor: string): string { return this.format(minor); }
 
   private signedAmount(item: AccountStatementItem): string {
@@ -922,16 +950,17 @@ export struct AccountDetailPage {
   }
 
   private accountKindText(): string {
-    return this.account.kind === 'liability' ? I18nText.get($r('app.string.acctdetail_20')) : I18nText.get($r('app.string.acctdetail_19'));
+    return this.accountProfile().kind === 'liability' ? I18nText.get($r('app.string.acctdetail_20')) : I18nText.get($r('app.string.acctdetail_19'));
   }
 
   private typeText(): string {
-    const type = this.account.accountType || (this.account.kind === 'liability' ? 'other_credit' : 'other_asset');
+    const account = this.accountProfile();
+    const type = account.accountType || (account.kind === 'liability' ? 'other_credit' : 'other_asset');
     return accountTypeName(type);
   }
 
   private glowColor(alpha: string = '33'): string {
-    const color = this.account.brandColor;
+    const color = this.accountProfile().brandColor;
     return /^#[0-9a-fA-F]{6}$/.test(color) ? '#' + alpha + color.substring(1) : color;
   }
 
@@ -945,20 +974,21 @@ export struct AccountDetailPage {
   @Builder
   private bankCard() {
     Stack({ alignContent: Alignment.TopEnd }) {
-      Image(accountCardWatermark(this.account.iconKey, this.account.iconVariant))
+      Image(accountCardWatermark(this.accountProfile().iconKey, this.accountProfile().iconVariant))
         .width(148).height(148).objectFit(ImageFit.Contain).draggable(false)
-        .fillColor(this.account.brandColor).opacity(0.16).rotate({ angle: -12 })
+        .fillColor(this.accountProfile().brandColor).opacity(0.16).rotate({ angle: -12 })
         .margin({ top: 6 }).hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
       Column() {
         Row({ space: 12 }) {
-          AccountAvatar({ iconKey: this.account.iconKey, brandColor: this.account.brandColor, iconVariant: this.account.iconVariant, diameter: 40 })
+          AccountAvatar({ iconKey: this.accountProfile().iconKey, brandColor: this.accountProfile().brandColor,
+            iconVariant: this.accountProfile().iconVariant, diameter: 40 })
           Column({ space: 3 }) {
-            Text(this.account.name).fontSize('17fp').fontWeight(FontWeight.Medium)
+            Text(this.accountProfile().name).fontSize('17fp').fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.xq_font_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(this.typeText()).fontSize('12fp')
               .fontColor($r('app.color.xq_font_secondary')).maxLines(1)
           }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-          Text(this.account.currencyId).fontSize('12fp').fontWeight(FontWeight.Medium)
+          Text(this.accountProfile().currencyId).fontSize('12fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.xq_font_secondary'))
             .padding({ left: 10, right: 10, top: 4, bottom: 4 }).borderRadius(12)
             .border({ width: 1, color: $r('app.color.xq_app_divider_subtle') })
@@ -966,17 +996,17 @@ export struct AccountDetailPage {
         Column({ space: 6 }) {
           Text($r('app.string.acctdetail_4')).fontSize('12fp').letterSpacing(0.6)
             .fontColor($r('app.color.xq_font_secondary'))
-          Text(this.amountText(this.account.balanceMinor)).fontSize('36fp').fontWeight(FontWeight.Bold)
+          Text(this.amountText(this.accountProfile().balanceMinor)).fontSize('36fp').fontWeight(FontWeight.Bold)
             .fontFamily('XiaoQiaoDINBold').fontColor($r('app.color.xq_font_primary'))
             .maxLines(1).minFontSize('22fp').maxFontSize('36fp')
         }.width('100%').alignItems(HorizontalAlign.Start).margin({ top: 22 })
-        if (this.account.note) {
-          Text(this.account.note).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
+        if (this.accountProfile().note) {
+          Text(this.accountProfile().note).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%').margin({ top: 8 })
         }
         Divider().color($r('app.color.xq_app_divider_subtle')).margin({ top: 18, bottom: 12 })
         Row() {
-          Text(this.account.cardTail ? '•••• •••• •••• ' + this.account.cardTail : this.typeText())
+          Text(this.accountProfile().cardTail ? '•••• •••• •••• ' + this.accountProfile().cardTail : this.typeText())
             .fontSize('14fp').letterSpacing(1.2).fontColor($r('app.color.xq_font_primary'))
           Blank()
           Text(this.accountKindText()).fontSize('11fp').fontColor($r('app.color.xq_font_secondary'))
@@ -990,8 +1020,8 @@ export struct AccountDetailPage {
       .margin({ bottom: 16 })
       .id('account-detail-summary-card')
       .onAreaChange(() => { this.onSummaryLayout(); })
-      .accessibilityText(this.account.name + ' ' + this.accountKindText() + ' ' +
-        this.symbol() + this.amountText(this.account.balanceMinor))
+      .accessibilityText(this.accountProfile().name + ' ' + this.accountKindText() + ' ' +
+        this.symbol() + this.amountText(this.accountProfile().balanceMinor))
   }
 
   /** 信用账户的分期计划入口：跨账本列出该账户的全部计划。 */
@@ -1348,7 +1378,7 @@ export struct AccountDetailPage {
               .width('100%').textAlign(TextAlign.Center).padding({ top: 24, bottom: 16 })
           } else {
             Column({ space: 8 }) {
-              this.reconcileInfoRow($r('app.string.acctdetail_47'), this.account.name)
+              this.reconcileInfoRow($r('app.string.acctdetail_47'), this.accountProfile().name)
               this.reconcileInfoRow($r('app.string.acctdetail_48'), this.reconcileContext.bookName)
               this.reconcileInfoRow($r('app.string.acctdetail_49'),
                 this.symbol() + this.amountText(this.reconcileContext.amountMinor))
@@ -1439,7 +1469,7 @@ export struct AccountDetailPage {
     HdsNavigation() {
       List({ scroller: this.scroller }) {
         ListItem() { this.bankCard() }
-        if (this.account.kind === 'liability') {
+        if (this.accountProfile().kind === 'liability') {
           ListItem() { this.installmentEntry() }
         }
         ListItem() {
@@ -1515,11 +1545,16 @@ export struct AccountDetailPage {
                         onView: () => { this.onOpenAdjustments(); },
                         content: () => { this.entryRow(item); } }).width('100%')
                     }
-                  }, (item: AccountStatementItem) => item.id)
+                  }, (item: AccountStatementItem) => JSON.stringify([item.id, item.occurredAtMs, item.date,
+                    item.offsetMinutes, item.kind, item.deltaMinor, item.balanceAfterMinor, item.balancePreserved,
+                    item.transactionId, item.transactionBookId, item.title, item.note, item.counterparty, item.iconKey,
+                    item.projectId, item.reconcileStatus, item.bankPostedDate, item.reconciliationId,
+                    this.transactionColorSelection]))
                 }.width('100%')
               }
             }
-          }, (date: string) => date)
+          }, (date: string) => date + ':' + this.dayTotals(date).inflowMinor + ':' + this.dayTotals(date).outflowMinor +
+            ':' + this.transactionColorSelection)
           if (this.loadingMore) {
             ListItem() {
               LedgerLoadingIndicator()
@@ -1554,9 +1589,9 @@ export struct AccountDetailPage {
           backIcon: { action: () => { if (this.tagBatchActive) { this.exitTagBatch(); } else { this.onClose(); } } },
           menu: { maxCount: 2, value: [
             { content: { icon: $r('app.media.lucide_pencil1'), label: $r('app.string.acctdetail_2'),
-              componentId: 'account-detail-edit', action: () => { this.onEdit(this.account); } } },
+              componentId: 'account-detail-edit', action: () => { this.onEdit(this.accountProfile()); } } },
             { content: { icon: $r('app.media.lucide_trash1'), label: $r('app.string.acctdetail_3'),
-              componentId: 'account-detail-delete', action: () => { this.onDelete(this.account); } } }
+              componentId: 'account-detail-delete', action: () => { this.onDelete(this.accountProfile()); } } }
           ] } },
         style: { originalStyle: { contentStyle: {
             titleStyle: { mainTitleColor: $r('app.color.xq_font_primary') },

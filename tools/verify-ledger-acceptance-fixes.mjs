@@ -113,10 +113,12 @@ console.log('PASS real workspace and page methods: settlement guards, complete a
 
 const settlementRequests = [];
 const InstallmentPage = loadMethods('components/InstallmentDetailPage.ets', 'InstallmentDetailPage',
-  ['confirmSettle', 'confirmSettlementLink', 'attemptClose', 'loadCandidates'],
+  ['confirmSettle', 'confirmSettlementLink', 'attemptClose', 'loadCandidates',
+    'finishWorking', 'finishLinking', 'flushPendingRefresh'],
   { $r: key => key, I18nText: { get: key => key }, util: { generateRandomUUID: () => 'settle-operation' } });
 const settlementPage = Object.assign(new InstallmentPage(), {
   planId: 'plan', plan: { planState: 'active', accountId: 'credit' }, request: 0, working: false, linking: false,
+  candidateRequest: 0, refreshPending: false, refreshing: false,
   load: async () => {}, toast: () => {}, onClose: () => assert.fail('Back from the sheet must keep the parent page'),
   workspace: {
     installmentSettlementPreview: async () => ({ remainingMinor: '500000', openPeriodCount: 5 }),

@@ -25,34 +25,57 @@ const source = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
 const from = source.indexOf('  private async refreshUsage('), to = source.indexOf('  private async refreshAfterDeletion(', from);
 const { Refresh } = execute('class Refresh {' + source.slice(from, to) + '}\nexports.Refresh=Refresh;');
 const page = new Refresh();
-Object.assign(page, { usage: undefined, usageLoading: false, usageError: '', accountOverviewLoading: false, accountError: '', personalNetMinor: '', personalNetError: '' });
+Object.assign(page, { usage: undefined, usageLoading: false, usageError: '', usageRequest: 0,
+  accountOverviewLoading: false, accountOverviewRequest: 0, accountError: '', personalNetMinor: '', personalNetError: '' });
 let resolveUsage;
-const usage = page.refreshUsage({ usageSummary: () => new Promise(resolve => { resolveUsage = resolve; }) });
+const usage = page.refreshUsage({ bookId: () => 'home', usageSummary: () => new Promise(resolve => { resolveUsage = resolve; }) });
 assert.equal(page.usageLoading, true); assert.equal(page.usage, undefined);
 resolveUsage({ firstEntryDate: '2025-11-09', entryCount: '1825' }); await usage;
 assert.equal(page.usageLoading, false); assert.equal(page.usage.entryCount, '1825');
-await page.refreshUsage({ usageSummary: async () => { throw new Error('read failed'); } });
+await page.refreshUsage({ bookId: () => 'home', usageSummary: async () => { throw new Error('read failed'); } });
 assert.equal(page.usage.entryCount, '1825'); assert(page.usageError.length > 0);
 const usageError = page.usageError;
-const usageRetry = page.refreshUsage({ usageSummary: async () => ({ firstEntryDate: '', entryCount: '0' }) });
+const usageRetry = page.refreshUsage({ bookId: () => 'home', usageSummary: async () => ({ firstEntryDate: '', entryCount: '0' }) });
 assert.equal(page.usageError, usageError);
 await usageRetry;
 assert.equal(page.usage.entryCount, '0'); assert.equal(page.usageError, '');
 let resolveNet;
 page.personalNetMinor = '10000';
-const net = page.refreshAccountOverview({ accountOverview: () => new Promise(resolve => { resolveNet = resolve; }) });
+const net = page.refreshAccountOverview({ bookId: () => 'home', accountOverview: () => new Promise(resolve => { resolveNet = resolve; }) });
 assert.equal(page.accountOverviewLoading, true); assert.equal(page.personalNetMinor, '10000');
 resolveNet({ netMinor: '12345', valuationMissing: [] }); await net;
 assert.equal(page.personalNetMinor, '12345'); assert.equal(page.accountOverviewLoading, false);
-await page.refreshAccountOverview({ accountOverview: async () => ({ netMinor: '', valuationMissing: ['USD', 'EUR'] }) });
+await page.refreshAccountOverview({ bookId: () => 'home', accountOverview: async () => ({ netMinor: '', valuationMissing: ['USD', 'EUR'] }) });
 assert.equal(page.personalNetMinor, '12345'); assert(page.personalNetError.includes('USD')); assert(page.personalNetError.includes('EUR'));
-await page.refreshAccountOverview({ accountOverview: async () => { throw new Error('database'); } });
+await page.refreshAccountOverview({ bookId: () => 'home', accountOverview: async () => { throw new Error('database'); } });
 assert.equal(page.personalNetMinor, '12345'); assert(page.personalNetError.includes('读取失败'));
 const netError = page.personalNetError;
-const netRetry = page.refreshAccountOverview({ accountOverview: async () => ({ netMinor: '0' }) });
+const netRetry = page.refreshAccountOverview({ bookId: () => 'home', accountOverview: async () => ({ netMinor: '0' }) });
 assert.equal(page.personalNetError, netError);
 await netRetry;
 assert.equal(page.personalNetMinor, '0'); assert.equal(page.personalNetError, ''); assert.equal(page.accountError, '');
+
+let resolveSlowUsage;
+let resolveFastUsage;
+const slowUsage = page.refreshUsage({ bookId: () => 'home',
+  usageSummary: () => new Promise(resolve => { resolveSlowUsage = resolve; }) });
+const fastUsage = page.refreshUsage({ bookId: () => 'home',
+  usageSummary: () => new Promise(resolve => { resolveFastUsage = resolve; }) });
+resolveFastUsage({ firstEntryDate: '', entryCount: '2' }); await fastUsage;
+resolveSlowUsage({ firstEntryDate: '', entryCount: '1' }); await slowUsage;
+assert.equal(page.usage.entryCount, '2');
+assert.equal(page.usageLoading, false);
+
+let resolveSlowNet;
+let resolveFastNet;
+const slowNet = page.refreshAccountOverview({ bookId: () => 'home',
+  accountOverview: () => new Promise(resolve => { resolveSlowNet = resolve; }) });
+const fastNet = page.refreshAccountOverview({ bookId: () => 'home',
+  accountOverview: () => new Promise(resolve => { resolveFastNet = resolve; }) });
+resolveFastNet({ netMinor: '222', valuationMissing: [] }); await fastNet;
+resolveSlowNet({ netMinor: '111', valuationMissing: [] }); await slowNet;
+assert.equal(page.personalNetMinor, '222');
+assert.equal(page.accountOverviewLoading, false);
 console.log('PASS 首次计算/保留旧值更新/失败原因/重试成功/零值/缺失汇率/异步完成自动替换');
 
 // ArkUI builder condition dependencies must read decorated properties at the use site.

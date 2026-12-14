@@ -70,7 +70,7 @@ try {
   console.log('PASS account-order validation/membership/revisions; SQLite rollback on partial failure; balances and archived/deleted rows unchanged; concurrent stale save rejected.');
 } finally { worker.stdin.end(); }
 
-const { Page } = execute('class Page {' + methods('entry/src/main/ets/components/AccountSortPage.ets', ['aboutToAppear','aboutToDisappear','dirty','move','closePage','save']) + '}exports.Page=Page;', { $r: x => x });
+const { Page } = execute('class Page {' + methods('entry/src/main/ets/components/AccountSortPage.ets', ['aboutToAppear','aboutToDisappear','accountsChanged','flushPendingAccountsChange','applyAccounts','dirty','move','finishDrag','closePage','save']) + '}exports.Page=Page;', { $r: x => x });
 const page = new Page(); let closed = 0, saved = 0, calls = 0, answer = 0, fail = false;
 Object.assign(page, { accounts: [{ id:'a',revision:1,archived:false },{ id:'b',revision:1,archived:false },{ id:'old',revision:1,archived:true }],
   saving:false,dragging:false,confirming:false,onRegisterBack: cb => { page.back = cb; },onClose: () => closed++,onSaved: () => saved++,
@@ -84,8 +84,42 @@ answer=1; await page.closePage(); assert.equal(closed,1);
 fail=true; await page.save(); assert.equal(saved,0); assert.equal(page.saving,false); assert(page.error); assert(page.dirty());
 fail=false; await page.save(); assert.equal(saved,1); assert.equal(calls,2);
 page.dragging=true; await page.save(); await page.closePage(); assert.equal(calls,2); assert.equal(closed,1);
+page.dragging=false;
+page.accounts = [{ id:'a',revision:2,archived:false },{ id:'b',revision:2,archived:false },{ id:'new',revision:1,archived:false }];
+page.accountsChanged();
+assert.deepEqual(Array.from(page.rows, item => item.id), ['b','a','new']);
+assert.equal(page.rows.find(item => item.id === 'a').revision, 2);
+assert(page.originalIds.includes('new'));
 page.aboutToDisappear(); assert.equal(page.back(),false);
-console.log('PASS production sort-page local move; dirty/discard handling; drag guard; save failure retains order; success callback and system back registration.');
+const clean = new Page();
+Object.assign(clean, { accounts: [{ id:'a',revision:1,archived:false },{ id:'b',revision:1,archived:false }],
+  saving:false,dragging:false,confirming:false,onRegisterBack: () => {},onClose: () => {},onSaved: () => {} });
+clean.aboutToAppear();
+clean.accounts = [{ id:'b',revision:2,archived:false },{ id:'a',revision:2,archived:false },{ id:'c',revision:1,archived:false }];
+clean.accountsChanged();
+assert.deepEqual(Array.from(clean.rows, item => item.id), ['b','a','c'], 'a clean page adopts the authoritative order');
+assert.deepEqual(Array.from(clean.originalIds), ['b','a','c']);
+assert(!clean.dirty());
+assert.equal(clean.rows[0].revision, 2);
+const deferred = new Page();
+Object.assign(deferred, { accounts: [{ id:'a',revision:1,archived:false },{ id:'b',revision:1,archived:false }],
+  saving:false,dragging:false,confirming:false,onRegisterBack: () => {},onClose: () => {},onSaved: () => {} });
+deferred.aboutToAppear();
+deferred.dragging = true;
+deferred.accounts = [{ id:'a',revision:2,archived:false },{ id:'b',revision:2,archived:false }];
+deferred.accountsChanged();
+assert.equal(deferred.rows[0].revision, 1, 'a drag must not be interrupted by a background refresh');
+deferred.finishDrag();
+assert.equal(deferred.rows[0].revision, 2, 'the refresh is replayed after the drag ends');
+assert.equal(deferred.dragging, false);
+deferred.saving = true;
+deferred.accounts = [{ id:'a',revision:3,archived:false },{ id:'b',revision:3,archived:false }];
+deferred.accountsChanged();
+assert.equal(deferred.rows[0].revision, 2, 'a save must not be interrupted by a background refresh');
+deferred.saving = false;
+deferred.flushPendingAccountsChange();
+assert.equal(deferred.rows[0].revision, 3, 'the refresh is replayed after the save ends');
+console.log('PASS production sort-page local move; live revisions preserve order; clean order adoption; deferred refresh; dirty/discard handling; drag guard; save failure retains order; success callback and system back registration.');
 
 let menuOptions, menuTarget, menuOpened = 0, menuClosed = 0, sorts = 0, menuFails = false;
 class Content { constructor(_ui, _builder, params) { this.params = params; this.disposed = 0; } dispose() { this.disposed++; } }
@@ -117,10 +151,12 @@ const { Root } = execute('class Root {' + methods(indexPath, [
   'onBackPress', 'detailAccount', 'openAccountDetail', 'closeAccountDetail', 'finishAccountDetailClose',
   'measureCardReveal', 'startAccountCardReveal', 'alignCardReveal', 'cardRevealClip', 'createCardRevealAnimator',
   'playAccountCardReveal', 'cancelAccountCardReveal',
-  'openDetail', 'measureEntryCardReveal', 'startEntryCardReveal', 'entryRevealFor', 'entrySourceCovered',
+  'openDetail', 'detailOriginFor', 'currentDetailOrigin', 'detailOriginIs',
+  'measureEntryCardReveal', 'startEntryCardReveal', 'entryRevealFor', 'entrySourceCovered',
   'playEntryCardReveal', 'cancelEntryCardReveal', 'finishEntryCardReveal', 'finishEntryDetailClose', 'measureReceiptElementMotion',
   'measureReceiptAccountMotion', 'setEntryCardReveal', 'closeDetail',
-]) + '}exports.Root=Root;', { RectShape: ClipRect, CARD_REVEAL_MS: 300, transferPurposeLabel: () => '转账' });
+]) + '}exports.Root=Root;', { RectShape: ClipRect, CARD_REVEAL_MS: 300, transferPurposeLabel: () => '转账',
+  LedgerDataChange: { revision: () => 0 } });
 const root = new Root(); let handled = 0;
 Object.assign(root, { showAccountSort:true, accountSortBackHandler:()=>{handled++;return true;} });
 assert.equal(root.onBackPress(),true);assert.equal(handled,1);assert.equal(root.showAccountSort,true);
