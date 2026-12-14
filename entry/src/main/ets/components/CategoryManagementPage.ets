@@ -548,7 +548,8 @@ export struct CategoryManagementPage {
                 .accessibilityText(I18nText.get($r('app.string.catmgmt_28')) + option.key.replace(/^icon0*/, ''))
                 .accessibilityDescription(categoryIconKey(this.iconKey, this.kind === 'income') === option.key ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
             }
-          }, (option: ColorfulCategoryIcon) => option.key)
+          }, (option: ColorfulCategoryIcon) => option.key + ':' + this.kind + ':' +
+            categoryIconKey(this.iconKey, this.kind === 'income'))
         }.columnsTemplate('1fr 1fr 1fr 1fr 1fr').columnsGap(8).rowsGap(8).clip(false).cachedCount(2, true)
           .layoutWeight(1).width('100%').scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).id('category-icon-grid')
         if (this.error.length > 0) {

@@ -239,7 +239,8 @@ export struct TransactionTagSheet {
           Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) } }) {
             ForEach(group.tags, (tag: TagChoice) => {
               this.tagChip(tag)
-            }, (tag: TagChoice) => tag.id)
+            }, (tag: TagChoice) => [tag.id, tag.name, tag.colorKey, String(this.selectedTagIds.includes(tag.id)),
+              String(this.selectedTagIds.length < 20)].join(':'))
           }.width('100%')
         }.width('100%')
       }, (group: TagGroup<TagChoice>) => JSON.stringify([group.name, group.tags.map((tag: TagChoice) => [tag.id, tag.name])]))

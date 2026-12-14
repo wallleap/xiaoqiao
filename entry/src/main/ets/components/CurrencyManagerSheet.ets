@@ -193,7 +193,10 @@ export struct CurrencyManagerSheet {
     finally { if (this.alive) { this.working = false; } }
   }
   private profileKey(profile: CurrencyProfile): string {
-    return profile.code;
+    // The row renders the live name, symbol, enabled state and flag; a stable code-only
+    // key would keep the old card after an inline edit or enable toggle.
+    return [profile.code, profile.name, profile.symbol, profile.scale, String(profile.enabled),
+      String(profile.custom)].join(':');
   }
   private visibleProfiles(): CurrencyProfile[] {
     const keyword = this.keyword.trim().toLowerCase();

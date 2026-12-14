@@ -130,7 +130,8 @@ export struct AttachmentRecordsPage {
                   }.width('100%').padding({ left: 16, right: 16 })
                 }
                 this.recordRow(record)
-              }, (record: AttachmentCloudRecord) => record.hash)
+              }, (record: AttachmentCloudRecord) => [record.hash, record.state, record.updatedMs, record.attempts,
+                record.lastError, record.plainBytes, String(record.localRecycled)].join(':'))
             }.width('100%').borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card')).clip(true)
           }
         }.width('100%').constraintSize({ maxWidth: 640 }).padding({ left: 16, right: 16, top: 12, bottom: 32 })

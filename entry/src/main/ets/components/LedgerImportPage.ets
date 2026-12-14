@@ -1299,7 +1299,7 @@ export struct LedgerImportPage {
         Flex({ alignItems: ItemAlign.Stretch, space: { main: LengthMetrics.vp(8) } }) {
           ForEach(row, (platform: ImportPlatform) => {
             this.platformTile(platform)
-          }, (platform: ImportPlatform) => platform.id)
+          }, (platform: ImportPlatform) => platform.id + ':' + this.loadedPlatform)
           if (row.length < 3) { Blank().layoutWeight(1) }
           if (row.length < 2) { Blank().layoutWeight(1) }
         }.width('100%')
@@ -1842,7 +1842,8 @@ export struct LedgerImportPage {
             }.width('100%').padding({ bottom: 12 })
           }
         }.width('100%')
-      }, (batch: ImportBatchSummary) => `${batch.id}:${batch.status}:${batch.issueCount}`)
+      }, (batch: ImportBatchSummary) => [batch.id, batch.status, batch.issueCount, batch.selectedCount,
+        batch.skippedCount, batch.fileName, batch.sheetName].join(':'))
     }.padding(16).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
       .id('data-import-history')
   }

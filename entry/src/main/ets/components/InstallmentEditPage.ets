@@ -616,10 +616,12 @@ export struct InstallmentEditPage {
         if (this.feeMode === 'manual') {
           ForEach(this.buildSlices(), (slice: InstallmentPeriodSlice, index: number) => {
             this.manualFeeRow(slice, index)
-          }, (slice: InstallmentPeriodSlice) => 'manual' + slice.periodIndex)
+          }, (slice: InstallmentPeriodSlice) => ['manual', slice.periodIndex, slice.dueLocalDate,
+            slice.principalMinor].join(':'))
         } else if (this.showAllPeriods) {
           ForEach(this.buildSlices(), (slice: InstallmentPeriodSlice) => { this.periodRow(slice); },
-            (slice: InstallmentPeriodSlice) => 'view' + slice.periodIndex)
+            (slice: InstallmentPeriodSlice) => ['view', slice.periodIndex, slice.dueLocalDate,
+              slice.principalMinor, slice.plannedFeeMinor].join(':'))
         }
         if (this.feeMode !== 'manual') {
           Row() {

@@ -75,7 +75,8 @@ export struct TransactionColorsPage {
     Column({ space: 12 }) {
       Text(title).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
-        ForEach(TransactionColors.options(kind), (option: TransactionColorOption) => { this.colorOption(kind,option) }, (option: TransactionColorOption) => option.id)
+        ForEach(TransactionColors.options(kind), (option: TransactionColorOption) => { this.colorOption(kind,option) },
+          (option: TransactionColorOption) => option.id + ':' + this.selection + ':' + String(this.saving))
       }.width('100%')
     }.width('100%').padding(16).borderRadius(20).backgroundColor($r('app.color.xq_app_surface_card'))
   }

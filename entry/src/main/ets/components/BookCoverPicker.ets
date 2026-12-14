@@ -55,7 +55,7 @@ export struct BookCoverPicker {
             .onClick(() => { this.paletteKey = palette.key; })
             .accessibilityText(this.paletteName(palette) + (this.paletteKey === palette.key ? I18nText.get($r('app.string.coverpick_4')) : ''))
             .id('book-palette-' + palette.key)
-        }, (palette: BookPalette) => palette.key)
+        }, (palette: BookPalette) => palette.key + ':' + this.paletteKey + ':' + this.iconKey)
       }.width('100%')
       Text($r('app.string.coverpick_5')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
       SearchField({ value: this.query, placeholder: I18nText.get($r('app.string.coverpick_6')), variant: 'page',
@@ -71,7 +71,7 @@ export struct BookCoverPicker {
             .enabled(!this.disabled).onClick(() => { this.iconKey = icon.key; })
             .accessibilityText(icon.key.replace('lucide_', '') + (icon.key === this.iconKey ? I18nText.get($r('app.string.coverpick_4')) : ''))
             .id('book-icon-' + icon.key)
-        }, (icon: BookIconChoice) => icon.key)
+        }, (icon: BookIconChoice) => icon.key + ':' + this.iconKey + ':' + this.paletteKey)
       }.width('100%')
       if (this.icons().length === 0) {
         Text($r('app.string.coverpick_7')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))

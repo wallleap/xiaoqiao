@@ -487,7 +487,7 @@ export struct TagManagementPage {
                 .accessibilityText(I18nText.get($r('app.string.tag_13')) + (TAG_COLORS.indexOf(color) + 1))
                 .accessibilityDescription(this.colorKey === color ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
                 .onClick(() => { this.colorKey = color; })
-            }, (color: string) => color)
+            }, (color: string) => color + ':' + this.colorKey)
           }.width('100%')
           if (!this.nativeColorPickerAvailable()) {
             TextInput({ text: isCustomTagColor(this.colorKey) ? this.colorKey : '', placeholder: $r('app.string.tag_14') })

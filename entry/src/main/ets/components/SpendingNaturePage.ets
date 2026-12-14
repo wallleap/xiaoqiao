@@ -380,7 +380,7 @@ export struct SpendingNaturePage {
                 .accessibilityText(I18nText.get($r('app.string.nature_23')) + (SPENDING_NATURE_COLORS.indexOf(color) + 1))
                 .accessibilityDescription(this.colorKey === color ? $r('app.string.catmgmt_29') : $r('app.string.catmgmt_30'))
                 .id('spending-nature-color-' + color).onClick(() => { this.colorKey = color; })
-            }, (color: string) => color)
+            }, (color: string) => color + ':' + this.colorKey)
           }.width('100%')
           if (this.showColorPicker) { this.customColorPicker() }
           if (!this.showColorPicker && this.colorError.length > 0) {

@@ -102,7 +102,7 @@ assert.match(entryOptions, /const isCategoryPicker = this\.optionKind === 0/);
 assert.match(entryOptions, /height: isCategoryPicker \? SheetSize\.MEDIUM : 440/);
 assert.match(entryOptions, /if \(isCategoryPicker\) \{\s+options\.detents = \[SheetSize\.MEDIUM, SheetSize\.LARGE\];\s+options\.dragBar = true/);
 assert.match(method(read('ExpenseEditor'), 'optionSheet'),
-  /ForEach\(this\.children\(\)[^\n]*\n\s*\}\.width\('100%'\)\s*\}\.layoutWeight\(1\)\.width\('100%'\)\.align\(Alignment\.TopStart\)/);
+  /ForEach\(this\.children\(\),[\s\S]*?\n\s*\}\.width\('100%'\)\s*\}\.layoutWeight\(1\)\.width\('100%'\)\.align\(Alignment\.TopStart\)/);
 
 for (const [file, search, title, material] of [
   ['ExpenseEditor', 'currencyPickerSearchBar', 'currencyPicker', 'this.chipMaterial'],

@@ -54,7 +54,7 @@ export struct LedgerFilterSheet {
                   .checked(this.pendingAccount === name)
                   .onChange((checked: boolean) => { if (checked) { this.pendingAccount = name; } })
               }.width('100%').height(44).onClick(() => { this.pendingAccount = name; })
-            }, (name: string) => name)
+            }, (name: string) => name + ':' + String(this.pendingAccount === name))
             if (!this.preview) {
               Text($r('app.string.detail_34')).fontSize('14fp').fontColor($r('app.color.xq_font_secondary')).width('100%')
               if (this.tags.length === 0) {
@@ -69,7 +69,8 @@ export struct LedgerFilterSheet {
                         color: this.pendingTagIds.includes(tag.id) ? tagTextColor(tag.colorKey) : Color.Transparent })
                       .margin({ right: 8, bottom: 8 }).id('ledger-tag-filter-' + tag.id)
                       .onClick(() => { this.toggleTag(tag.id); })
-                  }, (tag: TagChoice) => tag.id)
+                  }, (tag: TagChoice) => [tag.id, tag.name, tag.colorKey,
+                    String(this.pendingTagIds.includes(tag.id))].join(':'))
                 }.width('100%')
                 Text($r('app.string.idx_132')).fontSize('12fp')
                   .fontColor($r('app.color.xq_font_tertiary')).width('100%')

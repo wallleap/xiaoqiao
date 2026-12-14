@@ -192,7 +192,10 @@ try {
   assert.equal(sheet.isSelected('XYZ'),false);assert.equal(config.currencyProfiles().find(p=>p.code==='XYZ').enabled,true);
   const secondCardTap=sheet.toggleSelection(usdProfile);
   assert.equal(sheet.isSelected('XYZ'),false);assert.equal(sheet.isSelected('USD'),false);assert.equal(writeCount,2);
-  assert.equal(sheet.profileKey(staleProfile),sheet.profileKey({...staleProfile,enabled:false}));
+  assert.notEqual(sheet.profileKey(staleProfile),sheet.profileKey({...staleProfile,enabled:false}),
+    '启用状态变化必须改变行键，否则列表选中态不刷新');
+  assert.notEqual(sheet.profileKey(staleProfile),sheet.profileKey({...staleProfile,name:'Renamed'}),
+    '名称变化必须改变行键，否则列表名称不刷新');
   finishWrite();await Promise.all([firstTap,secondCardTap]);sheet.workspace=originalWorkspace;
   assert.equal(sheet.isSelected('XYZ'),false);assert.equal(sheet.isSelected('USD'),false);
   assert.equal(config.currencyProfiles().find(p=>p.code==='XYZ').enabled,false);

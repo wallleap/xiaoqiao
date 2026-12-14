@@ -1116,7 +1116,8 @@ export struct ExpenseEditor {
               .accessibilityText(SeedNames.currency(currency.code, currency.name) + ' ' + currency.code + (this.currencyCode === currency.code ? I18nText.get($r('app.string.editor_26')) : ''))
               .id('expense-currency-' + currency.code).onClick(() => { this.applyCurrency(currency.code); })
           }
-        }, (currency: CurrencyDefinition) => currency.code)
+        }, (currency: CurrencyDefinition) => [currency.code, currency.name, currency.symbol, currency.scale,
+          String(this.currencyCode === currency.code)].join(':'))
       }.width('100%').height('100%').padding({ left: 16, right: 16 })
         // Keep rows rendered as they scroll behind the title and its search builder.
         .clip(false).cachedCount(3, true)
@@ -1730,7 +1731,9 @@ export struct ExpenseEditor {
                 Flex({ wrap: FlexWrap.Wrap }) {
                   ForEach(this.roots().slice(page * this.categoryPageSize(), (page + 1) * this.categoryPageSize()),
                     (item: ExpenseCategory, index: number) => { this.categoryItem(item, false, index >= 4) },
-                    (item: ExpenseCategory) => item.id)
+                    (item: ExpenseCategory) => [item.id, item.name, item.iconKey, String(this.isIncome),
+                      String(this.selectedId === item.id),
+                      String(this.activeCategories().some((child: ExpenseCategory) => child.parentId === item.id))].join(':'))
                 }.width('100%').height(this.compactCategories ? 80 : 160).flexShrink(0)
               }.width('100%').height(160 - this.categoryCollapse).clip(true).flexShrink(0)
             }.width('100%').height(180 - this.categoryCollapse).clip(true)
@@ -1805,7 +1808,8 @@ export struct ExpenseEditor {
             .margin({ right: 8, bottom: 8 })
             .id('expense-nature-' + nature.id)
             .onClick(() => { this.selectedNatureId = nature.id; })
-        }, (nature: SpendingNatureChoice) => nature.id)
+        }, (nature: SpendingNatureChoice) => [nature.id, nature.name, nature.colorKey,
+          String(this.selectedNatureId === nature.id)].join(':'))
       }.width('100%')
     }.padding({ left: 16, right: 16, top: 12, bottom: 12 }).width('100%').borderRadius(16).backgroundColor($r('app.color.xq_app_surface_card'))
       .id('expense-spending-nature')
@@ -1845,7 +1849,7 @@ export struct ExpenseEditor {
           .backgroundColor($r('app.color.xq_app_surface_page'))
           .accessibilityText(I18nText.get($r('app.string.editor_57')) + tag.name).id('expense-tag-' + tag.id)
           .onClick(() => { this.toggleTag(tag.id); })
-      }, (tag: TagChoice) => tag.id)
+      }, (tag: TagChoice) => tag.id + ':' + tag.name)
       Button($r('app.string.editor_58'), { type: ButtonType.Capsule }).height(28).padding({ left: 10, right: 10 })
         .margin({ right: 8, bottom: 8 }).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
         .backgroundColor($r('app.color.xq_app_surface_page'))
@@ -1894,7 +1898,8 @@ export struct ExpenseEditor {
           Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) } }) {
             ForEach(group.tags, (tag: TagChoice) => {
               this.tagChoiceChip(tag)
-            }, (tag: TagChoice) => tag.id)
+            }, (tag: TagChoice) => [tag.id, tag.name, tag.colorKey, String(this.selectedTagIds.includes(tag.id)),
+              String(this.selectedTagIds.length < 20)].join(':'))
           }.width('100%')
         }.width('100%')
       }, (group: TagGroup<TagChoice>) => JSON.stringify([group.name, group.tags.map((tag: TagChoice) => [tag.id, tag.name])]))
@@ -2484,6 +2489,14 @@ export struct ExpenseEditor {
     return this.accountProfiles.find((item: AccountProfile) => item.id === id);
   }
 
+  /** Account rows resolve name, avatar and balance from the live profile at render time. */
+  private accountOptionKey(item: LedgerAccount): string {
+    const profile = this.accountCardProfile(item.id);
+    const profileKey = profile === undefined ? '' : [profile.revision, profile.balanceMinor, profile.name,
+      profile.iconKey, profile.iconVariant, profile.brandColor, profile.currencyId].join(':');
+    return [item.id, item.name, item.currencyId, item.kind || '', String(this.isAccountOptionSelected(item.id)), profileKey].join(':');
+  }
+
   private coloredAccountCard(id: string): boolean {
     const profile = this.accountCardProfile(id);
     return profile !== undefined && profile.iconVariant !== 'color';
@@ -2723,7 +2736,7 @@ export struct ExpenseEditor {
           }
           ForEach(this.accountOptions(), (item: LedgerAccount) => {
             ListItem() { this.accountOption(item.id, item.name) }
-          }, (item: LedgerAccount) => item.id)
+          }, (item: LedgerAccount) => this.accountOptionKey(item))
           if (this.accountOptions().length === 0) {
             ListItem() {
               Text(this.prepaidMode() ? $r('app.string.editor_93') : this.isTransfer ? $r('app.string.editor_94') : $r('app.string.editor_95'))
@@ -2761,7 +2774,9 @@ export struct ExpenseEditor {
             Text($r('app.string.editor_92')).fontSize('12fp').fontColor($r('app.color.xq_font_secondary'))
             Scroll(this.optionSheetScroller) {
               Flex({ wrap: FlexWrap.Wrap }) {
-                ForEach(this.children(), (item: ExpenseCategory) => { this.categoryItem(item) }, (item: ExpenseCategory) => item.id)
+                ForEach(this.children(), (item: ExpenseCategory) => { this.categoryItem(item) },
+                  (item: ExpenseCategory) => [item.id, item.name, item.iconKey, String(this.isIncome),
+                    String(this.selectedId === item.id)].join(':'))
               }.width('100%')
             }.layoutWeight(1).width('100%').align(Alignment.TopStart)
               .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true }).clip(false)
