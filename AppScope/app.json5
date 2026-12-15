@@ -3,9 +3,9 @@
     "cloudFileSyncEnabled": true,
     "bundleName": "cn.oicode.xiaoqiao",
     "vendor": "oicode",
-    "versionCode": 10100,
+    "versionCode": 10101,
     "versionName": "0.1.1",
-    "buildVersion": "0",
+    "buildVersion": "1",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }
