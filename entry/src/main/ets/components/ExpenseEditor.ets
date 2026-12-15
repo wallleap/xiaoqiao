@@ -297,6 +297,8 @@ export struct ExpenseEditor {
     }
     this.occurredAtLabel = this.dateLabel();
     this.active = true;
+    // 全屏布局下页面内容延伸到手势区，底部悬浮按钮须按系统手势区高度上移。
+    this.measureCurrencyBottomInset();
     this.refreshPreviewRate();
     this.previousAvoidMode = this.getUIContext().getKeyboardAvoidMode();
     this.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
@@ -3023,7 +3025,7 @@ export struct ExpenseEditor {
             if (!this.keyboardVisible && !this.noteEditing) {
               this.amountFooter()
             }
-          }.width('100%').zIndex(1)
+          }.width('100%').padding({ bottom: this.currencyBottomInset }).zIndex(1)
         }.layoutWeight(1).width('100%').margin({ top: this.isTransfer ? 12 : 0 })
         Column().width(0).height(0).hitTestBehavior(HitTestMode.None)
           .bindSheet($$this.showSplit, this.splitSheet(), this.splitSheetOptions())
