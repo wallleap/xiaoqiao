@@ -5,6 +5,7 @@ import { HdsNavigation, HdsNavigationTitleMode, hdsMaterial, DividerShowType, Sc
 import { ImmersiveUtil } from '../utils/ImmersiveUtil';
 import { LocalBackupPreview } from '../data/rdb/LocalLedgerBackup';
 import { I18nText } from '../utils/I18nText';
+import { Diag } from '../data/Diag';
 
 @Component
 export struct LocalBackupRestorePage {
@@ -117,7 +118,9 @@ export struct LocalBackupRestorePage {
         await this.refreshPrevious();
         return;
       }
-      const refreshed = await this.onRestored();
+      let refreshed = false;
+      try { refreshed = await this.onRestored(); }
+      catch (error) { Diag.error('LocalBackupRestorePage.onRestored', error as Error); }
       await this.refreshPrevious();
       this.feedback(refreshed ? I18nText.get($r('app.string.backup_16')) : I18nText.get($r('app.string.backup_17')), !refreshed);
     } finally { this.setBusy(false); }

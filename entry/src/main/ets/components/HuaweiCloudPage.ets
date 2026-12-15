@@ -304,7 +304,10 @@ export struct HuaweiCloudPage {
       if (await HuaweiAccountConnection.current() !== this.previewAccount) { throw new Error('HUAWEI_ACCOUNT_CHANGED'); }
       this.preview = undefined; this.previewAccount = ''; this.message = I18nText.get($r('app.string.backup_12'));
       await backup.restore();
-      const refreshed = await this.onRestored(); this.message = refreshed ? I18nText.get($r('app.string.backup_16')) : I18nText.get($r('app.string.cloud_52'));
+      let refreshed = false;
+      try { refreshed = await this.onRestored(); }
+      catch (error) { Diag.error('HuaweiCloudPage.onRestored', error as Error); }
+      this.message = refreshed ? I18nText.get($r('app.string.backup_16')) : I18nText.get($r('app.string.cloud_52'));
     } catch (error) {
       const code = (error as Error).message;
       if (code === 'BACKUP_RECOVERY_REQUIRED') {

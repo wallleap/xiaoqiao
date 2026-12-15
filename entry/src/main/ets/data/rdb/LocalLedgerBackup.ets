@@ -5,6 +5,7 @@ import { relationalStore } from '@kit.ArkData';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { RdbSession } from './RdbSession';
 import { LedgerSchemaGuard } from './LedgerSchemaGuard';
+import { LedgerDataChange } from './LedgerDataChange';
 import { Diag } from '../Diag';
 
 const MAX_BACKUP_BYTES: number = 128 * 1024 * 1024;
@@ -260,6 +261,9 @@ export class LocalLedgerBackup {
         await LocalLedgerBackup.removeTemporary(this.candidate);
       }
     });
+    // Restore replaces the database outside RdbSession.write(), so it must publish explicitly.
+    // Publish only after the database, schema checks and optional resource swap have committed.
+    LedgerDataChange.publish();
   }
 
   /** Called before exposing a newly opened store, or inside the live session's exclusive restore task. */

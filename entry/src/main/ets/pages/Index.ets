@@ -701,7 +701,12 @@ struct Index {
     this.ledgerReloadTimer = timer;
   }
 
-  private async loadLedger(): Promise<void> {
+  /**
+   * True only when this request was still current and its root slices were applied.
+   * afterRestore repositions only a current-period view to the restored book's cycle;
+   * a month the user deliberately browsed is preserved.
+   */
+  private async loadLedger(afterRestore: boolean = false): Promise<boolean> {
     if (this.ledgerReloadTimer !== 0) { clearTimeout(this.ledgerReloadTimer); this.ledgerReloadTimer = 0; }
     this.ledgerReloadScheduled = false;
     const request = ++this.ledgerLoadRequest;
@@ -716,17 +721,20 @@ struct Index {
       const name = AppStorage.get<string>('ledgerDatabaseName') || 'xiaoqiao.db';
       if (this.workspace === undefined) { this.initializingEmptyLedger = !this.hasLocalLedger(context, name); }
       const workspace = await LedgerWorkspace.open(context, name);
-      if (request !== this.ledgerLoadRequest) { return; }
+      if (request !== this.ledgerLoadRequest) { return false; }
       this.workspace = workspace;
       const books = await workspace.books();
       const activeBook = books.find((book: LedgerBook) => book.id === workspace.bookId());
       if (activeBook === undefined) { throw new Error('LEDGER_BOOK_UNAVAILABLE'); }
       const bookChanged = this.ledger?.bookId !== activeBook.id;
-      const month = bookChanged ? MonthlyBudget.monthForDate(this.todayText(), activeBook.monthStartDay || 1) : this.selectedMonth;
+      const followingCurrentPeriod = this.selectedMonth.length === 0 ||
+        this.selectedMonth === MonthlyBudget.monthForDate(this.todayText(), this.ledger?.monthStartDay || 1);
+      const month = bookChanged || (afterRestore && followingCurrentPeriod)
+        ? MonthlyBudget.monthForDate(this.todayText(), activeBook.monthStartDay || 1) : this.selectedMonth;
       const ledger = await workspace.snapshot(month);
-      if (request !== this.ledgerLoadRequest || ledger.bookId !== activeBook.id || workspace.bookId() !== activeBook.id) { return; }
+      if (request !== this.ledgerLoadRequest || ledger.bookId !== activeBook.id || workspace.bookId() !== activeBook.id) { return false; }
       const colors = await workspace.transactionColors(ledger.bookId);
-      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return; }
+      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return false; }
       if (bookChanged) {
         this.kind = LedgerKind.All;
         this.exitTagBatch();
@@ -742,11 +750,11 @@ struct Index {
       this.selectedTagIds = this.selectedTagIds.filter((id: string) => availableTags.has(id));
       this.ledgerVersion++;
       await this.refreshAccountOverview(workspace);
-      if (request !== this.ledgerLoadRequest) { return; }
+      if (request !== this.ledgerLoadRequest) { return false; }
       await this.refreshUsage(workspace);
-      if (request !== this.ledgerLoadRequest) { return; }
+      if (request !== this.ledgerLoadRequest) { return false; }
       const projects = await workspace.prepaidProjects();
-      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return; }
+      if (request !== this.ledgerLoadRequest || workspace.bookId() !== ledger.bookId) { return false; }
       this.prepaidCount = projects.length;
       let pending = 0;
       for (const project of projects) { if (BigInt(project.remainingMinor) > BigInt(0)) { pending++; } }
@@ -755,14 +763,16 @@ struct Index {
       // otherwise a failed slice could be marked as loaded until the next write.
       this.lastLoadedRevision = Math.max(this.lastLoadedRevision, dataRevision);
       if (this.selectedTab === 4) { this.refreshMyOperationCounts(workspace); }
+      return true;
     } catch (error) {
-      if (request !== this.ledgerLoadRequest) { return; }
+      if (request !== this.ledgerLoadRequest) { return false; }
       Diag.error('Index.loadLedger', error as Error);
       const code = (error as Error).message;
       this.schemaUnsupported = code === 'UNSUPPORTED_LEDGER_SCHEMA';
       if (code === 'BACKUP_RECOVERY_REQUIRED') { this.showRecoveryError(); }
       else if (this.schemaUnsupported) { this.loadError = I18nText.get($r('app.string.idx_schema_unsupported')); }
       else { this.loadError = I18nText.get($r('app.string.idx_7')); }
+      return false;
     } finally {
       if (request === this.ledgerLoadRequest) {
         this.loading = false;
@@ -770,6 +780,58 @@ struct Index {
         if (LedgerDataChange.revision() !== dataRevision) { this.scheduleLedgerReload(); }
       }
     }
+  }
+
+  /**
+   * A restore is a full data replacement, including books, accounts and catalogs.
+   * Wait for a load that actually wins the request race instead of reporting a
+   * successful refresh merely because no error string was written.
+   */
+  private async reloadLedgerAfterRestore(): Promise<boolean> {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const applied = await this.loadLedger(true);
+      if (this.loadError.length > 0) { return false; }
+      if (applied && this.accountError.length === 0 && this.usageError.length === 0) { return true; }
+    }
+    return false;
+  }
+
+  private async refreshAfterRestore(): Promise<boolean> {
+    this.ledgerLoadRequest++;
+    // Restore invalidates every pre-replacement root slice, including reads that
+    // are already past their request check and would otherwise write stale data.
+    this.accountOverviewRequest++;
+    this.usageRequest++;
+    this.myOperationRequest++;
+    this.detailRequest++;
+    this.detailRefreshRequest++;
+    this.kind = LedgerKind.All;
+    this.exitTagBatch();
+    this.account = ''; this.selectedTagIds = []; this.keyword = '';
+    this.pendingAccount = ''; this.pendingTagIds = []; this.activeSwipeId = '';
+    this.accountOverviewLoading = false; this.usageLoading = false; this.detailLoading = false;
+    this.accountError = ''; this.usageError = '';
+    // Never carry the pre-restore net value into a missing-FX or failed account slice.
+    this.personalNetMinor = ''; this.personalNetError = '';
+    try {
+      await this.workspace?.currencySettings.load();
+    } catch (error) {
+      // Currency catalog refresh must not block the committed restore from reaching the UI.
+      Diag.error('Index.refreshAfterRestore.currency', error as Error);
+    }
+    const applied = await this.reloadLedgerAfterRestore();
+    if (this.showDetail) { await this.refreshOpenDetail(); }
+    if (!applied) {
+      if (this.loadError.length === 0) { this.loadError = I18nText.get($r('app.string.idx_7')); }
+      // Never leave pre-restore amounts visible after a successful database replacement.
+      this.ledger = undefined; this.recordRows = []; this.books = [];
+      this.accountOverview = undefined; this.usage = undefined;
+      this.personalNetMinor = ''; this.personalNetError = '';
+      this.myOperationCounts = undefined;
+      this.accountOverviewLoading = false; this.usageLoading = false;
+      this.prepaidCount = 0; this.pendingPrepaidCount = 0;
+    }
+    return applied && this.loadError.length === 0 && this.accountError.length === 0 && this.usageError.length === 0;
   }
 
   private async openBookSheet(management: boolean = false): Promise<void> {
@@ -1194,7 +1256,7 @@ struct Index {
 
   @Builder
   private accountsPage() {
-    AccountsPage({ overview: this.accountOverview, loading: this.loading, error: this.accountError,
+    AccountsPage({ overview: this.accountOverview, loading: this.loading, error: this.accountError || this.loadError,
       menuMaterial: this.materialReady && !this.forceLegacyMaterials ? this.filterMaterials?.menu : undefined,
       onSort: () => { if (!this.preview && !this.loading && this.workspace !== undefined && this.accountOverview !== undefined && this.accountError.length === 0) { this.showAccountSort = true; } },
       onCreate: () => { this.openAccount(); }, onOpen: (account: AccountProfile) => { this.openAccountDetail(account); },
@@ -1446,13 +1508,7 @@ struct Index {
       onBusy: (busy: boolean) => { this.backupBusy = busy; },
       onClose: () => { if (!this.backupBusy) { this.showLocalBackupRestore = false; } },
       onRecoveryRequired: () => { this.showRecoveryError(); },
-      onRestored: async (): Promise<boolean> => {
-        this.kind = LedgerKind.All;
-        this.account = ''; this.selectedTagIds = []; this.keyword = '';
-        await this.workspace?.currencySettings.load();
-        await this.loadLedger();
-        return this.loadError.length === 0 && this.accountError.length === 0;
-      }
+      onRestored: async (): Promise<boolean> => this.refreshAfterRestore()
     })
   }
 
@@ -1464,13 +1520,7 @@ struct Index {
       onBusy: (busy: boolean) => { this.backupBusy = busy; },
       onClose: () => { if (!this.backupBusy) { this.showWebDavBackup = false; } },
       onRecoveryRequired: () => { this.showRecoveryError(); },
-      onRestored: async (): Promise<boolean> => {
-        this.kind = LedgerKind.All;
-        this.account = ''; this.selectedTagIds = []; this.keyword = '';
-        await this.workspace?.currencySettings.load();
-        await this.loadLedger();
-        return this.loadError.length === 0 && this.accountError.length === 0;
-      }
+      onRestored: async (): Promise<boolean> => this.refreshAfterRestore()
     })
   }
 
@@ -1496,13 +1546,7 @@ struct Index {
       onBusy: (busy: boolean) => { this.backupBusy = busy; },
       onClose: () => { if (!this.backupBusy) { this.showHuaweiCloud = false; } },
       onRecoveryRequired: () => { this.showRecoveryError(); },
-      onRestored: async (): Promise<boolean> => {
-        this.kind = LedgerKind.All;
-        this.account = ''; this.selectedTagIds = []; this.keyword = '';
-        await this.workspace?.currencySettings.load();
-        await this.loadLedger();
-        return this.loadError.length === 0 && this.accountError.length === 0;
-      }
+      onRestored: async (): Promise<boolean> => this.refreshAfterRestore()
     })
   }
 
@@ -3371,7 +3415,7 @@ struct Index {
       statusBarColor: this.primaryStatusBarColor(),
       onClose: () => { this.closeBookManagement(); },
       onSelect: (book: LedgerBook): Promise<boolean> => this.switchBook(book),
-      onChanged: (): Promise<void> => this.loadLedger(),
+      onChanged: async (): Promise<void> => { await this.loadLedger(); },
       onSaved: async (editedCurrent: boolean, monthStartDay: number): Promise<void> => {
         if (editedCurrent) { this.selectedMonth = MonthlyBudget.monthForDate(this.todayText(), monthStartDay); }
         await this.loadLedger();

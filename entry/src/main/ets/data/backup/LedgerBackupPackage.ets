@@ -124,7 +124,14 @@ export class LedgerBackupPackage implements BackupResourceSwap {
   async restore(): Promise<void> {
     if (!this.prepared) { throw new Error('BACKUP_RESTORE_NOT_READY'); }
     await this.inspect(); this.prepared = false;
-    try { await this.database.restore(this); } finally { await BackupFiles.remove(this.stage); }
+    try {
+      await this.database.restore(this);
+    } finally {
+      // Database and resources have already committed when database.restore() resolves.
+      // A staging cleanup failure must not be reported as a failed restore and skip the UI refresh.
+      try { await BackupFiles.remove(this.stage); }
+      catch (error) { Diag.error('LedgerBackupPackage.restore.cleanup', error as Error); }
+    }
   }
   /** Runs inside LocalLedgerBackup's exclusive database queue after its rollback snapshot is durable. */
   async begin(db: relationalStore.RdbStore, rollback: string): Promise<void> {

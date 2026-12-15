@@ -64,7 +64,7 @@ const page = Object.assign(new context.exports.Index(), {
   refreshAccountOverview: async () => undefined, refreshUsage: async () => undefined,
   exitTagBatch: () => undefined,
 });
-await page.loadLedger();
+assert.equal(await page.loadLedger(), true);
 assert.equal(page.ledger.month, '2026-09');
 assert.equal(page.kind, 'income');
 assert.equal(page.selectedTagIds.join(','), 'home-tag');
@@ -73,9 +73,9 @@ delayed = 'home';
 const oldLoad = page.loadLedger();
 while (!waitForDelayed) { await Promise.resolve(); }
 active = 'travel';
-await page.loadLedger();
+assert.equal(await page.loadLedger(), true);
 waitForDelayed('stale-colors');
-await oldLoad;
+assert.equal(await oldLoad, false, 'a superseded load must report that it did not apply');
 assert.equal(page.ledger.bookId, 'travel');
 assert.equal(page.ledger.month, '2026-10');
 assert.equal(page.kind, 'all');
@@ -85,4 +85,22 @@ assert.deepEqual(published, ['home-colors', 'travel-colors']);
 assert.equal(page.pendingPrepaidCount, 1);
 assert.equal(page.loading, false);
 assert.equal(errors.length, 0);
-console.log('PASS book change resets filters and period, refreshes prepaid count, rejects late snapshot colors');
+
+active = 'home';
+delayed = undefined;
+books[0].monthStartDay = 25;
+page.ledger = { bookId: 'home', monthStartDay: 1 };
+page.selectedMonth = '2026-11';
+assert.equal(await page.loadLedger(false), true);
+assert.equal(page.ledger.month, '2026-11',
+  'a normal same-book refresh must preserve the selected month');
+page.ledger = { bookId: 'home', monthStartDay: 1 };
+page.selectedMonth = '2026-11';
+assert.equal(await page.loadLedger(true), true);
+assert.equal(page.ledger.month, '2026-10',
+  'restoring an older cycle must move a current-period view to the restored current cycle');
+page.selectedMonth = '2026-08';
+assert.equal(await page.loadLedger(true), true);
+assert.equal(page.ledger.month, '2026-08',
+  'restoring a backup must preserve a month the user deliberately browsed');
+console.log('PASS book change resets filters and period; restore repositions only the current-period view');
